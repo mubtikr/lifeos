@@ -39,10 +39,16 @@ for the task id. If no plan file matches, run
 - Every Given / When / Then acceptance criterion gets an automated test that
   asserts real behaviour (Doc 07 §5.5). Do not mock away assertions and do
   not skip tests.
-- UI work follows Doc 01 §8: `LifeOSTokens` only, all 5 states with exact
-  copy, directional RTL widgets, `RepaintBoundary` on timers/rings, and the
-  3-variant Golden Tests rendered and attached (Obsidian Dark EN, Warm Paper
-  Light EN, Obsidian Dark RTL AR).
+- UI work follows Doc 01 §8 and Doc 09: **load the `ui-ux-pro-max` skill
+  (`.opencode/skills/ui-ux-pro-max/`) before any UI work** — `LifeOSTokens`
+  only, all 5 states with exact copy, directional RTL widgets,
+  `RepaintBoundary` on timers/rings, and the 3-variant Golden Tests rendered
+  and attached (Obsidian Dark EN, Warm Paper Light EN, Obsidian Dark RTL AR).
+  Iterate on the Genymotion Android device (adb, `127.0.0.1:6555`), then
+  verify the same screen/flow on iOS (Simulator/device) and macOS before
+  opening the PR — Android-only verification does not ship. App icons and
+  brand assets only via `scripts/generate-app-icons.sh`
+  (`design/logo/lifeos-vector.svg`).
 - Rust work follows Doc 06: `#![forbid(unsafe_code)]`, zero
   `.unwrap()`/`.expect()`/`panic!()` outside tests, `cargo clippy
   --all-targets -- -D warnings` clean, offline `sqlx prepare --check`

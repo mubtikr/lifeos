@@ -42,6 +42,7 @@ When another skill calls this one for a **local review**, there is no PR and not
    - **Security & privacy (Doc 07 §5.4).** Zero secrets (gitleaks), PII redaction verified before any outbound System 2 or web search call, zero raw audio persisted on sensory tasks, approval-gated writes on Calendar Supervisor & MCP write tools.
    - **Functional verification (Doc 07 §5.5).** Every Given / When / Then acceptance criterion has a matching automated test asserting real behavior (no mocked-away assertions or skipped tests).
    - **Zero-slop check (Doc 07 §5.6).** Zero TODO, FIXME, `unimplemented!()`, placeholder lorem ipsum, or fake hardcoded data returned by production endpoints.
+   - **Execution guards (Doc 09).** UI PRs must evidence `ui-ux-pro-max` skill routing (`.opencode/skills/ui-ux-pro-max/`) — a UI PR without it blocks. UI PRs must verify on the Genymotion Android device **and** on iOS (Simulator/device) **and** on macOS — Android-only verification blocks. App icons/brand assets only via `scripts/generate-app-icons.sh` (`design/logo/lifeos-vector.svg`) — hand-placed icon PNGs block.
    - **Performance.** Extra queries, unbounded lists, per-row queries in list paths, work on the hot path.
    - **Blast radius.** Callers, sessions, and routes the change turns off or opens; backward compatibility of public API shapes.
 5. Tell the user the blockers first. A blocker is a missed acceptance line, a governance violation, or a security hole. Do not block work the PR leaves on another task. Do not block a nit.

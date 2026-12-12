@@ -1,0 +1,50 @@
+# 09 — Execution Guards: UI Skill Routing, Device Testing & App Icon Pipeline
+
+## Document Control
+
+| Property | Value |
+| --- | --- |
+| **Status** | Active Addendum (v3.2) — binds every task in Docs 05/08 and every PR |
+| **Purpose** | Three enforceable execution guards added after the Doc 01–08 freeze: (1) mandatory `ui-ux-pro-max` skill routing for all UI work, (2) Android-first device testing on Genymotion with mandatory iOS + macOS parity, (3) the single app-icon/brand pipeline from `design/logo/`. |
+| **Supersedes** | Nothing. Extends Doc 08 §4 (Global Non-Negotiable Rules) and Doc 01 §8. All earlier rules remain in force verbatim. |
+
+## Guard 1 — Mandatory `ui-ux-pro-max` Skill Routing (Zero-Exception UI Law)
+
+Every piece of UI — new screens, existing screens, states, widgets, components, golden tests — **MUST be designed and implemented with the `ui-ux-pro-max` skill loaded first**.
+
+- **Installed at:** `.opencode/skills/ui-ux-pro-max/` (mirrored at `.agents/skills/ui-ux-pro-max/` for Claude-style agents). If it is missing, stop and install it before any UI work.
+- **Applies to:** every Flutter screen/card/widget in `client/`, every macOS surface, and every Golden Test fixture authoring session.
+- **Enforcement:** the automated PR reviewer (`.opencode/skills/pr-review.md`, Doc 07 §5 rubric) checks the PR for evidence of skill-driven design decisions (token lists, state matrices, typography pairing from the skill's data). A UI PR opened without skill routing is a **blocking review finding**.
+- `frontend-design` may be used for visual-direction exploration only; it never replaces `ui-ux-pro-max` on implementation.
+
+## Guard 2 — Device Testing Order: Android (Genymotion) First, iOS + macOS Parity Required
+
+The development/test loop for the Flutter app is:
+
+1. **Iterate on the Genymotion Android device.** Genymotion is installed at `/Applications/Genymotion.app`; its bundled adb is on PATH (`/Applications/Genymotion.app/Contents/MacOS/tools/adb`). The device connects over TCP as `127.0.0.1:<port>` (currently `127.0.0.1:6555`, Android 15). Verify with `adb devices`; reconnect with `adb connect 127.0.0.1:6555`. Run with `flutter run -d <device-id>`; drive UI checks with `flutter drive`/integration tests against that device.
+2. **Before any UI PR is opened, verify the same screen/flow on:**
+   - **iOS** — Simulator (iPhone) at minimum; physical device when the task touches widgets/Live Activities/permissions;
+   - **macOS** — `flutter run -d macos` with the 3-column responsive layout, Cmd+K palette, hover states, and min window width 1024px (Doc 01 §8, rule on Native Tactile Feel).
+3. **Merge bar:** Android proves the layout logic fast; **iOS and macOS must pass perfectly** (no overflow, all 5 states, correct LifeOSTokens, golden variants) or the PR is blocked. A PR with Android-only verification is a blocking review finding.
+
+Backend tasks are unaffected: their verification remains Testcontainers + API/integration tests (Doc 06, Doc 07 §4 fixtures).
+
+## Guard 3 — Single Brand & Icon Pipeline (`design/logo/` → `scripts/generate-app-icons.sh`)
+
+All app icons and brand marks are generated from the master assets — never hand-placed.
+
+- **Master assets (in `design/logo/`):**
+  - `lifeos-logo-dark.png` / `lifeos-logo-dark.svg` — dark mode: gold D-arc mark + Vitality-Emerald sparkle + "Life**OS**" wordmark on Obsidian ground (`#0E0E10`). **Default app-icon source.**
+  - `lifeos-logo-light.png` / `lifeos-logo-light.svg` — light mode: same mark/wordmark on Warm Paper ground (`#FAF9F0`), ink wordmark.
+- **Brand colors (locked to Doc 01 §3):** Dawn Gold `#F5B041` (mark), Vitality Emerald `#34D399` (sparkle), Obsidian `#0E0E10`, Warm Paper `#FAF9F0`, Ink `#17181C`.
+- **Generated outputs (run `scripts/generate-app-icons.sh`):**
+  - iOS `AppIcon.appiconset` (all sizes + `Contents.json`, single-size 1024 App Store icon included)
+  - macOS `AppIcon.appiconset` (16→1024, @1x/@2x + `Contents.json`)
+  - Android `mipmap-*` launcher icons (48–192), round variants, and adaptive-icon foreground/background layers
+  - `web/favicon` sizes (16/32/48) and `design/logo/exports/` reference renders
+- **Source requirements:** square, ≥ 1024×1024 px, no transparency in the app-icon source (Apple rejects alpha in iOS icons); the generator center-crops and pads as needed.
+- **Mark-only variant:** the generator's `--mark-only` flag crops the wordmark for small-surface uses (menu bar, favicon, adaptive foreground) while keeping the exact vector geometry.
+
+## ClickUp PRD
+
+This doc is mirrored verbatim as page **09 — Execution Guards** in the LifeOS PRD doc (`123tp5x4ed2-915`). Every task description carries an "Execution Guards (Doc 09)" section referencing it.

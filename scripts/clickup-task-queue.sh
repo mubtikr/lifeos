@@ -318,6 +318,10 @@ PR is merged into main and the task is "Ready for Founder UAT" on ClickUp.
    lifeos-task-pr-review pass, fix every valid finding, commit, push, open the
    PR with gh using the skill's detailed body format.
    If the plan file is missing, run lifeos-clickup-task-plan first, then continue.
+   Honor the Doc 09 Execution Guards carried in the task description: load
+   .opencode/skills/ui-ux-pro-max before any UI work; iterate on the Genymotion
+   Android device (adb, 127.0.0.1:6555) and verify iOS (Simulator/device) and
+   macOS before the PR; icons only via scripts/generate-app-icons.sh.
 
 2. The moment the PR is open, with the shelvo-clickup MCP:
    - set the task to "PR Open"

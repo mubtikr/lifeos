@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="256 169 512 512" width="512" height="512" role="img" aria-label="LifeOS Icon Mark">
+  <title>LifeOS — Icon Mark</title>
+  <!-- Continuous L-Orbit Stroke (Dawn Amber Gold) -->
+  <path
+    d="M 340 326 A 197 205 0 0 0 315 425 L 315 630 L 512 630 A 197 205 0 1 0 402 255"
+    fill="none"
+    stroke="#F5B041"
+    stroke-width="32"
+    stroke-linecap="round"
+    stroke-linejoin="miter"
+  />
+
+  <!-- Four-Point North Star (Sanctuary Teal) -->
+  <path
+    d="M 367 253.5 Q 372.2 286.6 404 292 Q 372.2 297.4 367 330.5 Q 361.8 297.4 330 292 Q 361.8 286.6 367 253.5 Z"
+    fill="#2DD4BF"
+  />
+</svg>

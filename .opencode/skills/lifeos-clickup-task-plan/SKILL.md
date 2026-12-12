@@ -96,10 +96,14 @@ Produce a written plan (`.opencode/tmp/TASK-XXX-plan.md`) covering:
 - **Tests first (Doc 06).** Every behavioural change maps to the test that
   will fail against the pre-change behaviour. Every Given/When/Then
   acceptance criterion maps to a named test.
-- **UI surfaces (Doc 01 §8).** Every new/changed screen lists the
+- **UI surfaces (Doc 01 §8 + Doc 09 Guard 1).** Every new/changed screen lists the
   `LifeOSTokens` and existing primitives it reuses, its 5 states (Loading
   shimmer, Empty, Populated, Offline, Error) with exact copy, and its
-  3-variant Golden Test plan (Dark EN, Light EN, Dark RTL AR).
+  3-variant Golden Test plan (Dark EN, Light EN, Dark RTL AR). The plan MUST
+  be authored with the `ui-ux-pro-max` skill loaded (`.opencode/skills/ui-ux-pro-max/`).
+- **Device verification plan (Doc 09 Guard 2).** Every UI task's plan names the
+  Genymotion Android device (adb, `127.0.0.1:6555`) as the iteration target and
+  lists the iOS (Simulator/device) and macOS verification steps that gate the PR.
 - **Schema changes (Doc 06 / Doc 07 §2).** Written as expand → backfill →
   switch → contract with sqlx migration steps; `NUMERIC(18,4)` +
   `rust_decimal::Decimal` for money; `user_id` tenancy on every table.
