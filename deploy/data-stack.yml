@@ -1,0 +1,38 @@
+# LifeOS data stack for Coolify (resource "lifeos-data", type: Docker Compose).
+# PostgreSQL 16 + TimescaleDB + pgvector + Valkey — Doc 06 §6 / Doc 07 §2.
+# Paste as the compose content of the Coolify service (or reference this file).
+# Private network only: no domains, no published ports.
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-lifeos}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB:-lifeos}
+      - TS_TUNE_MEMORY=6GB
+      - TS_TUNE_NUM_CPUS=4
+    command: ["postgres", "-c", "shared_preload_libraries=timescaledb,pg_stat_statements,vector"]
+    volumes:
+      - lifeos-pg-data:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lifeos} -d ${POSTGRES_DB:-lifeos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - lifeos-valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lifeos-pg-data:
+  lifeos-valkey-data:
