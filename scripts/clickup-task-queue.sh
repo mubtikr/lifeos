@@ -156,16 +156,26 @@ urllib.request.urlopen(req)
 PYEOF
 }
 
+# urlencode <text> — percent-encode for query strings (status names contain spaces).
+urlencode() { python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1], safe=""))' "$1"; }
+
 # next_task — discovers the next runnable task: status Spec Ready, all
 # Waiting On dependencies in UAT/Done. Chooses the lowest task id.
 # Prints "<custom_task_id> <task_id>" or nothing when the queue is drained.
+# Returns 2 on an infrastructure/API failure (caller must NOT treat as drained).
 next_task() {
-  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?statuses[]=${ST_SPEC_READY}&include_closed=false&subtasks=false" \
-    | python3 -c '
-import json, os, re, sys
-team = os.environ.get("TEAM_ID", "")
+  local st_enc; st_enc="$(urlencode "$ST_SPEC_READY")"
+  local out
+  out=$(cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?statuses[]=${st_enc}&include_closed=false&subtasks=false") \
+    || { warn "ClickUp API unreachable — task discovery failed"; return 2; }
+  [[ -n "$out" ]] || { warn "empty response from ClickUp task discovery"; return 2; }
+  printf '%s' "$out" | python3 -c '
+import json, os, re, sys, urllib.request
+try:
+    tasks = json.load(sys.stdin).get("tasks", [])
+except Exception:
+    sys.exit(3)
 key = os.environ.get("CLICKUP_API_KEY", "")
-tasks = json.load(sys.stdin).get("tasks", [])
 best = None
 for t in tasks:
     name = t.get("name", "")
@@ -196,7 +206,39 @@ for t in tasks:
         best = (t.get("id", ""), m.group(0))
 if best:
     print(best[0], best[1])
-' 2>/dev/null
+' 2>/dev/null || { warn "task discovery parse failed"; return 2; }
+}
+
+# reset_stuck_tasks — pass-retry semantics: tasks that a previous pass left in
+# an active status with no recorded session go back to Spec Ready so the next
+# pass can pick them again (mirrors the original queue's failed[] retry).
+reset_stuck_tasks() {
+  local st_enc
+  for st in "$ST_IN_PROGRESS" "$ST_PR_OPEN" "$ST_AI_REVIEW"; do
+    st_enc="$(urlencode "$st")"
+    cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?statuses[]=${st_enc}&include_closed=false&subtasks=false" \
+      | python3 -c '
+import json, re, sys
+try:
+    tasks = json.load(sys.stdin).get("tasks", [])
+except Exception:
+    sys.exit(0)
+for t in tasks:
+    m = re.search(r"TASK-[0-9]{3}[A-Z]?", t.get("name", ""))
+    if m:
+        print(t.get("id", ""), m.group(0))
+' 2>/dev/null | while read -r cid tid; do
+      [[ -n "$cid" ]] || continue
+      if ! grep -q "^${tid}	" "$STATE_FILE" 2>/dev/null; then
+        if ! ( cd "$REPO_DIR" && gh pr list --state merged --limit 50 --json number,title,body 2>/dev/null ) \
+            | python3 -c 'import json,sys; tid=sys.argv[1]; prs=json.load(sys.stdin) if sys.stdin.readable() else []; sys.exit(0 if any(tid in ((p.get("title") or "")+(p.get("body") or "")) for p in prs) else 1)' "$tid" 2>/dev/null; then
+          warn "[$tid] stuck in '$st' with no session — resetting to '$ST_SPEC_READY'"
+          put_status "$cid" "$ST_SPEC_READY" || true
+        fi
+      fi
+    done
+  done
+  return 0
 }
 
 git_ensure_main() {
@@ -500,6 +542,13 @@ fi
 
 # ─────────────────────────────── Main loop ────────────────────────────
 
+# --discover: debug mode — run preflight + task discovery only, then exit.
+if [[ "${1:-}" == "--discover" ]]; then
+  say "Discovery check (no task will be started)"
+  next_task && echo "   ^ next runnable task (id, task-id)"
+  exit $?
+fi
+
 [[ -f "$STATE_FILE" ]] || : > "$STATE_FILE"
 
 pending=0
@@ -508,8 +557,13 @@ drained=""
 while [[ "$pass" -lt "$MAX_PASSES" ]]; do
   pass=$(( pass + 1 ))
   say "Queue pass $pass/$MAX_PASSES"
+  [[ "$pass" -gt 1 ]] && reset_stuck_tasks
   while :; do
-    read -r cid tid <<< "$(next_task)"
+    if ! next_out="$(next_task)"; then
+      warn "task discovery failed — not draining; will retry next pass"
+      break
+    fi
+    read -r cid tid <<< "$next_out"
     if [[ -z "${cid:-}" ]]; then
       say "No runnable Spec Ready task (all either done or waiting on dependencies) — pass $pass drained"
       drained=1
