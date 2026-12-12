@@ -55,6 +55,7 @@ STATE_FILE="$LOG_ROOT/sessions.tsv"    # task id <TAB> session id
 # LifeOS workflow statuses (Doc 08 §1). Create once via List settings:
 #   Backlog -> Spec Ready -> In Progress (Agent) -> PR Open
 #   -> AI Review Changes -> Ready for Founder UAT -> Done
+# (ClickUp stores them lowercased via the API; matching is case-insensitive.)
 ST_SPEC_READY="Spec Ready"
 ST_IN_PROGRESS="In Progress (Agent)"
 ST_PR_OPEN="PR Open"
@@ -82,35 +83,32 @@ cu_put() {
     -H 'Content-Type: application/json' -d "$2" "$1"
 }
 
-# put_status <task_id> <status> — works for custom ids (123tp5x…) and real ids;
-# retries via the real id when the custom-id lookup fails.
+# put_status <task_id> <status> — plain update endpoint first (API-created tasks
+# have their id as the real id), then the custom-id form as fallback.
 put_status() {
-  local id="$1" status="$2" code real
+  local id="$1" status="$2" code
   code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
     -H "Authorization: ${CLICKUP_API_KEY:?}" -H 'Content-Type: application/json' \
     -d "{\"status\":\"${status}\"}" \
-    "https://api.clickup.com/api/v2/task/${id}/status?custom_task_ids=true&team_id=${TEAM_ID}") || return 1
+    "https://api.clickup.com/api/v2/task/${id}") || return 1
   if [[ ! "$code" =~ ^2 ]]; then
-    real=$(cu_get "https://api.clickup.com/api/v2/task/${id}?custom_task_ids=true&team_id=${TEAM_ID}" \
-      | python3 -c 'import json,sys;print(json.load(sys.stdin).get("id",""))' 2>/dev/null) || real=""
-    [[ -n "$real" ]] || return 1
     code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
       -H "Authorization: ${CLICKUP_API_KEY:?}" -H 'Content-Type: application/json' \
       -d "{\"status\":\"${status}\"}" \
-      "https://api.clickup.com/api/v2/task/${real}/status") || return 1
+      "https://api.clickup.com/api/v2/task/${id}/status?custom_task_ids=true&team_id=${TEAM_ID}") || return 1
   fi
   [[ "$code" =~ ^2 ]]
 }
 
 get_status() {
-  cu_get "https://api.clickup.com/api/v2/task/${1}?custom_task_ids=true&team_id=${TEAM_ID}" \
+  cu_get "https://api.clickup.com/api/v2/task/${1}" \
     | python3 -c 'import json,sys;print(json.load(sys.stdin).get("status",{}).get("status",""))' 2>/dev/null || true
 }
 
 # set_status_tree <task_id> <status> — the task and every unfinished subtask.
 set_status_tree() {
   local id="$1" status="$2" ids
-  ids=$(cu_get "https://api.clickup.com/api/v2/task/${id}?custom_task_ids=true&team_id=${TEAM_ID}&include_subtasks=true" \
+  ids=$(cu_get "https://api.clickup.com/api/v2/task/${id}?include_subtasks=true" \
     | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
@@ -140,16 +138,18 @@ lifeos_task_id() {
   printf '%s' "$1" | grep -oE "$TASK_ID_RE" | head -n1
 }
 
-# write_pr_url <custom_task_id> <pr_url> — fills the "PR URL" custom field.
+# write_pr_url <custom_task_id> <pr_url> — fills the "PR URL" custom field via
+# the dedicated Set-Field-Value endpoint (PUT /task custom_fields does not
+# persist values on API-created tasks).
 write_pr_url() {
   local id="$1" url="$2"
   python3 - "$url" <<PYEOF > /dev/null
 import json, os, sys, urllib.request
 url = sys.argv[1]
-body = json.dumps({"custom_fields": [{"id": "${PR_URL_FIELD_ID}", "value": url}]}).encode()
+body = json.dumps({"value": url}).encode()
 req = urllib.request.Request(
-    "https://api.clickup.com/api/v2/task/${id}?custom_task_ids=true&team_id=${TEAM_ID}",
-    data=body, method="PUT")
+    "https://api.clickup.com/api/v2/task/${id}/field/${PR_URL_FIELD_ID}",
+    data=body, method="POST")
 req.add_header("Authorization", os.environ["CLICKUP_API_KEY"])
 req.add_header("Content-Type", "application/json")
 urllib.request.urlopen(req)
@@ -160,7 +160,7 @@ PYEOF
 # Waiting On dependencies in UAT/Done. Chooses the lowest task id.
 # Prints "<custom_task_id> <task_id>" or nothing when the queue is drained.
 next_task() {
-  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?custom_task_ids=true&team_id=${TEAM_ID}&statuses[]=${ST_SPEC_READY}&include_closed=false&subtasks=false" \
+  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?statuses[]=${ST_SPEC_READY}&include_closed=false&subtasks=false" \
     | python3 -c '
 import json, os, re, sys
 team = os.environ.get("TEAM_ID", "")
@@ -181,13 +181,13 @@ for t in tasks:
             continue
         try:
             req = urllib.request.Request(
-                f"https://api.clickup.com/api/v2/task/{dep_id}?custom_task_ids=true&team_id={team}")
+                f"https://api.clickup.com/api/v2/task/{dep_id}")
             req.add_header("Authorization", key)
             dep = json.loads(urllib.request.urlopen(req).read())
             st = (dep.get("status") or {}).get("status", "")
         except Exception:
             st = ""
-        if st not in ("Ready for Founder UAT", "Done"):
+        if st not in ("ready for founder uat", "done"):
             deps_ok = False
             break
     if not deps_ok:
@@ -322,8 +322,7 @@ PR is merged into main and the task is "Ready for Founder UAT" on ClickUp.
 2. The moment the PR is open, with the shelvo-clickup MCP:
    - set the task to "PR Open"
    - write the PR URL into the task's "PR URL" custom field (REST:
-     PUT /api/v2/task/{id}?custom_task_ids=true&team_id=$TEAM_ID with
-     custom_fields [{id: $PR_URL_FIELD_ID, value: <pr url>}])
+     POST /api/v2/task/{id}/field/$PR_URL_FIELD_ID with {"value": <pr url>})
    - post a one-line comment on the task with the PR URL.
 
 3. Automated review loop — this OVERRIDES the implement skill's note that the
@@ -466,13 +465,14 @@ fi
 export CLICKUP_API_KEY TEAM_ID
 
 # Sanity: the list must exist and the LifeOS statuses must be configured.
-LIST_NAME=$(cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}?custom_task_ids=true&team_id=${TEAM_ID}" \
+# (ClickUp returns status names lowercased via the API.)
+LIST_NAME=$(cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}" \
   | python3 -c 'import json,sys;print(json.load(sys.stdin).get("name",""))' 2>/dev/null || true)
 [[ -n "$LIST_NAME" ]] || die "list $LIST_ID not found in space $SPACE_ID (team $TEAM_ID)"
-STATUSES=$(cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}?custom_task_ids=true&team_id=${TEAM_ID}" \
+STATUSES=$(cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}" \
   | python3 -c 'import json,sys;print(",".join(s.get("status","") for s in json.load(sys.stdin).get("statuses",[])))' 2>/dev/null || true)
 for st in "$ST_SPEC_READY" "$ST_IN_PROGRESS" "$ST_PR_OPEN" "$ST_AI_REVIEW" "$ST_UAT" "$ST_DONE"; do
-  grep -qF "$st" <<<"$STATUSES" || die "status '$st' missing on list '$LIST_NAME' — add the Doc 08 §1 statuses once in List settings, then re-run"
+  grep -qiF "$st" <<<"$STATUSES" || die "status '$st' missing on list '$LIST_NAME' — add the Doc 08 §1 statuses once in List settings, then re-run"
 done
 
 mkdir -p "$LOG_ROOT"
