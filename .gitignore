@@ -1,0 +1,36 @@
+# macOS
+.DS_Store
+
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Rust
+target/
+**/target/
+.cargo-home/
+
+# Flutter / Dart
+.dart_tool/
+build/
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# Xcode
+DerivedData/
+**/DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# OpenCode session artifacts
+.opencode/tmp/
+
+# Generated
+openapi/*.generated.*
+*.g.dart
+*.freezed.dart
+*.mocks.dart

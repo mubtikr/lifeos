@@ -1,0 +1,165 @@
+name: OpenCode PR review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+# One review per PR head; a fresh /review on the same head supersedes the queued one.
+concurrency:
+  # Scoped by event so the reviewer's own PR comment (issue_comment event) cannot
+  # cancel the pull_request run that is still finishing.
+  group: opencode-review-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # PR opened/reopened: always review (bots and dependabot included except our own reviewer).
+    # issue_comment: only a human '/review' on a PR.
+    if: >-
+      (github.event_name == 'pull_request' && !endsWith(github.event.sender.login, '[bot]')) ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        contains(github.event.comment.body, '/review') &&
+        !endsWith(github.event.comment.user.login, '[bot]')
+      )
+    runs-on: ubuntu-latest
+    # Hard ceiling: each model attempt is bounded below, and this keeps a wedged
+    # CLI from holding the runner for GitHub's 6-hour default.
+    timeout-minutes: 45
+    steps:
+      - name: Resolve PR number
+        id: pr
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint reviewer App token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.REVIEWER_APP_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install OpenCode CLI
+        run: curl -fsSL https://opencode.ai/install | bash
+
+      - name: Run OpenCode review
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          CLICKUP_API_KEY: ${{ secrets.CLICKUP_API_KEY }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          # Reviewer model preference: the free DeepSeek V4.1 Flash first, then the
+          # Go-plan model if the free quota is exhausted, it is rate-limited, at peak
+          # time, or the free model is removed/renamed. CI logs stay readable: the
+          # session events are captured, never streamed.
+          #
+          # An attempt is considered failed on a non-zero exit, on a usage/quota
+          # error in OpenCode's own log (the CLI can log one mid-session and still
+          # exit 0), or when it does not finish in time (it can also hang instead of
+          # reporting the error). The log is watched live so a free-quota hit hands
+          # over to the fallback in seconds rather than stalling the runner.
+          models=("opencode/deepseek-v4.1-flash-free" "opencode-go/deepseek-v4.1-flash")
+          echo "Reviewer model preference: ${models[0]} (fallback: ${models[1]})"
+          prompt="Follow the instructions in .opencode/skills/pr-review.md to review PR #$PR_NUMBER."
+
+          # Provider-side limit messages. --format json keeps stdout to structured
+          # session events and --print-logs sends log lines to stderr, so only the
+          # log is scanned. The PR text (diff, body, tool output) lives inside JSON
+          # events and can mention these strings, including in this workflow, and
+          # must never trigger a false fallback. The title agent's small model is
+          # excluded; its failures do not affect the review, and the main model logs
+          # its own.
+          log_limit_re='FreeUsageLimitError|Free usage limit reached|GoUsageLimitError|Monthly usage limit reached|level=ERROR.*(rate.?limit|quota|usage limit|too many requests)'
+          attempt_timeout_s=900
+          poll_s=3
+
+          attempt_hit_limit() {
+            # Consume the whole stream (no early -q exit) so pipefail cannot turn a
+            # match into a SIGPIPE failure.
+            grep -av 'agent=title' "$1" | grep -aiE "$log_limit_re" >/dev/null
+          }
+
+          used=""
+          for model in "${models[@]}"; do
+            base="$RUNNER_TEMP/opencode-review-${model//\//-}"
+            events="$base.events.jsonl"
+            errors="$base.errors.log"
+            : > "$events"
+            : > "$errors"
+            echo "Trying reviewer model: $model"
+            # --format json keeps tool output off stderr; --print-logs surfaces the
+            # provider errors the formatted output hides.
+            opencode run --auto --format json --print-logs --log-level ERROR --model "$model" "$prompt" >"$events" 2>"$errors" &
+            pid=$!
+            deadline=$((SECONDS + attempt_timeout_s))
+            while kill -0 "$pid" 2>/dev/null; do
+              if attempt_hit_limit "$errors"; then
+                echo "Provider usage limit reported for $model; stopping it and falling back."
+                kill -TERM "$pid" 2>/dev/null || true
+                sleep "$poll_s"
+                kill -KILL "$pid" 2>/dev/null || true
+                break
+              fi
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "Model $model did not finish in $((attempt_timeout_s / 60)) minutes; stopping it and falling back."
+                kill -TERM "$pid" 2>/dev/null || true
+                sleep "$poll_s"
+                kill -KILL "$pid" 2>/dev/null || true
+                break
+              fi
+              sleep "$poll_s"
+            done
+
+            status=0
+            wait "$pid" 2>/dev/null || status=$?
+            if [ "$status" -eq 0 ] && ! attempt_hit_limit "$errors"; then
+              used="$model"
+              break
+            fi
+
+            echo "Model $model failed (exit $status); falling back."
+            tail -n 10 "$errors" || true
+            tail -n 3 "$events" | cut -c1-400 || true
+          done
+          if [ -z "$used" ]; then
+            echo "::error::OpenCode review failed with every configured model."
+            tail -n 50 "$errors" || true
+            tail -n 5 "$events" | cut -c1-400 || true
+            exit 1
+          fi
+          echo "Reviewer model used: $used"
+          echo "### Reviewer model: \`$used\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "OpenCode review session completed. Full session events kept on the runner only."
+
+      - name: Verify the reviewer posted an outcome
+        run: |
+          # A formal review is preferred; a comment is the contract's fallback for
+          # PRs with no reviewable diff (pr-review.md step 4).
+          reviews=$(gh api "repos/mubtikr/lifeos/pulls/$PR_NUMBER/reviews" --jq '[.[] | select(.user.login == "mubtikr-opencode-reviewer[bot]")] | length')
+          comments=$(gh api "repos/mubtikr/lifeos/issues/$PR_NUMBER/comments" --jq '[.[] | select(.user.login == "mubtikr-opencode-reviewer[bot]")] | length')
+          if [ "$reviews" -eq 0 ] && [ "$comments" -eq 0 ]; then
+            echo "::error::The reviewer session completed without posting a review or a comment."
+            exit 1
+          fi
+          echo "Reviewer outcome present (reviews: $reviews, comments: $comments)."
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
