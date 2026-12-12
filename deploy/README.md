@@ -26,7 +26,7 @@ One server, one Coolify project (**LifeOS** → `production`):
 | 1 | `lifeos-data` | **Docker Compose** service | `deploy/data-stack.yml` | PostgreSQL 16 + TimescaleDB + pgvector **and** Valkey in one resource; private-network only (no domain). Locally verified: both services go healthy; `CREATE EXTENSION vector/timescaledb` succeed (see DEP-001). |
 | 2 | `lifeos-backend` | **Application** | Git `mubtikr/lifeos`, branch `main`, build pack `dockerfile`, dockerfile path `backend/Dockerfile` | Port `8080`; health checks `GET /health/live` (liveness) + `GET /health/ready` (readiness, verifies DB + Valkey). Domain: `api.<your-domain>`. Auto-deploy on `main` push (Coolify webhook). |
 | 3 | `lifeos-laya` | **Application** | Git same repo, build pack `dockerfile`, dockerfile path `services/laya-service/Dockerfile` | Internal only (no domain) until TASK-405 exposes the War Room; backend reaches it over the shared network. |
-| 4 | `lifeos-backups` | Scheduled job (or compose service) | backup script **wired by TASK-002** (`deploy/backup-r2.sh` lands with that task) | Nightly encrypted `pg_dump` → Cloudflare R2 (10 GB free tier). |
+| 4 | *(no resource)* | Backups = scheduled job | backup script **wired by TASK-002** | Nightly encrypted `pg_dump` → **Garage** (S3-compatible, already deployed in the Shared project at `https://s3.raqemi.com`) — nothing to create. |
 
 > TASK-001 creates `backend/Dockerfile` (multi-stage, <40 MB — Doc 06 Gate 7) and the real `docker-compose.yml` for local dev. This runbook only references them.
 
@@ -39,7 +39,11 @@ Full template: [`deploy/lifeos.env.example`](./lifeos.env.example). Minimum to b
 - `LIFEOS_JWT_SECRET` / `ARGON2_PEPPER` — generate: `openssl rand -base64 48`
 - `RUST_LOG=info`, `PORT=8080`
 
-Later tasks append (each task's PR adds its own vars): APNs key + key id + team id (TASK-202), Resend/Brevo key (TASK-003 email), OpenCode Go / LiteLLM key (TASK-404), Brave/SearXNG (TASK-402A), R2 keys (TASK-002 backups), LiveKit (TASK-505A).
+Later tasks append (each task's PR adds its own vars): APNs key + key id + team id (TASK-202), Resend/Brevo key (TASK-003 email), OpenCode Go / LiteLLM key (TASK-404), Brave/SearXNG (TASK-402A), Garage S3 keys (TASK-002 backups + photo storage), LiveKit (TASK-505A).
+
+**Object storage (already live — nothing to deploy):** **Garage** v2.3.0 in the Coolify *Shared* project, S3 API at `https://s3.raqemi.com` (`web-`/`admin-s3.raqemi.com` for web/admin). Verified S3-compatible for LifeOS needs: signature v4, presigned URLs, multipart, all core endpoints, CORS, lifecycle expirations. Limitations baked into the design: no bucket versioning (→ dated backup prefixes), no server-side encryption (→ client-side encrypted dumps), no ACL/policies (→ Garage's own key-per-bucket permissions).
+
+**AI defaults (Doc 09 v3.3):** the System 2 gateway (TASK-404, LiteLLM → OpenCode Go) defaults to **`deepseek-v4.1-flash`** (`SYSTEM2_DEFAULT_MODEL` in `lifeos.env.example`).
 
 ## 3. Deploy trigger from the agent pipeline
 
