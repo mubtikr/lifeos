@@ -1,17 +1,19 @@
 # lifeos_app
 
-A new Flutter project.
+LifeOS unified Flutter client (iOS, macOS, Android scaffold), built on the
+`lifeos_ui` design system and `LifeOSTokens`.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```sh
+flutter pub get
+flutter run -d macos          # macOS (Impeller/Metal)
+flutter run -d <ios-sim-id>   # iOS Simulator
+flutter run -d 127.0.0.1:6555 # Genymotion Android (adb)
+```
 
-A few resources to get you started if this is your first Flutter project:
+Golden tests render the Today shell in Dark EN, Light EN, and Dark RTL AR:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter test --tags golden
+```

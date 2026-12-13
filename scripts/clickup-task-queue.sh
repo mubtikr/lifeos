@@ -85,41 +85,24 @@ cu_put() {
 
 # put_status <task_id> <status> — plain update endpoint first (API-created tasks
 # have their id as the real id), then the custom-id form as fallback.
-# Retries: ClickUp throttling (429 / soft-400 waves) previously ate status
-# writes silently — a task was left "Spec Ready" while the agent worked.
 put_status() {
-  local id="$1" status="$2" code attempt
-  for attempt in 1 2 3 4; do
+  local id="$1" status="$2" code
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+    -H "Authorization: ${CLICKUP_API_KEY:?}" -H 'Content-Type: application/json' \
+    -d "{\"status\":\"${status}\"}" \
+    "https://api.clickup.com/api/v2/task/${id}") || return 1
+  if [[ ! "$code" =~ ^2 ]]; then
     code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
       -H "Authorization: ${CLICKUP_API_KEY:?}" -H 'Content-Type: application/json' \
       -d "{\"status\":\"${status}\"}" \
-      "https://api.clickup.com/api/v2/task/${id}") || true
-    [[ "$code" =~ ^2 ]] && return 0
-    if [[ ! "$code" =~ ^(429|400|500|502|503|504)$ ]]; then
-      # non-throttle failure: try the custom-id form once
-      code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
-        -H "Authorization: ${CLICKUP_API_KEY:?}" -H 'Content-Type: application/json' \
-        -d "{\"status\":\"${status}\"}" \
-        "https://api.clickup.com/api/v2/task/${id}/status?custom_task_ids=true&team_id=${TEAM_ID}") || true
-      [[ "$code" =~ ^2 ]] && return 0
-      return 1
-    fi
-    sleep $(( attempt * 5 ))
-  done
-  return 1
+      "https://api.clickup.com/api/v2/task/${id}/status?custom_task_ids=true&team_id=${TEAM_ID}") || return 1
+  fi
+  [[ "$code" =~ ^2 ]]
 }
 
-# get_status <task_id> — retried; prints the status (empty only if the task
-# truly cannot be fetched after retries).
 get_status() {
-  local attempt out
-  for attempt in 1 2 3; do
-    out=$(cu_get "https://api.clickup.com/api/v2/task/${1}" \
-      | python3 -c 'import json,sys;print(json.load(sys.stdin).get("status",{}).get("status",""))' 2>/dev/null) || true
-    [[ -n "$out" ]] && { printf '%s' "$out"; return 0; }
-    sleep $(( attempt * 4 ))
-  done
-  printf '%s' ""
+  cu_get "https://api.clickup.com/api/v2/task/${1}" \
+    | python3 -c 'import json,sys;print(json.load(sys.stdin).get("status",{}).get("status",""))' 2>/dev/null || true
 }
 
 # set_status_tree <task_id> <status> — the task and every unfinished subtask.

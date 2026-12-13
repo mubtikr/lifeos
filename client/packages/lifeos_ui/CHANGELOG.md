@@ -1,3 +1,4 @@
-## 0.0.1
+## 0.1.0
 
-* TODO: Describe initial release.
+- Initial LifeOSTokens (Obsidian Sanctuary + Dawn Gold) and five-state
+  primitives used by the Today shell.
