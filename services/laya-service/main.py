@@ -237,7 +237,8 @@ class Engine:
     def classify(self, schema_name: str, state: dict[str, Any], candidates: list[str],
                  assets: list[str] | None = None) -> LayaDecision:
         pools = {"category_candidates": candidates, "asset_candidates": assets or []}
-        text = _text(state)
+        prompt_state = {k: state[k] for k in SCHEMAS[schema_name]["state"] if k in state}
+        text = _text(prompt_state)
         decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
         for key, kind, options, options_ref, _prompt in SCHEMAS[schema_name]["questions"]:
             if key == "asset_id_match":
@@ -255,7 +256,7 @@ class Engine:
                 continue
             choices = list(pools[options_ref]) if options_ref else (
                 list(options) or (["true", "false"] if kind == "noul" else []))
-            probs = self._backend.probabilities(key, kind, choices, state, answers)
+            probs = self._backend.probabilities(key, kind, choices, prompt_state, answers)
             if key == "asset_id_match" and not probs:
                 routes.append("review")
                 decision.prediction_set[key] = choices
