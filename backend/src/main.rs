@@ -10,6 +10,11 @@ use sqlx::postgres::PgPoolOptions;
 use tokio::signal;
 use tracing::info;
 
+/// Local compose defaults (docker-compose.yml host ports).
+const DEFAULT_DATABASE_URL: &str = "postgres://lifeos:lifeos@127.0.0.1:5432/lifeos";
+/// Local compose default (Valkey is published on 6380 to avoid host 6379).
+const DEFAULT_VALKEY_URL: &str = "redis://127.0.0.1:6380";
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -17,8 +22,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
-    let database_url = std::env::var("DATABASE_URL")?;
-    let valkey_url = std::env::var("VALKEY_URL")?;
+    // Clean-checkout AC1: `docker compose up -d` then `cargo run` must work
+    // with no extra env. Production overrides both via deploy/lifeos.env.example.
+    let database_url =
+        std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_DATABASE_URL.to_owned());
+    let valkey_url = std::env::var("VALKEY_URL").unwrap_or_else(|_| DEFAULT_VALKEY_URL.to_owned());
     let port: u16 = match std::env::var("PORT") {
         Ok(value) => value.parse()?,
         Err(_) => 8080,

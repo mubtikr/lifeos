@@ -214,7 +214,7 @@ jobs:
           test "$size" -lt 41943040
       - name: Gate 7 — boot with data stack and probe health routes
         run: |
-          docker compose up -d --build api
+          docker compose --profile smoke up -d --build api
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8080/health/ready; then
               curl -fsS http://127.0.0.1:8080/health/live

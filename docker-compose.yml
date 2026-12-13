@@ -35,7 +35,10 @@ services:
       timeout: 5s
       retries: 10
 
+  # Dev-only smoke profile: `docker compose up -d` starts dependencies only,
+  # so `cargo run` can own :8080 (AC1). Gate 7 enables this profile.
   api:
+    profiles: ["smoke"]
     build:
       context: .
       dockerfile: backend/Dockerfile
