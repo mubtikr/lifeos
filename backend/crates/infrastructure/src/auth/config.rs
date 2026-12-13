@@ -12,7 +12,7 @@ pub const REFRESH_TTL_SECS: i64 = 30 * 24 * 60 * 60;
 const DEVELOPMENT_PEPPER: &str = "lifeos-development-pepper";
 
 /// Resolved auth configuration for one process.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct AuthSettings {
     /// Ed25519 signing seed.
     pub seed: [u8; 32],
@@ -24,6 +24,19 @@ pub struct AuthSettings {
     pub refresh_ttl_secs: i64,
     /// JWT issuer claim.
     pub issuer: String,
+}
+
+impl std::fmt::Debug for AuthSettings {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("AuthSettings")
+            .field("seed", &"[redacted]")
+            .field("pepper", &"[redacted]")
+            .field("access_ttl_secs", &self.access_ttl_secs)
+            .field("refresh_ttl_secs", &self.refresh_ttl_secs)
+            .field("issuer", &self.issuer)
+            .finish()
+    }
 }
 
 impl AuthSettings {
@@ -44,6 +57,14 @@ impl AuthSettings {
         environment: Option<&str>,
     ) -> Result<Self, AuthError> {
         let production = matches!(environment, Some("production" | "prod" | "staging"));
+        if environment.is_none() {
+            // CI Gate 7 boots the image with no LIFEOS_* env (docker smoke), and
+            // the TASK-001 AC requires `cargo run` to work on a clean checkout.
+            tracing::warn!(
+                "LIFEOS_ENV is unset: auth uses an ephemeral signing key and the development \
+                 pepper. Set LIFEOS_ENV=production plus LIFEOS_JWT_SECRET/ARGON2_PEPPER in deployments."
+            );
+        }
         let seed = match secret {
             Some(value) => Ed25519Issuer::seed_from_base64(&value)?,
             None if production => {

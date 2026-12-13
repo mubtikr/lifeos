@@ -19,37 +19,57 @@ impl PgAuthStore {
     }
 }
 
-/// Persistence failures never echo driver text; the caller logs the detail.
-fn store_error(_error: &sqlx::Error) -> AuthError {
+/// Persistence failures are logged here and never echoed to clients.
+fn store_error(error: &sqlx::Error) -> AuthError {
+    tracing::error!(error = %error, "auth store failure");
     AuthError::Store("persistence failure".to_owned())
 }
 
-fn decode_error(_error: sqlx::Error) -> AuthError {
+fn decode_error(error: &sqlx::Error) -> AuthError {
+    tracing::error!(error = %error, "auth row decode failure");
     AuthError::Store("row decode failure".to_owned())
 }
 
 fn row_to_user(row: &sqlx::postgres::PgRow) -> Result<UserRecord, AuthError> {
     Ok(UserRecord {
-        id: row.try_get("id").map_err(decode_error)?,
-        email: row.try_get("email").map_err(decode_error)?,
+        id: row.try_get("id").map_err(|error| decode_error(&error))?,
+        email: row.try_get("email").map_err(|error| decode_error(&error))?,
         password_hash: row
             .try_get("password_hash_argon2id")
-            .map_err(decode_error)?,
-        display_name: row.try_get("display_name").map_err(decode_error)?,
-        timezone: row.try_get("timezone").map_err(decode_error)?,
-        locale: row.try_get("locale").map_err(decode_error)?,
+            .map_err(|error| decode_error(&error))?,
+        display_name: row
+            .try_get("display_name")
+            .map_err(|error| decode_error(&error))?,
+        timezone: row
+            .try_get("timezone")
+            .map_err(|error| decode_error(&error))?,
+        locale: row
+            .try_get("locale")
+            .map_err(|error| decode_error(&error))?,
     })
 }
 
 fn row_to_token(row: &sqlx::postgres::PgRow) -> Result<RefreshTokenRecord, AuthError> {
-    let expires_at: DateTime<Utc> = row.try_get("expires_at").map_err(decode_error)?;
+    let expires_at: DateTime<Utc> = row
+        .try_get("expires_at")
+        .map_err(|error| decode_error(&error))?;
     Ok(RefreshTokenRecord {
-        user_id: row.try_get("user_id").map_err(decode_error)?,
-        family_id: row.try_get("family_id").map_err(decode_error)?,
-        token_hash: row.try_get("token_hash").map_err(decode_error)?,
-        device_id: row.try_get("device_id").map_err(decode_error)?,
+        user_id: row
+            .try_get("user_id")
+            .map_err(|error| decode_error(&error))?,
+        family_id: row
+            .try_get("family_id")
+            .map_err(|error| decode_error(&error))?,
+        token_hash: row
+            .try_get("token_hash")
+            .map_err(|error| decode_error(&error))?,
+        device_id: row
+            .try_get("device_id")
+            .map_err(|error| decode_error(&error))?,
         expires_at,
-        revoked_at: row.try_get("revoked_at").map_err(decode_error)?,
+        revoked_at: row
+            .try_get("revoked_at")
+            .map_err(|error| decode_error(&error))?,
     })
 }
 
@@ -157,8 +177,10 @@ impl AuthStore for PgAuthStore {
         .map_err(|error| store_error(&error))?;
         match row {
             Some(row) => Ok(Some((
-                row.try_get("user_id").map_err(decode_error)?,
-                row.try_get("family_id").map_err(decode_error)?,
+                row.try_get("user_id")
+                    .map_err(|error| decode_error(&error))?,
+                row.try_get("family_id")
+                    .map_err(|error| decode_error(&error))?,
             ))),
             None => Ok(None),
         }
