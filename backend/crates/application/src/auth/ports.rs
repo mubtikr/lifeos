@@ -125,8 +125,6 @@ pub trait AuthStore: Send + Sync {
     async fn clear_reset_codes(&self, user_id: Uuid) -> Result<(), AuthError>;
     /// Stores a new password hash.
     async fn update_password(&self, user_id: Uuid, password_hash: &str) -> Result<(), AuthError>;
-    /// Full JSON export of every user-owned row (secrets excluded).
-    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError>;
 }
 
 /// Transactional email port (Resend/Brevo in production, mock in tests).
