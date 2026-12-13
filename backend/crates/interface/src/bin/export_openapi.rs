@@ -1,5 +1,7 @@
 //! Exports the OpenAPI 3.1 contract to stdout (feed `client/packages/api_client/openapi.json`).
 
+#![forbid(unsafe_code)]
+
 use lifeos_interface::openapi::ApiDoc;
 
 fn main() {

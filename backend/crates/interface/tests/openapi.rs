@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 //! Contract proof: the utoipa document is OpenAPI 3.1 and carries every route
 //! the generated Dart client consumes.
 
@@ -24,9 +26,9 @@ fn openapi_document_is_31_and_lists_every_route() {
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
-    let schemes = value["components"]["securitySchemes"].as_object().unwrap();
+    let security_schemes = value["components"]["securitySchemes"].as_object().unwrap();
     assert!(
-        schemes.contains_key("bearer"),
+        security_schemes.contains_key("bearer"),
         "bearer scheme must be declared"
     );
     let register = &value["paths"]["/api/v1/devices/register"]["post"];
