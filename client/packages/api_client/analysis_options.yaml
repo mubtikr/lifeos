@@ -1,9 +1,13 @@
-include: package:very_good_analysis/analysis_options.yaml
-
+# Generated sources are machine output from the OpenAPI 3.1 contract; lint the
+# generator boundary, not the generated body (Doc 07 §1.10 "never hand-edited").
 analyzer:
   exclude:
-    - build/**
-  language:
-    strict-casts: true
-    strict-inference: true
-    strict-raw-types: true
+    - lib/api.dart
+    - lib/api_client.dart
+    - lib/api_exception.dart
+    - lib/api_helper.dart
+    - lib/api/**
+    - lib/auth/**
+    - lib/model/**
+
+include: package:very_good_analysis/analysis_options.yaml

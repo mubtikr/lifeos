@@ -1,0 +1,51 @@
+//! OpenAPI 3.1 document (utoipa) served to the generated Dart client.
+
+use utoipa::OpenApi;
+
+/// The `/api/v1` contract.
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "LifeOS API",
+        version = "1.0.0",
+        description = "First-party auth, account ownership and realtime sync (Doc 07 §3.1).",
+        license(name = "Proprietary", url = "https://lifeos.app/terms")
+    ),
+    paths(
+        crate::auth::routes::register,
+        crate::auth::routes::login,
+        crate::auth::routes::refresh,
+        crate::auth::routes::logout,
+        crate::auth::routes::forgot_password,
+        crate::auth::routes::reset_password,
+        crate::account::delete_account,
+        crate::account::export_account,
+        crate::device::register,
+        crate::device::pair_start,
+        crate::device::pair_confirm,
+        crate::ws::publish
+    ),
+    components(schemas(
+        crate::auth::dto::RegisterRequest,
+        crate::auth::dto::LoginRequest,
+        crate::auth::dto::RefreshRequest,
+        crate::auth::dto::ForgotPasswordRequest,
+        crate::auth::dto::ResetPasswordRequest,
+        crate::auth::dto::TokenResponse,
+        crate::auth::dto::PairStartResponse,
+        crate::auth::dto::PairConfirmRequest,
+        crate::auth::dto::DeviceRegisterRequest,
+        crate::auth::dto::DeviceResponse,
+        crate::problem::ProblemDetails,
+        crate::ws::PublishRequest
+    ))
+)]
+pub struct ApiDoc;
+
+impl ApiDoc {
+    /// OpenAPI 3.1 document (utoipa 5.5 emits `3.1.0` by default).
+    #[must_use]
+    pub fn document() -> utoipa::openapi::OpenApi {
+        Self::openapi()
+    }
+}

@@ -6,6 +6,7 @@ pub mod account;
 pub mod api_json;
 pub mod auth;
 pub mod device;
+pub mod openapi;
 pub mod problem;
 pub mod ws;
 
