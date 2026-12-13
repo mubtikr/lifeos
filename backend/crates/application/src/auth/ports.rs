@@ -156,13 +156,14 @@ pub trait RateLimiter: Send + Sync {
 /// Ephemeral, single-use Mac-to-iPhone pairing codes.
 #[async_trait]
 pub trait PairingStore: Send + Sync {
-    /// Stores `user_id` under the code hash for `ttl_secs`.
+    /// Stores `user_id` under the code hash for `ttl_secs`; false when the
+    /// code is already taken (the caller must mint a different one).
     async fn put_code(
         &self,
         code_hash: &str,
         user_id: Uuid,
         ttl_secs: u64,
-    ) -> Result<(), AuthError>;
+    ) -> Result<bool, AuthError>;
     /// Consumes the code and returns its owner.
     async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError>;
 }

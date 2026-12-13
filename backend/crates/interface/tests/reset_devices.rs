@@ -222,3 +222,50 @@ async fn device_registration_apns_and_mac_pairing() {
     .await;
     assert_eq!(status, StatusCode::OK, "paired device can refresh");
 }
+
+#[tokio::test]
+async fn device_registration_cannot_hijack_another_account() {
+    let h = harness_with_ttl(900).await;
+    let app = &h.app;
+    let first = register(app, "device-owner@example.com").await;
+    let second = register(app, "device-attacker@example.com").await;
+    let owner_token = first["access_token"].as_str().unwrap().to_owned();
+    let attacker_token = second["access_token"].as_str().unwrap().to_owned();
+    let device_id = uuid::Uuid::new_v4();
+
+    let register_device = |token: &str, apns: &'static str| {
+        axum::http::Request::builder()
+            .method(Method::POST)
+            .uri("/api/v1/devices/register")
+            .header(axum::http::header::AUTHORIZATION, format!("Bearer {token}"))
+            .header(axum::http::header::CONTENT_TYPE, "application/json")
+            .header("x-device-id", device_id.to_string())
+            .body(axum::body::Body::from(
+                json!({"platform": "ios", "apns_token": apns}).to_string(),
+            ))
+            .unwrap()
+    };
+
+    let (status, _, _) = send(app, register_device(&owner_token, "owner-token")).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _, body) = send(app, register_device(&attacker_token, "hijack-token")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "hijack must fail: {body}");
+
+    let owner: (uuid::Uuid, Option<String>) =
+        sqlx::query_as("SELECT user_id, apns_token FROM devices WHERE id = $1")
+            .bind(device_id)
+            .fetch_one(&h.pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        owner.1.as_deref(),
+        Some("owner-token"),
+        "owner row untouched"
+    );
+    let owner_id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind("device-owner@example.com")
+        .fetch_one(&h.pool)
+        .await
+        .unwrap();
+    assert_eq!(owner.0, owner_id);
+}

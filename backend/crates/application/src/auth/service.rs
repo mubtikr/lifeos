@@ -275,11 +275,19 @@ impl AuthService {
         {
             return Err(AuthError::RateLimited);
         }
-        let code = self.tokens.new_six_digit_code();
-        self.pairing
-            .put_code(&self.tokens.hash_refresh(&code), user_id, PAIRING_TTL_SECS)
-            .await?;
-        Ok(code)
+        // Collisions on a 6-digit code are possible; NX insert + retry keeps
+        // each code bound to exactly one account.
+        for _ in 0..5 {
+            let code = self.tokens.new_six_digit_code();
+            let stored = self
+                .pairing
+                .put_code(&self.tokens.hash_refresh(&code), user_id, PAIRING_TTL_SECS)
+                .await?;
+            if stored {
+                return Ok(code);
+            }
+        }
+        Err(AuthError::RateLimited)
     }
 
     /// Consumes a pairing code and starts the new device's first session.
