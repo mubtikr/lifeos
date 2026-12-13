@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
 
 /// AC-2 (TASK-004): *Given static grep over `client/`, then zero hardcoded hex
 /// color literals exist outside generated LifeOSTokens.*
