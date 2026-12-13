@@ -18,6 +18,13 @@ pub fn routes() -> axum::Router<AppState> {
 }
 
 /// `GET /api/v1/account/export`: full JSON export, secrets excluded.
+#[utoipa::path(
+    get,
+    tag = "Account",
+    operation_id = "account_export",
+    path = "/api/v1/account/export",
+    responses((status = 200, body = serde_json::Value), (status = 401, body = crate::problem::ProblemDetails))
+)]
 pub async fn export_account(
     State(state): State<AppState>,
     OriginalUri(_uri): OriginalUri,
@@ -42,6 +49,13 @@ pub async fn export_account(
 }
 
 /// `DELETE /api/v1/account`: cascading full data wipe (Doc 06 §5.3-2).
+#[utoipa::path(
+    delete,
+    tag = "Account",
+    operation_id = "account_delete",
+    path = "/api/v1/account",
+    responses((status = 204), (status = 401, body = crate::problem::ProblemDetails))
+)]
 pub async fn delete_account(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
