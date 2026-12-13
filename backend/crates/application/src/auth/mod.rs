@@ -7,7 +7,7 @@ pub mod ports;
 pub mod service;
 
 pub use ports::{
-    AuthError, AuthStore, CredentialsHasher, EmailSender, RateLimiter, RefreshTokenRecord,
-    TokenIssuer, UserRecord,
+    AuthError, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
+    RefreshTokenRecord, TokenIssuer, UserRecord,
 };
 pub use service::{AuthService, TokenPair};

@@ -15,7 +15,8 @@ use axum::{
     Router,
 };
 use lifeos_application::auth::{
-    AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, RateLimiter, TokenIssuer,
+    AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
+    TokenIssuer,
 };
 use lifeos_infrastructure::auth::{Argon2Hasher, Ed25519Issuer, PgAuthStore, RedisRateLimiter};
 use lifeos_interface::{router, AppState};
@@ -151,6 +152,7 @@ async fn fixture() -> Fixture {
         30 * 24 * 60 * 60,
         Arc::new(email.clone()),
         limiter,
+        Arc::new(NoPairing),
     )
     .unwrap();
     Fixture {
@@ -301,4 +303,22 @@ async fn reset_password_six_digit_flow_and_rate_limit() {
     .await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(body["code"], "rate_limited");
+}
+
+struct NoPairing;
+
+#[async_trait]
+impl PairingStore for NoPairing {
+    async fn put_code(
+        &self,
+        _code_hash: &str,
+        _user_id: uuid::Uuid,
+        _ttl_secs: u64,
+    ) -> Result<bool, AuthError> {
+        Ok(true)
+    }
+
+    async fn take_code(&self, _code_hash: &str) -> Result<Option<uuid::Uuid>, AuthError> {
+        Ok(None)
+    }
 }

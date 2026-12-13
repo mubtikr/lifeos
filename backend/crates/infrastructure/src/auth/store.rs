@@ -219,7 +219,6 @@ impl AuthStore for PgAuthStore {
             .map_err(|error| store_error(&error))?;
         Ok(result.rows_affected() > 0)
     }
-
     async fn replace_reset_code(
         &self,
         user_id: Uuid,
@@ -297,5 +296,88 @@ impl AuthStore for PgAuthStore {
         .await
         .map_err(|error| store_error(&error))?;
         Ok(())
+    }
+
+    async fn upsert_device(
+        &self,
+        user_id: Uuid,
+        device_id: Uuid,
+        platform: &str,
+        apns_token: Option<&str>,
+    ) -> Result<(), AuthError> {
+        let result = sqlx::query(
+            "INSERT INTO devices (id, user_id, platform, apns_token, last_seen_at) \
+             VALUES ($1, $2, $3, $4, NOW()) \
+             ON CONFLICT (id) DO UPDATE SET \
+               apns_token = COALESCE(EXCLUDED.apns_token, devices.apns_token), \
+               last_seen_at = NOW() \
+             WHERE devices.user_id = EXCLUDED.user_id",
+        )
+        .bind(device_id)
+        .bind(user_id)
+        .bind(platform)
+        .bind(apns_token)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        if result.rows_affected() == 0 {
+            // A device id already owned by another account is never hijackable.
+            return Err(AuthError::InvalidToken);
+        }
+        Ok(())
+    }
+
+    async fn create_device(&self, user_id: Uuid, platform: &str) -> Result<Uuid, AuthError> {
+        sqlx::query_scalar(
+            "INSERT INTO devices (user_id, platform, last_seen_at) \
+             VALUES ($1, $2, NOW()) RETURNING id",
+        )
+        .bind(user_id)
+        .bind(platform)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))
+    }
+
+    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
+        let tables: Vec<String> = sqlx::query_scalar(
+            "SELECT table_name::text FROM information_schema.columns \
+             WHERE table_schema = 'public' AND column_name = 'user_id' \
+               AND table_name NOT IN ('refresh_tokens', 'password_reset_codes') \
+             ORDER BY table_name",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        let mut tables = tables;
+        // The account row is keyed by id, not user_id; include it explicitly.
+        tables.push("users".to_owned());
+        let mut export = serde_json::Map::new();
+        for table in tables {
+            // Table names come from the catalog, never from request input.
+            let (sql, key) = if table == "users" {
+                (
+                    "SELECT COALESCE(jsonb_agg(to_jsonb(t) - 'password_hash_argon2id'), \
+                     '[]'::jsonb) FROM users t WHERE t.id = $1"
+                        .to_owned(),
+                    "users".to_owned(),
+                )
+            } else {
+                (
+                    format!(
+                        "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) \
+                         FROM {table} t WHERE t.user_id = $1"
+                    ),
+                    table,
+                )
+            };
+            let value: serde_json::Value = sqlx::query_scalar(&sql)
+                .bind(user_id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(|error| store_error(&error))?;
+            export.insert(key, value);
+        }
+        Ok(serde_json::Value::Object(export))
     }
 }
