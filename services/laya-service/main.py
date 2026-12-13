@@ -295,7 +295,9 @@ class Engine:
                 answers.get("_bucket_route") == "auto" and answers.get("bucket") in BILLABLE):
             matched = [c for c in pools["asset_candidates"]
                        if any(w in text for w in str(c).lower().split() if len(w) > 3)]
-            if len(matched) == 1:
+            if not pools["asset_candidates"]:
+                pass  # no owned assets linked: no asset heads, no routing impact
+            elif len(matched) == 1:
                 specs["asset_id_match"] = ("asset_id_match", "choice", matched, "Owned asset?")
                 run(["asset_id_match", "asset_expense_type"])
             elif matched:

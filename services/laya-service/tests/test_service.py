@@ -119,6 +119,13 @@ def test_live_backend_chooses_only_matching_assets():
     assert decision.choice["asset_expense_type"] == "fuel_petrol"
 
 
+def test_no_owned_assets_does_not_force_review(client):
+    body = classify(client, "finance_triage").json()
+    assert body["route"] == "auto"
+    assert "asset_id_match" not in body["choice"]
+    assert "asset_id_match" not in body["prediction_set"]
+
+
 def test_ambiguous_asset_match_routes_review_without_linking(client):
     state = dict(STATES["finance_triage"],
                  raw_sms_or_wallet_event="Toyota Corolla service at WATANIYA PETROL EGP 450")
