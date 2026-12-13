@@ -14,8 +14,15 @@ void main() {
   final tokens =
       jsonDecode(tokensFile.readAsStringSync()) as Map<String, dynamic>;
 
-  Color color(String hex) =>
-      Color(0xFF000000 | int.parse(hex.replaceFirst('#', ''), radix: 16));
+  Color color(String hex) {
+    final value = hex.replaceFirst('#', '');
+    return Color.fromARGB(
+      255,
+      int.parse(value.substring(0, 2), radix: 16),
+      int.parse(value.substring(2, 4), radix: 16),
+      int.parse(value.substring(4, 6), radix: 16),
+    );
+  }
 
   String className(String key) => key[0].toUpperCase() + key.substring(1);
 
@@ -33,8 +40,6 @@ void main() {
         );
       }
     }
-    // Resolve the generated constants through a small explicit map: the
-    // generated class is `static const`, so the compiler enforces presence.
     final actual = <String, Color>{
       'surfacesCanvasDark': LifeOSTokens.surfacesCanvasDark,
       'surfacesCanvasLight': LifeOSTokens.surfacesCanvasLight,
@@ -127,28 +132,99 @@ void main() {
     );
   });
 
-  test('SwiftUI generation stays in parity with the canonical tokens', () {
+  test('SwiftUI generation matches tokens.json value-for-value', () {
     final swiftFile = _locate(
       'packages/design-tokens/swift/LifeOSTokens.swift',
     );
-    expect(swiftFile.existsSync(), isTrue);
     final swift = swiftFile.readAsStringSync();
-    final hexValues = <String>[
-      for (final section in ['surfaces', 'text'])
-        ...(tokens[section] as Map<String, dynamic>).values
-            .cast<Map<String, dynamic>>()
-            .expand((m) => [m['dark'] as String, m['light'] as String]),
-      ...(tokens['pillars'] as Map<String, dynamic>).values.cast<String>(),
-      ...(tokens['status'] as Map<String, dynamic>).values.cast<String>(),
-    ];
-    for (final hex in hexValues) {
-      final swiftHex = '0x${hex.replaceFirst('#', '').toUpperCase()}';
+
+    // Expected constant name → RGB hex from the canonical JSON.
+    final expected = <String, String>{};
+    for (final section in ['surfaces', 'text']) {
+      final map = tokens[section] as Map<String, dynamic>;
+      for (final entry in map.entries) {
+        final modes = entry.value as Map<String, dynamic>;
+        expected['${section}${className(entry.key)}Dark'] =
+            modes['dark'] as String;
+        expected['${section}${className(entry.key)}Light'] =
+            modes['light'] as String;
+      }
+    }
+    (tokens['pillars'] as Map<String, dynamic>).forEach((name, value) {
+      expected['pillar${className(name)}'] = value as String;
+    });
+    (tokens['status'] as Map<String, dynamic>).forEach((name, value) {
+      expected['status${className(name)}'] = value as String;
+    });
+
+    final actual = <String, String>{};
+    final colorLine = RegExp(
+      r'static let (\w+) = Color\(hex: (0x[0-9A-F]{6})\)',
+    );
+    for (final line in swift.split('\n')) {
+      final match = colorLine.firstMatch(line);
+      if (match != null) {
+        actual[match.group(1)!] = '#${match.group(2)!.substring(2)}';
+      }
+    }
+    expect(actual.keys.toSet(), expected.keys.toSet());
+    for (final entry in expected.entries) {
+      expect(actual[entry.key], entry.value.toUpperCase(), reason: entry.key);
+    }
+
+    // Numeric tokens: spacing, radius, motion, tint — exact values, not
+    // presence.
+    final spacing = tokens['spacing'] as Map<String, dynamic>;
+    for (final entry in spacing.entries) {
+      final expectedValue = (entry.value as num).toDouble();
       expect(
-        swift.contains(swiftHex),
-        isTrue,
-        reason: 'SwiftUI tokens missing $hex',
+        swift,
+        contains(
+          'static let space${className(entry.key)}: CGFloat = $expectedValue',
+        ),
+        reason: 'space${entry.key}',
       );
     }
+    final radius = tokens['radius'] as Map<String, dynamic>;
+    for (final entry in radius.entries) {
+      final expectedValue = (entry.value as num).toDouble();
+      expect(
+        swift,
+        contains(
+          'static let radius${className(entry.key)}: CGFloat = $expectedValue',
+        ),
+        reason: 'radius${entry.key}',
+      );
+    }
+    final motion = tokens['motion'] as Map<String, dynamic>;
+    expect(
+      swift,
+      contains('static let motionStandardMs: Double = ${motion['standardMs']}'),
+    );
+    expect(
+      swift,
+      contains('static let motionMaxMs: Double = ${motion['maxMs']}'),
+    );
+    expect(
+      swift,
+      contains(
+        'static let springResponse: Double = ${motion['springResponse']}',
+      ),
+    );
+    expect(
+      swift,
+      contains(
+        'static let springDampingFraction: Double = '
+        '${motion['springDampingFraction']}',
+      ),
+    );
+    expect(
+      swift,
+      contains(
+        'static let pillarTintAlpha: Double = '
+        '${(tokens['tints'] as Map<String, dynamic>)['pillarAlpha']}',
+      ),
+    );
   });
 }
 
