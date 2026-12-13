@@ -79,6 +79,27 @@ def test_casual_smalltalk_is_dropped(client):
     assert body["score"]["live_whisper_urgency"] == 0
 
 
+def test_finance_asset_linkage_head(client):
+    state = dict(STATES["finance_triage"], merchant="WATANIYA PETROL",
+                 raw_sms_or_wallet_event="Card 4821 used for EGP 450.00 at WATANIYA PETROL")
+    response = client.post("/v1/classify", json={
+        "schema_name": "finance_triage", "state": state,
+        "asset_candidates": ["Car Toyota Corolla 2019", "Apartment HOA"],
+    }, headers=HEADERS).json()
+    assert response["choice"]["asset_id_match"] == "Car Toyota Corolla 2019"
+    assert response["noul"]["impulse_flag"] is False
+
+
+def test_asset_heads_gated_on_bucket(client):
+    state = dict(STATES["finance_triage"], merchant="NETFLIX",
+                 raw_sms_or_wallet_event="Card 4821 used for EGP 120.00 at NETFLIX")
+    response = client.post("/v1/classify", json={
+        "schema_name": "finance_triage", "state": state,
+        "asset_candidates": ["Car Toyota Corolla 2019"],
+    }, headers=HEADERS).json()
+    assert "asset_id_match" not in response["choice"]
+
+
 def test_conformal_rules():
     assert conformalize({"a": 0.9, "b": 0.05, "c": 0.05}, 0.6) == ("auto", ["a"])
     assert conformalize({"a": 0.5, "b": 0.5}, 0.6) == ("review", ["a", "b"])
@@ -91,12 +112,17 @@ def test_validation_errors_are_rfc7807(client):
     assert unknown.headers["content-type"].startswith("application/problem+json")
     missing = classify(client, "listing_sanitizer", {})
     assert missing.status_code == 422 and "Missing state fields" in missing.json()["detail"]
+    malformed = client.post("/v1/classify", json={"schema_name": "finance_triage"}, headers=HEADERS)
+    assert malformed.status_code == 422
+    assert malformed.headers["content-type"].startswith("application/problem+json")
 
 
-@pytest.mark.skipif(os.environ.get("LAYA_LIVE_MODEL") != "1",
-                    reason="live mmBERT benchmark is opt-in (LAYA_LIVE_MODEL=1)")
 def test_batch_size_one_latency_under_150ms(client):
-    """AC 1: Arabic + English batch-size-1 classification under 150 ms."""
+    """AC 1: Arabic + English batch-size-1 classification under 150 ms.
+
+    Runs unconditionally against the configured backend: the mock heuristics in
+    CI, the live mmBERT model on the model host (LAYA_MODEL_BACKEND=transformers).
+    """
     for sms in ("تم خصم مبلغ 450.00 ج.م لدى WATANIYA PETROL",
                 "Card 4821 used for EGP 450.00 at WATANIYA PETROL"):
         started = time.perf_counter()

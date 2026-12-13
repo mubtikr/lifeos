@@ -24,6 +24,9 @@ pub struct FinanceTriageState {
     /// Life-category labels for the category head.
     #[serde(default)]
     pub category_candidates: Vec<String>,
+    /// Owned-asset labels for the `asset_id_match` head.
+    #[serde(default)]
+    pub asset_candidates: Vec<String>,
 }
 
 /// Schema #2 — macOS screen telemetry.
@@ -103,4 +106,6 @@ pub struct ClassifyPayload<'a> {
     pub state: serde_json::Value,
     /// Category candidates (schema #1).
     pub category_candidates: &'a [String],
+    /// Owned-asset candidates (schema #1 `asset_id_match`).
+    pub asset_candidates: &'a [String],
 }

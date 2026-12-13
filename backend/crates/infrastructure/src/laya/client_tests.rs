@@ -24,6 +24,7 @@ fn state() -> FinanceTriageState {
         daily_drift_minutes: 0,
         active_season: Some("Business Launch".to_owned()),
         category_candidates: vec![],
+        asset_candidates: vec![],
     }
 }
 

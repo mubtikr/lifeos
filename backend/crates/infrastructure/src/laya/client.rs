@@ -78,8 +78,13 @@ impl LayaClient {
         &self,
         state: &FinanceTriageState,
     ) -> Result<LayaDecision, LayaError> {
-        self.classify_state(LayaSchema::FinanceTriage, state, &state.category_candidates)
-            .await
+        self.classify_state(
+            LayaSchema::FinanceTriage,
+            state,
+            &state.category_candidates,
+            &state.asset_candidates,
+        )
+        .await
     }
 
     /// Schema #2.
@@ -87,7 +92,7 @@ impl LayaClient {
         &self,
         state: &ScreenTelemetryState,
     ) -> Result<LayaDecision, LayaError> {
-        self.classify_state(LayaSchema::ScreenTelemetry, state, &[])
+        self.classify_state(LayaSchema::ScreenTelemetry, state, &[], &[])
             .await
     }
 
@@ -96,7 +101,7 @@ impl LayaClient {
         &self,
         state: &NotificationUrgencyState,
     ) -> Result<LayaDecision, LayaError> {
-        self.classify_state(LayaSchema::NotificationUrgency, state, &[])
+        self.classify_state(LayaSchema::NotificationUrgency, state, &[], &[])
             .await
     }
 
@@ -105,7 +110,7 @@ impl LayaClient {
         &self,
         state: &ListingSanitizerState,
     ) -> Result<LayaDecision, LayaError> {
-        self.classify_state(LayaSchema::ListingSanitizer, state, &[])
+        self.classify_state(LayaSchema::ListingSanitizer, state, &[], &[])
             .await
     }
 
@@ -114,7 +119,7 @@ impl LayaClient {
         &self,
         state: &UtteranceGatekeeperState,
     ) -> Result<LayaDecision, LayaError> {
-        self.classify_state(LayaSchema::UtteranceGatekeeper, state, &[])
+        self.classify_state(LayaSchema::UtteranceGatekeeper, state, &[], &[])
             .await
     }
 
@@ -123,12 +128,14 @@ impl LayaClient {
         schema: LayaSchema,
         state: &T,
         candidates: &[String],
+        assets: &[String],
     ) -> Result<LayaDecision, LayaError> {
         let body = ClassifyPayload {
             schema_name: schema.as_str(),
             state: serde_json::to_value(state)
                 .map_err(|error| LayaError::InvalidResponse(error.to_string()))?,
             category_candidates: candidates,
+            asset_candidates: assets,
         };
         self.breaker.allow().await?;
         let response = self
@@ -162,6 +169,6 @@ impl LayaClassifier for LayaClient {
         schema: LayaSchema,
         state: &serde_json::Value,
     ) -> Result<LayaDecision, LayaError> {
-        self.classify_state(schema, state, &[]).await
+        self.classify_state(schema, state, &[], &[]).await
     }
 }

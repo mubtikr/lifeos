@@ -12,6 +12,7 @@ import os
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -33,6 +34,8 @@ SCHEMAS: dict[str, dict] = {
             ("bucket", "choice", BUCKETS, None, "Which spending bucket best fits this transaction?"),
             ("impulse_flag", "noul", (), None,
              "Is this transaction likely an unplanned emotional or late-night impulse spend?"),
+            ("asset_id_match", "choice", (), "asset_candidates",
+             "Which owned asset does this payment relate to?"),
             ("asset_expense_type", "choice", ASSET, None,
              "If this payment relates to an owned asset, which expense type is it?"),
             ("primary_category_label", "choice", (), "category_candidates",
@@ -116,6 +119,7 @@ class ClassifyRequest(BaseModel):
     schema_name: str
     state: dict[str, Any]
     category_candidates: list[str] = Field(default_factory=list)
+    asset_candidates: list[str] = Field(default_factory=list)
 
 
 class LayaDecision(BaseModel):
@@ -146,7 +150,13 @@ def _text(state: dict[str, Any]) -> str:
     return " ".join(str(v) for k, v in state.items() if k not in CONTEXT_KEYS).lower()
 
 
-def _match(key: str, kind: str, text: str, state: dict[str, Any], answers: dict[str, str]) -> str | None:
+def _match(key: str, kind: str, text: str, state: dict[str, Any], answers: dict[str, str],
+           options: list[str] | None = None) -> str | None:
+    if key == "asset_id_match":
+        for candidate in options or []:
+            if any(word in text for word in str(candidate).lower().split() if len(word) > 3):
+                return candidate
+        return None
     for pattern, label in KEYWORDS.get(key, ()):
         if any(word in text for word in pattern.split("|")):
             return label
@@ -187,7 +197,7 @@ class MockBackend:
 
     def probabilities(self, key: str, kind: str, options: list[str], state: dict[str, Any],
                       answers: dict[str, str]) -> dict[str, float]:
-        return _probs(kind, options, _match(key, kind, _text(state), state, answers))
+        return _probs(kind, options, _match(key, kind, _text(state), state, answers, options))
 
 
 class TransformersBackend:
@@ -232,12 +242,18 @@ class Engine:
     def ready(self) -> bool:
         return True
 
-    def classify(self, schema_name: str, state: dict[str, Any], candidates: list[str]) -> LayaDecision:
+    def classify(self, schema_name: str, state: dict[str, Any],
+                 candidates: list[str], assets: list[str] | None = None) -> LayaDecision:
         spec = SCHEMAS[schema_name]
+        pools = {"category_candidates": candidates, "asset_candidates": assets or []}
         decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
         for key, kind, options, options_ref, _prompt in spec["questions"]:
+            if key.startswith("asset_") and (
+                    answers.get("_bucket_route") != "auto"
+                    or answers.get("bucket") not in {"essential_need", "business_investment"}):
+                continue
             if options_ref:
-                choices = list(candidates)
+                choices = list(pools[options_ref])
             elif options:
                 choices = list(options)
             else:
@@ -250,6 +266,8 @@ class Engine:
             decision.prediction_set[key] = prediction_set
             winner = max(probs, key=probs.get)
             answers[key] = winner
+            if key == "bucket":
+                answers["_bucket_route"] = route
             if kind == "choice":
                 decision.choice[key] = winner
             elif kind == "noul":
@@ -288,6 +306,15 @@ async def problem(_: Request, exc: HTTPException) -> JSONResponse:
     }, status_code=exc.status_code, media_type="application/problem+json")
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Malformed bodies also return a Problem Details envelope (Doc 06 §2.3)."""
+    return JSONResponse({
+        "type": "about:blank", "title": "Laya service error", "status": 422,
+        "detail": str(exc.errors()), "code": "laya_request_invalid",
+    }, status_code=422, media_type="application/problem+json")
+
+
 @app.get("/health/live")
 async def live() -> dict[str, str]:
     """Liveness."""
@@ -311,7 +338,8 @@ async def classify(payload: ClassifyRequest) -> LayaDecision:
     missing = [field for field in spec["state"] if field not in payload.state]
     if missing:
         raise HTTPException(status_code=422, detail=f"Missing state fields: {', '.join(missing)}")
-    return engine.classify(payload.schema_name, payload.state, payload.category_candidates)
+    return engine.classify(payload.schema_name, payload.state, payload.category_candidates,
+                           payload.asset_candidates)
 
 
 if __name__ == "__main__":
