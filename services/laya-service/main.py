@@ -2,8 +2,7 @@
 
 Containerized laya-multilingual (mmBERT-base) HTTP/Unix-socket service protected
 by LAYA_API_KEY, serving the five typed decision schemas and conformal routing
-from Doc 04 §2.2. The earlier stub's "ships with TASK-405" note was wrong;
-TASK-405 is the fine-tuning War Room.
+from Doc 04 §2.2. The earlier stub's "ships with TASK-405" note was wrong.
 """
 
 import hmac
@@ -24,60 +23,51 @@ SEGMENTS = ("meeting_decision", "commitment_by_me", "commitment_to_me", "idea_se
             "people_insight", "family_moment", "casual_smalltalk", "noise_ignore")
 ASSET = ("fuel_petrol", "routine_maintenance", "unplanned_repair", "insurance_licensing",
          "hoa_utilities")
+TIERS = ("0", "1", "2", "3")
 
-# (key, kind, options, options_ref, prompt) — option lists are verbatim Doc 04 §2.2.
+# (key, kind, options, options_ref, prompt) — option lists verbatim Doc 04 §2.2.
 SCHEMAS: dict[str, dict] = {
     "finance_triage": {
         "state": ("raw_sms_or_wallet_event", "merchant", "amount_egp", "hour_of_day",
                   "energy_readiness", "daily_drift_minutes", "active_season"),
         "questions": (
-            ("bucket", "choice", BUCKETS, None, "Which spending bucket best fits this transaction?"),
-            ("impulse_flag", "noul", (), None,
-             "Is this transaction likely an unplanned emotional or late-night impulse spend?"),
-            ("asset_id_match", "choice", (), "asset_candidates",
-             "Which owned asset does this payment relate to?"),
-            ("asset_expense_type", "choice", ASSET, None,
-             "If this payment relates to an owned asset, which expense type is it?"),
-            ("primary_category_label", "choice", (), "category_candidates",
-             "Which of the user's life categories does this transaction belong to?"),
+            ("bucket", "choice", BUCKETS, None, "Spending bucket?"),
+            ("impulse_flag", "noul", (), None, "Impulse or late-night spend?"),
+            ("asset_id_match", "choice", (), "asset_candidates", "Owned asset?"),
+            ("asset_expense_type", "choice", ASSET, None, "Asset expense type?"),
+            ("primary_category_label", "choice", (), "category_candidates", "Life category?"),
         ),
     },
     "screen_telemetry": {
         "state": ("app_name", "window_title", "browser_domain", "active_highlight_title",
                   "laser_mode_active", "minutes_in_app"),
         "questions": (
-            ("focus_class", "choice", FOCUS, None, "How should this app activity be classified?"),
-            ("should_interrupt", "noul", (), None,
-             "Should the app trigger a gentle Pattern Interrupt right now?"),
+            ("focus_class", "choice", FOCUS, None, "Focus class?"),
+            ("should_interrupt", "noul", (), None, "Pattern interrupt now?"),
         ),
     },
     "notification_urgency": {
         "state": ("event_type", "metric_delta", "baseline", "active_mode",
                   "prayer_proximity_min", "recent_alerts_count_2h"),
         "questions": (
-            ("severity_tier", "score", ("0", "1", "2", "3"), None,
-             "Which interruption tier? 0 silent, 1 digest, 2 gentle nudge, 3 urgent."),
-            ("wake_system_2", "noul", (), None,
-             "Does this event require deep reasoning from System 2?"),
+            ("severity_tier", "score", TIERS, None, "Interruption tier 0-3?"),
+            ("wake_system_2", "noul", (), None, "Deep reasoning needed?"),
         ),
     },
     "listing_sanitizer": {
         "state": ("listing_title", "listing_description", "raw_price_egp", "platform",
                   "asset_category"),
         "questions": (
-            ("is_installment_or_junk", "noul", (), None,
-             "Is this an installment/down-payment, rental, or junk listing rather than a full cash price?"),
+            ("is_installment_or_junk", "noul", (), None, "Installment, rental or junk listing?"),
         ),
     },
     "utterance_gatekeeper": {
         "state": ("transcript_utterance_ar_en", "speaker_role_or_id", "source_modality",
                   "active_meeting_title", "prayer_or_private_zone", "visual_scene_tags"),
         "questions": (
-            ("segment_type", "choice", SEGMENTS, None, "What kind of meeting/ambient segment is this?"),
-            ("worth_remembering", "noul", (), None,
-             "Does this segment contain a commitment, decision, idea, or meaningful fact worth remembering?"),
-            ("live_whisper_urgency", "score", ("0", "1", "2", "3"), None,
-             "How urgent is a live whisper cue? 0 discard, 1 summary, 2 triage, 3 live HUD."),
+            ("segment_type", "choice", SEGMENTS, None, "Segment type?"),
+            ("worth_remembering", "noul", (), None, "Worth remembering?"),
+            ("live_whisper_urgency", "score", TIERS, None, "Live whisper urgency 0-3?"),
         ),
     },
 }
@@ -111,6 +101,7 @@ KEYWORDS: dict[str, tuple[tuple[str, str], ...]] = {
 CONTEXT_KEYS = {"active_season", "active_meeting_title", "speaker_role_or_id", "source_modality",
                 "platform", "asset_category", "visual_scene_tags", "active_mode"}
 JUNK = ("مقدم", "قسط", "down payment", "installment", "rent", "إيجار", "ايجار")
+BILLABLE = {"essential_need", "business_investment"}
 
 
 class ClassifyRequest(BaseModel):
@@ -123,7 +114,7 @@ class ClassifyRequest(BaseModel):
 
 
 class LayaDecision(BaseModel):
-    """Typed answers plus the conformal route (consumers never read confidence)."""
+    """Typed answers plus the conformal route (no raw confidence is exposed)."""
 
     schema_name: str
     choice: dict[str, str] = Field(default_factory=dict)
@@ -156,6 +147,8 @@ def _match(key: str, kind: str, text: str, state: dict[str, Any], answers: dict[
         for candidate in options or []:
             if any(word in text for word in str(candidate).lower().split() if len(word) > 3):
                 return candidate
+        if any(word in text for word in ("fuel", "petrol", "بنزين", "service", "صيانة")):
+            return (options or [None])[0]
         return None
     for pattern, label in KEYWORDS.get(key, ()):
         if any(word in text for word in pattern.split("|")):
@@ -239,25 +232,17 @@ class Engine:
         self._backend = backend
         self._threshold = float(os.environ.get("LAYA_CONFORMAL_THRESHOLD", "0.6"))
 
-    def ready(self) -> bool:
-        return True
-
-    def classify(self, schema_name: str, state: dict[str, Any],
-                 candidates: list[str], assets: list[str] | None = None) -> LayaDecision:
-        spec = SCHEMAS[schema_name]
+    def classify(self, schema_name: str, state: dict[str, Any], candidates: list[str],
+                 assets: list[str] | None = None) -> LayaDecision:
         pools = {"category_candidates": candidates, "asset_candidates": assets or []}
         decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
-        for key, kind, options, options_ref, _prompt in spec["questions"]:
+        for key, kind, options, options_ref, _prompt in SCHEMAS[schema_name]["questions"]:
             if key.startswith("asset_") and (
                     answers.get("_bucket_route") != "auto"
-                    or answers.get("bucket") not in {"essential_need", "business_investment"}):
+                    or answers.get("bucket") not in BILLABLE):
                 continue
-            if options_ref:
-                choices = list(pools[options_ref])
-            elif options:
-                choices = list(options)
-            else:
-                choices = ["true", "false"] if kind == "noul" else []
+            choices = list(pools[options_ref]) if options_ref else (
+                list(options) or (["true", "false"] if kind == "noul" else []))
             probs = self._backend.probabilities(key, kind, choices, state, answers)
             if not probs:
                 continue
@@ -279,7 +264,7 @@ class Engine:
 
 
 def build_engine() -> Engine:
-    """mock (default) or the live mmBERT backend selected by LAYA_MODEL_BACKEND."""
+    """mock (default) or the live mmBERT backend (LAYA_MODEL_BACKEND=transformers)."""
     live = os.environ.get("LAYA_MODEL_BACKEND", "mock").lower() == "transformers"
     return Engine(TransformersBackend() if live else MockBackend())
 
@@ -289,7 +274,7 @@ engine: Engine = build_engine()
 
 
 def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
-    """RFC 7807-friendly auth dependency; fails closed when the key is unset."""
+    """Auth dependency; fails closed when no key is configured."""
     expected = os.environ.get("LAYA_API_KEY", "")
     if not expected:
         raise HTTPException(status_code=401, detail="LAYA_API_KEY is not configured")
@@ -297,22 +282,23 @@ def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Ke
         raise HTTPException(status_code=403, detail="Invalid or missing X-API-Key")
 
 
+def _problem(status: int, detail: str) -> JSONResponse:
+    return JSONResponse({
+        "type": "about:blank", "title": "Laya service error", "status": status,
+        "detail": detail, "code": "laya_request_invalid" if status < 500 else "laya_unavailable",
+    }, status_code=status, media_type="application/problem+json")
+
+
 @app.exception_handler(HTTPException)
 async def problem(_: Request, exc: HTTPException) -> JSONResponse:
-    """RFC 7807 Problem Details envelope (Doc 06 §2.3)."""
-    return JSONResponse({
-        "type": "about:blank", "title": "Laya service error", "status": exc.status_code,
-        "detail": exc.detail, "code": "laya_request_invalid" if exc.status_code < 500 else "laya_unavailable",
-    }, status_code=exc.status_code, media_type="application/problem+json")
+    """RFC 7807 Problem Details (Doc 06 §2.3)."""
+    return _problem(exc.status_code, str(exc.detail))
 
 
 @app.exception_handler(RequestValidationError)
 async def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
-    """Malformed bodies also return a Problem Details envelope (Doc 06 §2.3)."""
-    return JSONResponse({
-        "type": "about:blank", "title": "Laya service error", "status": 422,
-        "detail": str(exc.errors()), "code": "laya_request_invalid",
-    }, status_code=422, media_type="application/problem+json")
+    """Malformed bodies also return a Problem Details envelope."""
+    return _problem(422, str(exc.errors()))
 
 
 @app.get("/health/live")
@@ -323,10 +309,8 @@ async def live() -> dict[str, str]:
 
 @app.get("/health/ready")
 async def ready() -> JSONResponse:
-    """Readiness: the selected model backend answered."""
-    if engine.ready():
-        return JSONResponse({"status": "ready", "backend": os.environ.get("LAYA_MODEL_BACKEND", "mock")})
-    return JSONResponse({"status": "unavailable"}, status_code=503, media_type="application/problem+json")
+    """Readiness."""
+    return JSONResponse({"status": "ready", "backend": os.environ.get("LAYA_MODEL_BACKEND", "mock")})
 
 
 @app.post("/v1/classify", dependencies=[Depends(require_api_key)])

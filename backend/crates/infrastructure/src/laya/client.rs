@@ -1,4 +1,4 @@
-//! Strongly-typed Laya client: `X-API-Key`, 500 ms timeout, circuit breaker.
+//! Laya client: `X-API-Key`, 500 ms timeout, circuit breaker.
 
 use std::time::Duration;
 
@@ -17,31 +17,17 @@ use super::{
 /// Doc 08 §TASK-201 hot-path budget.
 pub const LAYA_TIMEOUT: Duration = Duration::from_millis(500);
 
-/// Client settings; `from_env` reads `LAYA_SERVICE_URL` / `LAYA_API_KEY`.
+/// Client settings (`LAYA_SERVICE_URL` / `LAYA_API_KEY` in deployment).
 #[derive(Debug, Clone)]
 pub struct LayaClientConfig {
     /// Service base URL.
     pub base_url: String,
-    /// Shared API key (`X-API-Key`).
+    /// Shared API key.
     pub api_key: String,
     /// Per-call timeout.
     pub timeout: Duration,
     /// Breaker tuning.
     pub breaker: BreakerConfig,
-}
-
-impl LayaClientConfig {
-    /// Deployment defaults (see deploy/lifeos.env.example).
-    pub fn from_env() -> Result<Self, LayaError> {
-        Ok(Self {
-            base_url: std::env::var("LAYA_SERVICE_URL")
-                .unwrap_or_else(|_| "http://127.0.0.1:8000".to_owned()),
-            api_key: std::env::var("LAYA_API_KEY")
-                .map_err(|_| LayaError::Transport("LAYA_API_KEY is not set".to_owned()))?,
-            timeout: LAYA_TIMEOUT,
-            breaker: BreakerConfig::default(),
-        })
-    }
 }
 
 /// Typed client over `POST /v1/classify`.
@@ -68,12 +54,7 @@ impl LayaClient {
         })
     }
 
-    /// Builds the client from the deployment environment.
-    pub fn from_env() -> Result<Self, LayaError> {
-        Self::new(LayaClientConfig::from_env()?)
-    }
-
-    /// Schema #1.
+    /// Schema #1 — finance triage + asset linkage.
     pub async fn classify_finance_triage(
         &self,
         state: &FinanceTriageState,
@@ -87,7 +68,7 @@ impl LayaClient {
         .await
     }
 
-    /// Schema #2.
+    /// Schema #2 — macOS screen telemetry.
     pub async fn classify_screen_telemetry(
         &self,
         state: &ScreenTelemetryState,
@@ -96,7 +77,7 @@ impl LayaClient {
             .await
     }
 
-    /// Schema #3.
+    /// Schema #3 — notification / health urgency.
     pub async fn classify_notification_urgency(
         &self,
         state: &NotificationUrgencyState,
@@ -105,7 +86,7 @@ impl LayaClient {
             .await
     }
 
-    /// Schema #4.
+    /// Schema #4 — Egyptian market listing sanitizer.
     pub async fn classify_listing_sanitizer(
         &self,
         state: &ListingSanitizerState,
@@ -114,7 +95,7 @@ impl LayaClient {
             .await
     }
 
-    /// Schema #5.
+    /// Schema #5 — ambient utterance gatekeeper.
     pub async fn classify_utterance_gatekeeper(
         &self,
         state: &UtteranceGatekeeperState,

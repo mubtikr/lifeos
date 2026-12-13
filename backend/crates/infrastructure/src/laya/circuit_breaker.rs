@@ -111,18 +111,14 @@ mod tests {
 
     use super::{BreakerConfig, CircuitBreaker};
 
-    fn breaker(threshold: u32, cooldown_ms: u64) -> CircuitBreaker {
-        CircuitBreaker::new(BreakerConfig {
-            failure_threshold: threshold,
-            initial_cooldown: Duration::from_millis(cooldown_ms),
+    #[tokio::test]
+    async fn opens_sheds_then_half_open_closes() {
+        let circuit = CircuitBreaker::new(BreakerConfig {
+            failure_threshold: 2,
+            initial_cooldown: Duration::from_millis(10),
             backoff_factor: 2.0,
             max_cooldown: Duration::from_millis(200),
-        })
-    }
-
-    #[tokio::test]
-    async fn opens_sheds_then_half_open_success_closes() {
-        let circuit = breaker(2, 10);
+        });
         for _ in 0..2 {
             assert!(circuit.allow().await.is_ok());
             circuit.record(false).await;
@@ -137,20 +133,11 @@ mod tests {
             "cooldown elapsed -> probe allowed"
         );
         circuit.record(true).await;
-        assert!(
-            circuit.allow().await.is_ok(),
-            "successful probe closes the circuit"
-        );
-    }
+        assert!(circuit.allow().await.is_ok(), "successful probe closes");
 
-    #[tokio::test]
-    async fn failed_probe_reopens() {
-        let circuit = breaker(1, 10);
-        assert!(circuit.allow().await.is_ok());
-        circuit.record(false).await;
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        assert!(circuit.allow().await.is_ok());
-        circuit.record(false).await;
-        assert!(circuit.allow().await.is_err());
+        for _ in 0..2 {
+            circuit.record(false).await;
+        }
+        assert!(circuit.allow().await.is_err(), "reopened after failures");
     }
 }

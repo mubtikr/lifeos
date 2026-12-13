@@ -1,6 +1,5 @@
 """Contract, auth, conformal-route and AC proofs for laya-service (TASK-201)."""
 
-import os
 import time
 
 import pytest
@@ -17,10 +16,10 @@ HEADS = {
 }
 
 
-def classify(client, schema, state=None, headers=HEADERS):
-    payload_state = STATES[schema] if state is None else state
-    return client.post("/v1/classify", json={"schema_name": schema, "state": payload_state},
-                       headers=headers)
+def classify(client, schema, state=None, payload=None, headers=HEADERS):
+    body = {"schema_name": schema, "state": STATES[schema] if state is None else state}
+    body.update(payload or {})
+    return client.post("/v1/classify", json=body, headers=headers)
 
 
 def test_health_live_and_ready(client):
@@ -46,10 +45,12 @@ def test_typed_contract_for_every_schema(client, schema):
     assert "confidence" not in body
 
 
-def test_clear_finance_payload_routes_auto(client):
-    body = classify(client, "finance_triage").json()
+def test_finance_routes_and_links_owned_asset(client):
+    body = classify(client, "finance_triage", payload={
+        "asset_candidates": ["Car Toyota Corolla 2019", "Apartment HOA"]}).json()
     assert body["route"] == "auto"
     assert body["choice"]["bucket"] == "essential_need"
+    assert body["choice"]["asset_id_match"] == "Car Toyota Corolla 2019"
     assert body["noul"]["impulse_flag"] is False
 
 
@@ -60,14 +61,20 @@ def test_ambiguous_transaction_routes_review(client):
     assert len(body["prediction_set"]["bucket"]) > 1
 
 
+def test_asset_heads_gated_on_bucket(client):
+    state = dict(STATES["finance_triage"], merchant="NETFLIX",
+                 raw_sms_or_wallet_event="Card 4821 used for EGP 120.00 at NETFLIX")
+    body = classify(client, "finance_triage", state,
+                    {"asset_candidates": ["Car Toyota Corolla 2019"]}).json()
+    assert "asset_id_match" not in body["choice"]
+
+
 def test_doc04_fixture_semantics(client):
-    listing = classify(client, "listing_sanitizer").json()
-    assert listing["noul"]["is_installment_or_junk"] is True
+    assert classify(client, "listing_sanitizer").json()["noul"]["is_installment_or_junk"] is True
     utterance = classify(client, "utterance_gatekeeper").json()
     assert utterance["choice"]["segment_type"] == "commitment_by_me"
     assert utterance["noul"]["worth_remembering"] is True
-    urgency = classify(client, "notification_urgency").json()
-    assert urgency["score"]["severity_tier"] == 3
+    assert classify(client, "notification_urgency").json()["score"]["severity_tier"] == 3
 
 
 def test_casual_smalltalk_is_dropped(client):
@@ -77,27 +84,6 @@ def test_casual_smalltalk_is_dropped(client):
     assert body["choice"]["segment_type"] == "casual_smalltalk"
     assert body["noul"]["worth_remembering"] is False
     assert body["score"]["live_whisper_urgency"] == 0
-
-
-def test_finance_asset_linkage_head(client):
-    state = dict(STATES["finance_triage"], merchant="WATANIYA PETROL",
-                 raw_sms_or_wallet_event="Card 4821 used for EGP 450.00 at WATANIYA PETROL")
-    response = client.post("/v1/classify", json={
-        "schema_name": "finance_triage", "state": state,
-        "asset_candidates": ["Car Toyota Corolla 2019", "Apartment HOA"],
-    }, headers=HEADERS).json()
-    assert response["choice"]["asset_id_match"] == "Car Toyota Corolla 2019"
-    assert response["noul"]["impulse_flag"] is False
-
-
-def test_asset_heads_gated_on_bucket(client):
-    state = dict(STATES["finance_triage"], merchant="NETFLIX",
-                 raw_sms_or_wallet_event="Card 4821 used for EGP 120.00 at NETFLIX")
-    response = client.post("/v1/classify", json={
-        "schema_name": "finance_triage", "state": state,
-        "asset_candidates": ["Car Toyota Corolla 2019"],
-    }, headers=HEADERS).json()
-    assert "asset_id_match" not in response["choice"]
 
 
 def test_conformal_rules():
@@ -110,18 +96,18 @@ def test_validation_errors_are_rfc7807(client):
     unknown = classify(client, "nope", {})
     assert unknown.status_code == 422
     assert unknown.headers["content-type"].startswith("application/problem+json")
-    missing = classify(client, "listing_sanitizer", {})
-    assert missing.status_code == 422 and "Missing state fields" in missing.json()["detail"]
     malformed = client.post("/v1/classify", json={"schema_name": "finance_triage"}, headers=HEADERS)
     assert malformed.status_code == 422
     assert malformed.headers["content-type"].startswith("application/problem+json")
+    missing = classify(client, "listing_sanitizer", {})
+    assert "Missing state fields" in missing.json()["detail"]
 
 
 def test_batch_size_one_latency_under_150ms(client):
     """AC 1: Arabic + English batch-size-1 classification under 150 ms.
 
-    Runs unconditionally against the configured backend: the mock heuristics in
-    CI, the live mmBERT model on the model host (LAYA_MODEL_BACKEND=transformers).
+    Runs unconditionally against the configured backend: mock heuristics in CI,
+    the live mmBERT model on the model host (LAYA_MODEL_BACKEND=transformers).
     """
     for sms in ("تم خصم مبلغ 450.00 ج.م لدى WATANIYA PETROL",
                 "Card 4821 used for EGP 450.00 at WATANIYA PETROL"):

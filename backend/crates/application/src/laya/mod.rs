@@ -1,4 +1,4 @@
-//! Laya System 1 ports + Days 1–14 cold-start gate (TASK-201, Doc 04 §2).
+//! Laya System 1 ports (TASK-201, Doc 04 §2).
 
 use std::collections::BTreeMap;
 
@@ -45,7 +45,7 @@ pub enum LayaRoute {
     Review,
 }
 
-/// One typed decision: per-kind answers plus the conformal route.
+/// Typed decision: per-kind answers plus the conformal route.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct LayaDecision {
     /// Choice heads.
@@ -65,7 +65,7 @@ pub struct LayaDecision {
     pub prediction_set: BTreeMap<String, Vec<String>>,
 }
 
-/// Typed Laya failures (Doc 06 §2.3).
+/// Typed Laya failures (Doc 06 §2.3: no panics).
 #[derive(Debug, thiserror::Error)]
 pub enum LayaError {
     /// Transport / non-success response.
@@ -80,9 +80,6 @@ pub enum LayaError {
     /// Malformed decision body.
     #[error("laya returned an invalid decision: {0}")]
     InvalidResponse(String),
-    /// Feedback store failure.
-    #[error("laya feedback store failure: {0}")]
-    Store(String),
 }
 
 /// Classifies one state through the local Laya service.
