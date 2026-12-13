@@ -1,0 +1,297 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/core/api/lifeos_api.dart';
+import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/core/auth/local_auth_service.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+const _graceModeKey = 'settings.grace_mode';
+const _biometricLockKey = 'settings.biometric_lock';
+
+/// Settings shell (Doc 07 §6.5): Grace Mode, biometric app lock, data export
+/// and the mandatory Delete Account & All Data flow (Apple 5.1.1(v)).
+///
+/// States (Doc 01 §8-3): Loading = shimmer rows while the encrypted cache
+/// opens; Empty = the static shell is itself the empty state (no dataset);
+/// Populated = toggles + rows; Offline = cached-mode banner; Error = calm
+/// inline failure for export/delete with one-tap dismissal.
+class SettingsScreen extends ConsumerStatefulWidget {
+  /// Creates the settings shell.
+  const SettingsScreen({this.isOffline = false, super.key});
+
+  /// True when the device has no network.
+  final bool isOffline;
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _grace = false;
+  bool _loaded = false;
+  bool _biometricAvailable = false;
+  bool _biometricLock = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final db = await ref.read(lifeOsDatabaseProvider.future);
+    final grace = await db.readPayload(_graceModeKey);
+    final lock = await db.readPayload(_biometricLockKey);
+    final available = await ref
+        .read(localAuthGateProvider)
+        .isBiometricAvailable();
+    if (!mounted) return;
+    setState(() {
+      _grace = grace == 'true';
+      _biometricLock = lock == 'true';
+      _biometricAvailable = available;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _setGrace(bool value) async {
+    setState(() => _grace = value);
+    final db = await ref.read(lifeOsDatabaseProvider.future);
+    await db.writePayload(_graceModeKey, value.toString());
+  }
+
+  Future<void> _setBiometricLock(bool value) async {
+    if (value) {
+      // Only claim the lock after a successful biometric prompt.
+      final l10n = AppLocalizations.of(context);
+      final confirmed = await ref
+          .read(localAuthGateProvider)
+          .authenticate(l10n.settingsBiometricTitle);
+      if (!mounted || !confirmed) return;
+    }
+    setState(() => _biometricLock = value);
+    final db = await ref.read(lifeOsDatabaseProvider.future);
+    await db.writePayload(_biometricLockKey, value.toString());
+  }
+
+  Future<void> _export() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final data = await ref.read(accountGatewayProvider).exportAllData();
+      final dir = await getApplicationDocumentsDirectory();
+      final stamp = DateTime.now().toUtc().toIso8601String();
+      final file = File('${dir.path}/lifeos-export-$stamp.json');
+      await file.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(data),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).settingsExportDone(file.path),
+          ),
+        ),
+      );
+    } on Object {
+      if (mounted) {
+        setState(
+          () => _error = AppLocalizations.of(context).settingsExportError,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.settingsDeleteTitle),
+        content: Text(l10n.settingsDeleteBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.permissionNotNow),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.settingsDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(accountGatewayProvider).deleteAccount();
+      final db = await ref.read(lifeOsDatabaseProvider.future);
+      await db.clearAll();
+      await ref.read(authSessionProvider).clear();
+      await ref.read(authControllerProvider.notifier).signOut();
+      if (mounted) context.go('/login');
+    } on Object {
+      if (mounted) {
+        setState(
+          () => _error = AppLocalizations.of(context).settingsDeleteError,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  List<Widget> _body(AppLocalizations l10n, ThemeData theme) {
+    if (!_loaded) {
+      return [
+        const LoadingShimmer(
+          height: LifeOSTokens.spaceXl + LifeOSTokens.spaceMd,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        const LoadingShimmer(
+          height: LifeOSTokens.spaceXl + LifeOSTokens.spaceMd,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        const LoadingShimmer(
+          height: LifeOSTokens.spaceXl * 2 + LifeOSTokens.spaceMd,
+        ),
+      ];
+    }
+    return [
+      LifeOsCard(
+        child: Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.settingsGraceTitle),
+            subtitle: Text(
+              l10n.settingsGraceSubtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: LifeOsTheme.secondaryText(theme.brightness),
+              ),
+            ),
+            value: _grace,
+            onChanged: _setGrace,
+          ),
+        ),
+      ),
+      if (_biometricAvailable) ...[
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        LifeOsCard(
+          child: Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.settingsBiometricTitle),
+              subtitle: Text(
+                l10n.settingsBiometricSubtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+              ),
+              value: _biometricLock,
+              onChanged: _setBiometricLock,
+            ),
+          ),
+        ),
+      ],
+      const SizedBox(height: LifeOSTokens.spaceSm),
+      LifeOsCard(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.devices_outlined,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                title: Text(l10n.authPairDevice),
+                subtitle: Text(l10n.settingsPairSubtitle),
+                onTap: () => context.push('/pair'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.download_outlined,
+                  color: LifeOSTokens.pillarFinance,
+                ),
+                title: Text(l10n.settingsExportTitle),
+                subtitle: Text(l10n.settingsExportSubtitle),
+                trailing: _busy
+                    ? const SizedBox(
+                        width: LifeOSTokens.spaceTouchTarget,
+                        child: LoadingShimmer(height: LifeOSTokens.spaceMd),
+                      )
+                    : null,
+                onTap: _busy ? null : _export,
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.delete_outline,
+                  // WCAG AA on both themes: the semantic status red only
+                  // reaches 2.77:1 on Warm Paper, so the row uses the primary
+                  // text token and conveys destruction via wording + the
+                  // confirmation dialog, never colour alone.
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                title: Text(l10n.settingsDeleteTitle),
+                subtitle: Text(l10n.settingsDeleteSubtitle),
+                onTap: _busy ? null : _confirmDelete,
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        ErrorStateView(
+          title: l10n.settingsErrorTitle,
+          message: _error!,
+          retryLabel: l10n.retry,
+          onRetry: () => setState(() => _error = null),
+        ),
+      ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.isOffline) ...[
+                OfflineBanner(message: l10n.offlineBanner),
+                const SizedBox(height: LifeOSTokens.spaceSm),
+              ],
+              ..._body(l10n, theme),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

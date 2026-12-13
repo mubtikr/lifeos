@@ -53,6 +53,9 @@ class AuthSignedIn extends AuthState {
 /// Maps a generated-client exception onto [AuthFailure].
 AuthFailure mapAuthFailure(Object error) {
   if (error is ApiException) {
+    // The generated client wraps Socket/TLS/IO failures as ApiException(400)
+    // with an inner exception; those are offline, not bad credentials.
+    if (error.innerException != null) return AuthFailure.network;
     return switch (error.code) {
       400 || 401 => AuthFailure.wrongCredentials,
       409 => AuthFailure.emailTaken,
@@ -89,8 +92,6 @@ class AuthController extends _$AuthController {
   }
 
   AuthApi get _authApi => ref.read(authApiProvider);
-
-  DevicesApi get _devicesApi => ref.read(devicesApiProvider);
 
   /// Email + password login against `POST /api/v1/auth/login`.
   Future<AuthFailure?> login(String email, String password) async {
@@ -158,7 +159,7 @@ class AuthController extends _$AuthController {
   /// Issues the Mac-to-iPhone pairing QR/6-digit code (Doc 07 §6.1-39).
   Future<PairStartResponse?> startPairing() async {
     try {
-      return await _devicesApi.devicePairStart();
+      return await ref.read(pairingGatewayProvider).start();
     } on Object {
       return null;
     }

@@ -81,6 +81,27 @@ Future<AuthTokens?> refreshViaContract(String refreshToken) async {
   );
 }
 
+/// Pairing is a signed-in operation: the authenticated device issues the code
+/// (Doc 07 §6.1-39), so it must ride the JWT-bearing Dio, not the anonymous
+/// contract client.
+class PairingGateway {
+  /// Creates the gateway over the authenticated [Dio].
+  const PairingGateway(this._dio);
+
+  final Dio _dio;
+
+  /// Issues a single-use 6-digit pairing code.
+  Future<PairStartResponse?> start() async {
+    final response = await _dio.post<Object>('/api/v1/devices/pair/start');
+    return PairStartResponse.fromJson(response.data);
+  }
+}
+
+/// Authenticated pairing gateway provider.
+@Riverpod(keepAlive: true)
+PairingGateway pairingGateway(Ref ref) =>
+    PairingGateway(ref.watch(dioProvider));
+
 /// Authenticated account gateway provider.
 @Riverpod(keepAlive: true)
 AccountGateway accountGateway(Ref ref) =>

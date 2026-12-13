@@ -7,4 +7,5 @@ export 'src/lifeos_card.dart';
 export 'src/lifeos_theme.dart';
 export 'src/momentum_ring.dart';
 export 'src/numerals.dart';
+export 'src/spec_aliases.dart';
 export 'src/state_views.dart';

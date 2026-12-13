@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,7 +44,24 @@ class TodayHomeShell extends StatelessWidget {
             LifeOSTokens.spaceLg,
           ),
           children: [
-            Text(l10n.todayGreeting, style: theme.textTheme.headlineSmall),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.todayGreeting,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.settingsTitle,
+                  onPressed: () => context.push('/settings'),
+                  icon: Icon(
+                    Icons.settings_outlined,
+                    color: LifeOsTheme.secondaryText(theme.brightness),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: LifeOSTokens.spaceSm),
             ..._body(context, l10n),
           ],

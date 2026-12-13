@@ -169,6 +169,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline — showing cached data'**
   String get offlineBanner;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @authTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authTitle;
+
+  /// No description provided for @authSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your calm daily cockpit.'**
+  String get authSignInSubtitle;
+
+  /// No description provided for @authSignUpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first-party LifeOS account.'**
+  String get authSignUpSubtitle;
+
+  /// No description provided for @authEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmail;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPassword;
+
+  /// No description provided for @authLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get authLogIn;
+
+  /// No description provided for @authSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get authSignUp;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get authHaveAccount;
+
+  /// No description provided for @authNeedAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new account'**
+  String get authNeedAccount;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authPairDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a Mac'**
+  String get authPairDevice;
+
+  /// No description provided for @authEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get authEmailInvalid;
+
+  /// No description provided for @authPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters.'**
+  String get authPasswordShort;
+
+  /// No description provided for @authWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'That email and password did not match. Try again.'**
+  String get authWrongCredentials;
+
+  /// No description provided for @authEmailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered. Log in instead.'**
+  String get authEmailTaken;
+
+  /// No description provided for @authInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired. Request a new one.'**
+  String get authInvalidCode;
+
+  /// No description provided for @authRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a little, then try again.'**
+  String get authRateLimited;
+
+  /// No description provided for @authNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear to be offline. Check your connection and retry.'**
+  String get authNetwork;
+
+  /// No description provided for @authErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t sign you in.'**
+  String get authErrorTitle;
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetTitle;
+
+  /// No description provided for @resetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll email you a 6-digit code.'**
+  String get resetSubtitle;
+
+  /// No description provided for @resetCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code we emailed you and choose a new password.'**
+  String get resetCodeSent;
+
+  /// No description provided for @resetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get resetCode;
+
+  /// No description provided for @resetNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get resetNewPassword;
+
+  /// No description provided for @resetCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is exactly 6 digits.'**
+  String get resetCodeInvalid;
+
+  /// No description provided for @resetSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get resetSendCode;
+
+  /// No description provided for @resetSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save new password'**
+  String get resetSubmit;
+
+  /// No description provided for @pairingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair your Mac'**
+  String get pairingTitle;
+
+  /// No description provided for @pairingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code on your Mac, or type the 6 digits into LifeOS for macOS.'**
+  String get pairingSubtitle;
+
+  /// No description provided for @pairingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is single-use and works for both devices on the same account.'**
+  String get pairingHint;
+
+  /// No description provided for @pairingErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t start pairing.'**
+  String get pairingErrorTitle;
+
+  /// No description provided for @pairingExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {seconds}s'**
+  String pairingExpiresIn(int seconds);
+
+  /// No description provided for @permissionEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get permissionEnable;
+
+  /// No description provided for @permissionNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get permissionNotNow;
+
+  /// No description provided for @permissionOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get permissionOpenSettings;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsGraceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace / Sick Mode'**
+  String get settingsGraceTitle;
+
+  /// No description provided for @settingsGraceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Soften blocking friction for a day without losing momentum.'**
+  String get settingsGraceSubtitle;
+
+  /// No description provided for @settingsBiometricTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID / Touch ID App Lock'**
+  String get settingsBiometricTitle;
+
+  /// No description provided for @settingsBiometricSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Require biometrics to open LifeOS on this device.'**
+  String get settingsBiometricSubtitle;
+
+  /// No description provided for @settingsExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all data'**
+  String get settingsExportTitle;
+
+  /// No description provided for @settingsExportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a JSON copy of everything in your account.'**
+  String get settingsExportSubtitle;
+
+  /// No description provided for @settingsExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export saved to {path}'**
+  String settingsExportDone(String path);
+
+  /// No description provided for @settingsExportError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t export your data. Try again.'**
+  String get settingsExportError;
+
+  /// No description provided for @settingsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteTitle;
+
+  /// No description provided for @settingsDeleteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes your account and every record it owns.'**
+  String get settingsDeleteSubtitle;
+
+  /// No description provided for @settingsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your account and all of your data. This cannot be undone.'**
+  String get settingsDeleteBody;
+
+  /// No description provided for @settingsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete forever'**
+  String get settingsDeleteConfirm;
+
+  /// No description provided for @settingsDeleteError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete your account. Try again.'**
+  String get settingsDeleteError;
+
+  /// No description provided for @settingsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get settingsErrorTitle;
+
+  /// No description provided for @settingsPairSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a QR and 6-digit code to sign in on your Mac.'**
+  String get settingsPairSubtitle;
 }
 
 class _AppLocalizationsDelegate
