@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:api_client/api.dart';
@@ -18,25 +19,38 @@ TokenResponse _token(String access) => TokenResponse(
   tokenType: 'Bearer',
 );
 
+/// Builds the exact RFC 7807 body `auth_problem` sends on the wire.
+String _problem({
+  required String code,
+  required String detail,
+  int status = 400,
+  String title = 'Bad Request',
+  String instance = '/api/v1/auth/register',
+}) =>
+    '{"type":"about:blank","title":"$title","status":$status,'
+    '"detail":"$detail","instance":"$instance","code":"$code"}';
+
 class _FakeAuthApi extends AuthApi {
-  _FakeAuthApi(this.loginResult);
+  _FakeAuthApi(this.loginResult, {this.registerResult});
 
   final Object? loginResult;
+  final Object? registerResult;
   String? lastEmail;
   int logoutCalls = 0;
 
   @override
   Future<TokenResponse?> authLogin(LoginRequest loginRequest) async {
     lastEmail = loginRequest.email;
-    final result = loginResult;
-    if (result is TokenResponse) return result;
-    if (result is Exception) throw result;
-    return null;
+    return _respond(loginResult);
   }
 
   @override
   Future<TokenResponse?> authRegister(RegisterRequest registerRequest) async {
-    final result = loginResult;
+    lastEmail = registerRequest.email;
+    return _respond(registerResult ?? loginResult);
+  }
+
+  TokenResponse? _respond(Object? result) {
     if (result is TokenResponse) return result;
     if (result is Exception) throw result;
     return null;
@@ -129,9 +143,40 @@ void main() {
     );
   });
 
+  test('sign-up persists the token pair and signs in (201 path)', () async {
+    final api = _FakeAuthApi(_token('access-2'));
+    final container = _container(authApi: api);
+    addTearDown(container.dispose);
+    await container.read(authControllerProvider.future);
+
+    final failure = await container
+        .read(authControllerProvider.notifier)
+        .signUp('fresh@lifeos.app', 'valid-password');
+
+    expect(failure, isNull);
+    expect(api.lastEmail, 'fresh@lifeos.app');
+    final tokens = await AuthSession().read();
+    expect(tokens?.accessToken, 'access-2');
+    expect(
+      container.read(authControllerProvider).value?.isSignedIn,
+      isTrue,
+    );
+  });
+
   test('wrong password maps to a calm wrongCredentials failure', () async {
     final container = _container(
-      authApi: _FakeAuthApi(ApiException(401, 'Unauthorized')),
+      authApi: _FakeAuthApi(
+        ApiException(
+          401,
+          _problem(
+            code: 'invalid_credentials',
+            detail: 'invalid email or password',
+            status: 401,
+            title: 'Unauthorized',
+            instance: '/api/v1/auth/login',
+          ),
+        ),
+      ),
     );
     addTearDown(container.dispose);
     await container.read(authControllerProvider.future);
@@ -140,7 +185,7 @@ void main() {
         .read(authControllerProvider.notifier)
         .login('founder@lifeos.app', 'nope');
 
-    expect(failure, AuthFailure.wrongCredentials);
+    expect(failure, isA<WrongCredentials>());
     expect(await AuthSession().read(), isNull);
   });
 
@@ -162,12 +207,23 @@ void main() {
         .read(authControllerProvider.notifier)
         .login('founder@lifeos.app', 'password');
 
-    expect(failure, AuthFailure.network);
+    expect(failure, isA<NetworkFailure>());
   });
 
-  test('taken email maps to emailTaken on sign-up', () async {
+  test('taken email maps to emailTaken on sign-up (409 path)', () async {
     final container = _container(
-      authApi: _FakeAuthApi(ApiException(409, 'Conflict')),
+      authApi: _FakeAuthApi(
+        null,
+        registerResult: ApiException(
+          409,
+          _problem(
+            code: 'email_taken',
+            detail: 'email already registered',
+            status: 409,
+            title: 'Conflict',
+          ),
+        ),
+      ),
     );
     addTearDown(container.dispose);
     await container.read(authControllerProvider.future);
@@ -176,7 +232,67 @@ void main() {
         .read(authControllerProvider.notifier)
         .signUp('founder@lifeos.app', 'str0ng-password');
 
-    expect(failure, AuthFailure.emailTaken);
+    expect(failure, isA<EmailTaken>());
+  });
+
+  test('sign-up 400 surfaces the server ProblemDetails reason (AC 1)', () {
+    const detail = 'password must be 8 to 128 characters';
+    final failure = mapAuthFailure(
+      ApiException(400, _problem(code: 'invalid_request', detail: detail)),
+      isSignUp: true,
+    );
+
+    expect(failure, isA<ServerRejected>());
+    expect((failure as ServerRejected).detail, detail);
+  });
+
+  test('sign-up 400 with an unparseable body stays a server rejection', () {
+    final failure = mapAuthFailure(
+      ApiException(400, 'Bad Request'),
+      isSignUp: true,
+    );
+
+    expect(failure, isA<ServerRejected>());
+    expect((failure as ServerRejected).detail, isNull);
+  });
+
+  test('sign-in 400 with an unparseable body keeps the mismatch copy', () {
+    final failure = mapAuthFailure(ApiException(400, 'Bad Request'));
+
+    expect(failure, isA<WrongCredentials>());
+  });
+
+  test('sign-in 400 ProblemDetails surfaces the server reason too', () {
+    const detail = 'email is not valid';
+    final failure = mapAuthFailure(
+      ApiException(400, _problem(code: 'invalid_request', detail: detail)),
+    );
+
+    expect(failure, isA<ServerRejected>());
+    expect((failure as ServerRejected).detail, detail);
+  });
+
+  test('429 maps to rateLimited; timeouts and unknown errors are calm', () {
+    expect(
+      mapAuthFailure(
+        ApiException(
+          429,
+          _problem(
+            code: 'rate_limited',
+            detail: 'too many attempts; retry later',
+            status: 429,
+            title: 'Too Many Requests',
+          ),
+        ),
+      ),
+      isA<RateLimited>(),
+    );
+    expect(mapAuthFailure(TimeoutException('slow')), isA<NetworkFailure>());
+    expect(mapAuthFailure(StateError('boom')), isA<UnknownFailure>());
+    expect(
+      mapAuthFailure(ApiException(500, 'Internal Server Error')),
+      isA<UnknownFailure>(),
+    );
   });
 
   test(
@@ -209,7 +325,7 @@ void main() {
               code: '000000',
               newPassword: 'new-password',
             ),
-        AuthFailure.invalidCode,
+        isA<InvalidCode>(),
       );
 
       final limited = _container(
@@ -221,7 +337,7 @@ void main() {
         await limited
             .read(authControllerProvider.notifier)
             .requestPasswordReset('founder@lifeos.app'),
-        AuthFailure.rateLimited,
+        isA<RateLimited>(),
       );
     },
   );

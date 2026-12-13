@@ -82,10 +82,11 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   }
 
   String _copy(AppLocalizations l10n, AuthFailure failure) => switch (failure) {
-    AuthFailure.invalidCode => l10n.authInvalidCode,
-    AuthFailure.wrongCredentials => l10n.authInvalidCode,
-    AuthFailure.rateLimited => l10n.authRateLimited,
-    AuthFailure.network => l10n.authNetwork,
+    InvalidCode() => l10n.authInvalidCode,
+    WrongCredentials() => l10n.authInvalidCode,
+    RateLimited() => l10n.authRateLimited,
+    NetworkFailure() => l10n.authNetwork,
+    ServerRejected(:final detail) => detail ?? l10n.errorMessage,
     _ => l10n.errorMessage,
   };
 
