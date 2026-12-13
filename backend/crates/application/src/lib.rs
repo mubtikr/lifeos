@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod laya;
+
 use lifeos_domain::DependencyState;
 
 /// A single external dependency that readiness can probe.
