@@ -11,7 +11,7 @@ on `route`/`prediction_set`, never raw confidence. Schemas: `finance_triage`,
 `GET /health/live` + `/health/ready` are unauthenticated.
 
 Env: `LAYA_API_KEY` (required), `LAYA_MODEL_BACKEND` (`mock` | `laya`),
-`LAYA_MODEL_ID`, `LAYA_CONFORMAL_THRESHOLD` (0.60), `LAYA_TORCH_THREADS` (8),
+`LAYA_MODEL_ID`, `LAYA_CONFORMAL_THRESHOLD` (0.60, mock backend only),
 `LAYA_UDS_PATH` (Unix socket instead of TCP `:8000`). Operators add `LAYA_API_KEY`
 beside `LAYA_SERVICE_URL` in `deploy/lifeos.env.example`.
 
