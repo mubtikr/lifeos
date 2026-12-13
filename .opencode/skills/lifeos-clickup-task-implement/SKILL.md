@@ -155,3 +155,12 @@ as live task references, and reviewers resolve the task from them.
 Report: steps completed (all confirmed), test results, review findings —
 valid → fixed, invalid → dropped with the reason — branch, commit sha, PR
 URL, and any follow-ups recorded.
+
+## Real-screenshot evidence (Doc 09 v3.5 — binding)
+
+When the task touched UI or client↔server requests, the PR body MUST embed real
+screenshots (as images, never committed to the repo) covering every scenario the
+PR claims: success + every failure variant, on Android (Genymotion), iOS, and
+macOS; plus captures of the actual network requests/responses (endpoint, status,
+body). Include before/after pairs for bug fixes. The reviewer blocks UI/network
+PRs without complete screenshot evidence.
