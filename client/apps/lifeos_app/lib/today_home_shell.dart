@@ -116,6 +116,7 @@ class TodayHomeShell extends StatelessWidget {
         message: l10n.nothingScheduled,
         actionLabel: l10n.planDay,
         onAction: HapticFeedback.selectionClick,
+        primary: false,
       ),
     );
   }

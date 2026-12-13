@@ -66,6 +66,7 @@ class EmptyStateView extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onAction,
+    this.primary = true,
     super.key,
   });
 
@@ -80,6 +81,9 @@ class EmptyStateView extends StatelessWidget {
 
   /// Primary action handler.
   final VoidCallback onAction;
+
+  /// Whether the action is the viewport's single Dawn Gold CTA (Doc 01 §8-7).
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +100,10 @@ class EmptyStateView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsButton(label: actionLabel, onPressed: onAction),
+        if (primary)
+          LifeOsButton(label: actionLabel, onPressed: onAction)
+        else
+          LifeOsTextButton(label: actionLabel, onPressed: onAction),
       ],
     );
   }

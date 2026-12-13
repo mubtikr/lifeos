@@ -1,0 +1,4 @@
+tags:
+  golden:
+    # Golden images are rendered on macOS (the Impeller/Metal reference
+    # platform) and enforced by the dedicated goldens CI job.

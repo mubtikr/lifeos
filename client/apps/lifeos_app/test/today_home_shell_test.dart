@@ -41,6 +41,8 @@ void main() {
     expect(find.text("Today's Highlight"), findsOneWidget);
     expect(find.text('Enter Laser Mode'), findsOneWidget);
     expect(find.byType(LifeOsCard), findsNWidgets(2));
+    // Doc 01 §8-7: at most one Dawn Gold primary CTA per viewport.
+    expect(find.byType(LifeOsButton), findsOneWidget);
   });
 
   testWidgets('offline state shows the cached-data banner', (tester) async {

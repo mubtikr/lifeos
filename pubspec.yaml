@@ -24,7 +24,12 @@ melos:
       description: Doc 06 Gate 1 — dart format --set-exit-if-changed
       exec: dart format --output=none --set-exit-if-changed .
     test:
-      description: Doc 06 Gate 2/3 — unit, widget, and golden tests
-      exec: flutter test
+      description: Doc 06 Gate 2 — unit and widget tests (goldens run on macOS)
+      exec: flutter test --exclude-tags golden
       packageFilters:
         dirExists: test
+    test:goldens:
+      description: Doc 06 Gate 3 — 3-variant golden tests (macOS renderer)
+      exec: flutter test --tags golden
+      packageFilters:
+        scope: lifeos_app
