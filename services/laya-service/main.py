@@ -236,6 +236,7 @@ class Engine:
     def classify(self, schema_name: str, state: dict[str, Any], candidates: list[str],
                  assets: list[str] | None = None) -> LayaDecision:
         pools = {"category_candidates": candidates, "asset_candidates": assets or []}
+        text = _text(state)
         decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
         for key, kind, options, options_ref, _prompt in SCHEMAS[schema_name]["questions"]:
             if key == "asset_id_match":
@@ -244,6 +245,12 @@ class Engine:
                 if answers.get("_bucket_route") != "auto" or answers.get("bucket") not in BILLABLE:
                     continue
             if key == "asset_expense_type" and "asset_id_match" not in answers:
+                continue
+            if key == "asset_id_match" and not any(
+                    word in text for candidate in pools["asset_candidates"]
+                    for word in str(candidate).lower().split() if len(word) > 3):
+                routes.append("review")
+                decision.prediction_set[key] = list(pools["asset_candidates"])
                 continue
             choices = list(pools[options_ref]) if options_ref else (
                 list(options) or (["true", "false"] if kind == "noul" else []))

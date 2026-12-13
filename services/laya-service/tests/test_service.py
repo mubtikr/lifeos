@@ -64,6 +64,23 @@ def test_ambiguous_transaction_routes_review(client):
     assert len(body["prediction_set"]["bucket"]) > 1
 
 
+class ConfidentBackend:
+    """Simulates mmBERT: always returns the sole option with probability 1.0."""
+
+    def probabilities(self, key, kind, options, state, answers):
+        return {options[0]: 1.0} if options else {}
+
+
+def test_live_backend_cannot_autolink_unmatched_asset():
+    state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
+                 raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900")
+    engine = __import__("main").Engine(ConfidentBackend())
+    decision = engine.classify("finance_triage", state, [], ["Apartment HOA"])
+    assert "asset_id_match" not in decision.choice
+    assert decision.prediction_set["asset_id_match"] == ["Apartment HOA"]
+    assert decision.route == "review"
+
+
 def test_unmatched_asset_never_autolinks(client):
     state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
                  raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900")
