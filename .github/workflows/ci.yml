@@ -141,10 +141,11 @@ jobs:
             echo "No Pigeon schemas yet — nothing to regenerate."
             exit 0
           fi
-          flutter pub get
+          (cd client/packages/native_bridge && flutter pub get)
           for schema in "${schemas[@]}"; do
             (cd client/packages/native_bridge && dart run pigeon --input "pigeons/$(basename "$schema")")
           done
+          dart format client/packages/native_bridge/lib/src/generated >/dev/null
           git diff --exit-code
       - name: OpenAPI drift check
         run: |
