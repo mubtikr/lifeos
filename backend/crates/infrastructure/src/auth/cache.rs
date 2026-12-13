@@ -63,21 +63,23 @@ impl PairingStore for RedisPairingStore {
         code_hash: &str,
         user_id: Uuid,
         ttl_secs: u64,
-    ) -> Result<(), AuthError> {
+    ) -> Result<bool, AuthError> {
         let mut connection = self
             .client
             .get_multiplexed_async_connection()
             .await
             .map_err(|error| redis_error(&error))?;
-        let _: () = redis::cmd("SET")
+        // NX: never overwrite another user's live code on a 6-digit collision.
+        let inserted: Option<String> = redis::cmd("SET")
             .arg(format!("pair:{code_hash}"))
             .arg(user_id.to_string())
             .arg("EX")
             .arg(ttl_secs)
+            .arg("NX")
             .query_async(&mut connection)
             .await
             .map_err(|error| redis_error(&error))?;
-        Ok(())
+        Ok(inserted.is_some())
     }
 
     async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError> {

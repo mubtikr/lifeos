@@ -120,13 +120,24 @@ pub async fn pair_start(
 pub async fn pair_confirm(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
     ApiJson(body): ApiJson<PairConfirmRequest>,
 ) -> Response {
     let instance = uri.path().to_owned();
     let Some(auth) = state.auth() else {
         return unavailable(instance);
     };
-    match auth.pair_confirm(&body.code, &body.platform).await {
+    let client_hint = headers
+        .get("x-forwarded-for")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(',').next())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("unknown");
+    match auth
+        .pair_confirm(&body.code, &body.platform, client_hint)
+        .await
+    {
         Ok((device_id, pair)) => (
             StatusCode::OK,
             [

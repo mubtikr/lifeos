@@ -207,7 +207,15 @@ impl AuthService {
         self.store
             .replace_reset_code(user.id, &self.tokens.hash_refresh(&code), expires_at)
             .await?;
-        self.email.send_reset_code(&email, &code).await?;
+        // Fire-and-forget keeps the known-email path as fast as the unknown one,
+        // so timing does not disclose account existence (provider calls can take
+        // up to 10 s and must not run on the response path).
+        let email_client = Arc::clone(&self.email);
+        tokio::spawn(async move {
+            if let Err(error) = email_client.send_reset_code(&email, &code).await {
+                tracing::error!(%error, "password reset email failed");
+            }
+        });
         Ok(())
     }
 
@@ -275,11 +283,19 @@ impl AuthService {
         {
             return Err(AuthError::RateLimited);
         }
-        let code = self.tokens.new_six_digit_code();
-        self.pairing
-            .put_code(&self.tokens.hash_refresh(&code), user_id, PAIRING_TTL_SECS)
-            .await?;
-        Ok(code)
+        // Collisions on a 6-digit code are possible; NX insert + retry keeps
+        // each code bound to exactly one account.
+        for _ in 0..5 {
+            let code = self.tokens.new_six_digit_code();
+            let stored = self
+                .pairing
+                .put_code(&self.tokens.hash_refresh(&code), user_id, PAIRING_TTL_SECS)
+                .await?;
+            if stored {
+                return Ok(code);
+            }
+        }
+        Err(AuthError::RateLimited)
     }
 
     /// Consumes a pairing code and starts the new device's first session.
@@ -287,14 +303,24 @@ impl AuthService {
         &self,
         code: &str,
         platform: &str,
+        client_hint: &str,
     ) -> Result<(Uuid, TokenPair), AuthError> {
         if !matches!(platform, "ios" | "macos" | "android") {
             return Err(invalid("platform must be ios, macos or android"));
         }
-        if !self.limiter.allow("pair-confirm", 30, 60).await? {
-            return Err(AuthError::RateLimited);
-        }
         let code_hash = self.tokens.hash_refresh(code.trim());
+        // Three gates: per submitted code, per client hint (X-Forwarded-For),
+        // and a coarse global ceiling that bounds guessing across fresh codes
+        // without letting one attacker lock pairing out entirely.
+        for (key, max, window) in [
+            (format!("pair-confirm:code:{code_hash}"), 5, 60),
+            (format!("pair-confirm:client:{client_hint}"), 10, 60),
+            ("pair-confirm:global".to_owned(), 120, 60),
+        ] {
+            if !self.limiter.allow(&key, max, window).await? {
+                return Err(AuthError::RateLimited);
+            }
+        }
         let user_id = self
             .pairing
             .take_code(&code_hash)
