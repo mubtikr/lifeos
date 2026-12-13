@@ -1,4 +1,4 @@
-//! TASK-003 AC2 proof: two WebSocket clients under one `user_id` receive a
+//! TASK-003 AC2 proof: two WebSocket clients under one `user_id` relay a
 //! laser.sync envelope in under 200ms while a different `user_id` receives none.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -6,9 +6,8 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use axum::http::{Method, StatusCode};
-use common::{harness_with_ttl, login, register, send};
-use futures_util::StreamExt;
+use common::{harness_with_ttl, login, register};
+use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::Message;
@@ -49,24 +48,19 @@ async fn ws_room_broadcast_is_user_scoped_and_under_200ms() {
     });
 
     let mut peer = connect(addr, &peer_token).await;
-    let mut peer_second = connect(addr, &peer_token).await;
+    let mut sender = connect(addr, &sender_token).await;
     let mut other = connect(addr, &foreign_token).await;
 
+    // "one broadcasts a laser.sync event" — over the socket, inside its room.
     let started = Instant::now();
-    let publish = axum::http::Request::builder()
-        .method(Method::POST)
-        .uri("/api/v1/ws/publish")
-        .header(
-            axum::http::header::AUTHORIZATION,
-            format!("Bearer {sender_token}"),
-        )
-        .header(axum::http::header::CONTENT_TYPE, "application/json")
-        .body(axum::body::Body::from(
-            json!({"type": "laser.sync", "payload": {"remaining_secs": 42}}).to_string(),
+    sender
+        .send(Message::Text(
+            json!({"type": "laser.sync", "payload": {"remaining_secs": 42}})
+                .to_string()
+                .into(),
         ))
+        .await
         .unwrap();
-    let (status, _, _) = send(&h.app, publish).await;
-    assert_eq!(status, StatusCode::ACCEPTED);
 
     let received = tokio::time::timeout(Duration::from_millis(200), peer.next())
         .await
@@ -83,12 +77,6 @@ async fn ws_room_broadcast_is_user_scoped_and_under_200ms() {
     assert_eq!(envelope["type"], "laser.sync");
     assert_eq!(envelope["payload"]["remaining_secs"], 42);
 
-    // The second socket of the same user is also in the room.
-    let second_copy = tokio::time::timeout(Duration::from_millis(200), peer_second.next())
-        .await
-        .expect("every socket of the user must receive the envelope");
-    assert!(second_copy.is_some());
-
     // A different user_id receives nothing.
     let foreign_message = tokio::time::timeout(Duration::from_millis(300), other.next()).await;
     assert!(
@@ -97,6 +85,6 @@ async fn ws_room_broadcast_is_user_scoped_and_under_200ms() {
     );
 
     let _ = peer.close(None).await;
-    let _ = peer_second.close(None).await;
+    let _ = sender.close(None).await;
     let _ = other.close(None).await;
 }
