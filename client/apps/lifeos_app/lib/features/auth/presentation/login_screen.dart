@@ -60,12 +60,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   String _failureCopy(AppLocalizations l10n, AuthFailure failure) =>
       switch (failure) {
-        AuthFailure.wrongCredentials => l10n.authWrongCredentials,
-        AuthFailure.emailTaken => l10n.authEmailTaken,
-        AuthFailure.invalidCode => l10n.authInvalidCode,
-        AuthFailure.rateLimited => l10n.authRateLimited,
-        AuthFailure.network => l10n.authNetwork,
-        AuthFailure.unknown => l10n.errorMessage,
+        WrongCredentials() => l10n.authWrongCredentials,
+        EmailTaken() => l10n.authEmailTaken,
+        InvalidCode() => l10n.authInvalidCode,
+        RateLimited() => l10n.authRateLimited,
+        NetworkFailure() => l10n.authNetwork,
+        UnknownFailure() => l10n.errorMessage,
+        // The server's own RFC 7807 reason wins (TASK-007 AC 1); a parsed
+        // sign-up rejection never falls back to the sign-in mismatch copy.
+        ServerRejected(:final detail) =>
+          detail != null && detail.isNotEmpty
+              ? detail
+              : _signUp
+              ? l10n.authSignUpInvalid
+              : l10n.authWrongCredentials,
       };
 
   @override
@@ -105,7 +113,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 OfflineBanner(message: l10n.offlineBanner),
                 const SizedBox(height: LifeOSTokens.spaceSm),
               ],
-              Text(l10n.authTitle, style: theme.textTheme.headlineSmall),
+              Text(
+                _signUp ? l10n.authSignUpTitle : l10n.authTitle,
+                style: theme.textTheme.headlineSmall,
+              ),
               const SizedBox(height: LifeOSTokens.spaceXs),
               Text(
                 _signUp ? l10n.authSignUpSubtitle : l10n.authSignInSubtitle,
@@ -116,6 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: LifeOSTokens.spaceMd),
               Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   children: [
                     AuthField(
@@ -124,10 +136,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      validator: (value) =>
-                          (value == null || !value.contains('@'))
-                          ? l10n.authEmailInvalid
-                          : null,
+                      // Parity with the backend policy
+                      // (`validate_credentials`): trimmed 3-254 chars
+                      // containing '@' (TASK-007 context 3).
+                      validator: (value) {
+                        final email = value?.trim() ?? '';
+                        return email.length < 3 ||
+                                email.length > 254 ||
+                                !email.contains('@')
+                            ? l10n.authEmailInvalid
+                            : null;
+                      },
                     ),
                     AuthField(
                       label: l10n.authPassword,
@@ -135,16 +154,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       obscure: true,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.password],
-                      validator: (value) => (value == null || value.length < 8)
-                          ? l10n.authPasswordShort
-                          : null,
+                      // Same 8-128 length policy the server enforces
+                      // (Doc 06 §2.4, service.rs validate_credentials).
+                      validator: (value) {
+                        final length = value?.length ?? 0;
+                        return length < 8 || length > 128
+                            ? l10n.authPasswordShort
+                            : null;
+                      },
                     ),
                   ],
                 ),
               ),
               if (_failure != null) ...[
                 CalmErrorView(
-                  title: l10n.authErrorTitle,
+                  title: _signUp
+                      ? l10n.authSignUpErrorTitle
+                      : l10n.authErrorTitle,
                   message: _failureCopy(l10n, _failure!),
                   retryLabel: l10n.retry,
                   onRetry: _submit,
@@ -161,7 +187,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: LifeOSTokens.spaceXs),
               LifeOsTextButton(
                 label: _signUp ? l10n.authHaveAccount : l10n.authNeedAccount,
-                onPressed: () => setState(() => _signUp = !_signUp),
+                onPressed: () => setState(() {
+                  _signUp = !_signUp;
+                  // A stale failure must never render under the other mode's
+                  // header (TASK-007 AC 4).
+                  _failure = null;
+                }),
               ),
               LifeOsTextButton(
                 label: l10n.authForgotPassword,

@@ -56,6 +56,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authTitle => 'Welcome back';
 
   @override
+  String get authSignUpTitle => 'Create your account';
+
+  @override
   String get authSignInSubtitle => 'Sign in to your calm daily cockpit.';
 
   @override
@@ -89,7 +92,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authEmailInvalid => 'Enter a valid email address.';
 
   @override
-  String get authPasswordShort => 'Use at least 8 characters.';
+  String get authPasswordShort => 'Use 8 to 128 characters.';
 
   @override
   String get authWrongCredentials =>
@@ -113,6 +116,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authErrorTitle => 'We couldn\'t sign you in.';
+
+  @override
+  String get authSignUpErrorTitle => 'We couldn\'t create your account.';
+
+  @override
+  String get authSignUpInvalid =>
+      'Check the email and password, then try again.';
 
   @override
   String get resetTitle => 'Reset password';

@@ -55,6 +55,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authTitle => 'أهلاً بعودتك';
 
   @override
+  String get authSignUpTitle => 'أنشئ حسابك';
+
+  @override
   String get authSignInSubtitle => 'سجّل الدخول إلى مساحة يومك الهادئة.';
 
   @override
@@ -88,7 +91,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authEmailInvalid => 'أدخل بريداً إلكترونياً صالحاً.';
 
   @override
-  String get authPasswordShort => 'استخدم 8 أحرف على الأقل.';
+  String get authPasswordShort => 'استخدم من 8 إلى 128 حرفاً.';
 
   @override
   String get authWrongCredentials =>
@@ -110,6 +113,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authErrorTitle => 'تعذّر تسجيل الدخول.';
+
+  @override
+  String get authSignUpErrorTitle => 'تعذّر إنشاء الحساب.';
+
+  @override
+  String get authSignUpInvalid => 'تحقق من البريد وكلمة المرور ثم حاول مجدداً.';
 
   @override
   String get resetTitle => 'إعادة تعيين كلمة المرور';

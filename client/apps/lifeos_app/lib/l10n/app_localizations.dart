@@ -188,6 +188,12 @@ abstract class AppLocalizations {
   /// **'Welcome back'**
   String get authTitle;
 
+  /// No description provided for @authSignUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get authSignUpTitle;
+
   /// No description provided for @authSignInSubtitle.
   ///
   /// In en, this message translates to:
@@ -257,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @authPasswordShort.
   ///
   /// In en, this message translates to:
-  /// **'Use at least 8 characters.'**
+  /// **'Use 8 to 128 characters.'**
   String get authPasswordShort;
 
   /// No description provided for @authWrongCredentials.
@@ -295,6 +301,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t sign you in.'**
   String get authErrorTitle;
+
+  /// No description provided for @authSignUpErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t create your account.'**
+  String get authSignUpErrorTitle;
+
+  /// No description provided for @authSignUpInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the email and password, then try again.'**
+  String get authSignUpInvalid;
 
   /// No description provided for @resetTitle.
   ///
