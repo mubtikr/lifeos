@@ -1,0 +1,14 @@
+{
+  "appTitle": "LifeOS",
+  "todayGreeting": "صباح الخير",
+  "todayHighlight": "أهم إنجاز اليوم",
+  "highlightTitle": "أكمل تدفق المصادقة",
+  "enterLaserMode": "ابدأ وضع التركيز",
+  "nextUp": "التالي",
+  "nothingScheduled": "لا شيء مجدول بعد — يومك خالٍ.",
+  "planDay": "خطّط ليومك",
+  "errorTitle": "حدث خطأ ما.",
+  "errorMessage": "تعذّر تحميل هذه الشاشة. حاول مرة أخرى.",
+  "retry": "إعادة المحاولة",
+  "offlineBanner": "غير متصل — يتم عرض البيانات المخزّنة"
+}

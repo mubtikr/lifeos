@@ -1,0 +1,30 @@
+name: lifeos_workspace
+description: LifeOS Dart/Flutter pub workspace root (Doc 07 §1).
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - client/apps/lifeos_app
+  - client/packages/lifeos_ui
+  - client/packages/native_bridge
+  - client/packages/api_client
+
+dev_dependencies:
+  melos: ^8.10.2
+
+# Melos 8 reads its configuration from this pubspec (melos.yaml is legacy).
+melos:
+  scripts:
+    analyze:
+      description: Doc 06 Gate 1 — flutter analyze --fatal-infos across client/
+      exec: flutter analyze --fatal-infos
+    format:
+      description: Doc 06 Gate 1 — dart format --set-exit-if-changed
+      exec: dart format --output=none --set-exit-if-changed .
+    test:
+      description: Doc 06 Gate 2/3 — unit, widget, and golden tests
+      exec: flutter test
+      packageFilters:
+        dirExists: test

@@ -1,0 +1,14 @@
+{
+  "appTitle": "LifeOS",
+  "todayGreeting": "Good morning",
+  "todayHighlight": "Today's Highlight",
+  "highlightTitle": "Ship the auth flow",
+  "enterLaserMode": "Enter Laser Mode",
+  "nextUp": "Next up",
+  "nothingScheduled": "Nothing scheduled yet — your calendar is clear.",
+  "planDay": "Plan today",
+  "errorTitle": "Something went wrong.",
+  "errorMessage": "We could not load this screen. Try again.",
+  "retry": "Retry",
+  "offlineBanner": "Offline — showing cached data"
+}

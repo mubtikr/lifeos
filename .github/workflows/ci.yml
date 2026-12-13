@@ -1,0 +1,201 @@
+name: CI — 7 Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  # Gate 1 (Rust) + Gate 2 (Rust tests/coverage) + Gate 4 (sqlx drift)
+  backend:
+    name: Backend — fmt, clippy, sqlx, Testcontainers, coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: timescale/timescaledb-ha:pg16
+        env:
+          POSTGRES_USER: lifeos
+          POSTGRES_PASSWORD: lifeos
+          POSTGRES_DB: lifeos
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U lifeos -d lifeos"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://lifeos:lifeos@127.0.0.1:5432/lifeos
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Gate 1 — formatting
+        run: cargo fmt --check
+      - name: Gate 1 — clippy (zero warnings, denied lints)
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - name: Install sqlx-cli (rustls, postgres only)
+        run: cargo install sqlx-cli --version 0.8.6 --no-default-features --features rustls,postgres --locked
+      - name: Gate 1 — sqlx offline metadata is current
+        run: cargo sqlx prepare --check --workspace
+      - name: Gate 2 — Testcontainers integration tests
+        run: cargo test --workspace
+      - name: Gate 2 — coverage artifact
+        run: cargo llvm-cov --workspace --lcov --output-path lcov.info
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-coverage
+          path: backend/lcov.info
+
+  # Gate 1 (Flutter) + Gate 2 (Flutter tests) + Gate 3 (goldens)
+  client:
+    name: Client — analyze, tests, goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Bootstrap pub workspace
+        run: flutter pub get
+      - run: dart pub global activate melos
+      - run: echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
+      - name: Gate 1 — formatting
+        run: melos run format
+      - name: Gate 1 — flutter analyze --fatal-infos
+        run: melos run analyze
+      - name: Gate 2 + 3 — unit, widget, and golden tests
+        run: melos run test
+      - name: Upload golden diffs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: client/apps/lifeos_app/test/failures/**
+
+  # Gate 4 — OpenAPI + Pigeon drift (activates when the first contract lands)
+  contracts:
+    name: Contract drift — OpenAPI + Pigeon
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pigeon drift check
+        run: |
+          shopt -s nullglob
+          schemas=(client/packages/native_bridge/pigeons/*.dart)
+          if [ ${#schemas[@]} -eq 0 ]; then
+            echo "No Pigeon schemas yet — nothing to regenerate."
+            exit 0
+          fi
+          for schema in "${schemas[@]}"; do
+            dart run pigeon --input "$schema"
+          done
+          git diff --exit-code
+      - name: OpenAPI drift check
+        run: |
+          if [ ! -f openapi/lifeos.openapi.json ]; then
+            echo "No /api/v1 contract yet — nothing to regenerate."
+            exit 0
+          fi
+          git diff --exit-code
+
+  # Gate 5 — supply chain + secrets
+  security:
+    name: Security — cargo audit, cargo deny, gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+      - name: Gate 5 — cargo audit
+        run: cargo audit
+      - name: Gate 5 — cargo deny (licenses + advisories)
+        run: cargo deny check
+      - name: Gate 5 — gitleaks (CLI; no licence needed for private repos)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks detect --source .. --config ../.gitleaks.toml --redact
+
+  # Gate 6 — anti-slop agent rules
+  anti-slop:
+    name: Anti-slop — TODO/FIXME/hex literals
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate 6 — no TODO/FIXME/stubs in production code
+        run: |
+          if grep -rnE 'TODO|FIXME|unimplemented!|todo!' \
+            backend/src backend/crates client/apps/lifeos_app/lib \
+            client/packages/*/lib services \
+            --include='*.rs' --include='*.dart' --include='*.py' \
+            --exclude-dir=generated --exclude-dir=l10n; then
+            echo "::error::Gate 6: TODO/FIXME/stub found in production code."
+            exit 1
+          fi
+      - name: Gate 6 — no hardcoded hex colors in Flutter widgets
+        run: |
+          if grep -rnE '0x[0-9A-Fa-f]{8}' \
+            client/apps/lifeos_app/lib client/packages/*/lib \
+            --include='*.dart' --exclude-dir=generated; then
+            echo "::error::Gate 6: hex color literal — use LifeOSTokens."
+            exit 1
+          fi
+
+  # Gate 7 — production Docker smoke (< 40 MB, both health routes)
+  docker:
+    name: Docker — multi-stage build < 40MB + health smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate 7 — build multi-stage image
+        run: docker build -f backend/Dockerfile -t lifeos-backend:ci .
+      - name: Gate 7 — image stays below 40 MB
+        run: |
+          size=$(docker image inspect lifeos-backend:ci --format '{{.Size}}')
+          echo "image size: ${size} bytes"
+          test "$size" -lt 41943040
+      - name: Gate 7 — boot with data stack and probe health routes
+        run: |
+          docker compose up -d --build api
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/health/ready; then
+              curl -fsS http://127.0.0.1:8080/health/live
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs
+          exit 1

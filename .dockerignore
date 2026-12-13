@@ -1,0 +1,13 @@
+.git
+.github
+client
+docs
+design
+scripts
+deploy
+packages
+.opencode
+.agents
+**/target
+**/build
+**/.dart_tool

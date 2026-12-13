@@ -1,0 +1,10 @@
+# Doc 06 Gate 5 — gitleaks. Default rules plus allowlists for committed,
+# already-generated brand assets (binary; never contains secrets).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated design assets"
+paths = [
+  '''design/logo/.*''',
+]

@@ -1,0 +1,16 @@
+name: native_bridge
+description: Pigeon-generated Dart <-> Swift/Kotlin bindings (Doc 07 §3.2).
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  very_good_analysis: ^9.0.0
