@@ -209,6 +209,59 @@ if best:
 ' 2>/dev/null || { warn "task discovery parse failed"; return 2; }
 }
 
+# promote_runnable — Backlog tasks whose Waiting On dependencies are all
+# UAT/Done get promoted to Spec Ready (Doc 08 pipeline semantics: Spec Ready =
+# ready to be picked by the queue). Without this, tasks never leave Backlog.
+promote_runnable() {
+  local st_enc; st_enc="$(urlencode "backlog")"
+  local out
+  out=$(cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?statuses[]=${st_enc}&include_closed=false&subtasks=false") \
+    || { warn "ClickUp API unreachable — promotion skipped this pass"; return 2; }
+  [[ -n "$out" ]] || return 0
+  printf '%s' "$out" | python3 -c '
+import json, os, re, sys, time, urllib.request
+key = os.environ.get("CLICKUP_API_KEY", "")
+tasks = json.load(sys.stdin).get("tasks", [])
+def dep_status(dep_id):
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(f"https://api.clickup.com/api/v2/task/{dep_id}")
+            req.add_header("Authorization", key)
+            return (json.loads(urllib.request.urlopen(req).read()).get("status") or {}).get("status", "")
+        except Exception:
+            time.sleep(2 + 2 * attempt)
+    return ""
+promoted = 0
+for t in tasks:
+    m = re.search(r"TASK-[0-9]{3}[A-Z]?", t.get("name", ""))
+    if not m:
+        continue
+    ok = True
+    for d in t.get("dependencies", []):
+        if d.get("task_id") != t.get("id"):
+            continue
+        dep_id = d.get("depends_on")
+        if dep_id and dep_status(dep_id) not in ("ready for founder uat", "done"):
+            ok = False
+            break
+    if not ok:
+        continue
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request("https://api.clickup.com/api/v2/task/" + t["id"],
+                data=json.dumps({"status": "spec ready"}).encode(), method="PUT")
+            req.add_header("Authorization", key)
+            req.add_header("Content-Type", "application/json")
+            urllib.request.urlopen(req)
+            print(f"promoted {m.group(0)} -> Spec Ready", flush=True)
+            promoted += 1
+            break
+        except Exception:
+            time.sleep(2 + 2 * attempt)
+' 2>/dev/null || { warn "promotion parse/exec failed"; return 2; }
+  return 0
+}
+
 # reset_stuck_tasks — pass-retry semantics: tasks that a previous pass left in
 # an active status with no recorded session go back to Spec Ready so the next
 # pass can pick them again (mirrors the original queue's failed[] retry).
@@ -542,9 +595,10 @@ fi
 
 # ─────────────────────────────── Main loop ────────────────────────────
 
-# --discover: debug mode — run preflight + task discovery only, then exit.
+# --discover: debug mode — run preflight + promotion + discovery, then exit.
 if [[ "${1:-}" == "--discover" ]]; then
   say "Discovery check (no task will be started)"
+  promote_runnable || true
   next_task && echo "   ^ next runnable task (id, task-id)"
   exit $?
 fi
@@ -558,6 +612,7 @@ while [[ "$pass" -lt "$MAX_PASSES" ]]; do
   pass=$(( pass + 1 ))
   say "Queue pass $pass/$MAX_PASSES"
   [[ "$pass" -gt 1 ]] && reset_stuck_tasks
+  promote_runnable || true
   while :; do
     if ! next_out="$(next_task)"; then
       warn "task discovery failed — not draining; will retry next pass"
