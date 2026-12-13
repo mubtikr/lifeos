@@ -67,15 +67,29 @@ def test_ambiguous_transaction_routes_review(client):
 class ConfidentBackend:
     """Simulates an over-confident model: the first option at probability 1.0."""
 
-    def predict(self, key, kind, options, state, answers, prompt):
-        return ({options[0]: 1.0} if options else {}), None, None
+    calls: list[list[str]] = []
+
+    def predict_batch(self, questions, state, answers):
+        ConfidentBackend.calls.append([key for key, *_ in questions])
+        return {key: ({options[0]: 1.0} if options else {}, None, None)
+                for key, kind, options, prompt in questions}
 
 
 class ReviewingBackend(ConfidentBackend):
     """Model that returns its own conformal route: engine must forward it."""
 
-    def predict(self, key, kind, options, state, answers, prompt):
-        return {option: 1.0 / len(options) for option in options}, list(options), "review"
+    def predict_batch(self, questions, state, answers):
+        return {key: ({option: 1.0 / len(options) for option in options}, list(options), "review")
+                for key, kind, options, prompt in questions if options}
+
+
+def test_engine_batches_heads_per_schema():
+    ConfidentBackend.calls = []
+    engine = __import__("main").Engine(ConfidentBackend())
+    engine.classify("utterance_gatekeeper", STATES["utterance_gatekeeper"], [])
+    assert len(ConfidentBackend.calls) == 1, "all utterance heads share one forward pass"
+    assert set(ConfidentBackend.calls[0]) == {
+        "segment_type", "worth_remembering", "live_whisper_urgency"}
 
 
 def test_engine_trusts_the_models_conformal_route():

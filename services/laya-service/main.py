@@ -188,12 +188,17 @@ def _probs(kind: str, options: list[str], matched: str | None) -> dict[str, floa
 class MockBackend:
     """Deterministic heuristic backend for tests and offline development."""
 
-    def predict(self, key: str, kind: str, options: list[str], state: dict[str, Any],
-                answers: dict[str, str], prompt: str) -> tuple[dict[str, float], None, None]:
-        matched = _match(key, kind, _text(state), state, answers, options)
-        if key == "asset_id_match" and matched is None:
-            return {}, None, None
-        return _probs(kind, options, matched), None, None
+    def predict_batch(self, questions: list[tuple], state: dict[str, Any],
+                      answers: dict[str, str]) -> dict[str, tuple]:
+        results, local = {}, dict(answers)
+        text = _text(state)
+        for key, kind, options, _prompt in questions:
+            matched = _match(key, kind, text, state, local, options)
+            probs = {} if key == "asset_id_match" and matched is None else _probs(kind, options, matched)
+            results[key] = (probs, None, None)
+            if probs:
+                local[key] = max(probs, key=probs.get)
+        return results
 
 
 class AgentBackend:
@@ -210,27 +215,37 @@ class AgentBackend:
         model_id = os.environ.get("LAYA_MODEL_ID", "convaiinnovations/laya-multilingual")
         self._agent = laya.Agent(model_id)
 
-    def predict(self, key: str, kind: str, options: list[str], state: dict[str, Any],
-                answers: dict[str, str], prompt: str) -> tuple[dict[str, float], list[str] | None, str | None]:
-        question: dict[str, Any] = {"type": kind, "instructions": prompt}
-        if options and kind == "choice":
-            question["criteria"] = {option: option.replace("_", " ") for option in options}
-        elif options:
-            question["criteria"] = list(options)
-        answer = self._agent.predict(state, {key: question})["answers"].get(key, {})
-        if kind == "noul":
-            yes = float(answer.get("noul", 0.0))
-            probs = {"true": yes, "false": max(0.0, 1.0 - yes)}
-        else:
-            probs = {option: float(prob)
-                     for option, prob in (answer.get("probabilities") or {}).items()
-                     if option in options}
-        prediction_set = answer.get("prediction_set")
-        return probs, (list(prediction_set) if prediction_set else None), answer.get("route")
+    def predict_batch(self, questions: list[tuple], state: dict[str, Any],
+                      answers: dict[str, str]) -> dict[str, tuple]:
+        """One forward pass for every head in the group (Doc 04 §2.1(1))."""
+        payload: dict[str, Any] = {}
+        for key, kind, options, prompt in questions:
+            question: dict[str, Any] = {"type": kind, "instructions": prompt}
+            if options and kind == "choice":
+                question["criteria"] = {option: option.replace("_", " ") for option in options}
+            elif options:
+                question["criteria"] = list(options)
+            payload[key] = question
+        answers_out = self._agent.predict(state, payload)["answers"]
+        results = {}
+        for key, kind, options, _prompt in questions:
+            answer = answers_out.get(key, {})
+            if kind == "noul":
+                yes = float(answer.get("noul", 0.0))
+                probs = {"true": yes, "false": max(0.0, 1.0 - yes)}
+            else:
+                probs = {option: float(prob)
+                         for option, prob in (answer.get("probabilities") or {}).items()
+                         if option in options}
+            prediction_set = answer.get("prediction_set")
+            results[key] = (probs, list(prediction_set) if prediction_set else None, answer.get("route"))
+        return results
 
 
 class Engine:
-    """Runs every typed head for a schema and returns one conformal decision."""
+    """Runs every typed head for a schema in batched conformal decisions."""
+
+    ASSET_KEYS = {"asset_id_match", "asset_expense_type"}
 
     def __init__(self, backend: MockBackend | AgentBackend) -> None:
         self._backend = backend
@@ -241,51 +256,54 @@ class Engine:
         pools = {"category_candidates": candidates, "asset_candidates": assets or []}
         prompt_state = {k: state[k] for k in SCHEMAS[schema_name]["state"] if k in state}
         text = _text(prompt_state)
-        decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
+        specs = {}
         for key, kind, options, options_ref, prompt in SCHEMAS[schema_name]["questions"]:
-            if key == "asset_id_match":
-                if not pools["asset_candidates"]:
+            choices = list(pools[options_ref]) if options_ref else (
+                list(options) or (["true", "false"] if kind == "noul" else []))
+            specs[key] = (key, kind, choices, prompt)
+        decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
+
+        def run(keys: list[str]) -> None:
+            group = [specs[key] for key in keys if key in specs]
+            if not group:
+                return
+            results = self._backend.predict_batch(group, prompt_state, answers)
+            for key, kind, choices, _prompt in group:
+                probs, model_set, model_route = results.get(key, ({}, None, None))
+                if not probs:
                     continue
-                if answers.get("_bucket_route") != "auto" or answers.get("bucket") not in BILLABLE:
-                    continue
-            if key == "asset_expense_type" and "asset_id_match" not in answers:
-                continue
-            if key == "asset_id_match":
-                matched = [c for c in pools["asset_candidates"]
-                           if any(w in text for w in str(c).lower().split() if len(w) > 3)]
-                if len(matched) != 1:
-                    routes.append("review")
-                    decision.prediction_set[key] = matched or list(pools["asset_candidates"])
-                    continue
-                choices = matched
-            else:
-                choices = list(pools[options_ref]) if options_ref else (
-                    list(options) or (["true", "false"] if kind == "noul" else []))
-            probs, model_set, model_route = self._backend.predict(
-                key, kind, choices, prompt_state, answers, prompt)
-            if key == "asset_id_match" and not probs:
+                if model_route is not None:
+                    route = "auto" if model_route == "auto" else "review"
+                    prediction_set = model_set or sorted(probs)
+                else:
+                    route, prediction_set = conformalize(probs, self._threshold)
+                routes.append(route)
+                decision.prediction_set[key] = prediction_set
+                winner = max(probs, key=probs.get)
+                answers[key] = winner
+                if key == "bucket":
+                    answers["_bucket_route"] = route
+                if kind == "choice":
+                    decision.choice[key] = winner
+                elif kind == "noul":
+                    decision.noul[key] = winner == "true"
+                else:
+                    decision.score[key] = int(winner)
+
+        run([key for key in specs if key not in self.ASSET_KEYS])
+        if "asset_id_match" in specs and (
+                answers.get("_bucket_route") == "auto" and answers.get("bucket") in BILLABLE):
+            matched = [c for c in pools["asset_candidates"]
+                       if any(w in text for w in str(c).lower().split() if len(w) > 3)]
+            if len(matched) == 1:
+                specs["asset_id_match"] = ("asset_id_match", "choice", matched, "Owned asset?")
+                run(["asset_id_match", "asset_expense_type"])
+            elif matched:
                 routes.append("review")
-                decision.prediction_set[key] = choices
-                continue
-            if not probs:
-                continue
-            if model_route is not None:
-                route = "auto" if model_route == "auto" else "review"
-                prediction_set = model_set or sorted(probs)
+                decision.prediction_set["asset_id_match"] = matched
             else:
-                route, prediction_set = conformalize(probs, self._threshold)
-            routes.append(route)
-            decision.prediction_set[key] = prediction_set
-            winner = max(probs, key=probs.get)
-            answers[key] = winner
-            if key == "bucket":
-                answers["_bucket_route"] = route
-            if kind == "choice":
-                decision.choice[key] = winner
-            elif kind == "noul":
-                decision.noul[key] = winner == "true"
-            else:
-                decision.score[key] = int(winner)
+                routes.append("review")
+                decision.prediction_set["asset_id_match"] = list(pools["asset_candidates"])
         decision.route = "auto" if routes and all(r == "auto" for r in routes) else "review"
         return decision
 
