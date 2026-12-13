@@ -7,6 +7,8 @@ use lifeos_domain::DependencyState;
 use redis::Client;
 use sqlx::PgPool;
 
+pub mod db;
+
 /// PostgreSQL readiness adapter.
 pub struct PgProbe {
     pool: PgPool,

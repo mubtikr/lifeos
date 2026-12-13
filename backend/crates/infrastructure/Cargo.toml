@@ -12,5 +12,9 @@ async-trait.workspace = true
 redis.workspace = true
 sqlx.workspace = true
 
+[dev-dependencies]
+testcontainers.workspace = true
+tokio.workspace = true
+
 [lints]
 workspace = true
