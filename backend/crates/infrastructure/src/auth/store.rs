@@ -260,10 +260,15 @@ impl AuthStore for PgAuthStore {
         .map_err(|error| store_error(&error))?;
         row.map(|row| {
             Ok((
+<<<<<<< HEAD
                 row.try_get("expires_at")
                     .map_err(|error| decode_error(&error))?,
                 row.try_get("attempts")
                     .map_err(|error| decode_error(&error))?,
+=======
+                row.try_get("expires_at").map_err(|error| decode_error(&error))?,
+                row.try_get("attempts").map_err(|error| decode_error(&error))?,
+>>>>>>> TASK-003-reset-devices
             ))
         })
         .transpose()
