@@ -80,4 +80,51 @@ void main() {
     await tester.tap(find.text('Enter'));
     expect(taps, 1);
   });
+
+  testWidgets('MomentumRing paints in a RepaintBoundary, labels %, clamps', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const MomentumRing(value: 68)));
+    expect(
+      find.descendant(
+        of: find.byType(MomentumRing),
+        matching: find.byType(RepaintBoundary),
+      ),
+      findsWidgets,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('68%'), findsOneWidget);
+
+    await tester.pumpWidget(_wrap(const MomentumRing(value: 140)));
+    await tester.pumpAndSettle();
+    expect(find.text('140%'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: _wrap(const MomentumRing(value: 42)),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('42%'), findsOneWidget);
+  });
+
+  test('tabularNumerals applies tabular figures (Doc 01 §8-7)', () {
+    final style = tabularNumerals(const TextStyle(fontSize: 16));
+    expect(
+      style.fontFeatures,
+      const [FontFeature.tabularFigures()],
+    );
+  });
+
+  testWidgets('LifeOsTabularText renders with tabular figures', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LifeOsTabularText('12,350.50', style: TextStyle(fontSize: 16)),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('12,350.50'));
+    expect(text.style?.fontFeatures, const [FontFeature.tabularFigures()]);
+  });
 }
