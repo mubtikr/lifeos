@@ -71,7 +71,18 @@ class ConfidentBackend:
         return {options[0]: 1.0} if options else {}
 
 
-def test_live_backend_cannot_autolink_unmatched_asset():
+def test_candidate_pools_never_leak_into_classification_text():
+    """A client that echoes candidates inside state must not defeat the guard."""
+    state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
+                 raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900",
+                 asset_candidates=["Apartment HOA"], category_candidates=["Business"])
+    engine = __import__("main").Engine(ConfidentBackend())
+    decision = engine.classify("finance_triage", state, ["Business"], ["Apartment HOA"])
+    assert "asset_id_match" not in decision.choice
+    assert decision.route == "review"
+
+
+def test_live_backend_cannot_auto_link_unmatched_asset():
     state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
                  raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900")
     engine = __import__("main").Engine(ConfidentBackend())

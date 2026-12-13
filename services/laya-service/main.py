@@ -99,7 +99,8 @@ KEYWORDS: dict[str, tuple[tuple[str, str], ...]] = {
                       ("digest|summary|weekly|routine", "1")),
 }
 CONTEXT_KEYS = {"active_season", "active_meeting_title", "speaker_role_or_id", "source_modality",
-                "platform", "asset_category", "visual_scene_tags", "active_mode"}
+                "platform", "asset_category", "visual_scene_tags", "active_mode",
+                "category_candidates", "asset_candidates"}
 JUNK = ("مقدم", "قسط", "down payment", "installment", "rent", "إيجار", "ايجار")
 BILLABLE = {"essential_need", "business_investment"}
 
