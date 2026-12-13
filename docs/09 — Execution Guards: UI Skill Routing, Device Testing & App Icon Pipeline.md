@@ -66,3 +66,12 @@ The former rule — "PRs strictly under 800 hand-written lines of code" (Doc 08 
 - **Never trade completeness for size.** No code, feature, edge case, or test may be removed, deferred, or trimmed merely to shrink a diff — the cap was observed to push agents toward cutting tests and thinning implementations, which violates Doc 07 §5.5 (functional verification) directly.
 - **What still binds:** Allowed PR Scope (scope discipline is unchanged and enforced), all Rust/Flutter/security/zero-slop gates, the 6-point rubric (with §1 amended to "Scope & Integrity"), and CI (the 7 gates never enforced a size limit).
 - Enforcement: the automated PR reviewer must treat any removal of tests/code performed "to fit under the cap" as a **blocking zero-slop/functional-verification finding**.
+
+### Merge gating — enforced on `main` (branch protection, 2026-12-13)
+
+A pull request **cannot merge** into `main` unless ALL of the following hold (GitHub enforces this; admins included):
+
+1. **The changes arrive via a pull request** — direct pushes to `main` are rejected.
+2. **Every required runner is green**, even when the PR is not the cause: all 7 CI gates (Backend, Client, Goldens, Contract drift, Security, Anti-slop, Docker) **+ the OpenCode reviewer check**, with "require branches up to date" enabled.
+3. **At least one approval** exists (the reviewer bot's approval counts) — and any push after the approval **dismisses it**, forcing a fresh review before merge.
+4. **Every review conversation is resolved** before the merge button unlocks.
