@@ -158,7 +158,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 const SizedBox(height: LifeOSTokens.spaceSm),
               ],
               if (_submitting)
-                const LoadingShimmer(height: 48)
+                const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
               else
                 LifeOsButton(
                   label: _codeSent ? l10n.resetSubmit : l10n.resetSendCode,

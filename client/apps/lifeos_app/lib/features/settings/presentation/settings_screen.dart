@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 const _graceModeKey = 'settings.grace_mode';
+const _biometricLockKey = 'settings.biometric_lock';
 
 /// Settings shell (Doc 07 §6.5): Grace Mode, biometric app lock, data export
 /// and the mandatory Delete Account & All Data flow (Apple 5.1.1(v)).
@@ -50,12 +51,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _load() async {
     final db = await ref.read(lifeOsDatabaseProvider.future);
     final grace = await db.readPayload(_graceModeKey);
+    final lock = await db.readPayload(_biometricLockKey);
     final available = await ref
         .read(localAuthGateProvider)
         .isBiometricAvailable();
     if (!mounted) return;
     setState(() {
       _grace = grace == 'true';
+      _biometricLock = lock == 'true';
       _biometricAvailable = available;
       _loaded = true;
     });
@@ -65,6 +68,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _grace = value);
     final db = await ref.read(lifeOsDatabaseProvider.future);
     await db.writePayload(_graceModeKey, value.toString());
+  }
+
+  Future<void> _setBiometricLock(bool value) async {
+    if (value) {
+      // Only claim the lock after a successful biometric prompt.
+      final l10n = AppLocalizations.of(context);
+      final confirmed = await ref
+          .read(localAuthGateProvider)
+          .authenticate(l10n.settingsBiometricTitle);
+      if (!confirmed) return;
+    }
+    setState(() => _biometricLock = value);
+    final db = await ref.read(lifeOsDatabaseProvider.future);
+    await db.writePayload(_biometricLockKey, value.toString());
   }
 
   Future<void> _export() async {
@@ -184,7 +201,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               value: _biometricLock,
-              onChanged: (value) => setState(() => _biometricLock = value),
+              onChanged: _setBiometricLock,
             ),
           ),
         ),

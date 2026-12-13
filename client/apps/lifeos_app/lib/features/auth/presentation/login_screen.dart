@@ -81,13 +81,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LoadingShimmer(height: 32),
+                LoadingShimmer(height: LifeOSTokens.spaceLg),
                 SizedBox(height: LifeOSTokens.spaceSm),
                 LoadingShimmer(),
                 SizedBox(height: LifeOSTokens.spaceSm),
                 LoadingShimmer(),
                 SizedBox(height: LifeOSTokens.spaceMd),
-                LoadingShimmer(height: 48),
+                LoadingShimmer(height: LifeOSTokens.spaceTouchTarget),
               ],
             ),
           ),
@@ -152,7 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: LifeOSTokens.spaceSm),
               ],
               if (_submitting)
-                const LoadingShimmer(height: 48)
+                const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
               else
                 LifeOsButton(
                   label: _signUp ? l10n.authSignUp : l10n.authLogIn,
