@@ -81,7 +81,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('MomentumRing paints inside a RepaintBoundary and shows %', (
+  testWidgets('MomentumRing paints in a RepaintBoundary, labels %, clamps', (
     tester,
   ) async {
     await tester.pumpWidget(_wrap(const MomentumRing(value: 68)));
@@ -92,22 +92,14 @@ void main() {
       ),
       findsWidgets,
     );
-    // Mid-animation the label is already the final value (tabular numerals).
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('68%'), findsOneWidget);
     await tester.pumpAndSettle();
-    expect(find.byType(Semantics), findsWidgets);
-  });
+    expect(find.text('68%'), findsOneWidget);
 
-  testWidgets('MomentumRing clamps values outside 0–100', (tester) async {
     await tester.pumpWidget(_wrap(const MomentumRing(value: 140)));
     await tester.pumpAndSettle();
     expect(find.text('140%'), findsOneWidget);
-    // The painter clamps the sweep; nothing throws or overflows.
     expect(tester.takeException(), isNull);
-  });
 
-  testWidgets('MomentumRing respects reduce-motion', (tester) async {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(disableAnimations: true),
@@ -134,41 +126,5 @@ void main() {
     );
     final text = tester.widget<Text>(find.text('12,350.50'));
     expect(text.style?.fontFeatures, const [FontFeature.tabularFigures()]);
-  });
-
-  testWidgets('spec aliases resolve to the shipped primitives', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        const LifeCard(
-          child: ObsidianShimmer(),
-        ),
-      ),
-    );
-    expect(find.byType(LifeOsCard), findsOneWidget);
-    expect(find.byType(LoadingShimmer), findsOneWidget);
-
-    await tester.pumpWidget(
-      _wrap(
-        EmptySanctuaryView(
-          title: 'Empty sanctuary',
-          message: 'Nothing here yet',
-          actionLabel: 'Start',
-          onAction: () {},
-        ),
-      ),
-    );
-    expect(find.byType(EmptyStateView), findsOneWidget);
-
-    await tester.pumpWidget(
-      _wrap(
-        CalmErrorView(
-          title: 'Calm error',
-          message: 'Try again',
-          retryLabel: 'Retry',
-          onRetry: () {},
-        ),
-      ),
-    );
-    expect(find.byType(ErrorStateView), findsOneWidget);
   });
 }

@@ -4,12 +4,9 @@ import 'package:lifeos_ui/src/generated/lifeos_tokens.dart';
 import 'package:lifeos_ui/src/numerals.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Exponential momentum ring, 0–100 % (Doc 01 §1-5: Momentum Over Fragile
-/// Streaks — a 45-day streak never resets to zero for one sick day).
-///
-/// The ticking arc lives inside a [RepaintBoundary] so the rest of the screen
-/// never repaints (Doc 01 §8-2, 120 Hz Impeller budget). Animations are skipped
-/// when the OS asks for reduced motion (Doc 01 §8-8).
+/// Exponential momentum ring, 0–100 % (Doc 01 §1-5: a 45-day streak never
+/// resets for one sick day). The ticking arc sits inside a [RepaintBoundary]
+/// (Doc 01 §8-2) and skips animation when reduce-motion is on (Doc 01 §8-8).
 class MomentumRing extends StatefulWidget {
   /// Creates a ring for [value] (0–100).
   const MomentumRing({
@@ -45,7 +42,7 @@ class _MomentumRingState extends State<MomentumRing>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: LifeOSTokens.motionMax,
-  );
+  )..value = 0;
   late final Animation<double> _animation = CurvedAnimation(
     parent: _controller,
     curve: Curves.easeOutCubic,
@@ -54,8 +51,7 @@ class _MomentumRingState extends State<MomentumRing>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (reduceMotion) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       _controller.value = 1;
     } else if (!_controller.isAnimating && _controller.value == 0) {
       _controller.forward();
@@ -72,7 +68,8 @@ class _MomentumRingState extends State<MomentumRing>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pillar = widget.pillarColor ?? LifeOSTokens.pillarHighlight;
-    final track = theme.brightness == Brightness.dark
+    final dark = theme.brightness == Brightness.dark;
+    final track = dark
         ? LifeOSTokens.surfacesBorderSubtleDark
         : LifeOSTokens.surfacesBorderSubtleLight;
     return RepaintBoundary(

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tabular numerals for every counter, balance and clock so digits never
-/// jitter (Doc 01 §4-5 and §8-7: `FontFeature.tabularFigures()` mandatory).
+/// Tabular numerals for counters, balances and clocks (Doc 01 §4-5, §8-7).
 TextStyle tabularNumerals(TextStyle base) =>
     base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
