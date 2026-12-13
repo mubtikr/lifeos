@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/core/router/app_router.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
-import 'package:lifeos_app/today_home_shell.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,15 +28,6 @@ class LifeOsApp extends ConsumerStatefulWidget {
 }
 
 class _LifeOsAppState extends ConsumerState<LifeOsApp> {
-  late final GoRouter _router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const TodayHomeShell(),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final theme = LifeOsTheme.build(widget.brightness);
@@ -54,7 +44,7 @@ class _LifeOsAppState extends ConsumerState<LifeOsApp> {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      routerConfig: _router,
+      routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
     );
   }

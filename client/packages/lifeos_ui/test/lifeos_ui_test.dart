@@ -127,4 +127,21 @@ void main() {
     final text = tester.widget<Text>(find.text('12,350.50'));
     expect(text.style?.fontFeatures, const [FontFeature.tabularFigures()]);
   });
+
+  testWidgets('spec aliases resolve to the shipped primitives', (tester) async {
+    await tester.pumpWidget(_wrap(const LifeCard(child: ObsidianShimmer())));
+    expect(find.byType(LifeOsCard), findsOneWidget);
+    expect(find.byType(LoadingShimmer), findsOneWidget);
+    await tester.pumpWidget(
+      _wrap(
+        CalmErrorView(
+          title: 'Error',
+          message: 'Retry',
+          retryLabel: 'Retry',
+          onRetry: () {},
+        ),
+      ),
+    );
+    expect(find.byType(ErrorStateView), findsOneWidget);
+  });
 }

@@ -10,5 +10,71 @@
   "errorTitle": "Something went wrong.",
   "errorMessage": "We could not load this screen. Try again.",
   "retry": "Retry",
-  "offlineBanner": "Offline — showing cached data"
+  "offlineBanner": "Offline — showing cached data",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "authTitle": "Welcome back",
+  "authSignInSubtitle": "Sign in to your calm daily cockpit.",
+  "authSignUpSubtitle": "Create your first-party LifeOS account.",
+  "authEmail": "Email",
+  "authPassword": "Password",
+  "authLogIn": "Log in",
+  "authSignUp": "Sign up",
+  "authHaveAccount": "I already have an account",
+  "authNeedAccount": "Create a new account",
+  "authForgotPassword": "Forgot password?",
+  "authPairDevice": "Pair a Mac",
+  "authEmailInvalid": "Enter a valid email address.",
+  "authPasswordShort": "Use at least 8 characters.",
+  "authWrongCredentials": "That email and password did not match. Try again.",
+  "authEmailTaken": "This email is already registered. Log in instead.",
+  "authInvalidCode": "That code is wrong or has expired. Request a new one.",
+  "authRateLimited": "Too many attempts. Wait a little, then try again.",
+  "authNetwork": "You appear to be offline. Check your connection and retry.",
+  "authErrorTitle": "We couldn't sign you in.",
+  "resetTitle": "Reset password",
+  "resetSubtitle": "We'll email you a 6-digit code.",
+  "resetCodeSent": "Enter the 6-digit code we emailed you and choose a new password.",
+  "resetCode": "6-digit code",
+  "resetNewPassword": "New password",
+  "resetCodeInvalid": "The code is exactly 6 digits.",
+  "resetSendCode": "Send code",
+  "resetSubmit": "Save new password",
+  "pairingTitle": "Pair your Mac",
+  "pairingSubtitle": "Scan this code on your Mac, or type the 6 digits into LifeOS for macOS.",
+  "pairingHint": "The code is single-use and works for both devices on the same account.",
+  "pairingErrorTitle": "We couldn't start pairing.",
+  "pairingExpiresIn": "Expires in {seconds}s",
+  "@pairingExpiresIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "permissionEnable": "Enable",
+  "permissionNotNow": "Not now",
+  "permissionOpenSettings": "Open Settings",
+  "settingsTitle": "Settings",
+  "settingsGraceTitle": "Grace / Sick Mode",
+  "settingsGraceSubtitle": "Soften blocking friction for a day without losing momentum.",
+  "settingsBiometricTitle": "Face ID / Touch ID App Lock",
+  "settingsBiometricSubtitle": "Require biometrics to open LifeOS on this device.",
+  "settingsExportTitle": "Export all data",
+  "settingsExportSubtitle": "Download a JSON copy of everything in your account.",
+  "settingsExportDone": "Export saved to {path}",
+  "settingsExportError": "We couldn't export your data. Try again.",
+  "settingsDeleteTitle": "Delete account",
+  "settingsDeleteSubtitle": "Removes your account and every record it owns.",
+  "settingsDeleteBody": "This permanently deletes your account and all of your data. This cannot be undone.",
+  "settingsDeleteConfirm": "Delete forever",
+  "settingsDeleteError": "We couldn't delete your account. Try again.",
+  "settingsErrorTitle": "Something went wrong.",
+  "@settingsExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  }
 }
