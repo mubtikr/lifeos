@@ -620,6 +620,19 @@ while [[ "$pass" -lt "$MAX_PASSES" ]]; do
     fi
     read -r cid tid <<< "$next_out"
     if [[ -z "${cid:-}" ]]; then
+      # Nothing at Spec Ready: promote Backlog tasks whose deps just cleared,
+      # then re-discover. Only drain when promotion promotes nothing.
+      local pr_out rc=0
+      pr_out="$(promote_runnable)" || rc=$?
+      if [[ "$rc" -ne 0 ]]; then
+        warn "promotion failed (API) — will retry next pass"
+        break
+      fi
+      if [[ -n "$(printf '%s' "$pr_out" | tr -d '[:space:]')" ]]; then
+        say "Dependencies cleared — promoted to Spec Ready:"
+        printf '%s\n' "$pr_out" | sed 's/^/   /'
+        continue
+      fi
       say "No runnable Spec Ready task (all either done or waiting on dependencies) — pass $pass drained"
       drained=1
       break
@@ -637,9 +650,29 @@ while [[ "$pass" -lt "$MAX_PASSES" ]]; do
   fi
 done
 
-say "Queue finished — logs: $LOG_ROOT"
-if [[ -z "$drained" ]]; then
-  warn "Some task(s) may still be below 'Ready for Founder UAT' after $MAX_PASSES pass(es)."
-  exit 1
+# queue_status_summary — print a truthful end-of-run board snapshot.
+queue_status_summary() {
+  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?include_closed=false&subtasks=false" \
+    | python3 -c '
+import json, sys
+from collections import Counter
+tasks = json.load(sys.stdin).get("tasks", [])
+c = Counter((t.get("status") or {}).get("status", "?") for t in tasks)
+order = ["spec ready", "backlog", "in progress (agent)", "pr open", "ai review changes", "ready for founder uat"]
+for st in order:
+    if c.get(st):
+        print(f"   {c[st]:3} × {st}")
+for st, n in sorted(c.items()):
+    if st not in order:
+        print(f"   {n:3} × {st}")
+' 2>/dev/null
+}
+
+say "Queue finished — board snapshot:"
+queue_status_summary
+if [[ -n "$drained" ]]; then
+  echo "   (tasks still in Backlog are waiting on dependencies or founder UAT — re-run as they clear)"
+  exit 0
 fi
-exit 0
+warn "Some task(s) may still be below 'Ready for Founder UAT' after $MAX_PASSES pass(es)."
+exit 1
