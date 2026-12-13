@@ -354,7 +354,6 @@ impl AuthStore for PgAuthStore {
         tables.push("users".to_owned());
         let mut export = serde_json::Map::new();
         for table in tables {
-            // Table names come from the catalog, never from request input.
             let (sql, key) = if table == "users" {
                 (
                     "SELECT COALESCE(jsonb_agg(to_jsonb(t) - 'password_hash_argon2id'), \

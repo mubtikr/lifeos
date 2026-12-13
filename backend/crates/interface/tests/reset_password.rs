@@ -31,6 +31,24 @@ use tower::ServiceExt;
 
 const PASSWORD: &str = "correct horse battery";
 
+struct NoPairing;
+
+#[async_trait]
+impl PairingStore for NoPairing {
+    async fn put_code(
+        &self,
+        _code_hash: &str,
+        _user_id: uuid::Uuid,
+        _ttl_secs: u64,
+    ) -> Result<bool, AuthError> {
+        Ok(true)
+    }
+
+    async fn take_code(&self, _code_hash: &str) -> Result<Option<uuid::Uuid>, AuthError> {
+        Ok(None)
+    }
+}
+
 #[derive(Default, Clone)]
 struct MockEmail {
     sent: Arc<Mutex<Vec<(String, String)>>>,
@@ -68,7 +86,6 @@ impl EmailSender for MockEmail {
 }
 
 struct Fixture {
-    pool: PgPool,
     app: Router,
     email: MockEmail,
     _pg: ContainerAsync<GenericImage>,
@@ -156,7 +173,6 @@ async fn fixture() -> Fixture {
     )
     .unwrap();
     Fixture {
-        pool,
         app: router(AppState::default().with_auth(Arc::new(service))),
         email,
         _pg: pg,
@@ -303,22 +319,4 @@ async fn reset_password_six_digit_flow_and_rate_limit() {
     .await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(body["code"], "rate_limited");
-}
-
-struct NoPairing;
-
-#[async_trait]
-impl PairingStore for NoPairing {
-    async fn put_code(
-        &self,
-        _code_hash: &str,
-        _user_id: uuid::Uuid,
-        _ttl_secs: u64,
-    ) -> Result<bool, AuthError> {
-        Ok(true)
-    }
-
-    async fn take_code(&self, _code_hash: &str) -> Result<Option<uuid::Uuid>, AuthError> {
-        Ok(None)
-    }
 }

@@ -17,6 +17,37 @@ pub fn routes() -> axum::Router<AppState> {
         .route("/account/export", get(export_account))
 }
 
+/// `DELETE /api/v1/account`: cascading full data wipe (Doc 06 §5.3-2).
+#[utoipa::path(
+    delete,
+    tag = "Account",
+    operation_id = "account_delete",
+    path = "/api/v1/account",
+    security(("bearer" = [])),
+    responses((status = 204), (status = 401, body = crate::problem::ProblemDetails))
+)]
+pub async fn delete_account(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(auth) = state.auth() else {
+        return unavailable(instance);
+    };
+    match auth.delete_account(user.user_id).await {
+        Ok(()) => {
+            tracing::info!(user_id = %user.user_id, "account deleted (Apple 5.1.1(v))");
+            (
+                StatusCode::NO_CONTENT,
+                [(header::CACHE_CONTROL, "no-store")],
+            )
+                .into_response()
+        }
+        Err(error) => auth_problem(&error, instance),
+    }
+}
+
 /// `GET /api/v1/account/export`: full JSON export, secrets excluded.
 #[utoipa::path(
     get,
@@ -45,37 +76,6 @@ pub async fn export_account(
             Json(export),
         )
             .into_response(),
-        Err(error) => auth_problem(&error, instance),
-    }
-}
-
-/// `DELETE /api/v1/account`: cascading full data wipe (Doc 06 §5.3-2).
-#[utoipa::path(
-    delete,
-    tag = "Account",
-    operation_id = "account_delete",
-    path = "/api/v1/account",
-    security(("bearer" = [])),
-    responses((status = 204), (status = 401, body = crate::problem::ProblemDetails))
-)]
-pub async fn delete_account(
-    State(state): State<AppState>,
-    OriginalUri(uri): OriginalUri,
-    user: AuthUser,
-) -> Response {
-    let instance = uri.path().to_owned();
-    let Some(auth) = state.auth() else {
-        return unavailable(instance);
-    };
-    match auth.delete_account(user.user_id).await {
-        Ok(()) => {
-            tracing::info!(user_id = %user.user_id, "account deleted (Apple 5.1.1(v))");
-            (
-                StatusCode::NO_CONTENT,
-                [(header::CACHE_CONTROL, "no-store")],
-            )
-                .into_response()
-        }
         Err(error) => auth_problem(&error, instance),
     }
 }
