@@ -2,6 +2,7 @@ import 'package:api_client/api.dart';
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/dio_client.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'lifeos_api.g.dart';
@@ -34,6 +35,9 @@ Dio dio(Ref ref) {
     JwtRefreshInterceptor(
       session: session,
       refreshToken: refreshViaContract,
+      // A revoked refresh clears the Keychain inside the interceptor; rebuild
+      // the keep-alive controller so the UI leaves the signed-in state.
+      onSignedOut: () => ref.invalidate(authControllerProvider),
     ),
   );
   return client;
