@@ -8,7 +8,7 @@ from conftest import HEADERS, STATES
 from main import conformalize
 
 HEADS = {
-    "finance_triage": ({"bucket", "asset_expense_type"}, {"impulse_flag"}, set()),
+    "finance_triage": ({"bucket"}, {"impulse_flag"}, set()),
     "screen_telemetry": ({"focus_class"}, {"should_interrupt"}, set()),
     "notification_urgency": (set(), {"wake_system_2"}, {"severity_tier"}),
     "listing_sanitizer": (set(), {"is_installment_or_junk"}, set()),
@@ -53,6 +53,7 @@ def test_finance_routes_and_links_owned_asset(client):
     assert body["route"] == "auto"
     assert body["choice"]["bucket"] == "essential_need"
     assert body["choice"]["asset_id_match"] == "Toyota Corolla 2019"
+    assert body["choice"]["asset_expense_type"] == "fuel_petrol"
     assert body["noul"]["impulse_flag"] is False
 
 
@@ -61,6 +62,17 @@ def test_ambiguous_transaction_routes_review(client):
     body = classify(client, "finance_triage", state).json()
     assert body["route"] == "review"
     assert len(body["prediction_set"]["bucket"]) > 1
+
+
+def test_unmatched_asset_never_autolinks(client):
+    state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
+                 raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900")
+    body = classify(client, "finance_triage", state,
+                    {"asset_candidates": ["Apartment HOA"]}).json()
+    assert "asset_id_match" not in body["choice"]
+    assert body["prediction_set"]["asset_id_match"] == ["Apartment HOA"]
+    assert body["route"] == "review"
+    assert "asset_expense_type" not in body["choice"]
 
 
 def test_asset_heads_gated_on_bucket(client):

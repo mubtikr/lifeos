@@ -188,7 +188,10 @@ class MockBackend:
 
     def probabilities(self, key: str, kind: str, options: list[str], state: dict[str, Any],
                       answers: dict[str, str]) -> dict[str, float]:
-        return _probs(kind, options, _match(key, kind, _text(state), state, answers, options))
+        matched = _match(key, kind, _text(state), state, answers, options)
+        if key == "asset_id_match" and matched is None:
+            return {}
+        return _probs(kind, options, matched)
 
 
 class TransformersBackend:
@@ -235,13 +238,20 @@ class Engine:
         pools = {"category_candidates": candidates, "asset_candidates": assets or []}
         decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
         for key, kind, options, options_ref, _prompt in SCHEMAS[schema_name]["questions"]:
-            if key.startswith("asset_") and (
-                    answers.get("_bucket_route") != "auto"
-                    or answers.get("bucket") not in BILLABLE):
+            if key == "asset_id_match":
+                if not pools["asset_candidates"]:
+                    continue
+                if answers.get("_bucket_route") != "auto" or answers.get("bucket") not in BILLABLE:
+                    continue
+            if key == "asset_expense_type" and "asset_id_match" not in answers:
                 continue
             choices = list(pools[options_ref]) if options_ref else (
                 list(options) or (["true", "false"] if kind == "noul" else []))
             probs = self._backend.probabilities(key, kind, choices, state, answers)
+            if key == "asset_id_match" and not probs:
+                routes.append("review")
+                decision.prediction_set[key] = choices
+                continue
             if not probs:
                 continue
             route, prediction_set = conformalize(probs, self._threshold)
