@@ -77,7 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final confirmed = await ref
           .read(localAuthGateProvider)
           .authenticate(l10n.settingsBiometricTitle);
-      if (!confirmed) return;
+      if (!mounted || !confirmed) return;
     }
     setState(() => _biometricLock = value);
     final db = await ref.read(lifeOsDatabaseProvider.future);
@@ -157,12 +157,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   List<Widget> _body(AppLocalizations l10n, ThemeData theme) {
     if (!_loaded) {
-      return const [
-        LoadingShimmer(height: 72),
-        SizedBox(height: LifeOSTokens.spaceSm),
-        LoadingShimmer(height: 72),
-        SizedBox(height: LifeOSTokens.spaceSm),
-        LoadingShimmer(height: 120),
+      return [
+        const LoadingShimmer(
+          height: LifeOSTokens.spaceXl + LifeOSTokens.spaceMd,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        const LoadingShimmer(
+          height: LifeOSTokens.spaceXl + LifeOSTokens.spaceMd,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        const LoadingShimmer(
+          height: LifeOSTokens.spaceXl * 2 + LifeOSTokens.spaceMd,
+        ),
       ];
     }
     return [

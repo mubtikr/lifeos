@@ -79,7 +79,7 @@ class _PairingSheetState extends ConsumerState<PairingSheet> {
                     child: RepaintBoundary(
                       child: QrImageView(
                         data: response.code,
-                        size: 200,
+                        size: LifeOSTokens.spaceXl * 4 + LifeOSTokens.spaceUnit,
                         backgroundColor: theme.brightness == Brightness.dark
                             ? LifeOSTokens.surfacesElevatedDark
                             : LifeOSTokens.surfacesElevatedLight,
