@@ -82,6 +82,21 @@ pub struct DeviceResponse {
     pub device_id: uuid::Uuid,
 }
 
+/// `POST /api/v1/devices/pair/confirm` response: the new device + its session.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PairConfirmResponse {
+    /// Created device id.
+    pub device_id: uuid::Uuid,
+    /// Access JWT for the paired device.
+    pub access_token: String,
+    /// Rotating refresh secret for the paired device.
+    pub refresh_token: String,
+    /// Always `Bearer`.
+    pub token_type: &'static str,
+    /// Access-token lifetime in seconds.
+    pub expires_in: i64,
+}
+
 /// Issued session pair.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TokenResponse {

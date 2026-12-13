@@ -1,7 +1,7 @@
 name: api_client
-description: Generated Dart client for the Rust OpenAPI 3.1 contract.
-publish_to: none
+description: "Generated Dart client for the Rust OpenAPI 3.1 contract."
 version: 0.1.0
+publish_to: none
 
 environment:
   sdk: ^3.14.0
@@ -9,8 +9,14 @@ environment:
 resolution: workspace
 
 dependencies:
+  collection: ^1.17.0
   flutter:
     sdk: flutter
+  http: ^1.2.0
+  intl: any
+  meta: ^1.9.0
 
 dev_dependencies:
   very_good_analysis: ^9.0.0
+
+flutter:
