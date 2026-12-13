@@ -10,7 +10,6 @@
 
 part of openapi.api;
 
-
 class AuthApi {
   AuthApi([ApiClient? apiClient]) : apiClient = apiClient ?? defaultApiClient;
 
@@ -20,7 +19,9 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [ForgotPasswordRequest] forgotPasswordRequest (required):
-  Future<Response> authForgotPasswordWithHttpInfo(ForgotPasswordRequest forgotPasswordRequest,) async {
+  Future<Response> authForgotPasswordWithHttpInfo(
+    ForgotPasswordRequest forgotPasswordRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/auth/forgot-password';
 
@@ -33,7 +34,6 @@ class AuthApi {
 
     const contentTypes = <String>['application/json'];
 
-
     return apiClient.invokeAPI(
       path,
       'POST',
@@ -48,8 +48,12 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [ForgotPasswordRequest] forgotPasswordRequest (required):
-  Future<void> authForgotPassword(ForgotPasswordRequest forgotPasswordRequest,) async {
-    final response = await authForgotPasswordWithHttpInfo(forgotPasswordRequest,);
+  Future<void> authForgotPassword(
+    ForgotPasswordRequest forgotPasswordRequest,
+  ) async {
+    final response = await authForgotPasswordWithHttpInfo(
+      forgotPasswordRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -59,7 +63,9 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [LoginRequest] loginRequest (required):
-  Future<Response> authLoginWithHttpInfo(LoginRequest loginRequest,) async {
+  Future<Response> authLoginWithHttpInfo(
+    LoginRequest loginRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/auth/login';
 
@@ -72,7 +78,6 @@ class AuthApi {
 
     const contentTypes = <String>['application/json'];
 
-
     return apiClient.invokeAPI(
       path,
       'POST',
@@ -87,17 +92,24 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [LoginRequest] loginRequest (required):
-  Future<TokenResponse?> authLogin(LoginRequest loginRequest,) async {
-    final response = await authLoginWithHttpInfo(loginRequest,);
+  Future<TokenResponse?> authLogin(
+    LoginRequest loginRequest,
+  ) async {
+    final response = await authLoginWithHttpInfo(
+      loginRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
     // When a remote server returns no body with a status of 204, we shall not decode it.
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'TokenResponse',) as TokenResponse;
-    
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TokenResponse',
+      ) as TokenResponse;
     }
     return null;
   }
@@ -106,7 +118,9 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [RefreshRequest] refreshRequest (required):
-  Future<Response> authLogoutWithHttpInfo(RefreshRequest refreshRequest,) async {
+  Future<Response> authLogoutWithHttpInfo(
+    RefreshRequest refreshRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/auth/logout';
 
@@ -119,7 +133,6 @@ class AuthApi {
 
     const contentTypes = <String>['application/json'];
 
-
     return apiClient.invokeAPI(
       path,
       'POST',
@@ -134,8 +147,12 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [RefreshRequest] refreshRequest (required):
-  Future<void> authLogout(RefreshRequest refreshRequest,) async {
-    final response = await authLogoutWithHttpInfo(refreshRequest,);
+  Future<void> authLogout(
+    RefreshRequest refreshRequest,
+  ) async {
+    final response = await authLogoutWithHttpInfo(
+      refreshRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -145,7 +162,9 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [RefreshRequest] refreshRequest (required):
-  Future<Response> authRefreshWithHttpInfo(RefreshRequest refreshRequest,) async {
+  Future<Response> authRefreshWithHttpInfo(
+    RefreshRequest refreshRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/auth/refresh';
 
@@ -158,7 +177,6 @@ class AuthApi {
 
     const contentTypes = <String>['application/json'];
 
-
     return apiClient.invokeAPI(
       path,
       'POST',
@@ -173,17 +191,24 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [RefreshRequest] refreshRequest (required):
-  Future<TokenResponse?> authRefresh(RefreshRequest refreshRequest,) async {
-    final response = await authRefreshWithHttpInfo(refreshRequest,);
+  Future<TokenResponse?> authRefresh(
+    RefreshRequest refreshRequest,
+  ) async {
+    final response = await authRefreshWithHttpInfo(
+      refreshRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
     // When a remote server returns no body with a status of 204, we shall not decode it.
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'TokenResponse',) as TokenResponse;
-    
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TokenResponse',
+      ) as TokenResponse;
     }
     return null;
   }
@@ -192,7 +217,9 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [RegisterRequest] registerRequest (required):
-  Future<Response> authRegisterWithHttpInfo(RegisterRequest registerRequest,) async {
+  Future<Response> authRegisterWithHttpInfo(
+    RegisterRequest registerRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/auth/register';
 
@@ -205,7 +232,6 @@ class AuthApi {
 
     const contentTypes = <String>['application/json'];
 
-
     return apiClient.invokeAPI(
       path,
       'POST',
@@ -220,17 +246,24 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [RegisterRequest] registerRequest (required):
-  Future<TokenResponse?> authRegister(RegisterRequest registerRequest,) async {
-    final response = await authRegisterWithHttpInfo(registerRequest,);
+  Future<TokenResponse?> authRegister(
+    RegisterRequest registerRequest,
+  ) async {
+    final response = await authRegisterWithHttpInfo(
+      registerRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
     // When a remote server returns no body with a status of 204, we shall not decode it.
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'TokenResponse',) as TokenResponse;
-    
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TokenResponse',
+      ) as TokenResponse;
     }
     return null;
   }
@@ -239,7 +272,9 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [ResetPasswordRequest] resetPasswordRequest (required):
-  Future<Response> authResetPasswordWithHttpInfo(ResetPasswordRequest resetPasswordRequest,) async {
+  Future<Response> authResetPasswordWithHttpInfo(
+    ResetPasswordRequest resetPasswordRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/auth/reset-password';
 
@@ -251,7 +286,6 @@ class AuthApi {
     final formParams = <String, String>{};
 
     const contentTypes = <String>['application/json'];
-
 
     return apiClient.invokeAPI(
       path,
@@ -267,8 +301,12 @@ class AuthApi {
   /// Parameters:
   ///
   /// * [ResetPasswordRequest] resetPasswordRequest (required):
-  Future<void> authResetPassword(ResetPasswordRequest resetPasswordRequest,) async {
-    final response = await authResetPasswordWithHttpInfo(resetPasswordRequest,);
+  Future<void> authResetPassword(
+    ResetPasswordRequest resetPasswordRequest,
+  ) async {
+    final response = await authResetPasswordWithHttpInfo(
+      resetPasswordRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

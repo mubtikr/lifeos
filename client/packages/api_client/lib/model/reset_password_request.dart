@@ -28,26 +28,27 @@ class ResetPasswordRequest {
   String newPassword;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is ResetPasswordRequest &&
-    other.code == code &&
-    other.email == email &&
-    other.newPassword == newPassword;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResetPasswordRequest &&
+          other.code == code &&
+          other.email == email &&
+          other.newPassword == newPassword;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (code.hashCode) +
-    (email.hashCode) +
-    (newPassword.hashCode);
+      // ignore: unnecessary_parenthesis
+      (code.hashCode) + (email.hashCode) + (newPassword.hashCode);
 
   @override
-  String toString() => 'ResetPasswordRequest[code=$code, email=$email, newPassword=$newPassword]';
+  String toString() =>
+      'ResetPasswordRequest[code=$code, email=$email, newPassword=$newPassword]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'code'] = this.code;
-      json[r'email'] = this.email;
-      json[r'new_password'] = this.newPassword;
+    json[r'code'] = this.code;
+    json[r'email'] = this.email;
+    json[r'new_password'] = this.newPassword;
     return json;
   }
 
@@ -63,8 +64,10 @@ class ResetPasswordRequest {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "ResetPasswordRequest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "ResetPasswordRequest[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "ResetPasswordRequest[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "ResetPasswordRequest[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -78,7 +81,10 @@ class ResetPasswordRequest {
     return null;
   }
 
-  static List<ResetPasswordRequest> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<ResetPasswordRequest> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <ResetPasswordRequest>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -106,13 +112,19 @@ class ResetPasswordRequest {
   }
 
   // maps a json object with a list of ResetPasswordRequest-objects as value to a dart map
-  static Map<String, List<ResetPasswordRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<ResetPasswordRequest>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<ResetPasswordRequest>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = ResetPasswordRequest.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = ResetPasswordRequest.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -125,4 +137,3 @@ class ResetPasswordRequest {
     'new_password',
   };
 }
-

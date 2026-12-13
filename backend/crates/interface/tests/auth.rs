@@ -77,7 +77,7 @@ async fn apply_up_migrations(pool: &PgPool) {
     files.sort();
     for path in files {
         let sql = std::fs::read_to_string(&path).unwrap();
-        if let Err(error) = sqlx::raw_sql(&sql).execute(pool).await {
+        if let Err(error) = sqlx::raw_sql(sqlx::AssertSqlSafe(sql)).execute(pool).await {
             panic!("migration {} failed: {error}", path.display());
         }
     }
@@ -374,10 +374,11 @@ async fn delete_account_purges_every_user_table_and_jwt_calls_return_401() {
         user_tables.len()
     );
     for table in &user_tables {
-        let rows: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
-            .fetch_one(&pool)
-            .await
-            .unwrap();
+        let rows: i64 =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
+                .fetch_one(&pool)
+                .await
+                .unwrap();
         if table != "life_pillars"
             && table != "devices"
             && table != "refresh_tokens"
@@ -392,10 +393,11 @@ async fn delete_account_purges_every_user_table_and_jwt_calls_return_401() {
     assert_eq!(status, StatusCode::NO_CONTENT);
 
     for table in &user_tables {
-        let rows: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
-            .fetch_one(&pool)
-            .await
-            .unwrap();
+        let rows: i64 =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
+                .fetch_one(&pool)
+                .await
+                .unwrap();
         assert_eq!(rows, 0, "{table} was not purged by the account deletion");
     }
     // Mostly-empty tables would pass vacuously: prove every FK into `users`

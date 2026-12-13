@@ -36,32 +36,35 @@ class PairConfirmResponse {
   String tokenType;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is PairConfirmResponse &&
-    other.accessToken == accessToken &&
-    other.deviceId == deviceId &&
-    other.expiresIn == expiresIn &&
-    other.refreshToken == refreshToken &&
-    other.tokenType == tokenType;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PairConfirmResponse &&
+          other.accessToken == accessToken &&
+          other.deviceId == deviceId &&
+          other.expiresIn == expiresIn &&
+          other.refreshToken == refreshToken &&
+          other.tokenType == tokenType;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (accessToken.hashCode) +
-    (deviceId.hashCode) +
-    (expiresIn.hashCode) +
-    (refreshToken.hashCode) +
-    (tokenType.hashCode);
+      // ignore: unnecessary_parenthesis
+      (accessToken.hashCode) +
+      (deviceId.hashCode) +
+      (expiresIn.hashCode) +
+      (refreshToken.hashCode) +
+      (tokenType.hashCode);
 
   @override
-  String toString() => 'PairConfirmResponse[accessToken=$accessToken, deviceId=$deviceId, expiresIn=$expiresIn, refreshToken=$refreshToken, tokenType=$tokenType]';
+  String toString() =>
+      'PairConfirmResponse[accessToken=$accessToken, deviceId=$deviceId, expiresIn=$expiresIn, refreshToken=$refreshToken, tokenType=$tokenType]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'access_token'] = this.accessToken;
-      json[r'device_id'] = this.deviceId;
-      json[r'expires_in'] = this.expiresIn;
-      json[r'refresh_token'] = this.refreshToken;
-      json[r'token_type'] = this.tokenType;
+    json[r'access_token'] = this.accessToken;
+    json[r'device_id'] = this.deviceId;
+    json[r'expires_in'] = this.expiresIn;
+    json[r'refresh_token'] = this.refreshToken;
+    json[r'token_type'] = this.tokenType;
     return json;
   }
 
@@ -77,8 +80,10 @@ class PairConfirmResponse {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "PairConfirmResponse[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "PairConfirmResponse[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "PairConfirmResponse[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "PairConfirmResponse[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -94,7 +99,10 @@ class PairConfirmResponse {
     return null;
   }
 
-  static List<PairConfirmResponse> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<PairConfirmResponse> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <PairConfirmResponse>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -122,13 +130,19 @@ class PairConfirmResponse {
   }
 
   // maps a json object with a list of PairConfirmResponse-objects as value to a dart map
-  static Map<String, List<PairConfirmResponse>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<PairConfirmResponse>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<PairConfirmResponse>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = PairConfirmResponse.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = PairConfirmResponse.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -143,4 +157,3 @@ class PairConfirmResponse {
     'token_type',
   };
 }
-

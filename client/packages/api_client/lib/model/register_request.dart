@@ -28,20 +28,23 @@ class RegisterRequest {
   String password;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is RegisterRequest &&
-    other.displayName == displayName &&
-    other.email == email &&
-    other.password == password;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegisterRequest &&
+          other.displayName == displayName &&
+          other.email == email &&
+          other.password == password;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (displayName == null ? 0 : displayName!.hashCode) +
-    (email.hashCode) +
-    (password.hashCode);
+      // ignore: unnecessary_parenthesis
+      (displayName == null ? 0 : displayName!.hashCode) +
+      (email.hashCode) +
+      (password.hashCode);
 
   @override
-  String toString() => 'RegisterRequest[displayName=$displayName, email=$email, password=$password]';
+  String toString() =>
+      'RegisterRequest[displayName=$displayName, email=$email, password=$password]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -50,8 +53,8 @@ class RegisterRequest {
     } else {
       json[r'display_name'] = null;
     }
-      json[r'email'] = this.email;
-      json[r'password'] = this.password;
+    json[r'email'] = this.email;
+    json[r'password'] = this.password;
     return json;
   }
 
@@ -67,8 +70,10 @@ class RegisterRequest {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "RegisterRequest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "RegisterRequest[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "RegisterRequest[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "RegisterRequest[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -82,7 +87,10 @@ class RegisterRequest {
     return null;
   }
 
-  static List<RegisterRequest> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<RegisterRequest> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <RegisterRequest>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -110,13 +118,19 @@ class RegisterRequest {
   }
 
   // maps a json object with a list of RegisterRequest-objects as value to a dart map
-  static Map<String, List<RegisterRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<RegisterRequest>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<RegisterRequest>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = RegisterRequest.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = RegisterRequest.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -128,4 +142,3 @@ class RegisterRequest {
     'password',
   };
 }
-

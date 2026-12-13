@@ -103,7 +103,7 @@ async fn fixture() -> Fixture {
     files.sort();
     for path in files {
         let sql = std::fs::read_to_string(&path).unwrap();
-        if let Err(error) = sqlx::raw_sql(&sql).execute(&pool).await {
+        if let Err(error) = sqlx::raw_sql(sqlx::AssertSqlSafe(sql)).execute(&pool).await {
             panic!("migration {} failed: {error}", path.display());
         }
     }
@@ -185,7 +185,7 @@ fn register_device(token: &str, device_id: uuid::Uuid, apns: &str) -> Request<Bo
 }
 
 async fn count(pool: &PgPool, table: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}"))
+    sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
         .fetch_one(pool)
         .await
         .unwrap()
