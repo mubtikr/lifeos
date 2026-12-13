@@ -141,7 +141,11 @@ class ErrorStateView extends StatelessWidget {
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
-            color: LifeOSTokens.statusUrgent,
+            // statusUrgent only passes AA on Obsidian; Warm Paper uses the
+            // primary text token (error semantics come from copy + retry).
+            color: theme.brightness == Brightness.dark
+                ? LifeOSTokens.statusUrgent
+                : LifeOSTokens.textPrimaryLight,
           ),
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),

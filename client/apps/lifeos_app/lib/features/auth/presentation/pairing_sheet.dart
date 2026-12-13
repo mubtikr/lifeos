@@ -80,16 +80,17 @@ class _PairingSheetState extends ConsumerState<PairingSheet> {
                       child: QrImageView(
                         data: response.code,
                         size: LifeOSTokens.spaceXl * 4 + LifeOSTokens.spaceUnit,
-                        backgroundColor: theme.brightness == Brightness.dark
-                            ? LifeOSTokens.surfacesElevatedDark
-                            : LifeOSTokens.surfacesElevatedLight,
+                        // A QR must stay scannable: near-black modules on a
+                        // near-white plate in both themes (>= 12:1), from
+                        // tokens only — tinted modules fail contrast on light.
+                        backgroundColor: LifeOSTokens.textPrimaryDark,
                         eyeStyle: const QrEyeStyle(
                           eyeShape: QrEyeShape.square,
-                          color: LifeOSTokens.pillarHighlight,
+                          color: LifeOSTokens.textOnAccentDark,
                         ),
                         dataModuleStyle: const QrDataModuleStyle(
                           dataModuleShape: QrDataModuleShape.square,
-                          color: LifeOSTokens.pillarSpiritual,
+                          color: LifeOSTokens.textOnAccentDark,
                         ),
                       ),
                     ),
