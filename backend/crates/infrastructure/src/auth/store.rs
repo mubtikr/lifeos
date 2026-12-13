@@ -1,0 +1,222 @@
+//! SQLx implementation of the auth persistence port (Doc 06 §2.4).
+
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use lifeos_application::auth::{AuthError, AuthStore, RefreshTokenRecord, UserRecord};
+use sqlx::{PgPool, Row};
+use uuid::Uuid;
+
+/// Postgres-backed [`AuthStore`].
+pub struct PgAuthStore {
+    pool: PgPool,
+}
+
+impl PgAuthStore {
+    /// Wraps a connection pool.
+    #[must_use]
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+/// Persistence failures are logged here and never echoed to clients.
+fn store_error(error: &sqlx::Error) -> AuthError {
+    tracing::error!(error = %error, "auth store failure");
+    AuthError::Store("persistence failure".to_owned())
+}
+
+fn decode_error(error: &sqlx::Error) -> AuthError {
+    tracing::error!(error = %error, "auth row decode failure");
+    AuthError::Store("row decode failure".to_owned())
+}
+
+fn row_to_user(row: &sqlx::postgres::PgRow) -> Result<UserRecord, AuthError> {
+    Ok(UserRecord {
+        id: row.try_get("id").map_err(|error| decode_error(&error))?,
+        email: row.try_get("email").map_err(|error| decode_error(&error))?,
+        password_hash: row
+            .try_get("password_hash_argon2id")
+            .map_err(|error| decode_error(&error))?,
+        display_name: row
+            .try_get("display_name")
+            .map_err(|error| decode_error(&error))?,
+        timezone: row
+            .try_get("timezone")
+            .map_err(|error| decode_error(&error))?,
+        locale: row
+            .try_get("locale")
+            .map_err(|error| decode_error(&error))?,
+    })
+}
+
+fn row_to_token(row: &sqlx::postgres::PgRow) -> Result<RefreshTokenRecord, AuthError> {
+    let expires_at: DateTime<Utc> = row
+        .try_get("expires_at")
+        .map_err(|error| decode_error(&error))?;
+    Ok(RefreshTokenRecord {
+        user_id: row
+            .try_get("user_id")
+            .map_err(|error| decode_error(&error))?,
+        family_id: row
+            .try_get("family_id")
+            .map_err(|error| decode_error(&error))?,
+        token_hash: row
+            .try_get("token_hash")
+            .map_err(|error| decode_error(&error))?,
+        device_id: row
+            .try_get("device_id")
+            .map_err(|error| decode_error(&error))?,
+        expires_at,
+        revoked_at: row
+            .try_get("revoked_at")
+            .map_err(|error| decode_error(&error))?,
+    })
+}
+
+#[async_trait]
+impl AuthStore for PgAuthStore {
+    async fn create_user(
+        &self,
+        email: &str,
+        password_hash: &str,
+        display_name: Option<&str>,
+    ) -> Result<UserRecord, AuthError> {
+        let row = sqlx::query(
+            "INSERT INTO users (email, password_hash_argon2id, display_name) \
+             VALUES ($1, $2, $3) \
+             RETURNING id, email, password_hash_argon2id, display_name, timezone, locale",
+        )
+        .bind(email)
+        .bind(password_hash)
+        .bind(display_name)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|error| match error {
+            sqlx::Error::Database(database_error) if database_error.is_unique_violation() => {
+                AuthError::EmailTaken
+            }
+            other => store_error(&other),
+        })?;
+        row_to_user(&row)
+    }
+
+    async fn find_user_by_email(&self, email: &str) -> Result<Option<UserRecord>, AuthError> {
+        let row = sqlx::query(
+            "SELECT id, email, password_hash_argon2id, display_name, timezone, locale \
+             FROM users WHERE email = $1",
+        )
+        .bind(email)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.as_ref().map(row_to_user).transpose()
+    }
+
+    async fn user_exists(&self, user_id: Uuid) -> Result<bool, AuthError> {
+        sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)")
+            .bind(user_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))
+    }
+
+    async fn insert_refresh_token(&self, record: &RefreshTokenRecord) -> Result<(), AuthError> {
+        sqlx::query(
+            "INSERT INTO refresh_tokens (user_id, family_id, token_hash, device_id, expires_at) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(record.user_id)
+        .bind(record.family_id)
+        .bind(&record.token_hash)
+        .bind(record.device_id)
+        .bind(record.expires_at)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn find_refresh_token(
+        &self,
+        token_hash: &str,
+    ) -> Result<Option<RefreshTokenRecord>, AuthError> {
+        // The unguessable hash is the credential itself: no user_id exists yet.
+        let row = sqlx::query(
+            "SELECT user_id, family_id, token_hash, device_id, expires_at, revoked_at \
+             FROM refresh_tokens WHERE token_hash = $1",
+        )
+        .bind(token_hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.as_ref().map(row_to_token).transpose()
+    }
+
+    async fn rotate_refresh_token(
+        &self,
+        presented_hash: &str,
+        new_hash: &str,
+    ) -> Result<Option<(Uuid, Uuid)>, AuthError> {
+        // One statement: revoke-and-insert is a compare-and-swap, so two
+        // concurrent replays cannot both mint a live token (AC1). The family
+        // expiry is carried forward verbatim — expiry is absolute, not sliding.
+        let row = sqlx::query(
+            "WITH rotated AS ( \
+               UPDATE refresh_tokens SET revoked_at = NOW() \
+               WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW() \
+               RETURNING user_id, family_id, device_id, expires_at \
+             ) \
+             INSERT INTO refresh_tokens (user_id, family_id, token_hash, device_id, expires_at) \
+             SELECT user_id, family_id, $2, device_id, expires_at FROM rotated \
+             RETURNING user_id, family_id",
+        )
+        .bind(presented_hash)
+        .bind(new_hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        match row {
+            Some(row) => Ok(Some((
+                row.try_get("user_id")
+                    .map_err(|error| decode_error(&error))?,
+                row.try_get("family_id")
+                    .map_err(|error| decode_error(&error))?,
+            ))),
+            None => Ok(None),
+        }
+    }
+
+    async fn revoke_family(&self, user_id: Uuid, family_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at = NOW() \
+             WHERE user_id = $1 AND family_id = $2 AND revoked_at IS NULL",
+        )
+        .bind(user_id)
+        .bind(family_id)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn revoke_all_tokens(&self, user_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at = NOW() \
+             WHERE user_id = $1 AND revoked_at IS NULL",
+        )
+        .bind(user_id)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn delete_user(&self, user_id: Uuid) -> Result<bool, AuthError> {
+        let result = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        Ok(result.rows_affected() > 0)
+    }
+}

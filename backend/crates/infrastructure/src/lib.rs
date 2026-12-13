@@ -7,6 +7,7 @@ use lifeos_domain::DependencyState;
 use redis::Client;
 use sqlx::PgPool;
 
+pub mod auth;
 pub mod db;
 pub mod laya;
 
