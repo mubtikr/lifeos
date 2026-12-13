@@ -35,35 +35,38 @@ class ProblemDetails {
   String type;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is ProblemDetails &&
-    other.code == code &&
-    other.detail == detail &&
-    other.instance == instance &&
-    other.status == status &&
-    other.title == title &&
-    other.type == type;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProblemDetails &&
+          other.code == code &&
+          other.detail == detail &&
+          other.instance == instance &&
+          other.status == status &&
+          other.title == title &&
+          other.type == type;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (code.hashCode) +
-    (detail.hashCode) +
-    (instance.hashCode) +
-    (status.hashCode) +
-    (title.hashCode) +
-    (type.hashCode);
+      // ignore: unnecessary_parenthesis
+      (code.hashCode) +
+      (detail.hashCode) +
+      (instance.hashCode) +
+      (status.hashCode) +
+      (title.hashCode) +
+      (type.hashCode);
 
   @override
-  String toString() => 'ProblemDetails[code=$code, detail=$detail, instance=$instance, status=$status, title=$title, type=$type]';
+  String toString() =>
+      'ProblemDetails[code=$code, detail=$detail, instance=$instance, status=$status, title=$title, type=$type]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'code'] = this.code;
-      json[r'detail'] = this.detail;
-      json[r'instance'] = this.instance;
-      json[r'status'] = this.status;
-      json[r'title'] = this.title;
-      json[r'type'] = this.type;
+    json[r'code'] = this.code;
+    json[r'detail'] = this.detail;
+    json[r'instance'] = this.instance;
+    json[r'status'] = this.status;
+    json[r'title'] = this.title;
+    json[r'type'] = this.type;
     return json;
   }
 
@@ -79,8 +82,10 @@ class ProblemDetails {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "ProblemDetails[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "ProblemDetails[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "ProblemDetails[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "ProblemDetails[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -97,7 +102,10 @@ class ProblemDetails {
     return null;
   }
 
-  static List<ProblemDetails> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<ProblemDetails> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <ProblemDetails>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -125,13 +133,19 @@ class ProblemDetails {
   }
 
   // maps a json object with a list of ProblemDetails-objects as value to a dart map
-  static Map<String, List<ProblemDetails>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<ProblemDetails>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<ProblemDetails>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = ProblemDetails.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = ProblemDetails.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -147,4 +161,3 @@ class ProblemDetails {
     'type',
   };
 }
-

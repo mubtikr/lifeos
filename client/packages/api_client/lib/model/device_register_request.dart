@@ -24,18 +24,20 @@ class DeviceRegisterRequest {
   String platform;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is DeviceRegisterRequest &&
-    other.apnsToken == apnsToken &&
-    other.platform == platform;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceRegisterRequest &&
+          other.apnsToken == apnsToken &&
+          other.platform == platform;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (apnsToken == null ? 0 : apnsToken!.hashCode) +
-    (platform.hashCode);
+      // ignore: unnecessary_parenthesis
+      (apnsToken == null ? 0 : apnsToken!.hashCode) + (platform.hashCode);
 
   @override
-  String toString() => 'DeviceRegisterRequest[apnsToken=$apnsToken, platform=$platform]';
+  String toString() =>
+      'DeviceRegisterRequest[apnsToken=$apnsToken, platform=$platform]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -44,7 +46,7 @@ class DeviceRegisterRequest {
     } else {
       json[r'apns_token'] = null;
     }
-      json[r'platform'] = this.platform;
+    json[r'platform'] = this.platform;
     return json;
   }
 
@@ -60,8 +62,10 @@ class DeviceRegisterRequest {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "DeviceRegisterRequest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "DeviceRegisterRequest[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "DeviceRegisterRequest[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "DeviceRegisterRequest[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -74,7 +78,10 @@ class DeviceRegisterRequest {
     return null;
   }
 
-  static List<DeviceRegisterRequest> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<DeviceRegisterRequest> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <DeviceRegisterRequest>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -102,13 +109,19 @@ class DeviceRegisterRequest {
   }
 
   // maps a json object with a list of DeviceRegisterRequest-objects as value to a dart map
-  static Map<String, List<DeviceRegisterRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<DeviceRegisterRequest>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<DeviceRegisterRequest>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = DeviceRegisterRequest.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = DeviceRegisterRequest.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -119,4 +132,3 @@ class DeviceRegisterRequest {
     'platform',
   };
 }
-

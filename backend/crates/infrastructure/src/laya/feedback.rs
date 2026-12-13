@@ -101,7 +101,7 @@ mod tests {
                 .collect();
         files.sort();
         for path in files {
-            sqlx::raw_sql(&std::fs::read_to_string(&path).unwrap())
+            sqlx::raw_sql(sqlx::AssertSqlSafe(std::fs::read_to_string(&path).unwrap()))
                 .execute(&pool)
                 .await
                 .unwrap();

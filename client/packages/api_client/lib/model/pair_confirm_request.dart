@@ -24,23 +24,24 @@ class PairConfirmRequest {
   String platform;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is PairConfirmRequest &&
-    other.code == code &&
-    other.platform == platform;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PairConfirmRequest &&
+          other.code == code &&
+          other.platform == platform;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (code.hashCode) +
-    (platform.hashCode);
+      // ignore: unnecessary_parenthesis
+      (code.hashCode) + (platform.hashCode);
 
   @override
   String toString() => 'PairConfirmRequest[code=$code, platform=$platform]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'code'] = this.code;
-      json[r'platform'] = this.platform;
+    json[r'code'] = this.code;
+    json[r'platform'] = this.platform;
     return json;
   }
 
@@ -56,8 +57,10 @@ class PairConfirmRequest {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "PairConfirmRequest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "PairConfirmRequest[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "PairConfirmRequest[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "PairConfirmRequest[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -70,7 +73,10 @@ class PairConfirmRequest {
     return null;
   }
 
-  static List<PairConfirmRequest> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<PairConfirmRequest> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <PairConfirmRequest>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -98,13 +104,19 @@ class PairConfirmRequest {
   }
 
   // maps a json object with a list of PairConfirmRequest-objects as value to a dart map
-  static Map<String, List<PairConfirmRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<PairConfirmRequest>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<PairConfirmRequest>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = PairConfirmRequest.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = PairConfirmRequest.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -116,4 +128,3 @@ class PairConfirmRequest {
     'platform',
   };
 }
-

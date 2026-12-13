@@ -20,20 +20,21 @@ class RefreshRequest {
   String refreshToken;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is RefreshRequest &&
-    other.refreshToken == refreshToken;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefreshRequest && other.refreshToken == refreshToken;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (refreshToken.hashCode);
+      // ignore: unnecessary_parenthesis
+      (refreshToken.hashCode);
 
   @override
   String toString() => 'RefreshRequest[refreshToken=$refreshToken]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'refresh_token'] = this.refreshToken;
+    json[r'refresh_token'] = this.refreshToken;
     return json;
   }
 
@@ -49,8 +50,10 @@ class RefreshRequest {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "RefreshRequest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "RefreshRequest[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "RefreshRequest[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "RefreshRequest[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -62,7 +65,10 @@ class RefreshRequest {
     return null;
   }
 
-  static List<RefreshRequest> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<RefreshRequest> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <RefreshRequest>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -90,13 +96,19 @@ class RefreshRequest {
   }
 
   // maps a json object with a list of RefreshRequest-objects as value to a dart map
-  static Map<String, List<RefreshRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<RefreshRequest>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<RefreshRequest>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = RefreshRequest.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = RefreshRequest.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -107,4 +119,3 @@ class RefreshRequest {
     'refresh_token',
   };
 }
-

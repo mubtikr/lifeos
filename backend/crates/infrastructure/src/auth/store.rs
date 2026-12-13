@@ -370,7 +370,7 @@ impl AuthStore for PgAuthStore {
                     table,
                 )
             };
-            let value: serde_json::Value = sqlx::query_scalar(&sql)
+            let value: serde_json::Value = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
                 .bind(user_id)
                 .fetch_one(&self.pool)
                 .await

@@ -92,7 +92,7 @@ fn migration_files(suffix: &str) -> Vec<PathBuf> {
 async fn apply_up_migrations(pool: &PgPool) {
     for path in migration_files(".up.sql") {
         let sql = std::fs::read_to_string(&path).unwrap();
-        if let Err(error) = sqlx::raw_sql(&sql).execute(pool).await {
+        if let Err(error) = sqlx::raw_sql(sqlx::AssertSqlSafe(sql)).execute(pool).await {
             panic!("migration {} failed: {error}", path.display());
         }
     }
@@ -237,7 +237,10 @@ async fn migrations_revert_and_reapply_roundtrip() {
         let mut conn = revert_pool.acquire().await.unwrap();
         for path in migration_files(".down.sql").iter().rev() {
             let sql = std::fs::read_to_string(path).unwrap();
-            if let Err(error) = sqlx::raw_sql(&sql).execute(&mut *conn).await {
+            if let Err(error) = sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+                .execute(&mut *conn)
+                .await
+            {
                 panic!("down migration {} failed: {error}", path.display());
             }
         }

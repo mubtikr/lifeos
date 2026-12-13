@@ -148,7 +148,8 @@ void main() {
       expect(
         swift,
         contains(
-          'static let space${cap(e.key)}: CGFloat = ${(e.value as num).toDouble()}',
+          'static let space${cap(e.key)}: CGFloat = '
+          '${(e.value as num).toDouble()}',
         ),
       );
     }
@@ -157,7 +158,8 @@ void main() {
       expect(
         swift,
         contains(
-          'static let radius${cap(e.key)}: CGFloat = ${(e.value as num).toDouble()}',
+          'static let radius${cap(e.key)}: CGFloat = '
+          '${(e.value as num).toDouble()}',
         ),
       );
     }

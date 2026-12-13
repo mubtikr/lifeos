@@ -26,23 +26,24 @@ class PairStartResponse {
   int expiresIn;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is PairStartResponse &&
-    other.code == code &&
-    other.expiresIn == expiresIn;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PairStartResponse &&
+          other.code == code &&
+          other.expiresIn == expiresIn;
 
   @override
   int get hashCode =>
-    // ignore: unnecessary_parenthesis
-    (code.hashCode) +
-    (expiresIn.hashCode);
+      // ignore: unnecessary_parenthesis
+      (code.hashCode) + (expiresIn.hashCode);
 
   @override
   String toString() => 'PairStartResponse[code=$code, expiresIn=$expiresIn]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'code'] = this.code;
-      json[r'expires_in'] = this.expiresIn;
+    json[r'code'] = this.code;
+    json[r'expires_in'] = this.expiresIn;
     return json;
   }
 
@@ -58,8 +59,10 @@ class PairStartResponse {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "PairStartResponse[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "PairStartResponse[$key]" has a null value in JSON.');
+          assert(json.containsKey(key),
+              'Required key "PairStartResponse[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "PairStartResponse[$key]" has a null value in JSON.');
         });
         return true;
       }());
@@ -72,7 +75,10 @@ class PairStartResponse {
     return null;
   }
 
-  static List<PairStartResponse> listFromJson(dynamic json, {bool growable = false,}) {
+  static List<PairStartResponse> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final result = <PairStartResponse>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
@@ -100,13 +106,19 @@ class PairStartResponse {
   }
 
   // maps a json object with a list of PairStartResponse-objects as value to a dart map
-  static Map<String, List<PairStartResponse>> mapListFromJson(dynamic json, {bool growable = false,}) {
+  static Map<String, List<PairStartResponse>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
     final map = <String, List<PairStartResponse>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = PairStartResponse.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = PairStartResponse.listFromJson(
+          entry.value,
+          growable: growable,
+        );
       }
     }
     return map;
@@ -118,4 +130,3 @@ class PairStartResponse {
     'expires_in',
   };
 }
-

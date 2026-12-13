@@ -10,9 +10,9 @@
 
 part of openapi.api;
 
-
 class DevicesApi {
-  DevicesApi([ApiClient? apiClient]) : apiClient = apiClient ?? defaultApiClient;
+  DevicesApi([ApiClient? apiClient])
+      : apiClient = apiClient ?? defaultApiClient;
 
   final ApiClient apiClient;
 
@@ -23,7 +23,9 @@ class DevicesApi {
   /// Parameters:
   ///
   /// * [PairConfirmRequest] pairConfirmRequest (required):
-  Future<Response> devicePairConfirmWithHttpInfo(PairConfirmRequest pairConfirmRequest,) async {
+  Future<Response> devicePairConfirmWithHttpInfo(
+    PairConfirmRequest pairConfirmRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/devices/pair/confirm';
 
@@ -35,7 +37,6 @@ class DevicesApi {
     final formParams = <String, String>{};
 
     const contentTypes = <String>['application/json'];
-
 
     return apiClient.invokeAPI(
       path,
@@ -53,17 +54,24 @@ class DevicesApi {
   /// Parameters:
   ///
   /// * [PairConfirmRequest] pairConfirmRequest (required):
-  Future<PairConfirmResponse?> devicePairConfirm(PairConfirmRequest pairConfirmRequest,) async {
-    final response = await devicePairConfirmWithHttpInfo(pairConfirmRequest,);
+  Future<PairConfirmResponse?> devicePairConfirm(
+    PairConfirmRequest pairConfirmRequest,
+  ) async {
+    final response = await devicePairConfirmWithHttpInfo(
+      pairConfirmRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
     // When a remote server returns no body with a status of 204, we shall not decode it.
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PairConfirmResponse',) as PairConfirmResponse;
-    
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'PairConfirmResponse',
+      ) as PairConfirmResponse;
     }
     return null;
   }
@@ -83,7 +91,6 @@ class DevicesApi {
     final formParams = <String, String>{};
 
     const contentTypes = <String>[];
-
 
     return apiClient.invokeAPI(
       path,
@@ -105,9 +112,12 @@ class DevicesApi {
     // When a remote server returns no body with a status of 204, we shall not decode it.
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PairStartResponse',) as PairStartResponse;
-    
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'PairStartResponse',
+      ) as PairStartResponse;
     }
     return null;
   }
@@ -122,7 +132,10 @@ class DevicesApi {
   ///   Stable client-generated device id
   ///
   /// * [DeviceRegisterRequest] deviceRegisterRequest (required):
-  Future<Response> deviceRegisterWithHttpInfo(String xDeviceId, DeviceRegisterRequest deviceRegisterRequest,) async {
+  Future<Response> deviceRegisterWithHttpInfo(
+    String xDeviceId,
+    DeviceRegisterRequest deviceRegisterRequest,
+  ) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/devices/register';
 
@@ -136,7 +149,6 @@ class DevicesApi {
     headerParams[r'x-device-id'] = parameterToString(xDeviceId);
 
     const contentTypes = <String>['application/json'];
-
 
     return apiClient.invokeAPI(
       path,
@@ -157,17 +169,26 @@ class DevicesApi {
   ///   Stable client-generated device id
   ///
   /// * [DeviceRegisterRequest] deviceRegisterRequest (required):
-  Future<DeviceResponse?> deviceRegister(String xDeviceId, DeviceRegisterRequest deviceRegisterRequest,) async {
-    final response = await deviceRegisterWithHttpInfo(xDeviceId, deviceRegisterRequest,);
+  Future<DeviceResponse?> deviceRegister(
+    String xDeviceId,
+    DeviceRegisterRequest deviceRegisterRequest,
+  ) async {
+    final response = await deviceRegisterWithHttpInfo(
+      xDeviceId,
+      deviceRegisterRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
     // When a remote server returns no body with a status of 204, we shall not decode it.
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'DeviceResponse',) as DeviceResponse;
-    
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DeviceResponse',
+      ) as DeviceResponse;
     }
     return null;
   }
