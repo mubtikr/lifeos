@@ -5,6 +5,8 @@ by LAYA_API_KEY, serving the five typed decision schemas and conformal routing
 from Doc 04 §2.2. The earlier stub's "ships with TASK-405" note was wrong.
 """
 
+from __future__ import annotations
+
 import hmac
 import os
 from typing import Any
@@ -230,7 +232,7 @@ class AgentBackend:
 class Engine:
     """Runs every typed head for a schema and returns one conformal decision."""
 
-    def __init__(self, backend: MockBackend | TransformersBackend) -> None:
+    def __init__(self, backend: MockBackend | AgentBackend) -> None:
         self._backend = backend
         self._threshold = float(os.environ.get("LAYA_CONFORMAL_THRESHOLD", "0.6"))
 
