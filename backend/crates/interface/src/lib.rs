@@ -5,6 +5,7 @@
 pub mod account;
 pub mod api_json;
 pub mod auth;
+pub mod device;
 pub mod problem;
 
 use std::sync::Arc;
@@ -64,7 +65,9 @@ struct HealthBody {
 
 /// Builds the application router.
 pub fn router(state: AppState) -> Router {
-    let api = auth::auth_routes().merge(account::routes());
+    let api = auth::auth_routes()
+        .merge(account::routes())
+        .merge(device::routes());
     Router::new()
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))

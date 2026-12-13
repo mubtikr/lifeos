@@ -15,6 +15,14 @@ pub fn routes() -> axum::Router<AppState> {
 }
 
 /// `DELETE /api/v1/account`: cascading full data wipe (Doc 06 §5.3-2).
+#[utoipa::path(
+    delete,
+    tag = "Account",
+    operation_id = "account_delete",
+    path = "/api/v1/account",
+    security(("bearer" = [])),
+    responses((status = 204), (status = 401, body = crate::problem::ProblemDetails))
+)]
 pub async fn delete_account(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,

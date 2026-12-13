@@ -6,12 +6,14 @@ use chrono::{Duration, Utc};
 use uuid::Uuid;
 
 use super::ports::{
-    AuthError, AuthStore, CredentialsHasher, EmailSender, RateLimiter, RefreshTokenRecord,
-    TokenIssuer, UserRecord,
+    AuthError, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
+    RefreshTokenRecord, TokenIssuer, UserRecord,
 };
 
 /// Password-reset code lifetime: 15 minutes.
 pub const RESET_TTL_SECS: i64 = 15 * 60;
+/// Pairing-code lifetime: 10 minutes.
+pub const PAIRING_TTL_SECS: u64 = 10 * 60;
 /// Password-reset requests per hour per email (task rule: 5/hour).
 const RESET_ATTEMPTS_PER_HOUR: u32 = 5;
 /// Wrong six-digit attempts allowed per pending code.
@@ -39,6 +41,7 @@ pub struct AuthService {
     dummy_hash: String,
     email: Arc<dyn EmailSender>,
     limiter: Arc<dyn RateLimiter>,
+    pairing: Arc<dyn PairingStore>,
 }
 
 fn invalid(message: &str) -> AuthError {
@@ -72,6 +75,7 @@ impl AuthService {
         refresh_ttl_secs: i64,
         email: Arc<dyn EmailSender>,
         limiter: Arc<dyn RateLimiter>,
+        pairing: Arc<dyn PairingStore>,
     ) -> Result<Self, AuthError> {
         let dummy_hash = hasher.hash("lifeos-timing-oracle-dummy")?;
         Ok(Self {
@@ -82,6 +86,7 @@ impl AuthService {
             dummy_hash,
             email,
             limiter,
+            pairing,
         })
     }
 
@@ -246,6 +251,79 @@ impl AuthService {
         self.store.clear_reset_codes(user.id).await?;
         self.store.revoke_all_tokens(user.id).await?;
         Ok(())
+    }
+
+    /// Registers/updates a device and its APNs token.
+    pub async fn register_device(
+        &self,
+        user_id: Uuid,
+        device_id: Uuid,
+        platform: &str,
+        apns_token: Option<&str>,
+    ) -> Result<(), AuthError> {
+        if !matches!(platform, "ios" | "macos" | "android") {
+            return Err(invalid("platform must be ios, macos or android"));
+        }
+        self.store
+            .upsert_device(user_id, device_id, platform, apns_token)
+            .await
+    }
+
+    /// Issues a ten-minute pairing code for a signed-in device.
+    pub async fn pair_start(&self, user_id: Uuid) -> Result<String, AuthError> {
+        if !self
+            .limiter
+            .allow(&format!("pair-start:{user_id}"), 10, 3600)
+            .await?
+        {
+            return Err(AuthError::RateLimited);
+        }
+        // Collisions on a 6-digit code are possible; NX insert + retry keeps
+        // each code bound to exactly one account.
+        for _ in 0..5 {
+            let code = self.tokens.new_six_digit_code();
+            let stored = self
+                .pairing
+                .put_code(&self.tokens.hash_refresh(&code), user_id, PAIRING_TTL_SECS)
+                .await?;
+            if stored {
+                return Ok(code);
+            }
+        }
+        Err(AuthError::RateLimited)
+    }
+
+    /// Consumes a pairing code and starts the new device's first session.
+    pub async fn pair_confirm(
+        &self,
+        code: &str,
+        platform: &str,
+        client_hint: &str,
+    ) -> Result<(Uuid, TokenPair), AuthError> {
+        if !matches!(platform, "ios" | "macos" | "android") {
+            return Err(invalid("platform must be ios, macos or android"));
+        }
+        let code_hash = self.tokens.hash_refresh(code.trim());
+        // Three gates: per submitted code, per client hint (X-Forwarded-For),
+        // and a coarse global ceiling that bounds guessing across fresh codes
+        // without letting one attacker lock pairing out entirely.
+        for (key, max, window) in [
+            (format!("pair-confirm:code:{code_hash}"), 5, 60),
+            (format!("pair-confirm:client:{client_hint}"), 10, 60),
+            ("pair-confirm:global".to_owned(), 120, 60),
+        ] {
+            if !self.limiter.allow(&key, max, window).await? {
+                return Err(AuthError::RateLimited);
+            }
+        }
+        let user_id = self
+            .pairing
+            .take_code(&code_hash)
+            .await?
+            .ok_or(AuthError::InvalidToken)?;
+        let device_id = self.store.create_device(user_id, platform).await?;
+        let pair = self.start_session(user_id, Some(device_id)).await?;
+        Ok((device_id, pair))
     }
 
     /// Deletes the account; cascading FKs purge every user-owned row.
