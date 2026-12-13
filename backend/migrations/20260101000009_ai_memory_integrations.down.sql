@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS speaker_profiles, meeting_transcripts, ambient_sessions, sensory_devices, external_tasks, mcp_metric_snapshots, mcp_goal_bindings, mcp_tools_cache, mcp_servers, memory_episodes, memory_edges, memory_facts, memory_core_blocks, laya_feedback_samples CASCADE;

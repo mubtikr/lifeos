@@ -1531,6 +1531,8 @@ dependencies = [
  "lifeos_domain",
  "redis",
  "sqlx",
+ "testcontainers",
+ "tokio",
 ]
 
 [[package]]
