@@ -53,6 +53,9 @@ class AuthSignedIn extends AuthState {
 /// Maps a generated-client exception onto [AuthFailure].
 AuthFailure mapAuthFailure(Object error) {
   if (error is ApiException) {
+    // The generated client wraps Socket/TLS/IO failures as ApiException(400)
+    // with an inner exception; those are offline, not bad credentials.
+    if (error.innerException != null) return AuthFailure.network;
     return switch (error.code) {
       400 || 401 => AuthFailure.wrongCredentials,
       409 => AuthFailure.emailTaken,

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:api_client/api.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,6 +141,27 @@ void main() {
 
     expect(failure, AuthFailure.wrongCredentials);
     expect(await AuthSession().read(), isNull);
+  });
+
+  test('transport failure maps to network, not wrong credentials', () async {
+    final offline = _container(
+      authApi: _FakeAuthApi(
+        ApiException.withInner(
+          400,
+          'Socket operation failed: POST /api/v1/auth/login',
+          const SocketException('Connection refused'),
+          StackTrace.current,
+        ),
+      ),
+    );
+    addTearDown(offline.dispose);
+    await offline.read(authControllerProvider.future);
+
+    final failure = await offline
+        .read(authControllerProvider.notifier)
+        .login('founder@lifeos.app', 'password');
+
+    expect(failure, AuthFailure.network);
   });
 
   test('taken email maps to emailTaken on sign-up', () async {
