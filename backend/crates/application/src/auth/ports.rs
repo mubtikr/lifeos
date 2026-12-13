@@ -106,6 +106,8 @@ pub trait AuthStore: Send + Sync {
     async fn revoke_all_tokens(&self, user_id: Uuid) -> Result<(), AuthError>;
     /// Deletes the account; FK cascades purge every user-owned row.
     async fn delete_user(&self, user_id: Uuid) -> Result<bool, AuthError>;
+    /// Full JSON export of every user-owned row (secrets excluded).
+    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError>;
     /// Replaces any pending reset code with a fresh one.
     async fn replace_reset_code(
         &self,

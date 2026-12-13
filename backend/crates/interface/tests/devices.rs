@@ -297,3 +297,36 @@ async fn device_registration_cannot_hijack_another_account() {
         .unwrap();
     assert_eq!(owner.0, owner_id);
 }
+
+#[tokio::test]
+async fn account_export_is_full_json_without_secrets() {
+    let h = fixture().await;
+    let app = &h.app;
+    let registered = register(app, "export@example.com").await;
+    let access = registered["access_token"].as_str().unwrap().to_owned();
+    let user_id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind("export@example.com")
+        .fetch_one(&h.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO devices (user_id, platform, apns_token) VALUES ($1, 'ios', 'tok')")
+        .bind(user_id)
+        .execute(&h.pool)
+        .await
+        .unwrap();
+
+    let export = Request::builder()
+        .method(Method::GET)
+        .uri("/api/v1/account/export")
+        .header(header::AUTHORIZATION, format!("Bearer {access}"))
+        .body(Body::empty())
+        .unwrap();
+    let (status, body) = send(app, export).await;
+    assert_eq!(status, StatusCode::OK, "export: {body}");
+    assert_eq!(body["users"][0]["email"], "export@example.com");
+    assert!(body["users"][0].get("password_hash_argon2id").is_none());
+    assert_eq!(body["devices"][0]["apns_token"], "tok");
+    assert!(body.get("refresh_tokens").is_none());
+    assert!(body.get("password_reset_codes").is_none());
+    assert!(body.get("life_pillars").is_some());
+}

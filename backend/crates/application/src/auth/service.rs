@@ -253,6 +253,11 @@ impl AuthService {
         Ok(())
     }
 
+    /// Full JSON export of the account (Apple 5.1.1(v)).
+    pub async fn export_account(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
+        self.store.export_user_data(user_id).await
+    }
+
     /// Registers/updates a device and its APNs token.
     pub async fn register_device(
         &self,
