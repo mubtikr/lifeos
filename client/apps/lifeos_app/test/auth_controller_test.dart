@@ -1,9 +1,11 @@
 import 'package:api_client/api.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 
 TokenResponse _token(String access) => TokenResponse(
@@ -77,8 +79,10 @@ ProviderContainer _container({
   required _FakeAuthApi authApi,
   _FakeDevicesApi? devicesApi,
 }) {
+  final db = LifeOsDatabase(NativeDatabase.memory());
   return ProviderContainer(
     overrides: [
+      lifeOsDatabaseProvider.overrideWith((ref) async => db),
       authApiProvider.overrideWithValue(authApi),
       devicesApiProvider.overrideWithValue(
         devicesApi ?? _FakeDevicesApi(null),
@@ -237,6 +241,8 @@ void main() {
 
     expect(api.logoutCalls, 1);
     expect(await AuthSession().read(), isNull);
+    final db = await container.read(lifeOsDatabaseProvider.future);
+    expect(await db.readPayload('today.highlights'), isNull);
     expect(container.read(authControllerProvider).value?.isSignedIn, isFalse);
   });
 }

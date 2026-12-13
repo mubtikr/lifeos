@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:api_client/api.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_controller.g.dart';
@@ -74,6 +75,18 @@ class AuthController extends _$AuthController {
   }
 
   AuthSession get _session => ref.read(authSessionProvider);
+
+  /// Clears per-user cached payloads; the SQLCipher passphrase stays in the
+  /// Keychain because deleting it would make the existing cache file
+  /// unreadable (the DB is re-opened with the same key next launch).
+  Future<void> _clearLocalCache() async {
+    try {
+      final db = await ref.read(lifeOsDatabaseProvider.future);
+      await db.clearAll();
+    } on Object {
+      // A corrupt/unopenable cache must never block sign-out.
+    }
+  }
 
   AuthApi get _authApi => ref.read(authApiProvider);
 
@@ -158,6 +171,7 @@ class AuthController extends _$AuthController {
         // Local sign-out must succeed even when the server is unreachable.
       }
     }
+    await _clearLocalCache();
     await _session.clear();
     state = const AsyncData(AuthSignedOut());
   }

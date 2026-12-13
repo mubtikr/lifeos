@@ -6,11 +6,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'lifeos_api.g.dart';
 
-/// API root; override with
-/// `--dart-define=LIFEOS_API_BASE_URL=https://api.example.com/api/v1`.
+/// Server origin (no `/api/v1`): the generated contract paths already carry
+/// the version prefix. Override with
+/// `--dart-define=LIFEOS_API_BASE_URL=https://api.example.com`.
 const lifeosApiBaseUrl = String.fromEnvironment(
   'LIFEOS_API_BASE_URL',
-  defaultValue: 'http://localhost:8080/api/v1',
+  defaultValue: 'http://localhost:8080',
 );
 
 /// Generated OpenAPI 3.1 client factory (Doc 07 §1.10 — never hand-edited).
@@ -54,6 +55,18 @@ class AccountGateway {
 
   /// Deletes the account and every row it owns (backend cascade).
   Future<void> deleteAccount() => _dio.delete<void>('/account');
+}
+
+/// Refresh callback backed by the generated contract client (configured host).
+Future<AuthTokens?> refreshViaContract(String refreshToken) async {
+  final token = await AuthApi(buildContractClient()).authRefresh(
+    RefreshRequest(refreshToken: refreshToken),
+  );
+  if (token == null) return null;
+  return AuthTokens(
+    accessToken: token.accessToken,
+    refreshToken: token.refreshToken,
+  );
 }
 
 /// Authenticated account gateway provider.

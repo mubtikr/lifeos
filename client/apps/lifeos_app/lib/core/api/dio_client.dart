@@ -1,12 +1,11 @@
-import 'package:api_client/api.dart';
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
 
 /// Dio interceptor that attaches the Keychain JWT and rotates it on 401
 /// (Doc 06 §3.1-15: JWT refresh interceptor; Doc 07 §3.1-3 headers).
 ///
-/// One refresh attempt per failed request; a second 401 signs the user out so
-/// a revoked session can never loop.
+/// Refresh is single-flight: concurrent 401s share one rotation because the
+/// refresh token is single-use, and a second rotation would sign the user out.
 class JwtRefreshInterceptor extends Interceptor {
   /// Creates the interceptor over [session]; [refreshToken] issues a new pair
   /// and is injectable so tests avoid the network.
@@ -26,6 +25,18 @@ class JwtRefreshInterceptor extends Interceptor {
   final void Function()? onSignedOut;
 
   static const _retriedFlag = 'lifeos.retried';
+
+  Future<AuthTokens?>? _inFlight;
+
+  Future<AuthTokens?> _refreshOnce(String refreshTokenValue) {
+    final inFlight = _inFlight;
+    if (inFlight != null) return inFlight;
+    final future = refreshToken(refreshTokenValue).whenComplete(() {
+      _inFlight = null;
+    });
+    _inFlight = future;
+    return future;
+  }
 
   @override
   Future<void> onRequest(
@@ -54,7 +65,7 @@ class JwtRefreshInterceptor extends Interceptor {
     final tokens = await session.read();
     final refreshed = tokens == null
         ? null
-        : await refreshToken(tokens.refreshToken);
+        : await _refreshOnce(tokens.refreshToken);
     if (refreshed == null) {
       await session.clear();
       onSignedOut?.call();
@@ -73,16 +84,4 @@ class JwtRefreshInterceptor extends Interceptor {
       handler.next(retryError);
     }
   }
-}
-
-/// Refresh callback backed by the generated contract client.
-Future<AuthTokens?> refreshViaContract(String refreshToken) async {
-  final token = await AuthApi().authRefresh(
-    RefreshRequest(refreshToken: refreshToken),
-  );
-  if (token == null) return null;
-  return AuthTokens(
-    accessToken: token.accessToken,
-    refreshToken: token.refreshToken,
-  );
 }
