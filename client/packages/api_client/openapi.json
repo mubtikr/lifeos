@@ -397,39 +397,6 @@
           }
         }
       }
-    },
-    "/api/v1/ws/publish": {
-      "post": {
-        "tags": [
-          "Realtime"
-        ],
-        "operationId": "ws_publish",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PublishRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -568,23 +535,6 @@
           },
           "type": {
             "type": "string"
-          }
-        }
-      },
-      "PublishRequest": {
-        "type": "object",
-        "description": "WS publish body.",
-        "required": [
-          "type",
-          "payload"
-        ],
-        "properties": {
-          "payload": {
-            "description": "Opaque payload owned by the emitting feature."
-          },
-          "type": {
-            "type": "string",
-            "description": "Envelope type, e.g. `laser.sync`."
           }
         }
       },

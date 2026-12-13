@@ -31,7 +31,6 @@ part 'auth/http_bearer_auth.dart';
 part 'api/account_api.dart';
 part 'api/auth_api.dart';
 part 'api/devices_api.dart';
-part 'api/realtime_api.dart';
 
 part 'model/device_register_request.dart';
 part 'model/device_response.dart';
@@ -40,7 +39,6 @@ part 'model/login_request.dart';
 part 'model/pair_confirm_request.dart';
 part 'model/pair_start_response.dart';
 part 'model/problem_details.dart';
-part 'model/publish_request.dart';
 part 'model/refresh_request.dart';
 part 'model/register_request.dart';
 part 'model/reset_password_request.dart';

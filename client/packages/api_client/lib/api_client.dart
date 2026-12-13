@@ -196,8 +196,6 @@ class ApiClient {
           return PairStartResponse.fromJson(value);
         case 'ProblemDetails':
           return ProblemDetails.fromJson(value);
-        case 'PublishRequest':
-          return PublishRequest.fromJson(value);
         case 'RefreshRequest':
           return RefreshRequest.fromJson(value);
         case 'RegisterRequest':

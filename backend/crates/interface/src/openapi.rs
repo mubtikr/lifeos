@@ -22,8 +22,7 @@ use utoipa::OpenApi;
         crate::account::export_account,
         crate::device::register,
         crate::device::pair_start,
-        crate::device::pair_confirm,
-        crate::ws::publish
+        crate::device::pair_confirm
     ),
     components(schemas(
         crate::auth::dto::RegisterRequest,
@@ -36,8 +35,7 @@ use utoipa::OpenApi;
         crate::auth::dto::PairConfirmRequest,
         crate::auth::dto::DeviceRegisterRequest,
         crate::auth::dto::DeviceResponse,
-        crate::problem::ProblemDetails,
-        crate::ws::PublishRequest
+        crate::problem::ProblemDetails
     ))
 )]
 pub struct ApiDoc;

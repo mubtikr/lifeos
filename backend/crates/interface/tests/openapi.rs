@@ -21,7 +21,6 @@ fn openapi_document_is_31_and_lists_every_route() {
         "/api/v1/devices/register",
         "/api/v1/devices/pair/start",
         "/api/v1/devices/pair/confirm",
-        "/api/v1/ws/publish",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
