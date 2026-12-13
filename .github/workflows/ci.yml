@@ -141,7 +141,7 @@ jobs:
             echo "No Pigeon schemas yet — nothing to regenerate."
             exit 0
           fi
-          (cd client/packages/native_bridge && flutter pub get)
+          (cd client/packages/native_bridge && FLUTTER_ROOT="$(dirname "$(dirname "$(command -v flutter)")")" dart pub get)
           for schema in "${schemas[@]}"; do
             (cd client/packages/native_bridge && dart run pigeon --input "pigeons/$(basename "$schema")")
           done
