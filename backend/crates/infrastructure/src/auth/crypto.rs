@@ -172,6 +172,19 @@ impl TokenIssuer for Ed25519Issuer {
     fn hash_refresh(&self, secret: &str) -> String {
         hex::encode(Sha256::digest(secret.as_bytes()))
     }
+
+    fn new_six_digit_code(&self) -> String {
+        // Rejection sampling: 4_294_000_000 is the largest multiple of 10^6
+        // that fits in u32, so the six digits stay uniform.
+        loop {
+            let mut bytes = [0u8; 4];
+            OsRng.fill_bytes(&mut bytes);
+            let value = u32::from_le_bytes(bytes);
+            if value < 4_294_000_000 {
+                return format!("{:06}", value % 1_000_000);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

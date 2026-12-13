@@ -219,4 +219,83 @@ impl AuthStore for PgAuthStore {
             .map_err(|error| store_error(&error))?;
         Ok(result.rows_affected() > 0)
     }
+
+    async fn replace_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<(), AuthError> {
+        sqlx::query("DELETE FROM password_reset_codes WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        sqlx::query(
+            "INSERT INTO password_reset_codes (user_id, code_hash, expires_at) \
+             VALUES ($1, $2, $3)",
+        )
+        .bind(user_id)
+        .bind(code_hash)
+        .bind(expires_at)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn find_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+    ) -> Result<Option<(DateTime<Utc>, i16)>, AuthError> {
+        let row = sqlx::query(
+            "SELECT expires_at, attempts FROM password_reset_codes \
+             WHERE user_id = $1 AND code_hash = $2 ORDER BY created_at DESC LIMIT 1",
+        )
+        .bind(user_id)
+        .bind(code_hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.map(|row| {
+            Ok((
+                row.try_get("expires_at")
+                    .map_err(|error| decode_error(&error))?,
+                row.try_get("attempts")
+                    .map_err(|error| decode_error(&error))?,
+            ))
+        })
+        .transpose()
+    }
+
+    async fn record_reset_attempt(&self, user_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query("UPDATE password_reset_codes SET attempts = attempts + 1 WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn clear_reset_codes(&self, user_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query("DELETE FROM password_reset_codes WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn update_password(&self, user_id: Uuid, password_hash: &str) -> Result<(), AuthError> {
+        sqlx::query(
+            "UPDATE users SET password_hash_argon2id = $2, updated_at = NOW() WHERE id = $1",
+        )
+        .bind(user_id)
+        .bind(password_hash)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
 }

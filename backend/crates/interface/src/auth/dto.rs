@@ -1,9 +1,10 @@
 //! Request/response bodies for `/api/v1/auth/*`.
 
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 /// `POST /api/v1/auth/register` body.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct RegisterRequest {
     /// Login email.
     pub email: String,
@@ -14,7 +15,7 @@ pub struct RegisterRequest {
 }
 
 /// `POST /api/v1/auth/login` body.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct LoginRequest {
     /// Login email.
     pub email: String,
@@ -23,14 +24,32 @@ pub struct LoginRequest {
 }
 
 /// `POST /api/v1/auth/refresh` and `/logout` body.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct RefreshRequest {
     /// Opaque refresh secret issued by login/refresh.
     pub refresh_token: String,
 }
 
+/// `POST /api/v1/auth/forgot-password` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ForgotPasswordRequest {
+    /// Account email.
+    pub email: String,
+}
+
+/// `POST /api/v1/auth/reset-password` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ResetPasswordRequest {
+    /// Account email.
+    pub email: String,
+    /// Six-digit code from the email.
+    pub code: String,
+    /// New password (8-128 characters).
+    pub new_password: String,
+}
+
 /// Issued session pair.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct TokenResponse {
     /// Ed25519 access JWT.
     pub access_token: String,

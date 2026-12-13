@@ -76,6 +76,11 @@ pub fn auth_problem(error: &AuthError, instance: String) -> Response {
         }
         AuthError::ExpiredToken => (StatusCode::UNAUTHORIZED, "Unauthorized", "token_expired"),
         AuthError::TokenReuse => (StatusCode::UNAUTHORIZED, "Unauthorized", "token_reuse"),
+        AuthError::RateLimited => (
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too Many Requests",
+            "rate_limited",
+        ),
         AuthError::InvalidRequest(_) => (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request"),
         AuthError::Store(_) => return internal_error(instance, error),
     };

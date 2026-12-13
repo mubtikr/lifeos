@@ -10,7 +10,7 @@ lifeos_application.workspace = true
 lifeos_domain.workspace = true
 async-trait.workspace = true
 redis.workspace = true
-sqlx = { workspace = true, features = ["chrono", "uuid"] }
+sqlx = { workspace = true, features = ["chrono", "uuid", "json"] }
 tokio.workspace = true
 serde.workspace = true
 serde_json = "1"
