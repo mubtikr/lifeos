@@ -8,6 +8,7 @@ use redis::Client;
 use sqlx::PgPool;
 
 pub mod db;
+pub mod laya;
 
 /// PostgreSQL readiness adapter.
 pub struct PgProbe {

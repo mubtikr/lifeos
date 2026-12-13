@@ -11,10 +11,17 @@ lifeos_domain.workspace = true
 async-trait.workspace = true
 redis.workspace = true
 sqlx.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json = "1"
+thiserror = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rust_decimal = { workspace = true, features = ["serde", "serde-with-str"] }
 
 [dev-dependencies]
 testcontainers.workspace = true
 tokio.workspace = true
+axum.workspace = true
 
 [lints]
 workspace = true
