@@ -248,14 +248,17 @@ class Engine:
                     continue
             if key == "asset_expense_type" and "asset_id_match" not in answers:
                 continue
-            if key == "asset_id_match" and not any(
-                    word in text for candidate in pools["asset_candidates"]
-                    for word in str(candidate).lower().split() if len(word) > 3):
-                routes.append("review")
-                decision.prediction_set[key] = list(pools["asset_candidates"])
-                continue
-            choices = list(pools[options_ref]) if options_ref else (
-                list(options) or (["true", "false"] if kind == "noul" else []))
+            if key == "asset_id_match":
+                matched = [c for c in pools["asset_candidates"]
+                           if any(w in text for w in str(c).lower().split() if len(w) > 3)]
+                if not matched:
+                    routes.append("review")
+                    decision.prediction_set[key] = list(pools["asset_candidates"])
+                    continue
+                choices = matched
+            else:
+                choices = list(pools[options_ref]) if options_ref else (
+                    list(options) or (["true", "false"] if kind == "noul" else []))
             probs = self._backend.probabilities(key, kind, choices, prompt_state, answers)
             if key == "asset_id_match" and not probs:
                 routes.append("review")

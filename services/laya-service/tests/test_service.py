@@ -82,6 +82,16 @@ def test_candidate_pools_never_leak_into_classification_text():
     assert decision.route == "review"
 
 
+def test_live_backend_chooses_only_matching_assets():
+    state = dict(STATES["finance_triage"], merchant="WATANIYA PETROL",
+                 raw_sms_or_wallet_event="Toyota Corolla service at WATANIYA PETROL EGP 450")
+    engine = __import__("main").Engine(ConfidentBackend())
+    decision = engine.classify("finance_triage", state, [],
+                               ["Apartment HOA", "Toyota Corolla 2019"])
+    assert decision.choice["asset_id_match"] == "Toyota Corolla 2019"
+    assert decision.choice["asset_expense_type"] == "fuel_petrol"
+
+
 def test_live_backend_cannot_auto_link_unmatched_asset():
     state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
                  raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900")
