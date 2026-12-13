@@ -66,3 +66,12 @@ The former rule — "PRs strictly under 800 hand-written lines of code" (Doc 08 
 - **Never trade completeness for size.** No code, feature, edge case, or test may be removed, deferred, or trimmed merely to shrink a diff — the cap was observed to push agents toward cutting tests and thinning implementations, which violates Doc 07 §5.5 (functional verification) directly.
 - **What still binds:** Allowed PR Scope (scope discipline is unchanged and enforced), all Rust/Flutter/security/zero-slop gates, the 6-point rubric (with §1 amended to "Scope & Integrity"), and CI (the 7 gates never enforced a size limit).
 - Enforcement: the automated PR reviewer must treat any removal of tests/code performed "to fit under the cap" as a **blocking zero-slop/functional-verification finding**.
+
+## Addendum v3.5 — Real-Screenshot Evidence in Every UI/Network PR (Binding)
+
+Every PR that touches UI **or** client↔server requests must attach **real screenshots** to the **PR body as embedded images** — founder decision, 2026-12-13, binding on every task and enforced by the automated reviewer.
+
+1. **What:** device/simulator screenshots of the changed screens covering **all scenarios and states** touched by the PR — success, every failure/error variant, empty/loading/offline where relevant — captured on **Android (Genymotion), iOS, and macOS**; plus captures of the **actual network requests/responses** (endpoint, status, body) when requests are involved. Before/after pairs for bug fixes.
+2. **How:** embedded in the PR body as images (`![description](url)`). **Never committed into the repository** — screenshots live in the PR body only; committing them is a blocking finding.
+3. **Reviewer enforcement:** the automated PR reviewer must verify the screenshots exist, are real (not mockups), cover the scenarios the PR claims, and match the implemented behavior. A UI/network PR without complete screenshot evidence is a **blocking review finding** — same severity as a failed gate.
+4. Golden Tests remain mandatory for new/changed screens (3 variants) — screenshots supplement them with human-visible evidence; neither replaces the other.
