@@ -99,9 +99,9 @@ class DeniedStateRecoveryBanner extends StatelessWidget {
           children: [
             Text(
               title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: LifeOSTokens.statusWarning,
-              ),
+              // 1.92:1 as statusWarning on Warm Paper — the warning is carried
+              // by the amber border and the fallback copy, not the label.
+              style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: LifeOSTokens.spaceXs),
             Text(

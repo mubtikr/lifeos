@@ -230,14 +230,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
+                leading: Icon(
                   Icons.delete_outline,
-                  color: LifeOSTokens.statusUrgent,
+                  // WCAG AA on both themes: the semantic status red only
+                  // reaches 2.77:1 on Warm Paper, so the row uses the primary
+                  // text token and conveys destruction via wording + the
+                  // confirmation dialog, never colour alone.
+                  color: LifeOsTheme.secondaryText(theme.brightness),
                 ),
-                title: Text(
-                  l10n.settingsDeleteTitle,
-                  style: const TextStyle(color: LifeOSTokens.statusUrgent),
-                ),
+                title: Text(l10n.settingsDeleteTitle),
                 subtitle: Text(l10n.settingsDeleteSubtitle),
                 onTap: _busy ? null : _confirmDelete,
               ),
