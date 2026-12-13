@@ -46,11 +46,13 @@ def test_typed_contract_for_every_schema(client, schema):
 
 
 def test_finance_routes_and_links_owned_asset(client):
-    body = classify(client, "finance_triage", payload={
-        "asset_candidates": ["Car Toyota Corolla 2019", "Apartment HOA"]}).json()
+    state = dict(STATES["finance_triage"],
+                 raw_sms_or_wallet_event="Toyota Corolla service at WATANIYA PETROL EGP 450.00")
+    body = classify(client, "finance_triage", state, payload={
+        "asset_candidates": ["Apartment HOA", "Toyota Corolla 2019"]}).json()
     assert body["route"] == "auto"
     assert body["choice"]["bucket"] == "essential_need"
-    assert body["choice"]["asset_id_match"] == "Car Toyota Corolla 2019"
+    assert body["choice"]["asset_id_match"] == "Toyota Corolla 2019"
     assert body["noul"]["impulse_flag"] is False
 
 
@@ -65,7 +67,7 @@ def test_asset_heads_gated_on_bucket(client):
     state = dict(STATES["finance_triage"], merchant="NETFLIX",
                  raw_sms_or_wallet_event="Card 4821 used for EGP 120.00 at NETFLIX")
     body = classify(client, "finance_triage", state,
-                    {"asset_candidates": ["Car Toyota Corolla 2019"]}).json()
+                    {"asset_candidates": ["Apartment HOA", "Toyota Corolla 2019"]}).json()
     assert "asset_id_match" not in body["choice"]
 
 

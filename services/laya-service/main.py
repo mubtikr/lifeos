@@ -147,8 +147,6 @@ def _match(key: str, kind: str, text: str, state: dict[str, Any], answers: dict[
         for candidate in options or []:
             if any(word in text for word in str(candidate).lower().split() if len(word) > 3):
                 return candidate
-        if any(word in text for word in ("fuel", "petrol", "بنزين", "service", "صيانة")):
-            return (options or [None])[0]
         return None
     for pattern, label in KEYWORDS.get(key, ()):
         if any(word in text for word in pattern.split("|")):
