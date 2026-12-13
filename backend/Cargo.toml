@@ -58,6 +58,7 @@ path = "src/main.rs"
 
 [dependencies]
 axum.workspace = true
+lifeos_application.workspace = true
 lifeos_infrastructure.workspace = true
 lifeos_interface.workspace = true
 redis.workspace = true

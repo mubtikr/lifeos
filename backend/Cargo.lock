@@ -1703,6 +1703,7 @@ name = "lifeos-backend"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "lifeos_application",
  "lifeos_infrastructure",
  "lifeos_interface",
  "redis",
@@ -1762,17 +1763,21 @@ name = "lifeos_interface"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "chrono",
  "lifeos_application",
  "lifeos_domain",
  "lifeos_infrastructure",
  "redis",
  "serde",
+ "serde_json",
+ "sha2",
  "sqlx",
  "testcontainers",
  "tokio",
  "tower",
  "tower-http",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

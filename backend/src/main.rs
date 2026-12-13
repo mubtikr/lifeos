@@ -4,6 +4,8 @@
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use lifeos_application::auth::{AuthService, AuthStore, CredentialsHasher, TokenIssuer};
+use lifeos_infrastructure::auth::{Argon2Hasher, AuthSettings, Ed25519Issuer, PgAuthStore};
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::{router, AppState};
 use sqlx::postgres::PgPoolOptions;
@@ -38,10 +40,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .max_connections(10)
         .acquire_timeout(Duration::from_secs(5))
         .connect_lazy(&database_url)?;
+    let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?)?;
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis::Client::open(valkey_url)?)),
-    );
+    )
+    .with_auth(Arc::new(auth));
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -49,6 +53,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// Builds the auth use-case service from resolved [`AuthSettings`].
+///
+/// Production requires `LIFEOS_JWT_SECRET` + `ARGON2_PEPPER`; development
+/// falls back to an ephemeral key and the documented development pepper.
+fn build_auth_service(
+    pool: sqlx::PgPool,
+    settings: AuthSettings,
+) -> Result<AuthService, lifeos_application::auth::AuthError> {
+    let store: Arc<dyn AuthStore> = Arc::new(PgAuthStore::new(pool));
+    let hasher: Arc<dyn CredentialsHasher> = Arc::new(Argon2Hasher::new(settings.pepper));
+    let tokens: Arc<dyn TokenIssuer> = Arc::new(Ed25519Issuer::new(
+        settings.seed,
+        settings.issuer,
+        settings.access_ttl_secs,
+    ));
+    AuthService::new(store, hasher, tokens, settings.refresh_ttl_secs)
 }
 
 /// Resolves on Ctrl+C or SIGTERM so in-flight requests drain cleanly.
