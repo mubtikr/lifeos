@@ -18,7 +18,7 @@ The contract for every PR is, in this order:
 
 1. Inspect the PR: `gh pr view $PR_NUMBER --json title,body,baseRefName,headRefName,author,files` and `gh pr diff $PR_NUMBER`. Note every ClickUp link in the body.
 2. Fetch the linked task from ClickUp (env: `CLICKUP_API_KEY`, team `1200450000009634`) with the context skill — it returns the task's full Markdown description (the verbatim Doc 08 spec + Global Rules) and its PRD page references. When the PR body or the diff names PRD pages, read them with the context skill's Doc REST pattern (doc `123tp5x4ed2-915`).
-3. Audit the diff against the 4 sources above, in the rubric's order: scope/size, Rust & DB, Flutter UI/UX, security/privacy, functional verification, zero-slop. Also cover: bugs and wrong acceptance behaviour, missing error handling, performance (N+1s, unbounded reads on hot paths), tenancy leaks, and edge cases.
+3. Audit the diff against the 4 sources above, in the rubric's order: scope & integrity, Rust & DB, Flutter UI/UX, security/privacy, functional verification, zero-slop. Also cover: bugs and wrong acceptance behaviour, missing error handling, performance (N+1s, unbounded reads on hot paths), tenancy leaks, and edge cases.
 4. Submit exactly one formal review:
    - **Blocking issues exist** → `gh pr review $PR_NUMBER --request-changes --body "<one sentence naming the blockers>"`, plus inline comments via the REST review API (`POST /repos/mubtikr/lifeos/pulls/$PR_NUMBER/reviews`) on the offending lines for the significant ones.
    - **Clean** → `gh pr review $PR_NUMBER --approve --body "<one sentence: what was verified>"`.

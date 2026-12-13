@@ -1,5 +1,8 @@
 name: CI — 7 Gates
 
+# Doc 09 v3.4: PR length is uncapped — never gate or trim on diff size.
+# This workflow intentionally contains no PR/diff/line-count gate, and none may be added.
+
 on:
   push:
     branches: [main]
