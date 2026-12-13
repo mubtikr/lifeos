@@ -130,10 +130,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(
-              l10n.settingsDeleteConfirm,
-              style: const TextStyle(color: LifeOSTokens.statusUrgent),
-            ),
+            child: Text(l10n.settingsDeleteConfirm),
           ),
         ],
       ),
@@ -222,7 +219,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: Text(l10n.settingsExportSubtitle),
                 trailing: _busy
                     ? const SizedBox(
-                        width: 48,
+                        width: LifeOSTokens.spaceTouchTarget,
                         child: LoadingShimmer(height: 24),
                       )
                     : null,

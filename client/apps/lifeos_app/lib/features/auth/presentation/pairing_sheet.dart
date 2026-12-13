@@ -48,9 +48,11 @@ class _PairingSheetState extends ConsumerState<PairingSheet> {
                 return const Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    LoadingShimmer(height: 200),
+                    LoadingShimmer(
+                      height: LifeOSTokens.spaceXl * 4 + LifeOSTokens.spaceUnit,
+                    ),
                     SizedBox(height: LifeOSTokens.spaceSm),
-                    LoadingShimmer(height: 48),
+                    LoadingShimmer(height: LifeOSTokens.spaceTouchTarget),
                   ],
                 );
               }
