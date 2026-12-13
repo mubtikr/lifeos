@@ -37,6 +37,20 @@ impl WsHub {
         receiver
     }
 
+    /// Removes a user's room once no socket holds a subscription.
+    pub fn prune(&self, user_id: Uuid) {
+        let mut rooms = self
+            .rooms
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(room) = rooms.get_mut(&user_id) {
+            room.retain(|sender| sender.receiver_count() > 0);
+            if room.is_empty() {
+                rooms.remove(&user_id);
+            }
+        }
+    }
+
     /// Publishes an envelope to every live socket of `user_id`.
     pub fn publish(&self, user_id: Uuid, envelope: &str) -> usize {
         let mut rooms = self
@@ -62,6 +76,16 @@ impl WsHub {
 pub fn routes() -> axum::Router<AppState> {
     axum::Router::new().route("/ws", get(upgrade))
 }
+
+/// Envelope set the room relay accepts (Doc 07 §3.1-4).
+const ENVELOPE_TYPES: [&str; 6] = [
+    "laser.sync",
+    "triage.new",
+    "proposal.new",
+    "mcp.stdio_request",
+    "mcp.stdio_response",
+    "sensory.status_changed",
+];
 
 /// Envelope the room relay accepts from a client socket.
 #[derive(serde::Deserialize)]
@@ -102,7 +126,7 @@ async fn run_socket(
                     // Relay only well-formed typed envelopes inside the caller's
                     // own room; the client can never publish to another user.
                     if let Ok(envelope) = serde_json::from_str::<Envelope>(&text) {
-                        if !envelope.kind.is_empty() {
+                        if ENVELOPE_TYPES.contains(&envelope.kind.as_str()) {
                             hub.publish(user_id, &text);
                         }
                     }
@@ -112,4 +136,6 @@ async fn run_socket(
             },
         }
     }
+    drop(receiver);
+    hub.prune(user_id);
 }
