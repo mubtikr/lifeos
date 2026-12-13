@@ -207,7 +207,15 @@ impl AuthService {
         self.store
             .replace_reset_code(user.id, &self.tokens.hash_refresh(&code), expires_at)
             .await?;
-        self.email.send_reset_code(&email, &code).await?;
+        // Fire-and-forget keeps the known-email path as fast as the unknown one,
+        // so timing does not disclose account existence (provider calls can take
+        // up to 10 s and must not run on the response path).
+        let email_client = Arc::clone(&self.email);
+        tokio::spawn(async move {
+            if let Err(error) = email_client.send_reset_code(&email, &code).await {
+                tracing::error!(%error, "password reset email failed");
+            }
+        });
         Ok(())
     }
 
@@ -245,6 +253,7 @@ impl AuthService {
         Ok(())
     }
 
+<<<<<<< HEAD
     /// Full JSON export of the account (Apple 5.1.1(v)).
     pub async fn export_account(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
         self.store.export_user_data(user_id).await
@@ -313,6 +322,8 @@ impl AuthService {
         Ok((device_id, pair))
     }
 
+=======
+>>>>>>> TASK-003-reset-devices
     /// Deletes the account; cascading FKs purge every user-owned row.
     pub async fn delete_account(&self, user_id: Uuid) -> Result<(), AuthError> {
         if !self.store.delete_user(user_id).await? {
