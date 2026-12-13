@@ -172,7 +172,7 @@ def test_batch_size_one_latency_under_150ms(client):
     """AC 1: Arabic + English batch-size-1 classification under 150 ms.
 
     Runs unconditionally against the configured backend: mock heuristics in CI,
-    the live mmBERT model on the model host (LAYA_MODEL_BACKEND=transformers).
+    the live laya agent on the model host (LAYA_MODEL_BACKEND=laya).
     """
     for sms in ("تم خصم مبلغ 450.00 ج.م لدى WATANIYA PETROL",
                 "Card 4821 used for EGP 450.00 at WATANIYA PETROL"):
