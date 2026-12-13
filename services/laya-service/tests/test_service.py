@@ -65,10 +65,23 @@ def test_ambiguous_transaction_routes_review(client):
 
 
 class ConfidentBackend:
-    """Simulates mmBERT: always returns the sole option with probability 1.0."""
+    """Simulates an over-confident model: the first option at probability 1.0."""
 
-    def probabilities(self, key, kind, options, state, answers):
-        return {options[0]: 1.0} if options else {}
+    def predict(self, key, kind, options, state, answers, prompt):
+        return ({options[0]: 1.0} if options else {}), None, None
+
+
+class ReviewingBackend(ConfidentBackend):
+    """Model that returns its own conformal route: engine must forward it."""
+
+    def predict(self, key, kind, options, state, answers, prompt):
+        return {option: 1.0 / len(options) for option in options}, list(options), "review"
+
+
+def test_engine_trusts_the_models_conformal_route():
+    engine = __import__("main").Engine(ReviewingBackend())
+    decision = engine.classify("listing_sanitizer", STATES["listing_sanitizer"], [])
+    assert decision.route == "review"
 
 
 def test_candidate_pools_never_leak_into_classification_text():

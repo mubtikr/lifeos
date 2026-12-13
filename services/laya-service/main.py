@@ -6,7 +6,6 @@ from Doc 04 §2.2. The earlier stub's "ships with TASK-405" note was wrong.
 """
 
 import hmac
-import math
 import os
 from typing import Any
 
@@ -187,44 +186,45 @@ def _probs(kind: str, options: list[str], matched: str | None) -> dict[str, floa
 class MockBackend:
     """Deterministic heuristic backend for tests and offline development."""
 
-    def probabilities(self, key: str, kind: str, options: list[str], state: dict[str, Any],
-                      answers: dict[str, str]) -> dict[str, float]:
+    def predict(self, key: str, kind: str, options: list[str], state: dict[str, Any],
+                answers: dict[str, str], prompt: str) -> tuple[dict[str, float], None, None]:
         matched = _match(key, kind, _text(state), state, answers, options)
         if key == "asset_id_match" and matched is None:
-            return {}
-        return _probs(kind, options, matched)
+            return {}, None, None
+        return _probs(kind, options, matched), None, None
 
 
-class TransformersBackend:
-    """Zero-shot mmBERT scorer: one forward pass, every option read from its logits."""
+class AgentBackend:
+    """Live laya[serve] engine via the ``laya`` package (Doc 04 §2.1).
+
+    laya returns calibrated probabilities plus its own conformal
+    ``prediction_set`` and ``route``; the route is forwarded untouched so
+    routing never depends on a hand-picked confidence threshold.
+    """
 
     def __init__(self) -> None:
-        import torch
-        from transformers import AutoModelForMaskedLM, AutoTokenizer
+        import laya
 
         model_id = os.environ.get("LAYA_MODEL_ID", "convaiinnovations/laya-multilingual")
-        torch.set_num_threads(int(os.environ.get("LAYA_TORCH_THREADS", "8")))
-        self._torch = torch
-        self._tok = AutoTokenizer.from_pretrained(model_id)
-        self._model = AutoModelForMaskedLM.from_pretrained(model_id).eval()
-        self._mask = self._tok.mask_token or "[MASK]"
+        self._agent = laya.Agent(model_id)
 
-    def probabilities(self, key: str, kind: str, options: list[str], state: dict[str, Any],
-                      answers: dict[str, str]) -> dict[str, float]:
-        if not options:
-            return {}
-        torch = self._torch
-        prompt = f"{' '.join(f'{k}: {v}' for k, v in state.items())}\n{key.replace('_', ' ')}?\nAnswer: {self._mask}"
-        encoded = self._tok(prompt, return_tensors="pt", truncation=True, max_length=256)
-        with torch.inference_mode():
-            logits = self._model(**encoded).logits[0, -1]
-        log_probs = torch.log_softmax(logits, dim=-1)
-        probs = {}
-        for option in options:
-            tokens = self._tok.encode(f" {option}", add_special_tokens=False)
-            if tokens:
-                probs[option] = math.exp(log_probs[tokens[0]].item())
-        return probs
+    def predict(self, key: str, kind: str, options: list[str], state: dict[str, Any],
+                answers: dict[str, str], prompt: str) -> tuple[dict[str, float], list[str] | None, str | None]:
+        question: dict[str, Any] = {"type": kind, "instructions": prompt}
+        if options and kind == "choice":
+            question["criteria"] = {option: option.replace("_", " ") for option in options}
+        elif options:
+            question["criteria"] = list(options)
+        answer = self._agent.predict(state, {key: question})["answers"].get(key, {})
+        if kind == "noul":
+            yes = float(answer.get("noul", 0.0))
+            probs = {"true": yes, "false": max(0.0, 1.0 - yes)}
+        else:
+            probs = {option: float(prob)
+                     for option, prob in (answer.get("probabilities") or {}).items()
+                     if option in options}
+        prediction_set = answer.get("prediction_set")
+        return probs, (list(prediction_set) if prediction_set else None), answer.get("route")
 
 
 class Engine:
@@ -240,7 +240,7 @@ class Engine:
         prompt_state = {k: state[k] for k in SCHEMAS[schema_name]["state"] if k in state}
         text = _text(prompt_state)
         decision, routes, answers = LayaDecision(schema_name=schema_name), [], {}
-        for key, kind, options, options_ref, _prompt in SCHEMAS[schema_name]["questions"]:
+        for key, kind, options, options_ref, prompt in SCHEMAS[schema_name]["questions"]:
             if key == "asset_id_match":
                 if not pools["asset_candidates"]:
                     continue
@@ -259,14 +259,19 @@ class Engine:
             else:
                 choices = list(pools[options_ref]) if options_ref else (
                     list(options) or (["true", "false"] if kind == "noul" else []))
-            probs = self._backend.probabilities(key, kind, choices, prompt_state, answers)
+            probs, model_set, model_route = self._backend.predict(
+                key, kind, choices, prompt_state, answers, prompt)
             if key == "asset_id_match" and not probs:
                 routes.append("review")
                 decision.prediction_set[key] = choices
                 continue
             if not probs:
                 continue
-            route, prediction_set = conformalize(probs, self._threshold)
+            if model_route is not None:
+                route = "auto" if model_route == "auto" else "review"
+                prediction_set = model_set or sorted(probs)
+            else:
+                route, prediction_set = conformalize(probs, self._threshold)
             routes.append(route)
             decision.prediction_set[key] = prediction_set
             winner = max(probs, key=probs.get)
@@ -284,9 +289,9 @@ class Engine:
 
 
 def build_engine() -> Engine:
-    """mock (default) or the live mmBERT backend (LAYA_MODEL_BACKEND=transformers)."""
-    live = os.environ.get("LAYA_MODEL_BACKEND", "mock").lower() == "transformers"
-    return Engine(TransformersBackend() if live else MockBackend())
+    """mock (default) or the live laya agent (LAYA_MODEL_BACKEND=laya)."""
+    live = os.environ.get("LAYA_MODEL_BACKEND", "mock").lower() == "laya"
+    return Engine(AgentBackend() if live else MockBackend())
 
 
 app = FastAPI(title="LifeOS Laya System 1", version="1.0.0")
