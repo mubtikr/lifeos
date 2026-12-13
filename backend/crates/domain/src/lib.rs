@@ -1,0 +1,23 @@
+//! Pure domain layer: zero IO, zero framework imports (Doc 06 §2.2).
+
+#![forbid(unsafe_code)]
+
+/// Outcome of one dependency readiness probe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DependencyState {
+    /// The dependency answered successfully.
+    Ready,
+    /// The dependency refused or failed to answer.
+    Unavailable,
+}
+
+impl DependencyState {
+    /// Stable wire string used by the readiness payload.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Ready => "ok",
+            Self::Unavailable => "unavailable",
+        }
+    }
+}

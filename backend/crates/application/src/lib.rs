@@ -1,0 +1,12 @@
+//! Use-case ports consumed by the interface layer (Doc 06 §2.2).
+
+#![forbid(unsafe_code)]
+
+use lifeos_domain::DependencyState;
+
+/// A single external dependency that readiness can probe.
+#[async_trait::async_trait]
+pub trait DependencyProbe: Send + Sync {
+    /// Returns the current state of the dependency.
+    async fn check(&self) -> DependencyState;
+}

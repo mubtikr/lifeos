@@ -1,0 +1,63 @@
+//! SQLx/Valkey adapters implementing the application ports (Doc 06 §2.2).
+
+#![forbid(unsafe_code)]
+
+use lifeos_application::DependencyProbe;
+use lifeos_domain::DependencyState;
+use redis::Client;
+use sqlx::PgPool;
+
+/// PostgreSQL readiness adapter.
+pub struct PgProbe {
+    pool: PgPool,
+}
+
+impl PgProbe {
+    /// Wraps an existing connection pool.
+    #[must_use]
+    pub const fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait::async_trait]
+impl DependencyProbe for PgProbe {
+    async fn check(&self) -> DependencyState {
+        sqlx::query("SELECT 1")
+            .execute(&self.pool)
+            .await
+            .map_or(DependencyState::Unavailable, |_| DependencyState::Ready)
+    }
+}
+
+/// Valkey (Redis-compatible) readiness adapter.
+pub struct ValkeyProbe {
+    client: Client,
+}
+
+impl ValkeyProbe {
+    /// Wraps an existing Valkey client.
+    #[must_use]
+    pub const fn new(client: Client) -> Self {
+        Self { client }
+    }
+}
+
+#[async_trait::async_trait]
+impl DependencyProbe for ValkeyProbe {
+    async fn check(&self) -> DependencyState {
+        let Ok(mut connection) = self.client.get_multiplexed_async_connection().await else {
+            return DependencyState::Unavailable;
+        };
+        redis::cmd("PING")
+            .query_async::<String>(&mut connection)
+            .await
+            .map_or(DependencyState::Unavailable, |pong| {
+                if pong == "PONG" {
+                    DependencyState::Ready
+                } else {
+                    DependencyState::Unavailable
+                }
+            })
+    }
+}

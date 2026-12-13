@@ -34,3 +34,6 @@ openapi/*.generated.*
 *.g.dart
 *.freezed.dart
 *.mocks.dart
+
+# Golden failure artifacts uploaded by CI
+**/test/failures/
