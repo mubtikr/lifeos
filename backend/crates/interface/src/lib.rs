@@ -1,7 +1,10 @@
-//! Axum HTTP surface: health routes and RFC 7807 envelopes (Doc 06 §2.2).
+//! Axum HTTP surface: health, auth and account routes with RFC 7807 envelopes (Doc 06 §2.2).
 
 #![forbid(unsafe_code)]
 
+pub mod account;
+pub mod api_json;
+pub mod auth;
 pub mod problem;
 
 use std::sync::Arc;
@@ -13,17 +16,19 @@ use axum::{
     routing::get,
     Json, Router,
 };
+use lifeos_application::auth::AuthService;
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
 use serde::Serialize;
 
 pub use problem::ProblemDetails;
 
-/// Shared router state: both readiness probes.
+/// Shared runtime state: readiness probes plus the auth services.
 #[derive(Clone, Default)]
 pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
+    auth: Option<Arc<AuthService>>,
 }
 
 impl AppState {
@@ -33,7 +38,21 @@ impl AppState {
         Self {
             database: Some(database),
             valkey: Some(valkey),
+            auth: None,
         }
+    }
+
+    /// Attaches the auth services (register/login/refresh/logout/delete).
+    #[must_use]
+    pub fn with_auth(mut self, auth: Arc<AuthService>) -> Self {
+        self.auth = Some(auth);
+        self
+    }
+
+    /// Returns the auth services when this instance is configured for them.
+    #[must_use]
+    pub fn auth(&self) -> Option<&AuthService> {
+        self.auth.as_deref()
     }
 }
 
@@ -45,11 +64,39 @@ struct HealthBody {
 
 /// Builds the application router.
 pub fn router(state: AppState) -> Router {
+    let api = auth::auth_routes().merge(account::routes());
     Router::new()
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
+        .nest("/api/v1", api)
+        .fallback(not_found)
+        .method_not_allowed_fallback(method_not_allowed)
         .layer(tower_http::trace::TraceLayer::new_for_http())
         .with_state(state)
+}
+
+/// Unknown path: RFC 7807 instead of an empty 404 body.
+async fn not_found(uri: Uri) -> Response {
+    ProblemDetails::new(
+        StatusCode::NOT_FOUND,
+        "Not Found",
+        "no such endpoint",
+        uri.path().to_owned(),
+        "not_found",
+    )
+    .into_response()
+}
+
+/// Wrong method on a known path: RFC 7807 instead of an empty 405 body.
+async fn method_not_allowed(uri: Uri) -> Response {
+    ProblemDetails::new(
+        StatusCode::METHOD_NOT_ALLOWED,
+        "Method Not Allowed",
+        "the method is not allowed for this endpoint",
+        uri.path().to_owned(),
+        "method_not_allowed",
+    )
+    .into_response()
 }
 
 /// Liveness: the process is up; no dependency is touched.
