@@ -55,9 +55,9 @@ class TodayHomeShell extends StatelessWidget {
                 IconButton(
                   tooltip: l10n.settingsTitle,
                   onPressed: () => context.push('/settings'),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.settings_outlined,
-                    color: LifeOSTokens.textSecondaryDark,
+                    color: LifeOsTheme.secondaryText(theme.brightness),
                   ),
                 ),
               ],

@@ -1,6 +1,7 @@
 @Tags(['golden'])
 library;
 
+import 'package:api_client/api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
@@ -15,6 +16,10 @@ import 'package:material_ui/material_ui.dart';
 class _StubAuthController extends AuthController {
   @override
   Future<AuthState> build() async => const AuthSignedOut();
+
+  @override
+  Future<PairStartResponse?> startPairing() async =>
+      PairStartResponse(code: '482913', expiresIn: 600);
 }
 
 typedef _Variant = ({
