@@ -396,6 +396,16 @@ async fn delete_account_purges_every_user_table_and_jwt_calls_return_401() {
             .unwrap();
         assert_eq!(rows, 0, "{table} was not purged by the account deletion");
     }
+    // Mostly-empty tables would pass vacuously: prove every FK into `users`
+    // still cascades, so AC3 cannot regress into a silent orphan.
+    let non_cascade: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM pg_constraint c \
+         WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.confdeltype <> 'c'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(non_cascade, 0, "every users FK must be ON DELETE CASCADE");
 
     let (status, headers, body) =
         send(&app, bearer(Method::DELETE, "/api/v1/account", &access)).await;
