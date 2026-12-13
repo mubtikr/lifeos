@@ -4,6 +4,8 @@ pub mod circuit_breaker;
 pub mod client;
 #[cfg(test)]
 mod client_tests;
+pub mod feedback;
 pub mod types;
 
 pub use client::{LayaClient, LayaClientConfig, LAYA_TIMEOUT};
+pub use feedback::LayaFeedbackRepository;
