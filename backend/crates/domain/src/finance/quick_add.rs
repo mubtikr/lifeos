@@ -1,0 +1,170 @@
+//! Natural-language quick-add grammar (Doc 03 §4.2 Channel 3-8).
+//!
+//! `"50 taxi cash"` → amount 50 EGP, merchant "taxi", cash wallet, essential
+//! transit (Doc 03 §4.3 "essential transit" is an Essential Need).
+
+use rust_decimal::Decimal;
+
+use super::intent::IntentBucket;
+use super::money::{Currency, Money, MoneyError};
+
+/// Wallet hint inferred from the trailing keyword.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WalletHint {
+    /// `cash` / `كاش` → physical cash wallet.
+    Cash,
+    /// `card` / `بطاقة` → card account.
+    Card,
+    /// `bank` / `بنك` → bank account.
+    Bank,
+    /// No wallet keyword; the caller's default account applies.
+    Default,
+}
+
+impl WalletHint {
+    /// Stable wire string.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Cash => "cash",
+            Self::Card => "card",
+            Self::Bank => "bank",
+            Self::Default => "default",
+        }
+    }
+}
+
+/// One parsed quick-add sentence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedQuickAdd {
+    /// Exact amount.
+    pub amount: Decimal,
+    /// Denomination (user default, EGP unless overridden).
+    pub currency: Currency,
+    /// Merchant / description words.
+    pub merchant: String,
+    /// Wallet hint for account resolution.
+    pub wallet: WalletHint,
+    /// Intent hint when a known keyword matched.
+    pub intent_hint: Option<IntentBucket>,
+}
+
+/// Quick-add failures.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum QuickAddError {
+    /// The first token is not an amount.
+    #[error("quick-add must start with an amount, e.g. \"50 taxi cash\"")]
+    MissingAmount,
+    /// The amount literal is invalid.
+    #[error(transparent)]
+    Money(#[from] MoneyError),
+    /// No description words after the amount.
+    #[error("quick-add needs a merchant or description")]
+    MissingMerchant,
+}
+
+/// Parses a natural-language quick-add sentence.
+pub fn parse_quick_add(
+    input: &str,
+    default_currency: Currency,
+) -> Result<ParsedQuickAdd, QuickAddError> {
+    let mut words = input.split_whitespace();
+    let amount_word = words.next().ok_or(QuickAddError::MissingAmount)?;
+    if !amount_word
+        .chars()
+        .next()
+        .is_some_and(|character| character.is_ascii_digit())
+    {
+        return Err(QuickAddError::MissingAmount);
+    }
+    let money = Money::parse(amount_word, default_currency)?;
+    if money.amount < Decimal::ZERO {
+        return Err(QuickAddError::Money(MoneyError::NegativeAmount));
+    }
+
+    let mut merchant_words: Vec<&str> = Vec::new();
+    let mut wallet = WalletHint::Default;
+    for word in words {
+        match word.to_lowercase().as_str() {
+            "cash" | "كاش" => wallet = WalletHint::Cash,
+            "card" | "بطاقة" => wallet = WalletHint::Card,
+            "bank" | "بنك" => wallet = WalletHint::Bank,
+            _ => merchant_words.push(word),
+        }
+    }
+    if merchant_words.is_empty() {
+        return Err(QuickAddError::MissingMerchant);
+    }
+    let merchant = merchant_words.join(" ");
+
+    Ok(ParsedQuickAdd {
+        amount: money.amount,
+        currency: money.currency,
+        intent_hint: quick_add_intent(&merchant),
+        merchant,
+        wallet,
+    })
+}
+
+/// Keyword → intent mapping for quick-add descriptions.
+#[must_use]
+pub fn quick_add_intent(merchant: &str) -> Option<IntentBucket> {
+    let lower = merchant.to_lowercase();
+    if lower.contains("taxi")
+        || lower.contains("uber")
+        || lower.contains("careem")
+        || lower.contains("petrol")
+        || lower.contains("fuel")
+        || lower.contains("pharmacy")
+    {
+        return Some(IntentBucket::EssentialNeed);
+    }
+    if lower.contains("book") || lower.contains("course") || lower.contains("gym") {
+        return Some(IntentBucket::SelfGrowth);
+    }
+    if lower.contains("zakat") || lower.contains("sadaqah") || lower.contains("charity") {
+        return Some(IntentBucket::CharityFamily);
+    }
+    if lower.contains("lunch") || lower.contains("dinner") || lower.contains("coffee") {
+        return Some(IntentBucket::LifestyleWant);
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use std::str::FromStr;
+
+    use super::*;
+
+    #[test]
+    fn parses_the_documented_fifty_taxi_cash_example() {
+        let parsed = parse_quick_add("50 taxi cash", Currency::default_egp()).unwrap();
+        assert_eq!(parsed.amount, Decimal::from_str("50").unwrap());
+        assert_eq!(parsed.merchant, "taxi");
+        assert_eq!(parsed.wallet, WalletHint::Cash);
+        assert_eq!(parsed.intent_hint, Some(IntentBucket::EssentialNeed));
+    }
+
+    #[test]
+    fn keeps_multi_word_merchants() {
+        let parsed = parse_quick_add("120 lunch downtown", Currency::default_egp()).unwrap();
+        assert_eq!(parsed.merchant, "lunch downtown");
+        assert_eq!(parsed.wallet, WalletHint::Default);
+        assert_eq!(parsed.intent_hint, Some(IntentBucket::LifestyleWant));
+    }
+
+    #[test]
+    fn rejects_missing_amounts_and_merchants() {
+        assert_eq!(
+            parse_quick_add("taxi cash", Currency::default_egp()),
+            Err(QuickAddError::MissingAmount)
+        );
+        assert_eq!(
+            parse_quick_add("50 cash", Currency::default_egp()),
+            Err(QuickAddError::MissingMerchant)
+        );
+    }
+}

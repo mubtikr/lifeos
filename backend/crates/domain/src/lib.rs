@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod finance;
+
 /// Outcome of one dependency readiness probe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DependencyState {

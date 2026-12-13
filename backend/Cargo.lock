@@ -1739,6 +1739,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "lifeos_domain",
+ "rust_decimal",
  "serde",
  "serde_json",
  "thiserror",
@@ -1750,6 +1751,12 @@ dependencies = [
 [[package]]
 name = "lifeos_domain"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "regex",
+ "rust_decimal",
+ "thiserror",
+]
 
 [[package]]
 name = "lifeos_infrastructure"
@@ -1790,6 +1797,7 @@ dependencies = [
  "lifeos_domain",
  "lifeos_infrastructure",
  "redis",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3006,6 +3014,7 @@ dependencies = [
  "log",
  "memchr",
  "percent-encoding",
+ "rust_decimal",
  "rustls",
  "serde",
  "serde_json",
@@ -3054,6 +3063,7 @@ dependencies = [
  "sqlx-postgres",
  "sqlx-sqlite",
  "syn 2.0.119",
+ "thiserror",
  "tokio",
  "url",
 ]
@@ -3077,6 +3087,7 @@ dependencies = [
  "generic-array",
  "log",
  "percent-encoding",
+ "rust_decimal",
  "serde",
  "sha1 0.11.0",
  "sha2 0.11.3",
@@ -3111,6 +3122,7 @@ dependencies = [
  "md-5",
  "memchr",
  "rand 0.10.5",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sha2 0.11.3",

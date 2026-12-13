@@ -12,7 +12,8 @@ use testcontainers::{
 
 use super::public_table_names;
 
-/// Doc 07 §2 authoritative table manifest (54 tables).
+/// Doc 07 §2 authoritative table manifest (54 tables) plus the TASK-203A
+/// `finance_recurring_schedules` table.
 const TABLE_MANIFEST: &str = "\
 accounts acquisition_recommendations activity_sessions ambient_sessions asset_goals \
 asset_maintenance_schedules asset_valuations assets biometric_samples budgets \
@@ -20,20 +21,21 @@ calendar_auto_rules calendar_proposals commitments daily_highlights daily_readin
 devices entity_categories external_tasks goals habit_logs habits health_conditions \
 health_lab_results health_regimens identity_profiles knowledge_chunks knowledge_experiments \
 knowledge_items laser_sessions laya_feedback_samples life_categories life_pillars \
+finance_recurring_schedules \
 mcp_goal_bindings mcp_metric_snapshots mcp_servers mcp_tools_cache meeting_transcripts \
 memory_anchors memory_core_blocks memory_edges memory_episodes memory_facts \
 password_reset_codes prayer_logs refresh_tokens regimen_logs relationship_interactions \
 relationships sensory_devices speaker_profiles subscription_catalog_items subscriptions \
 transactions users";
 
-const FINANCE_TABLES: &str =
-    "accounts asset_goals asset_maintenance_schedules asset_valuations assets budgets transactions";
+const FINANCE_TABLES: &str = "accounts asset_goals asset_maintenance_schedules asset_valuations \
+assets budgets finance_recurring_schedules transactions";
 
 /// `table.column` pairs that must be `NUMERIC(18,4)` (Doc 07 §2 Module 4).
 const MONEY_COLUMNS: &str = "accounts.balance transactions.amount transactions.egp_equivalent \
 budgets.monthly_limit assets.purchase_price assets.market_value_low assets.market_value_median \
 assets.market_value_high asset_valuations.low asset_valuations.median asset_valuations.high \
-asset_goals.target_median_price";
+asset_goals.target_median_price finance_recurring_schedules.amount";
 
 fn names(manifest: &str) -> Vec<String> {
     manifest.split_whitespace().map(str::to_owned).collect()
@@ -111,7 +113,11 @@ async fn public_tables(pool: &PgPool) -> Vec<String> {
 
 fn expected_tables() -> Vec<String> {
     let mut expected = names(TABLE_MANIFEST);
-    assert_eq!(expected.len(), 54, "Doc 07 §2 manifest must hold 54 tables");
+    assert_eq!(
+        expected.len(),
+        55,
+        "Doc 07 §2 manifest (54) plus finance_recurring_schedules"
+    );
     expected.sort();
     expected
 }

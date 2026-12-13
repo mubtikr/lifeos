@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "LifeOS API",
-    "description": "First-party auth, account ownership and realtime sync (Doc 07 §3.1).",
+    "description": "First-party auth, account ownership, exact-decimal finance ledger and realtime sync (Doc 07 §3.1).",
     "license": {
       "name": "Proprietary",
       "url": "https://lifeos.app/terms"
@@ -436,10 +436,593 @@
           }
         ]
       }
+    },
+    "/api/v1/finance/accounts": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "`GET /api/v1/finance/accounts`: this user's accounts.",
+        "operationId": "finance_list_accounts",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "`POST /api/v1/finance/accounts`: create a multi-currency account.",
+        "operationId": "finance_create_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/capture": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "`POST /api/v1/finance/capture`: idempotent multi-channel capture (AC1/AC2).",
+        "operationId": "finance_capture",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "description": "Mandatory originating device UUID (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/recurring": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "`POST /api/v1/finance/recurring`: schedule an income/bill with a 72h lead.",
+        "operationId": "finance_create_recurring",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecurringRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringScheduleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/recurring/alerts": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "`GET /api/v1/finance/recurring/alerts`: schedules inside the 72h window.",
+        "operationId": "finance_recurring_alerts",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringAlertDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/transactions": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "`GET /api/v1/finance/transactions`: tenanted ledger, newest first.",
+        "operationId": "finance_list_transactions",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountDto": {
+        "type": "object",
+        "description": "`GET /api/v1/finance/accounts` row.",
+        "required": [
+          "id",
+          "name",
+          "account_type",
+          "currency",
+          "balance"
+        ],
+        "properties": {
+          "account_type": {
+            "type": "string",
+            "description": "cash | bank | credit_card | wallet | investment | business."
+          },
+          "balance": {
+            "type": "string",
+            "description": "Decimal string balance."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 code."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          }
+        }
+      },
+      "CaptureRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/finance/capture` body.",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Explicit account override."
+          },
+          "fx_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "EGP-per-unit rate when the amount currency differs from the account."
+          },
+          "source": {
+            "$ref": "#/components/schemas/CaptureSource",
+            "description": "The capture source."
+          }
+        }
+      },
+      "CaptureResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/finance/capture` response.",
+        "required": [
+          "transaction",
+          "replayed"
+        ],
+        "properties": {
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the Idempotency-Key had already been used."
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/TransactionDto",
+            "description": "The stored (or replayed) transaction."
+          }
+        }
+      },
+      "CaptureSource": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Raw Egyptian bank / InstaPay / Vodafone Cash SMS.",
+            "required": [
+              "raw_text",
+              "source_kind"
+            ],
+            "properties": {
+              "raw_text": {
+                "type": "string",
+                "description": "Verbatim SMS body."
+              },
+              "source_kind": {
+                "type": "string",
+                "enum": [
+                  "sms"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Natural-language quick-add, e.g. `50 taxi cash`.",
+            "required": [
+              "text",
+              "source_kind"
+            ],
+            "properties": {
+              "source_kind": {
+                "type": "string",
+                "enum": [
+                  "quick_add"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "description": "Verbatim quick-add text."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Structured event from an Apple Pay / Shortcuts AppIntent.",
+            "required": [
+              "direction",
+              "amount",
+              "currency",
+              "source_kind"
+            ],
+            "properties": {
+              "amount": {
+                "type": "string",
+                "description": "Decimal string, e.g. `185.00`."
+              },
+              "counterparty": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Counterparty handle or phone."
+              },
+              "currency": {
+                "type": "string",
+                "description": "ISO-4217 code: EGP, USD, EUR, SAR."
+              },
+              "direction": {
+                "type": "string",
+                "description": "`debit` or `credit`."
+              },
+              "intent_bucket": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Intent bucket wire value."
+              },
+              "merchant": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Merchant display name."
+              },
+              "source_kind": {
+                "type": "string",
+                "enum": [
+                  "structured"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "One capture source, tagged by `source_kind`."
+      },
+      "CreateAccountRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/finance/accounts` body.",
+        "required": [
+          "name",
+          "account_type",
+          "currency"
+        ],
+        "properties": {
+          "account_type": {
+            "type": "string",
+            "description": "cash | bank | credit_card | wallet | investment | business."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 code: EGP, USD, EUR, SAR."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "opening_balance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional opening balance as a decimal string (defaults to 0)."
+          }
+        }
+      },
+      "CreateRecurringRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/finance/recurring` body.",
+        "required": [
+          "direction",
+          "title",
+          "amount",
+          "currency",
+          "cadence",
+          "anchor_date"
+        ],
+        "properties": {
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional linked account."
+          },
+          "alert_lead_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Pre-charge alert lead in hours (defaults to 72)."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Decimal string amount."
+          },
+          "anchor_date": {
+            "type": "string",
+            "description": "Anchor date, `YYYY-MM-DD`."
+          },
+          "cadence": {
+            "type": "string",
+            "description": "`weekly`, `monthly` or `custom`."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 code."
+          },
+          "direction": {
+            "type": "string",
+            "description": "`income` or `bill`."
+          },
+          "title": {
+            "type": "string",
+            "description": "Display title."
+          }
+        }
+      },
       "DeviceRegisterRequest": {
         "type": "object",
         "description": "`POST /api/v1/devices/register` body.",
@@ -612,6 +1195,98 @@
           }
         }
       },
+      "RecurringAlertDto": {
+        "type": "object",
+        "description": "One 72h pre-charge alert entry.",
+        "required": [
+          "schedule",
+          "alert_opens_at",
+          "hours_until_due"
+        ],
+        "properties": {
+          "alert_opens_at": {
+            "type": "string",
+            "description": "RFC 3339 instant the 72h window opened."
+          },
+          "hours_until_due": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Whole hours until the charge (negative when overdue)."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/RecurringScheduleDto",
+            "description": "The schedule entering its window."
+          }
+        }
+      },
+      "RecurringScheduleDto": {
+        "type": "object",
+        "description": "One recurring schedule.",
+        "required": [
+          "id",
+          "direction",
+          "title",
+          "amount",
+          "currency",
+          "cadence",
+          "anchor_date",
+          "next_due_date",
+          "alert_lead_hours",
+          "active"
+        ],
+        "properties": {
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional linked account."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Active flag."
+          },
+          "alert_lead_hours": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pre-charge alert lead in hours."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Decimal string amount."
+          },
+          "anchor_date": {
+            "type": "string",
+            "description": "Anchor date, `YYYY-MM-DD`."
+          },
+          "cadence": {
+            "type": "string",
+            "description": "`weekly`, `monthly` or `custom`."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 code."
+          },
+          "direction": {
+            "type": "string",
+            "description": "`income` or `bill`."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "next_due_date": {
+            "type": "string",
+            "description": "Next occurrence, `YYYY-MM-DD`."
+          },
+          "title": {
+            "type": "string",
+            "description": "Display title."
+          }
+        }
+      },
       "RefreshRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/refresh` and `/logout` body.",
@@ -699,6 +1374,87 @@
           "token_type": {
             "type": "string",
             "description": "Always `Bearer`."
+          }
+        }
+      },
+      "TransactionDto": {
+        "type": "object",
+        "description": "One transaction row.",
+        "required": [
+          "id",
+          "account_id",
+          "direction",
+          "amount",
+          "currency",
+          "triage_status",
+          "created_at"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning account."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Decimal string."
+          },
+          "counterparty": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "InstaPay handle or wallet phone number."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "RFC 3339 capture timestamp."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 code."
+          },
+          "direction": {
+            "type": "string",
+            "description": "`debit` or `credit`."
+          },
+          "egp_equivalent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact EGP equivalent when an explicit FX rate was supplied."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "intent_bucket": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Intent bucket wire value when known."
+          },
+          "merchant": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Merchant display name."
+          },
+          "transfer_pair_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Linked transfer leg when this row is part of an internal transfer."
+          },
+          "triage_status": {
+            "type": "string",
+            "description": "`auto`, `pending_review` or `confirmed`."
           }
         }
       }

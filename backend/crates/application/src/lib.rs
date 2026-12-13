@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod auth;
+pub mod finance;
 pub mod laya;
 
 use lifeos_domain::DependencyState;
