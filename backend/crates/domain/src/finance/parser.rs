@@ -280,6 +280,28 @@ fn first_capture(regex: &Result<Regex, regex::Error>, text: &str) -> Option<Stri
         .map(|matched| matched.as_str().to_owned())
 }
 
+/// Institution phrases are counterparties, not merchants (Doc 07 §4.1-16 has
+/// no merchant: "لدى البنك الاهلي المصري" is the bank itself).
+fn is_institution_phrase(candidate: &str) -> bool {
+    let lower = candidate.to_lowercase();
+    [
+        "البنك",
+        "بنك مصر",
+        "national bank",
+        "banque misr",
+        "instapay",
+        "انستاباي",
+        "إنستاباي",
+        "vodafone",
+        "فودافون",
+        "cib",
+        "qnb",
+        "nbe",
+    ]
+    .iter()
+    .any(|token| lower.contains(token))
+}
+
 fn extract_merchant(text: &str, lower: &str) -> Option<String> {
     if let Some(position) = text.find("لدى") {
         let tail = &text[position + "لدى".len()..];
@@ -289,7 +311,7 @@ fn extract_merchant(text: &str, lower: &str) -> Option<String> {
             .min()
             .unwrap_or(tail.len());
         let merchant = tail[..cut].trim().trim_matches('.').trim();
-        if !merchant.is_empty() {
+        if !merchant.is_empty() && !is_institution_phrase(merchant) {
             return Some(merchant.to_owned());
         }
     }
@@ -508,6 +530,10 @@ mod tests {
         assert_eq!(parsed.amount, decimal("800"));
         assert_eq!(parsed.currency, Currency::Egp);
         assert_eq!(parsed.institution, Institution::Nbe);
+        assert_eq!(
+            parsed.merchant, None,
+            "the bank itself is not a merchant (Doc 07 §4.1-16)"
+        );
     }
 
     // Doc 07 §4.1 fixture 17.

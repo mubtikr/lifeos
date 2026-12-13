@@ -350,6 +350,13 @@ impl FinanceService {
                 "alert_lead_hours must be positive".to_owned(),
             ));
         }
+        if let Some(account_id) = new.account_id {
+            // Tenancy: a schedule may only reference this user's account.
+            self.accounts
+                .find(user_id, account_id)
+                .await?
+                .ok_or(FinanceError::NotFound("account"))?;
+        }
         let mut new = new.clone();
         new.next_due_date = resolve_next_due(new.anchor_date, new.cadence, now.date_naive());
         self.recurring.create(user_id, &new).await

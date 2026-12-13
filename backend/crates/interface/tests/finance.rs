@@ -325,6 +325,11 @@ async fn canonical_ten_fixtures_capture_with_100_percent_accuracy() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     assert_fixture(&body, "debit", "800", "EGP");
+    assert_eq!(
+        body["transaction"]["merchant"],
+        Value::Null,
+        "the bank itself is not a merchant (Doc 07 §4.1-16)"
+    );
 
     // Fixture 17 — InstaPay outgoing (EN).
     let (status, body) = capture_sms(
@@ -541,7 +546,7 @@ async fn finance_edge_is_rfc7807_and_strictly_tenanted() {
     let app = app(&pool);
     let alice = register(&app, "alice@example.com").await;
     let bob = register(&app, "bob@example.com").await;
-    create_account(&app, &alice, "Alice Bank", "bank", "EGP").await;
+    let alice_account = create_account(&app, &alice, "Alice Bank", "bank", "EGP").await;
 
     // Missing Idempotency-Key → 400 problem.
     let (status, headers, body) = send(
@@ -639,6 +644,28 @@ async fn finance_edge_is_rfc7807_and_strictly_tenanted() {
         1,
         "alice keeps hers"
     );
+
+    // Cross-tenant recurrence: Bob may not attach Alice's account.
+    let (status, _, body) = send(
+        &app,
+        post_json(
+            "/api/v1/finance/recurring",
+            &bob,
+            json!({
+                "direction": "bill",
+                "title": "Stolen rent",
+                "amount": "8000.00",
+                "currency": "EGP",
+                "cadence": "monthly",
+                "anchor_date": "2026-12-20",
+                "account_id": alice_account["id"]
+            }),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["code"], "not_found");
 
     // Instance without finance services → 503 problem, not an empty body.
     let bare = router(AppState::default().with_auth(auth_service(&pool)));
