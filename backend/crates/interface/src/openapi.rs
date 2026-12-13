@@ -8,7 +8,7 @@ use utoipa::OpenApi;
     info(
         title = "LifeOS API",
         version = "1.0.0",
-        description = "First-party auth, account ownership and realtime sync (Doc 07 §3.1).",
+        description = "First-party auth, account ownership, exact-decimal finance ledger and realtime sync (Doc 07 §3.1).",
         license(name = "Proprietary", url = "https://lifeos.app/terms")
     ),
     paths(
@@ -22,7 +22,13 @@ use utoipa::OpenApi;
         crate::account::export_account,
         crate::device::register,
         crate::device::pair_start,
-        crate::device::pair_confirm
+        crate::device::pair_confirm,
+        crate::finance::routes::capture,
+        crate::finance::routes::list_transactions,
+        crate::finance::routes::create_account,
+        crate::finance::routes::list_accounts,
+        crate::finance::routes::create_recurring,
+        crate::finance::routes::recurring_alerts
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -37,6 +43,15 @@ use utoipa::OpenApi;
         crate::auth::dto::DeviceRegisterRequest,
         crate::auth::dto::DeviceResponse,
         crate::auth::dto::PairConfirmResponse,
+        crate::finance::dto::CaptureSource,
+        crate::finance::dto::CaptureRequest,
+        crate::finance::dto::CaptureResponse,
+        crate::finance::dto::TransactionDto,
+        crate::finance::dto::AccountDto,
+        crate::finance::dto::CreateAccountRequest,
+        crate::finance::dto::CreateRecurringRequest,
+        crate::finance::dto::RecurringScheduleDto,
+        crate::finance::dto::RecurringAlertDto,
         crate::problem::ProblemDetails
     ))
 )]

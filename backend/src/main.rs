@@ -7,10 +7,16 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
+use lifeos_application::finance::service::FinanceService;
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
 };
+use lifeos_infrastructure::finance::{
+    PgAccountRepository, PgRecurringScheduleRepository, PgTransactionRepository,
+    TracingFinanceEventPublisher,
+};
+use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::{router, AppState};
 use sqlx::postgres::PgPoolOptions;
@@ -47,11 +53,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .connect_lazy(&database_url)?;
     let redis_client = redis::Client::open(valkey_url)?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
+    let finance = build_finance_service(pool.clone());
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
     )
-    .with_auth(Arc::new(auth));
+    .with_auth(Arc::new(auth))
+    .with_finance(Arc::new(finance));
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -88,6 +96,35 @@ fn build_auth_service(
         limiter,
         pairing,
     )
+}
+
+/// Builds the TASK-203A finance service: SQLx repos, tracing event publisher
+/// and the optional local Laya multilingual fallback.
+fn build_finance_service(pool: sqlx::PgPool) -> FinanceService {
+    let service = FinanceService::new(
+        Arc::new(PgAccountRepository::new(pool.clone())),
+        Arc::new(PgTransactionRepository::new(pool.clone())),
+        Arc::new(PgRecurringScheduleRepository::new(pool)),
+        Arc::new(TracingFinanceEventPublisher),
+    );
+    let Ok(base_url) = std::env::var("LAYA_SERVICE_URL") else {
+        tracing::info!("LAYA_SERVICE_URL not set; finance parser runs regex-only");
+        return service;
+    };
+    let api_key = std::env::var("LAYA_API_KEY").unwrap_or_default();
+    let config = LayaClientConfig {
+        base_url,
+        api_key,
+        timeout: lifeos_infrastructure::laya::client::LAYA_TIMEOUT,
+        breaker: lifeos_infrastructure::laya::circuit_breaker::BreakerConfig::default(),
+    };
+    match LayaClient::new(config) {
+        Ok(client) => service.with_laya(Arc::new(client)),
+        Err(error) => {
+            tracing::warn!(%error, "Laya client unavailable; regex-only finance parsing");
+            service
+        }
+    }
 }
 
 /// Resend/Brevo when a key is configured, otherwise the logging dev sender.

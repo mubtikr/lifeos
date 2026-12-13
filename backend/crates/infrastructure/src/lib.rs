@@ -9,6 +9,7 @@ use sqlx::PgPool;
 
 pub mod auth;
 pub mod db;
+pub mod finance;
 pub mod laya;
 
 /// PostgreSQL readiness adapter.

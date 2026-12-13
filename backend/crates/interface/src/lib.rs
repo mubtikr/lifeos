@@ -6,6 +6,7 @@ pub mod account;
 pub mod api_json;
 pub mod auth;
 pub mod device;
+pub mod finance;
 pub mod openapi;
 pub mod problem;
 pub mod ws;
@@ -20,6 +21,7 @@ use axum::{
     Json, Router,
 };
 use lifeos_application::auth::AuthService;
+use lifeos_application::finance::service::FinanceService;
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
 use serde::Serialize;
@@ -32,6 +34,7 @@ pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
     auth: Option<Arc<AuthService>>,
+    finance: Option<Arc<FinanceService>>,
     hub: Arc<ws::WsHub>,
 }
 
@@ -43,6 +46,7 @@ impl AppState {
             database: Some(database),
             valkey: Some(valkey),
             auth: None,
+            finance: None,
             hub: Arc::new(ws::WsHub::default()),
         }
     }
@@ -54,10 +58,23 @@ impl AppState {
         self
     }
 
+    /// Attaches the finance use-case services (TASK-203A).
+    #[must_use]
+    pub fn with_finance(mut self, finance: Arc<FinanceService>) -> Self {
+        self.finance = Some(finance);
+        self
+    }
+
     /// Returns the auth services when this instance is configured for them.
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {
         self.auth.as_deref()
+    }
+
+    /// Returns the finance services when this instance is configured for them.
+    #[must_use]
+    pub fn finance(&self) -> Option<&FinanceService> {
+        self.finance.as_deref()
     }
 
     /// Returns the WebSocket room hub.
@@ -84,6 +101,7 @@ pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
         .merge(account::routes())
         .merge(device::routes())
+        .merge(finance::finance_routes())
         .merge(ws::routes());
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_document))
