@@ -7,6 +7,7 @@ pub mod api_json;
 pub mod auth;
 pub mod device;
 pub mod problem;
+pub mod ws;
 
 use std::sync::Arc;
 
@@ -30,6 +31,7 @@ pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
     auth: Option<Arc<AuthService>>,
+    hub: Arc<ws::WsHub>,
 }
 
 impl AppState {
@@ -40,6 +42,7 @@ impl AppState {
             database: Some(database),
             valkey: Some(valkey),
             auth: None,
+            hub: Arc::new(ws::WsHub::default()),
         }
     }
 
@@ -55,6 +58,12 @@ impl AppState {
     pub fn auth(&self) -> Option<&AuthService> {
         self.auth.as_deref()
     }
+
+    /// Returns the WebSocket room hub.
+    #[must_use]
+    pub fn hub(&self) -> &ws::WsHub {
+        &self.hub
+    }
 }
 
 #[derive(Serialize)]
@@ -67,7 +76,8 @@ struct HealthBody {
 pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
         .merge(account::routes())
-        .merge(device::routes());
+        .merge(device::routes())
+        .merge(ws::routes());
     Router::new()
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
