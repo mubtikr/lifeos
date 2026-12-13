@@ -22,11 +22,12 @@
 #   6. back to main, next task
 #
 # The queue NEVER stops on a task failure: the task is retried in later
-# passes until MAX_PASSES is exhausted, and every other task keeps running.
+# queue keeps running until every TASK-* reaches Done: completed tasks promote
+# the next Backlog wave, and it only stops after MAX_STALL_PASSES idle passes.
 #
 # Usage:
 #   scripts/clickup-task-queue.sh                     # run the whole queue
-#   MAX_PASSES=5 scripts/clickup-task-queue.sh        # more retry passes
+#   MAX_STALL_PASSES=5 scripts/clickup-task-queue.sh  # idle passes before stopping
 #   RESUME_SESSION=ses_… RESUME_URL=https://app.clickup.com/t/… scripts/clickup-task-queue.sh
 #                                                     # drive one existing session only
 #
@@ -45,7 +46,7 @@ PR_URL_FIELD_ID="8138dfc2-06b5-42c2-9b5e-3e8d264ab610"  # "PR URL" custom field
 PLAN_MODEL="opencode-go/glm-5.3-flash"
 BUILD_MODEL="opencode-go/deepseek-v4.1-flash"
 REVIEW_POLL_MINUTES=10
-MAX_PASSES="${MAX_PASSES:-3}"          # queue passes over failed tasks
+MAX_STALL_PASSES="${MAX_STALL_PASSES:-3}"  # idle passes (no active work, no completions) before stopping
 IMPL_ATTEMPTS="${IMPL_ATTEMPTS:-6}"    # opencode attempts per implementation
 RETRY_SLEEP="${RETRY_SLEEP:-180}"      # seconds between implementation attempts
 PASS_SLEEP="${PASS_SLEEP:-300}"        # seconds between queue passes
@@ -605,24 +606,81 @@ fi
 
 [[ -f "$STATE_FILE" ]] || : > "$STATE_FILE"
 
-pending=0
+# board_counts python runs under <3.12: avoid backslashes inside f-strings.
+board_counts() {
+  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?include_closed=true&subtasks=false" \
+    | python3 -c '
+import json, re, sys
+tasks = json.load(sys.stdin).get("tasks", [])
+c = {"done": 0, "uat": 0, "active": 0, "ready": 0, "backlog": 0, "other": 0}
+total = 0
+for t in tasks:
+    if not re.search(r"TASK-[0-9]{3}[A-Z]?", t.get("name", "")):
+        continue
+    total += 1
+    st = (t.get("status") or {}).get("status", "?")
+    if st in ("done", "complete"):
+        c["done"] += 1
+    elif st == "ready for founder uat":
+        c["uat"] += 1
+    elif st in ("in progress (agent)", "pr open", "ai review changes"):
+        c["active"] += 1
+    elif st == "spec ready":
+        c["ready"] += 1
+    elif st in ("backlog", "to do"):
+        c["backlog"] += 1
+    else:
+        c["other"] += 1
+print("done=%d uat=%d active=%d ready=%d backlog=%d other=%d total=%d" % (
+    c["done"], c["uat"], c["active"], c["ready"], c["backlog"], c["other"], total))
+' 2>/dev/null
+}
+
+queue_status_summary() {
+  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?include_closed=true&subtasks=false" \
+    | python3 -c '
+import json, re, sys
+from collections import Counter
+tasks = json.load(sys.stdin).get("tasks", [])
+c = Counter()
+ops = 0
+for t in tasks:
+    if not re.search(r"TASK-[0-9]{3}[A-Z]?", t.get("name", "")):
+        ops += 1
+        continue
+    c[(t.get("status") or {}).get("status", "?")] += 1
+order = ["spec ready", "backlog", "in progress (agent)", "pr open", "ai review changes", "ready for founder uat", "done", "complete"]
+for st in order:
+    if c.get(st):
+        print("   %3d x %s" % (c[st], st))
+for st, n in sorted(c.items()):
+    if st not in order:
+        print("   %3d x %s" % (n, st))
+if ops:
+    print("   %3d x ops task(s) (DEP-001 — executed manually, not by this queue)" % ops)
+' 2>/dev/null
+}
+
 pass=0
 drained=""
-while [[ "$pass" -lt "$MAX_PASSES" ]]; do
+last_done=-1
+last_active=-1
+stall=0
+while :; do
   pass=$(( pass + 1 ))
-  say "Queue pass $pass/$MAX_PASSES"
+  say "Queue pass $pass"
   [[ "$pass" -gt 1 ]] && reset_stuck_tasks
   promote_runnable || true
   while :; do
     if ! next_out="$(next_task)"; then
-      warn "task discovery failed — not draining; will retry next pass"
+      warn "task discovery failed — will retry next pass"
       break
     fi
     read -r cid tid <<< "$next_out"
     if [[ -z "${cid:-}" ]]; then
       # Nothing at Spec Ready: promote Backlog tasks whose deps just cleared,
-      # then re-discover. Only drain when promotion promotes nothing.
-      local pr_out rc=0
+      # then re-discover. Drain only when promotion promotes nothing.
+      pr_out=""; rc=0
       pr_out="$(promote_runnable)" || rc=$?
       if [[ "$rc" -ne 0 ]]; then
         warn "promotion failed (API) — will retry next pass"
@@ -633,7 +691,9 @@ while [[ "$pass" -lt "$MAX_PASSES" ]]; do
         printf '%s\n' "$pr_out" | sed 's/^/   /'
         continue
       fi
-      say "No runnable Spec Ready task (all either done or waiting on dependencies) — pass $pass drained"
+      # Nothing promotable either — the board is idle: founder UAT pending or
+      # everything finished. Report and idle; the pass loop decides below.
+      say "No runnable task — remaining tasks wait on dependencies or founder UAT"
       drained=1
       break
     fi
@@ -643,11 +703,34 @@ while [[ "$pass" -lt "$MAX_PASSES" ]]; do
       warn "[$tid] not at UAT after pass $pass — will retry next pass (its dependencies still block siblings)"
     fi
   done
-  [[ -n "$drained" ]] && break
-  if [[ "$pass" -lt "$MAX_PASSES" ]]; then
-    warn "retrying failed task(s) in ${PASS_SLEEP}s"
+
+  # Progress tracking — the queue keeps running until EVERY TASK-* is Done.
+  # A pass counts as progress when a task reached UAT/Done, or work is actively
+  # in flight. MAX_STALL_PASSES consecutive idle passes => stop with a report.
+  eval "$(board_counts)"
+  say "Board: done=${done:-?}/${total:-?} · UAT=${uat:-?} · active=${active:-?} · spec-ready=${ready:-?} · backlog=${backlog:-?}"
+  if [[ "${done:-0}" -eq "${total:-1}" && "${total:-0}" -gt 0 ]]; then
+    say "ALL TASKS DONE — the LifeOS task graph is complete 🎉"
+    exit 0
+  fi
+  if [[ "${done:-0}" -gt "$last_done" || "${active:-0}" -gt 0 ]]; then
+    stall=0
+  else
+    stall=$(( stall + 1 ))
+  fi
+  last_done="${done:-0}"
+  last_active="${active:-0}"
+  if [[ "$stall" -ge "$MAX_STALL_PASSES" ]]; then
+    warn "No progress for $MAX_STALL_PASSES consecutive passes and nothing in flight — stopping."
+    say "Board snapshot:"
+    queue_status_summary
+    exit 1
+  fi
+  if [[ "$pass" -ge 2 || "$drained" == "1" ]]; then
+    warn "next check in ${PASS_SLEEP}s (idle waiting for UAT/dependencies)"
     sleep "$PASS_SLEEP"
   fi
+  drained=""
 done
 
 # queue_status_summary — print a truthful end-of-run board snapshot.
@@ -668,11 +751,3 @@ for st, n in sorted(c.items()):
 ' 2>/dev/null
 }
 
-say "Queue finished — board snapshot:"
-queue_status_summary
-if [[ -n "$drained" ]]; then
-  echo "   (tasks still in Backlog are waiting on dependencies or founder UAT — re-run as they clear)"
-  exit 0
-fi
-warn "Some task(s) may still be below 'Ready for Founder UAT' after $MAX_PASSES pass(es)."
-exit 1
