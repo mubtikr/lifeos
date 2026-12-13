@@ -5,7 +5,9 @@
 // which own the iOS/macOS targets and NSFaceIDUsageDescription.
 import 'package:pigeon/pigeon.dart';
 
-@ConfigurePigeon(PigeonOptions(dartOut: 'lib/src/generated/local_auth_service.g.dart'))
+@ConfigurePigeon(
+  PigeonOptions(dartOut: 'lib/src/generated/local_auth_service.g.dart'),
+)
 /// Face ID / Touch ID availability and authentication (Doc 07 §3.2-5).
 @HostApi()
 abstract class LocalAuthService {
