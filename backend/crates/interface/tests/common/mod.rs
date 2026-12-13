@@ -124,6 +124,19 @@ impl EmailSender for MockEmail {
     }
 }
 
+impl Harness {
+    /// Waits for the fire-and-forget reset email to record its code.
+    pub async fn wait_for_code(&self, email: &str) -> String {
+        for _ in 0..40 {
+            if let Some(code) = self.email.last_code_for(email) {
+                return code;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("reset email was never recorded for {email}");
+    }
+}
+
 pub struct Harness {
     pub pool: PgPool,
     pub valkey_url: String,
