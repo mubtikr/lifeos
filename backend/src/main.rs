@@ -107,6 +107,14 @@ fn email_sender() -> Result<Arc<dyn EmailSender>, lifeos_application::auth::Auth
             from,
         )?));
     }
+    if std::env::var("LIFEOS_ENV")
+        .is_ok_and(|env| matches!(env.as_str(), "production" | "prod" | "staging"))
+    {
+        // Redeeming a reset code from logs would let anyone reset any account.
+        return Err(lifeos_application::auth::AuthError::InvalidRequest(
+            "RESEND_API_KEY or BREVO_API_KEY is required in production".to_owned(),
+        ));
+    }
     tracing::warn!("no RESEND_API_KEY/BREVO_API_KEY; using the development email sender");
     Ok(Arc::new(LoggingEmailSender))
 }

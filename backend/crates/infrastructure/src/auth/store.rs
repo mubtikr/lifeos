@@ -338,46 +338,4 @@ impl AuthStore for PgAuthStore {
         .await
         .map_err(|error| store_error(&error))
     }
-
-    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
-        let tables: Vec<String> = sqlx::query_scalar(
-            "SELECT table_name::text FROM information_schema.columns \
-             WHERE table_schema = 'public' AND column_name = 'user_id' \
-               AND table_name NOT IN ('refresh_tokens', 'password_reset_codes') \
-             ORDER BY table_name",
-        )
-        .fetch_all(&self.pool)
-        .await
-        .map_err(|error| store_error(&error))?;
-        let mut tables = tables;
-        // The account row is keyed by id, not user_id; include it explicitly.
-        tables.push("users".to_owned());
-        let mut export = serde_json::Map::new();
-        for table in tables {
-            // Table names come from the catalog, never from request input.
-            let (sql, key) = if table == "users" {
-                (
-                    "SELECT COALESCE(jsonb_agg(to_jsonb(t) - 'password_hash_argon2id'), \
-                     '[]'::jsonb) FROM users t WHERE t.id = $1"
-                        .to_owned(),
-                    "users".to_owned(),
-                )
-            } else {
-                (
-                    format!(
-                        "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) \
-                         FROM {table} t WHERE t.user_id = $1"
-                    ),
-                    table,
-                )
-            };
-            let value: serde_json::Value = sqlx::query_scalar(&sql)
-                .bind(user_id)
-                .fetch_one(&self.pool)
-                .await
-                .map_err(|error| store_error(&error))?;
-            export.insert(key, value);
-        }
-        Ok(serde_json::Value::Object(export))
-    }
 }

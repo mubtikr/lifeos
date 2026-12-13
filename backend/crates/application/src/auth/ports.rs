@@ -135,8 +135,6 @@ pub trait AuthStore: Send + Sync {
     ) -> Result<(), AuthError>;
     /// Creates a device row and returns its id.
     async fn create_device(&self, user_id: Uuid, platform: &str) -> Result<Uuid, AuthError>;
-    /// Full JSON export of every user-owned row (secrets excluded).
-    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError>;
 }
 
 /// Transactional email port (Resend/Brevo in production, mock in tests).
