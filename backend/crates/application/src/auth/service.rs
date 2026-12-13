@@ -303,19 +303,23 @@ impl AuthService {
         &self,
         code: &str,
         platform: &str,
+        client_hint: &str,
     ) -> Result<(Uuid, TokenPair), AuthError> {
         if !matches!(platform, "ios" | "macos" | "android") {
             return Err(invalid("platform must be ios, macos or android"));
         }
         let code_hash = self.tokens.hash_refresh(code.trim());
-        // Per-code bucket: guessing is throttled without letting one attacker
-        // drain a global bucket and block every legitimate pairing.
-        if !self
-            .limiter
-            .allow(&format!("pair-confirm:{code_hash}"), 5, 60)
-            .await?
-        {
-            return Err(AuthError::RateLimited);
+        // Three gates: per submitted code, per client hint (X-Forwarded-For),
+        // and a coarse global ceiling that bounds guessing across fresh codes
+        // without letting one attacker lock pairing out entirely.
+        for (key, max, window) in [
+            (format!("pair-confirm:code:{code_hash}"), 5, 60),
+            (format!("pair-confirm:client:{client_hint}"), 10, 60),
+            ("pair-confirm:global".to_owned(), 120, 60),
+        ] {
+            if !self.limiter.allow(&key, max, window).await? {
+                return Err(AuthError::RateLimited);
+            }
         }
         let user_id = self
             .pairing
