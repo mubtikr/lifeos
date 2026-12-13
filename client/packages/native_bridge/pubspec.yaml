@@ -13,4 +13,5 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  pigeon: ^30.0.4
   very_good_analysis: ^9.0.0

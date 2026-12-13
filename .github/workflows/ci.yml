@@ -128,6 +128,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
       - name: Pigeon drift check
         run: |
           shopt -s nullglob
@@ -136,8 +141,9 @@ jobs:
             echo "No Pigeon schemas yet — nothing to regenerate."
             exit 0
           fi
+          flutter pub get
           for schema in "${schemas[@]}"; do
-            dart run pigeon --input "$schema"
+            (cd client/packages/native_bridge && dart run pigeon --input "pigeons/$(basename "$schema")")
           done
           git diff --exit-code
       - name: OpenAPI drift check
