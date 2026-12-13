@@ -115,6 +115,7 @@ Produce a written plan (`.opencode/tmp/TASK-XXX-plan.md`) covering:
 
 Report: task id + ClickUp URL, branch name, PRD pages used, decisions taken
 autonomously with their justification (flagging any that cite no source),
-the plan file path, the file map with line estimates (must project to < 800
-hand-written lines), the ordered test plan, and the command to start
-implementation (`lifeos-clickup-task-implement`).
+the plan file path, the file map (no size cap — plan for completeness, never
+trim scope or tests to fit a diff budget; Doc 09 v3.4), the ordered test
+plan, and the command to start implementation
+(`lifeos-clickup-task-implement`).

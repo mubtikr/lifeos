@@ -57,3 +57,12 @@ Two binding deployment defaults, recorded after the v3.2 freeze (live evidence w
 2. **System 2 AI default model = `deepseek-v4.1-flash`** via the OpenCode Go provider (TASK-404 gateway, LiteLLM ZDR). All System 2 calls default to it (`SYSTEM2_PROVIDER=opencode-go`, `SYSTEM2_DEFAULT_MODEL=deepseek-v4.1-flash`); other models remain opt-in overrides. The off-peak Weekly Review scheduling and 5,500-token Smart Memory budget from Doc 06 §6 are unchanged.
 
 `DEP-001` acceptance criterion 4 reads "backup object present in R2" as "backup object present in **Garage**".
+
+## Addendum v3.4 — PR Size Cap Removed (Supersedes the "<800 Lines" Rule)
+
+The former rule — "PRs strictly under 800 hand-written lines of code" (Doc 08 §4 rule 1, Doc 07 §5.1) — is **deleted**, everywhere it appears: reviewer rubric, skills, and task descriptions. Founder decision, 2026-12-13.
+
+- **PRs have no line-count cap.** A pull request may be as long as the work genuinely requires.
+- **Never trade completeness for size.** No code, feature, edge case, or test may be removed, deferred, or trimmed merely to shrink a diff — the cap was observed to push agents toward cutting tests and thinning implementations, which violates Doc 07 §5.5 (functional verification) directly.
+- **What still binds:** Allowed PR Scope (scope discipline is unchanged and enforced), all Rust/Flutter/security/zero-slop gates, the 6-point rubric (with §1 amended to "Scope & Integrity"), and CI (the 7 gates never enforced a size limit).
+- Enforcement: the automated PR reviewer must treat any removal of tests/code performed "to fit under the cap" as a **blocking zero-slop/functional-verification finding**.

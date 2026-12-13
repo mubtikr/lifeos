@@ -36,7 +36,7 @@ When another skill calls this one for a **local review**, there is no PR and not
    The task description (fetched via the context skill) already embeds the Doc 08 §4 Global Non-Negotiable Rules.
 4. Check the diff in this order:
    - **Task match.** An acceptance line the PR implements must behave as written. The PR must stay inside the task's `Allowed PR Scope`.
-   - **Scope & size (Doc 07 §5.1).** Hand-written diff under 800 lines (excluding auto-generated OpenAPI/Pigeon/Golden files); zero unrelated refactors.
+   - **Scope & integrity (Doc 07 §5.1, amended by Doc 09 v3.4).** Touches only Allowed-PR-Scope paths; zero unrelated refactors. **No line-count cap** — PR length is unlimited; never cut code, features, or tests to shrink a diff.
    - **Rust & DB discipline (Doc 06 / Doc 07 §5.2).** `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`/`panic!()` outside tests, `rust_decimal::Decimal` + `NUMERIC(18,4)` on finance, `user_id` filter on every SQL query, offline `.sqlx` metadata updated, Testcontainers integration test present.
    - **Flutter UI/UX compliance (Doc 01 §8 / Doc 07 §5.3).** Zero hardcoded hex colors/spacing (uses `LifeOSTokens`), all 5 states implemented (Loading shimmer, Empty, Populated, Offline, Error), directional RTL widgets (`EdgeInsetsDirectional`), `RepaintBoundary` on timers/rings, Home screen <= 4 top-level cards, 3-variant Golden Screenshots attached (Obsidian Dark EN, Warm Paper Light EN, Obsidian Dark RTL AR).
    - **Security & privacy (Doc 07 §5.4).** Zero secrets (gitleaks), PII redaction verified before any outbound System 2 or web search call, zero raw audio persisted on sensory tasks, approval-gated writes on Calendar Supervisor & MCP write tools.
