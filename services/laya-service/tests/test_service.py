@@ -1,0 +1,106 @@
+"""Contract, auth, conformal-route and AC proofs for laya-service (TASK-201)."""
+
+import os
+import time
+
+import pytest
+from conftest import HEADERS, STATES
+
+from main import conformalize
+
+HEADS = {
+    "finance_triage": ({"bucket", "asset_expense_type"}, {"impulse_flag"}, set()),
+    "screen_telemetry": ({"focus_class"}, {"should_interrupt"}, set()),
+    "notification_urgency": (set(), {"wake_system_2"}, {"severity_tier"}),
+    "listing_sanitizer": (set(), {"is_installment_or_junk"}, set()),
+    "utterance_gatekeeper": ({"segment_type"}, {"worth_remembering"}, {"live_whisper_urgency"}),
+}
+
+
+def classify(client, schema, state=None, headers=HEADERS):
+    payload_state = STATES[schema] if state is None else state
+    return client.post("/v1/classify", json={"schema_name": schema, "state": payload_state},
+                       headers=headers)
+
+
+def test_health_live_and_ready(client):
+    assert client.get("/health/live").json() == {"status": "ok"}
+    assert client.get("/health/ready").json()["status"] == "ready"
+
+
+@pytest.mark.parametrize("headers", [{}, {"X-API-Key": "wrong"}])
+def test_auth_rejects_with_problem_details(client, headers):
+    response = classify(client, "listing_sanitizer", headers=headers)
+    assert response.status_code in (401, 403)
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["status"] == response.status_code
+
+
+@pytest.mark.parametrize("schema", sorted(STATES))
+def test_typed_contract_for_every_schema(client, schema):
+    body = classify(client, schema).json()
+    choice, noul, score = HEADS[schema]
+    assert body["schema_name"] == schema and body["route"] in ("auto", "review")
+    assert body["prediction_set"]
+    assert choice <= set(body["choice"]) and noul <= set(body["noul"]) and score <= set(body["score"])
+    assert "confidence" not in body
+
+
+def test_clear_finance_payload_routes_auto(client):
+    body = classify(client, "finance_triage").json()
+    assert body["route"] == "auto"
+    assert body["choice"]["bucket"] == "essential_need"
+    assert body["noul"]["impulse_flag"] is False
+
+
+def test_ambiguous_transaction_routes_review(client):
+    state = dict(STATES["finance_triage"], raw_sms_or_wallet_event="POS 0091", merchant="SOMETHING")
+    body = classify(client, "finance_triage", state).json()
+    assert body["route"] == "review"
+    assert len(body["prediction_set"]["bucket"]) > 1
+
+
+def test_doc04_fixture_semantics(client):
+    listing = classify(client, "listing_sanitizer").json()
+    assert listing["noul"]["is_installment_or_junk"] is True
+    utterance = classify(client, "utterance_gatekeeper").json()
+    assert utterance["choice"]["segment_type"] == "commitment_by_me"
+    assert utterance["noul"]["worth_remembering"] is True
+    urgency = classify(client, "notification_urgency").json()
+    assert urgency["score"]["severity_tier"] == 3
+
+
+def test_casual_smalltalk_is_dropped(client):
+    state = dict(STATES["utterance_gatekeeper"],
+                 transcript_utterance_ar_en="الجو النهاردة حر أوي، تشرب شاي ولا قهوة؟")
+    body = classify(client, "utterance_gatekeeper", state).json()
+    assert body["choice"]["segment_type"] == "casual_smalltalk"
+    assert body["noul"]["worth_remembering"] is False
+    assert body["score"]["live_whisper_urgency"] == 0
+
+
+def test_conformal_rules():
+    assert conformalize({"a": 0.9, "b": 0.05, "c": 0.05}, 0.6) == ("auto", ["a"])
+    assert conformalize({"a": 0.5, "b": 0.5}, 0.6) == ("review", ["a", "b"])
+    assert conformalize({"a": 0.4, "b": 0.6}, 0.95) == ("review", ["b"])
+
+
+def test_validation_errors_are_rfc7807(client):
+    unknown = classify(client, "nope", {})
+    assert unknown.status_code == 422
+    assert unknown.headers["content-type"].startswith("application/problem+json")
+    missing = classify(client, "listing_sanitizer", {})
+    assert missing.status_code == 422 and "Missing state fields" in missing.json()["detail"]
+
+
+@pytest.mark.skipif(os.environ.get("LAYA_LIVE_MODEL") != "1",
+                    reason="live mmBERT benchmark is opt-in (LAYA_LIVE_MODEL=1)")
+def test_batch_size_one_latency_under_150ms(client):
+    """AC 1: Arabic + English batch-size-1 classification under 150 ms."""
+    for sms in ("تم خصم مبلغ 450.00 ج.م لدى WATANIYA PETROL",
+                "Card 4821 used for EGP 450.00 at WATANIYA PETROL"):
+        started = time.perf_counter()
+        response = classify(client, "finance_triage",
+                            dict(STATES["finance_triage"], raw_sms_or_wallet_event=sms))
+        assert response.status_code == 200
+        assert (time.perf_counter() - started) * 1000 < 150
