@@ -13,9 +13,19 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Auth controller stub with a fixed state (no Keychain in golden runs).
+/// The failure overrides exist for the error-state goldens: sign-in returns a
+/// credential mismatch, sign-up returns the server's own reason.
 class _StubAuthController extends AuthController {
   @override
   Future<AuthState> build() async => const AuthSignedOut();
+
+  @override
+  Future<AuthFailure?> login(String email, String password) async =>
+      const WrongCredentials();
+
+  @override
+  Future<AuthFailure?> signUp(String email, String password) async =>
+      const ServerRejected('password must be 8 to 128 characters');
 
   @override
   Future<PairStartResponse?> startPairing() async =>
@@ -112,4 +122,58 @@ void main() {
       });
     }
   }
+
+  // Error states (TASK-007): one golden per failure mode, driven the way a
+  // person would (fill the form, submit), so the copy under review is the copy
+  // the app actually renders.
+  final errorScreens = <String, Widget>{
+    'login_signin_error': const LoginScreen(),
+    'login_signup_error': const LoginScreen(),
+  };
+  final errorDrives = <String, Future<void> Function(WidgetTester)>{
+    'login_signin_error': _driveSignInFailure,
+    'login_signup_error': _driveSignUpFailure,
+  };
+
+  for (final entry in errorScreens.entries) {
+    for (final variant in _variants) {
+      testWidgets('golden ${entry.key}_${variant.name}', (tester) async {
+        tester.view
+          ..physicalSize = const Size(390, 844)
+          ..devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = variant.textScale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(_wrap(entry.value, variant));
+        await tester.pumpAndSettle();
+        await errorDrives[entry.key]!(tester);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/${entry.key}_${variant.name}.png'),
+        );
+      });
+    }
+  }
+}
+
+Future<void> _driveSignInFailure(WidgetTester tester) async {
+  await tester.enterText(
+    find.byType(TextFormField).at(0),
+    'founder@lifeos.app',
+  );
+  await tester.enterText(find.byType(TextFormField).at(1), 'wrong-password');
+  await tester.tap(find.byType(LifeOsButton));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _driveSignUpFailure(WidgetTester tester) async {
+  await tester.tap(find.byType(LifeOsTextButton).first);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byType(TextFormField).at(0),
+    'founder@lifeos.app',
+  );
+  await tester.enterText(find.byType(TextFormField).at(1), 'valid-password');
+  await tester.tap(find.byType(LifeOsButton));
+  await tester.pumpAndSettle();
 }
