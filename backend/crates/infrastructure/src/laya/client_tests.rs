@@ -68,6 +68,10 @@ async fn echo(headers: axum::http::HeaderMap, body: String) -> (StatusCode, Json
     let parsed: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(parsed["schema_name"], "finance_triage");
     assert_eq!(parsed["state"]["amount_egp"], "450.00");
+    assert!(
+        parsed["state"].get("asset_candidates").is_none(),
+        "candidate pools must travel only at the top level, never inside state"
+    );
     (StatusCode::OK, Json(decision()))
 }
 

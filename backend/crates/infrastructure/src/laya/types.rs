@@ -14,9 +14,9 @@ pub struct FinanceTriageState {
     pub energy_readiness: u8,
     pub daily_drift_minutes: u32,
     pub active_season: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub category_candidates: Vec<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub asset_candidates: Vec<String>,
 }
 
