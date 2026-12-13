@@ -253,7 +253,6 @@ impl AuthService {
         Ok(())
     }
 
-<<<<<<< HEAD
     /// Full JSON export of the account (Apple 5.1.1(v)).
     pub async fn export_account(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
         self.store.export_user_data(user_id).await
@@ -308,10 +307,16 @@ impl AuthService {
         if !matches!(platform, "ios" | "macos" | "android") {
             return Err(invalid("platform must be ios, macos or android"));
         }
-        if !self.limiter.allow("pair-confirm", 30, 60).await? {
+        let code_hash = self.tokens.hash_refresh(code.trim());
+        // Per-code bucket: guessing is throttled without letting one attacker
+        // drain a global bucket and block every legitimate pairing.
+        if !self
+            .limiter
+            .allow(&format!("pair-confirm:{code_hash}"), 5, 60)
+            .await?
+        {
             return Err(AuthError::RateLimited);
         }
-        let code_hash = self.tokens.hash_refresh(code.trim());
         let user_id = self
             .pairing
             .take_code(&code_hash)
@@ -322,8 +327,6 @@ impl AuthService {
         Ok((device_id, pair))
     }
 
-=======
->>>>>>> TASK-003-reset-devices
     /// Deletes the account; cascading FKs purge every user-owned row.
     pub async fn delete_account(&self, user_id: Uuid) -> Result<(), AuthError> {
         if !self.store.delete_user(user_id).await? {

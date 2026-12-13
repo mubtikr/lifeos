@@ -274,7 +274,6 @@ impl AuthStore for PgAuthStore {
         .map_err(|error| store_error(&error))?;
         Ok(())
     }
-<<<<<<< HEAD
 
     async fn upsert_device(
         &self,
@@ -358,6 +357,4 @@ impl AuthStore for PgAuthStore {
         }
         Ok(serde_json::Value::Object(export))
     }
-=======
->>>>>>> TASK-003-reset-devices
 }

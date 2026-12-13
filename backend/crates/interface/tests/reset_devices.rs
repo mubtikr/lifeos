@@ -1,19 +1,10 @@
-<<<<<<< HEAD
-//! TASK-003 PR-B proofs: password reset (6-digit, 15m, 5/hour), account
-//! export (5.1.1(v)), device registration/APNs token, and Mac pairing.
-=======
 //! TASK-003 proofs: password reset (6-digit, 15m, 5/hour).
->>>>>>> TASK-003-reset-devices
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
 
 use axum::http::{header, Method, StatusCode};
-<<<<<<< HEAD
 use common::{bearer, count, harness_with_ttl, login, register, request, send};
-=======
-use common::{harness_with_ttl, login, register, request, send};
->>>>>>> TASK-003-reset-devices
 use serde_json::json;
 
 #[tokio::test]
@@ -122,7 +113,6 @@ async fn reset_password_six_digit_flow_and_rate_limit() {
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(body["code"], "rate_limited");
 }
-<<<<<<< HEAD
 
 #[tokio::test]
 async fn account_export_is_full_json_without_secrets() {
@@ -278,5 +268,3 @@ async fn device_registration_cannot_hijack_another_account() {
         .unwrap();
     assert_eq!(owner.0, owner_id);
 }
-=======
->>>>>>> TASK-003-reset-devices
