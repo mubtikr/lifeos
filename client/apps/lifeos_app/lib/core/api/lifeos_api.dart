@@ -1,0 +1,62 @@
+import 'package:api_client/api.dart';
+import 'package:dio/dio.dart';
+import 'package:lifeos_app/core/api/dio_client.dart';
+import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'lifeos_api.g.dart';
+
+/// API root; override with
+/// `--dart-define=LIFEOS_API_BASE_URL=https://api.example.com/api/v1`.
+const lifeosApiBaseUrl = String.fromEnvironment(
+  'LIFEOS_API_BASE_URL',
+  defaultValue: 'http://localhost:8080/api/v1',
+);
+
+/// Generated OpenAPI 3.1 client factory (Doc 07 §1.10 — never hand-edited).
+ApiClient buildContractClient() => ApiClient(basePath: lifeosApiBaseUrl);
+
+/// Contract endpoints that need no session (login/register/reset/pairing).
+@Riverpod(keepAlive: true)
+AuthApi authApi(Ref ref) => AuthApi(buildContractClient());
+
+/// Mac-to-iPhone pairing contract (Doc 07 §3.2, §6.1-39).
+@Riverpod(keepAlive: true)
+DevicesApi devicesApi(Ref ref) => DevicesApi(buildContractClient());
+
+/// Dio transport carrying the Keychain JWT and rotating it on 401.
+@Riverpod(keepAlive: true)
+Dio dio(Ref ref) {
+  final session = ref.watch(authSessionProvider);
+  final client = Dio(BaseOptions(baseUrl: lifeosApiBaseUrl));
+  client.interceptors.add(
+    JwtRefreshInterceptor(
+      session: session,
+      refreshToken: refreshViaContract,
+    ),
+  );
+  return client;
+}
+
+/// Session-authenticated account operations (export + cascade delete,
+/// Doc 06 §5.3-2 / Apple guideline 5.1.1(v)).
+class AccountGateway {
+  /// Creates the gateway over the authenticated [Dio].
+  const AccountGateway(this._dio);
+
+  final Dio _dio;
+
+  /// Fetches the full user data export (secrets excluded by the backend).
+  Future<Object?> exportAllData() async {
+    final response = await _dio.get<Object>('/account/export');
+    return response.data;
+  }
+
+  /// Deletes the account and every row it owns (backend cascade).
+  Future<void> deleteAccount() => _dio.delete<void>('/account');
+}
+
+/// Authenticated account gateway provider.
+@Riverpod(keepAlive: true)
+AccountGateway accountGateway(Ref ref) =>
+    AccountGateway(ref.watch(dioProvider));
