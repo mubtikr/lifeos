@@ -5,19 +5,15 @@
 //! the feature that emits them.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{OriginalUri, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::Json;
-use serde::Deserialize;
+use axum::extract::State;
+use axum::response::Response;
+use axum::routing::get;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
-use crate::auth::error::{auth_problem, unavailable};
 use crate::auth::AuthUser;
 use crate::AppState;
 
@@ -54,38 +50,42 @@ impl WsHub {
         for sender in room.iter() {
             let _ = sender.send(envelope.to_owned());
         }
-        room.len()
+        let live = room.len();
+        if live == 0 {
+            rooms.remove(&user_id);
+        }
+        live
     }
 }
 
 /// Builds the `/api/v1/ws` sub-router.
 pub fn routes() -> axum::Router<AppState> {
-    axum::Router::new()
-        .route("/ws", get(upgrade))
-        .route("/ws/publish", post(publish))
+    axum::Router::new().route("/ws", get(upgrade))
 }
 
-/// WS publish body.
-#[derive(Deserialize, utoipa::ToSchema)]
-pub struct PublishRequest {
-    /// Envelope type, e.g. `laser.sync`.
+/// Envelope the room relay accepts from a client socket.
+#[derive(serde::Deserialize)]
+struct Envelope {
     #[serde(rename = "type")]
-    pub kind: String,
-    /// Opaque payload owned by the emitting feature.
-    pub payload: serde_json::Value,
+    kind: String,
 }
 
 async fn upgrade(
     State(state): State<AppState>,
-    OriginalUri(_uri): OriginalUri,
     user: AuthUser,
     upgrade: WebSocketUpgrade,
 ) -> Response {
     let receiver = state.hub().subscribe(user.user_id);
-    upgrade.on_upgrade(move |socket| run_socket(socket, receiver))
+    let hub = state.hub_arc();
+    upgrade.on_upgrade(move |socket| run_socket(socket, receiver, hub, user.user_id))
 }
 
-async fn run_socket(mut socket: WebSocket, mut receiver: broadcast::Receiver<String>) {
+async fn run_socket(
+    mut socket: WebSocket,
+    mut receiver: broadcast::Receiver<String>,
+    hub: Arc<WsHub>,
+    user_id: Uuid,
+) {
     loop {
         tokio::select! {
             outgoing = receiver.recv() => match outgoing {
@@ -98,40 +98,18 @@ async fn run_socket(mut socket: WebSocket, mut receiver: broadcast::Receiver<Str
                 Err(broadcast::error::RecvError::Closed) => break,
             },
             incoming = socket.recv() => match incoming {
+                Some(Ok(Message::Text(text))) => {
+                    // Relay only well-formed typed envelopes inside the caller's
+                    // own room; the client can never publish to another user.
+                    if let Ok(envelope) = serde_json::from_str::<Envelope>(&text) {
+                        if !envelope.kind.is_empty() {
+                            hub.publish(user_id, &text);
+                        }
+                    }
+                }
                 Some(Ok(Message::Close(_)) | Err(_)) | None => break,
                 Some(Ok(_)) => {}
             },
         }
     }
-}
-
-#[utoipa::path(
-    post,
-    tag = "Realtime",
-    operation_id = "ws_publish",
-    path = "/api/v1/ws/publish",
-    request_body = PublishRequest,
-    responses((status = 202), (status = 401, body = crate::problem::ProblemDetails))
-)]
-async fn publish(
-    State(state): State<AppState>,
-    OriginalUri(uri): OriginalUri,
-    user: AuthUser,
-    Json(body): Json<PublishRequest>,
-) -> Response {
-    let instance = uri.path().to_owned();
-    if state.auth().is_none() {
-        return unavailable(instance);
-    }
-    if body.kind.is_empty() {
-        return auth_problem(
-            &lifeos_application::auth::AuthError::InvalidRequest(
-                "type must not be empty".to_owned(),
-            ),
-            instance,
-        );
-    }
-    let envelope = serde_json::json!({"type": body.kind, "payload": body.payload}).to_string();
-    state.hub().publish(user.user_id, &envelope);
-    StatusCode::ACCEPTED.into_response()
 }

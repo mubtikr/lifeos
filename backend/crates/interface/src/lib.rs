@@ -64,6 +64,12 @@ impl AppState {
     pub fn hub(&self) -> &ws::WsHub {
         &self.hub
     }
+
+    /// Shares the hub with an upgraded socket task.
+    #[must_use]
+    pub fn hub_arc(&self) -> Arc<ws::WsHub> {
+        Arc::clone(&self.hub)
+    }
 }
 
 #[derive(Serialize)]
