@@ -141,20 +141,6 @@ pub trait RateLimiter: Send + Sync {
     async fn allow(&self, key: &str, max: u32, window_secs: u64) -> Result<bool, AuthError>;
 }
 
-/// Ephemeral, single-use Mac-to-iPhone pairing codes.
-#[async_trait]
-pub trait PairingStore: Send + Sync {
-    /// Stores `user_id` under the code hash for `ttl_secs`.
-    async fn put_code(
-        &self,
-        code_hash: &str,
-        user_id: Uuid,
-        ttl_secs: u64,
-    ) -> Result<(), AuthError>;
-    /// Consumes the code and returns its owner.
-    async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError>;
-}
-
 /// Password hashing port (Argon2id adapter in infrastructure).
 pub trait CredentialsHasher: Send + Sync {
     /// Hashes a plaintext password into a PHC string.
