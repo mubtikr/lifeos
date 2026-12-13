@@ -33,7 +33,8 @@ class AppRouter {
       final signedIn = session.value?.isSignedIn ?? false;
       final location = state.matchedLocation;
       final onAuthRoute = location == '/login';
-      final onPublicRoute = location == '/reset' || location == '/pair';
+      // Pairing is a signed-in operation, so /pair is not public.
+      final onPublicRoute = location == '/reset';
       if (!signedIn && !onAuthRoute && !onPublicRoute) return '/login';
       if (signedIn && onAuthRoute) return '/';
       return null;
