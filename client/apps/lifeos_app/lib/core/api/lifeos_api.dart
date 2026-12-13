@@ -48,20 +48,28 @@ class AccountGateway {
   final Dio _dio;
 
   /// Fetches the full user data export (secrets excluded by the backend).
+  /// Paths carry the `/api/v1` prefix; the Dio base URL is the origin only.
   Future<Object?> exportAllData() async {
-    final response = await _dio.get<Object>('/account/export');
+    final response = await _dio.get<Object>('/api/v1/account/export');
     return response.data;
   }
 
   /// Deletes the account and every row it owns (backend cascade).
-  Future<void> deleteAccount() => _dio.delete<void>('/account');
+  Future<void> deleteAccount() => _dio.delete<void>('/api/v1/account');
 }
 
 /// Refresh callback backed by the generated contract client (configured host).
 Future<AuthTokens?> refreshViaContract(String refreshToken) async {
-  final token = await AuthApi(buildContractClient()).authRefresh(
-    RefreshRequest(refreshToken: refreshToken),
-  );
+  final TokenResponse? token;
+  try {
+    token = await AuthApi(buildContractClient()).authRefresh(
+      RefreshRequest(refreshToken: refreshToken),
+    );
+  } on Object {
+    // Revoked/expired refresh (401), transport failure or timeout: the
+    // interceptor must sign out, never throw out of onError.
+    return null;
+  }
   if (token == null) return null;
   return AuthTokens(
     accessToken: token.accessToken,

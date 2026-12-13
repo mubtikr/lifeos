@@ -185,7 +185,7 @@ void main() {
               code: '000000',
               newPassword: 'new-password',
             ),
-        AuthFailure.wrongCredentials,
+        AuthFailure.invalidCode,
       );
 
       final limited = _container(
@@ -201,6 +201,11 @@ void main() {
       );
     },
   );
+
+  test('refresh failure maps to null so the interceptor signs out', () async {
+    final tokens = await refreshViaContract('revoked-refresh-token');
+    expect(tokens, isNull);
+  });
 
   test('pairing start returns the 6-digit code or null on failure', () async {
     final pairing = _container(

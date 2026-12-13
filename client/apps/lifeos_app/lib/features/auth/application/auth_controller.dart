@@ -145,6 +145,11 @@ class AuthController extends _$AuthController {
         ),
       );
       return null;
+    } on ApiException catch (error) {
+      // A 401 here means an expired/wrong single-use code, not bad credentials.
+      return error.code == 401
+          ? AuthFailure.invalidCode
+          : mapAuthFailure(error);
     } on Object catch (error) {
       return mapAuthFailure(error);
     }
