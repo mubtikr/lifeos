@@ -105,6 +105,17 @@ def test_live_backend_chooses_only_matching_assets():
     assert decision.choice["asset_expense_type"] == "fuel_petrol"
 
 
+def test_ambiguous_asset_match_routes_review_without_linking(client):
+    state = dict(STATES["finance_triage"],
+                 raw_sms_or_wallet_event="Toyota Corolla service at WATANIYA PETROL EGP 450")
+    body = classify(client, "finance_triage", state, {
+        "asset_candidates": ["Toyota Corolla 2019", "Toyota Corolla 2020"]}).json()
+    assert body["route"] == "review"
+    assert "asset_id_match" not in body["choice"]
+    assert set(body["prediction_set"]["asset_id_match"]) == {
+        "Toyota Corolla 2019", "Toyota Corolla 2020"}
+
+
 def test_live_backend_cannot_auto_link_unmatched_asset():
     state = dict(STATES["finance_triage"], merchant="ACME SOFTWARE",
                  raw_sms_or_wallet_event="invoice client ACME SOFTWARE EGP 900")

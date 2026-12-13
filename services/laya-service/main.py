@@ -253,9 +253,9 @@ class Engine:
             if key == "asset_id_match":
                 matched = [c for c in pools["asset_candidates"]
                            if any(w in text for w in str(c).lower().split() if len(w) > 3)]
-                if not matched:
+                if len(matched) != 1:
                     routes.append("review")
-                    decision.prediction_set[key] = list(pools["asset_candidates"])
+                    decision.prediction_set[key] = matched or list(pools["asset_candidates"])
                     continue
                 choices = matched
             else:
@@ -341,7 +341,7 @@ async def ready() -> JSONResponse:
 
 
 @app.post("/v1/classify", dependencies=[Depends(require_api_key)])
-async def classify(payload: ClassifyRequest) -> LayaDecision:
+def classify(payload: ClassifyRequest) -> LayaDecision:
     """Evaluates one Arabic/English payload and returns a typed decision."""
     spec = SCHEMAS.get(payload.schema_name)
     if spec is None:
