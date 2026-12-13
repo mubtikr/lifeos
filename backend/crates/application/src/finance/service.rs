@@ -258,7 +258,10 @@ impl FinanceService {
             currency: candidate.currency,
             occurred_at: candidate.created_at,
             is_wallet: candidate.account_type.eq_ignore_ascii_case("wallet"),
-            is_instapay: false,
+            // The channel is not a stored column; InstaPay is recoverable from
+            // the audit source / handle so a Bank <-> InstaPay pair links in
+            // either capture order (Doc 03 §4.4-7).
+            is_instapay: is_instapay_transaction(&candidate),
         };
         let incoming_leg = TransferLeg {
             transaction_id: transaction.id.to_string(),
@@ -574,6 +577,22 @@ impl FinanceService {
 
 /// Exact EGP equivalent (explicit rate only) and the exact balance delta in
 /// the account currency (Doc 03 §4.3, D6).
+/// True when a stored row came through InstaPay (audit source or handle).
+fn is_instapay_transaction(transaction: &Transaction) -> bool {
+    let raw = transaction
+        .raw_source
+        .as_deref()
+        .unwrap_or_default()
+        .to_lowercase();
+    raw.contains("instapay")
+        || raw.contains("انستاباي")
+        || raw.contains("إنستاباي")
+        || transaction
+            .counterparty
+            .as_deref()
+            .is_some_and(|handle| handle.to_lowercase().contains("@instapay"))
+}
+
 fn capture_amounts(
     draft: &CaptureDraft,
     account: &Account,
@@ -1169,6 +1188,51 @@ mod tests {
         let rows = fake.transactions();
         assert_eq!(rows.len(), 2);
         assert!(rows.iter().all(|row| row.transfer_pair_id.is_some()));
+    }
+
+    #[tokio::test]
+    async fn instapay_credit_captured_first_still_pairs_a_later_bank_debit() {
+        let fake = Arc::new(Fake::default());
+        let bank_a = fake.seed_account("Bank A", "bank", Currency::Egp);
+        let bank_b = fake.seed_account("Bank B", "bank", Currency::Egp);
+        let svc = service(&fake);
+        // InstaPay incoming is captured first (fixture 18 wording).
+        let credit = svc
+            .capture(
+                user(),
+                "insta-credit",
+                capture_sms("انستاباي: تم ايداع مبلغ 3,200.00 جنيه من mohamed@instapay في حسابك"),
+                now(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(credit.transaction().account_id, bank_a);
+        // A later same-amount bank debit must pair by the InstaPay audit source.
+        let command = CaptureCommand {
+            input: CaptureInput::Structured(StructuredCapture {
+                direction: Direction::Debit,
+                amount: decimal("3200.00"),
+                currency: Currency::Egp,
+                merchant: Some("InstaPay transfer".to_owned()),
+                counterparty: Some("mohamed@instapay".to_owned()),
+                intent_bucket: None,
+            }),
+            account_id: Some(bank_b),
+            fx_rate: None,
+        };
+        let debit = svc
+            .capture(user(), "insta-debit", command, now() + Duration::minutes(3))
+            .await
+            .unwrap();
+        assert_eq!(
+            debit.transaction().intent_bucket,
+            Some(IntentBucket::InternalTransfer),
+            "Bank <-> InstaPay pairs in either capture order"
+        );
+        assert_eq!(
+            debit.transaction().transfer_pair_id,
+            Some(credit.transaction().id)
+        );
     }
 
     #[tokio::test]
