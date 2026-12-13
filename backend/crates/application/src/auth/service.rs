@@ -6,8 +6,16 @@ use chrono::{Duration, Utc};
 use uuid::Uuid;
 
 use super::ports::{
-    AuthError, AuthStore, CredentialsHasher, RefreshTokenRecord, TokenIssuer, UserRecord,
+    AuthError, AuthStore, CredentialsHasher, EmailSender, RateLimiter, RefreshTokenRecord,
+    TokenIssuer, UserRecord,
 };
+
+/// Password-reset code lifetime: 15 minutes.
+pub const RESET_TTL_SECS: i64 = 15 * 60;
+/// Password-reset requests per hour per email (task rule: 5/hour).
+const RESET_ATTEMPTS_PER_HOUR: u32 = 5;
+/// Wrong six-digit attempts allowed per pending code.
+const RESET_CODE_ATTEMPTS: i16 = 5;
 
 /// One issued session: access JWT plus the opaque refresh secret.
 #[derive(Debug, Clone)]
@@ -29,6 +37,8 @@ pub struct AuthService {
     /// Hash of a fixed throwaway password, verified when the email is unknown
     /// so login latency does not disclose account existence.
     dummy_hash: String,
+    email: Arc<dyn EmailSender>,
+    limiter: Arc<dyn RateLimiter>,
 }
 
 fn invalid(message: &str) -> AuthError {
@@ -60,6 +70,8 @@ impl AuthService {
         hasher: Arc<dyn CredentialsHasher>,
         tokens: Arc<dyn TokenIssuer>,
         refresh_ttl_secs: i64,
+        email: Arc<dyn EmailSender>,
+        limiter: Arc<dyn RateLimiter>,
     ) -> Result<Self, AuthError> {
         let dummy_hash = hasher.hash("lifeos-timing-oracle-dummy")?;
         Ok(Self {
@@ -68,6 +80,8 @@ impl AuthService {
             tokens,
             refresh_ttl_secs,
             dummy_hash,
+            email,
+            limiter,
         })
     }
 
@@ -165,6 +179,70 @@ impl AuthService {
             return Err(AuthError::InvalidToken);
         }
         Ok(user_id)
+    }
+
+    /// Issues a six-digit reset code (5 requests/hour per email).
+    ///
+    /// Always succeeds for unknown emails so the endpoint cannot enumerate
+    /// accounts; the rate limiter is keyed on the normalized email.
+    pub async fn forgot_password(&self, email: &str) -> Result<(), AuthError> {
+        let email = email.trim().to_lowercase();
+        if !self
+            .limiter
+            .allow(&format!("pwreset:{email}"), RESET_ATTEMPTS_PER_HOUR, 3600)
+            .await?
+        {
+            return Err(AuthError::RateLimited);
+        }
+        let Some(user) = self.store.find_user_by_email(&email).await? else {
+            return Ok(());
+        };
+        let code = self.tokens.new_six_digit_code();
+        let expires_at = checked_add(RESET_TTL_SECS)?;
+        self.store
+            .replace_reset_code(user.id, &self.tokens.hash_refresh(&code), expires_at)
+            .await?;
+        self.email.send_reset_code(&email, &code).await?;
+        Ok(())
+    }
+
+    /// Verifies a six-digit code and replaces the password.
+    pub async fn reset_password(
+        &self,
+        email: &str,
+        code: &str,
+        new_password: &str,
+    ) -> Result<(), AuthError> {
+        if !(8..=128).contains(&new_password.chars().count()) {
+            return Err(invalid("password must be 8 to 128 characters"));
+        }
+        let email = email.trim().to_lowercase();
+        let Some(user) = self.store.find_user_by_email(&email).await? else {
+            return Err(AuthError::InvalidToken);
+        };
+        let code_hash = self.tokens.hash_refresh(code.trim());
+        let Some((expires_at, attempts)) = self.store.find_reset_code(user.id, &code_hash).await?
+        else {
+            self.store.record_reset_attempt(user.id).await?;
+            return Err(AuthError::InvalidToken);
+        };
+        if expires_at <= Utc::now() || attempts >= RESET_CODE_ATTEMPTS {
+            return Err(AuthError::InvalidToken);
+        }
+        let hasher = Arc::clone(&self.hasher);
+        let password = new_password.to_owned();
+        let hash = tokio::task::spawn_blocking(move || hasher.hash(&password))
+            .await
+            .map_err(|error| AuthError::Store(error.to_string()))??;
+        self.store.update_password(user.id, &hash).await?;
+        self.store.clear_reset_codes(user.id).await?;
+        self.store.revoke_all_tokens(user.id).await?;
+        Ok(())
+    }
+
+    /// Full JSON export of the account (Apple 5.1.1(v)).
+    pub async fn export_account(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
+        self.store.export_user_data(user_id).await
     }
 
     /// Deletes the account; cascading FKs purge every user-owned row.

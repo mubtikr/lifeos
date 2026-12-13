@@ -26,6 +26,9 @@ pub enum AuthError {
     /// Authenticated subject no longer exists (deleted account).
     #[error("account not found")]
     UserNotFound,
+    /// Rate limit exhausted; the caller should retry later.
+    #[error("too many attempts; retry later")]
+    RateLimited,
     /// Input rejected at the API edge.
     #[error("{0}")]
     InvalidRequest(String),
@@ -103,6 +106,55 @@ pub trait AuthStore: Send + Sync {
     async fn revoke_all_tokens(&self, user_id: Uuid) -> Result<(), AuthError>;
     /// Deletes the account; FK cascades purge every user-owned row.
     async fn delete_user(&self, user_id: Uuid) -> Result<bool, AuthError>;
+    /// Replaces any pending reset code with a fresh one.
+    async fn replace_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<(), AuthError>;
+    /// Finds a pending reset code by its hash.
+    async fn find_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+    ) -> Result<Option<(DateTime<Utc>, i16)>, AuthError>;
+    /// Counts one wrong six-digit attempt against the account's codes.
+    async fn record_reset_attempt(&self, user_id: Uuid) -> Result<(), AuthError>;
+    /// Clears every pending reset code for the account.
+    async fn clear_reset_codes(&self, user_id: Uuid) -> Result<(), AuthError>;
+    /// Stores a new password hash.
+    async fn update_password(&self, user_id: Uuid, password_hash: &str) -> Result<(), AuthError>;
+    /// Full JSON export of every user-owned row (secrets excluded).
+    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError>;
+}
+
+/// Transactional email port (Resend/Brevo in production, mock in tests).
+#[async_trait]
+pub trait EmailSender: Send + Sync {
+    /// Sends the six-digit password-reset code.
+    async fn send_reset_code(&self, email: &str, code: &str) -> Result<(), AuthError>;
+}
+
+/// Fixed-window rate limiter (Valkey in production, in-memory in tests).
+#[async_trait]
+pub trait RateLimiter: Send + Sync {
+    /// Counts one hit for `key`; false once `max` hits landed inside the window.
+    async fn allow(&self, key: &str, max: u32, window_secs: u64) -> Result<bool, AuthError>;
+}
+
+/// Ephemeral, single-use Mac-to-iPhone pairing codes.
+#[async_trait]
+pub trait PairingStore: Send + Sync {
+    /// Stores `user_id` under the code hash for `ttl_secs`.
+    async fn put_code(
+        &self,
+        code_hash: &str,
+        user_id: Uuid,
+        ttl_secs: u64,
+    ) -> Result<(), AuthError>;
+    /// Consumes the code and returns its owner.
+    async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError>;
 }
 
 /// Password hashing port (Argon2id adapter in infrastructure).
@@ -121,6 +173,8 @@ pub trait TokenIssuer: Send + Sync {
     fn verify_access(&self, token: &str) -> Result<Uuid, AuthError>;
     /// Generates a new opaque refresh secret.
     fn new_refresh_secret(&self) -> String;
+    /// Generates a uniformly random six-digit code.
+    fn new_six_digit_code(&self) -> String;
     /// Hashes a refresh secret for storage/lookup.
     fn hash_refresh(&self, secret: &str) -> String;
 }

@@ -197,4 +197,123 @@ impl AuthStore for PgAuthStore {
             .map_err(|error| store_error(&error))?;
         Ok(result.rows_affected() > 0)
     }
+
+    async fn replace_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<(), AuthError> {
+        sqlx::query("DELETE FROM password_reset_codes WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        sqlx::query(
+            "INSERT INTO password_reset_codes (user_id, code_hash, expires_at) \
+             VALUES ($1, $2, $3)",
+        )
+        .bind(user_id)
+        .bind(code_hash)
+        .bind(expires_at)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn find_reset_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+    ) -> Result<Option<(DateTime<Utc>, i16)>, AuthError> {
+        let row = sqlx::query(
+            "SELECT expires_at, attempts FROM password_reset_codes \
+             WHERE user_id = $1 AND code_hash = $2 ORDER BY created_at DESC LIMIT 1",
+        )
+        .bind(user_id)
+        .bind(code_hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.map(|row| {
+            Ok((
+                row.try_get("expires_at").map_err(decode_error)?,
+                row.try_get("attempts").map_err(decode_error)?,
+            ))
+        })
+        .transpose()
+    }
+
+    async fn record_reset_attempt(&self, user_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query("UPDATE password_reset_codes SET attempts = attempts + 1 WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn clear_reset_codes(&self, user_id: Uuid) -> Result<(), AuthError> {
+        sqlx::query("DELETE FROM password_reset_codes WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn update_password(&self, user_id: Uuid, password_hash: &str) -> Result<(), AuthError> {
+        sqlx::query(
+            "UPDATE users SET password_hash_argon2id = $2, updated_at = NOW() WHERE id = $1",
+        )
+        .bind(user_id)
+        .bind(password_hash)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        Ok(())
+    }
+
+    async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
+        let tables: Vec<String> = sqlx::query_scalar(
+            "SELECT table_name::text FROM information_schema.columns \
+             WHERE table_schema = 'public' AND column_name = 'user_id' \
+               AND table_name NOT IN ('refresh_tokens', 'password_reset_codes') \
+             ORDER BY table_name",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        let mut tables = tables;
+        // The account row is keyed by id, not user_id; include it explicitly.
+        tables.push("users".to_owned());
+        let mut export = serde_json::Map::new();
+        for table in tables {
+            // Table names come from the catalog, never from request input.
+            let (sql, key) = if table == "users" {
+                (
+                    "SELECT COALESCE(jsonb_agg(to_jsonb(t) - 'password_hash_argon2id'), \
+                     '[]'::jsonb) FROM users t WHERE t.id = $1"
+                        .to_owned(),
+                    "users".to_owned(),
+                )
+            } else {
+                (
+                    format!(
+                        "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) \
+                         FROM {table} t WHERE t.user_id = $1"
+                    ),
+                    table,
+                )
+            };
+            let value: serde_json::Value = sqlx::query_scalar(&sql)
+                .bind(user_id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(|error| store_error(&error))?;
+            export.insert(key, value);
+        }
+        Ok(serde_json::Value::Object(export))
+    }
 }
