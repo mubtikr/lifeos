@@ -5,11 +5,11 @@
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use lifeos_application::auth::{
-    AuthService, AuthStore, CredentialsHasher, EmailSender, RateLimiter, TokenIssuer,
+    AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
-    PgAuthStore, RedisRateLimiter,
+    PgAuthStore, RedisPairingStore, RedisRateLimiter,
 };
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::{router, AppState};
@@ -78,6 +78,7 @@ fn build_auth_service(
         settings.access_ttl_secs,
     ));
     let limiter: Arc<dyn RateLimiter> = Arc::new(RedisRateLimiter::new(redis_client.clone()));
+    let pairing: Arc<dyn PairingStore> = Arc::new(RedisPairingStore::new(redis_client.clone()));
     AuthService::new(
         store,
         hasher,
@@ -85,6 +86,7 @@ fn build_auth_service(
         settings.refresh_ttl_secs,
         email_sender()?,
         limiter,
+        pairing,
     )
 }
 

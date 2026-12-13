@@ -275,6 +275,47 @@ impl AuthStore for PgAuthStore {
         Ok(())
     }
 
+    async fn upsert_device(
+        &self,
+        user_id: Uuid,
+        device_id: Uuid,
+        platform: &str,
+        apns_token: Option<&str>,
+    ) -> Result<(), AuthError> {
+        let result = sqlx::query(
+            "INSERT INTO devices (id, user_id, platform, apns_token, last_seen_at) \
+             VALUES ($1, $2, $3, $4, NOW()) \
+             ON CONFLICT (id) DO UPDATE SET \
+               apns_token = COALESCE(EXCLUDED.apns_token, devices.apns_token), \
+               last_seen_at = NOW() \
+             WHERE devices.user_id = EXCLUDED.user_id",
+        )
+        .bind(device_id)
+        .bind(user_id)
+        .bind(platform)
+        .bind(apns_token)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        if result.rows_affected() == 0 {
+            // A device id already owned by another account is never hijackable.
+            return Err(AuthError::InvalidToken);
+        }
+        Ok(())
+    }
+
+    async fn create_device(&self, user_id: Uuid, platform: &str) -> Result<Uuid, AuthError> {
+        sqlx::query_scalar(
+            "INSERT INTO devices (user_id, platform, last_seen_at) \
+             VALUES ($1, $2, NOW()) RETURNING id",
+        )
+        .bind(user_id)
+        .bind(platform)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))
+    }
+
     async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {
         let tables: Vec<String> = sqlx::query_scalar(
             "SELECT table_name::text FROM information_schema.columns \

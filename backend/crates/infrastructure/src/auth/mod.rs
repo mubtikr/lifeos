@@ -6,7 +6,7 @@ pub mod crypto;
 pub mod email;
 pub mod store;
 
-pub use cache::RedisRateLimiter;
+pub use cache::{RedisPairingStore, RedisRateLimiter};
 pub use config::AuthSettings;
 pub use crypto::{Argon2Hasher, Ed25519Issuer};
 pub use email::{EmailProvider, HttpEmailSender, LoggingEmailSender};

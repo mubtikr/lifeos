@@ -14,9 +14,12 @@ use axum::{
     Router,
 };
 use lifeos_application::auth::{
-    AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, RateLimiter, TokenIssuer,
+    AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
+    TokenIssuer,
 };
-use lifeos_infrastructure::auth::{Argon2Hasher, Ed25519Issuer, PgAuthStore, RedisRateLimiter};
+use lifeos_infrastructure::auth::{
+    Argon2Hasher, Ed25519Issuer, PgAuthStore, RedisPairingStore, RedisRateLimiter,
+};
 use lifeos_interface::{router, AppState};
 use serde_json::{json, Value};
 use sqlx::{postgres::PgPoolOptions, PgPool};
@@ -148,7 +151,8 @@ pub fn harness_for(pool: PgPool, valkey_url: String, access_ttl_secs: i64) -> Ha
     let tokens: Arc<dyn TokenIssuer> =
         Arc::new(Ed25519Issuer::new(TEST_SEED, "lifeos", access_ttl_secs));
     let redis_client = redis::Client::open(valkey_url.clone()).unwrap();
-    let limiter: Arc<dyn RateLimiter> = Arc::new(RedisRateLimiter::new(redis_client));
+    let limiter: Arc<dyn RateLimiter> = Arc::new(RedisRateLimiter::new(redis_client.clone()));
+    let pairing: Arc<dyn PairingStore> = Arc::new(RedisPairingStore::new(redis_client));
     let service = AuthService::new(
         store,
         hasher,
@@ -156,6 +160,7 @@ pub fn harness_for(pool: PgPool, valkey_url: String, access_ttl_secs: i64) -> Ha
         30 * 24 * 60 * 60,
         Arc::new(email.clone()),
         limiter,
+        pairing,
     )
     .unwrap();
     let app = router(AppState::default().with_auth(Arc::new(service)));

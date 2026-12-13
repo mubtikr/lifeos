@@ -48,6 +48,40 @@ pub struct ResetPasswordRequest {
     pub new_password: String,
 }
 
+/// `POST /api/v1/devices/pair/start` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PairStartResponse {
+    /// Six-digit pairing code.
+    pub code: String,
+    /// Code lifetime in seconds.
+    pub expires_in: u64,
+}
+
+/// `POST /api/v1/devices/pair/confirm` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PairConfirmRequest {
+    /// Six-digit pairing code from the signed-in device.
+    pub code: String,
+    /// `ios`, `macos` or `android`.
+    pub platform: String,
+}
+
+/// `POST /api/v1/devices/register` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DeviceRegisterRequest {
+    /// `ios`, `macos` or `android`.
+    pub platform: String,
+    /// APNs a2 device token, when available.
+    pub apns_token: Option<String>,
+}
+
+/// Device acknowledgement.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeviceResponse {
+    /// Device id (`X-Device-Id`).
+    pub device_id: uuid::Uuid,
+}
+
 /// Issued session pair.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TokenResponse {
