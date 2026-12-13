@@ -226,7 +226,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 trailing: _busy
                     ? const SizedBox(
                         width: LifeOSTokens.spaceTouchTarget,
-                        child: LoadingShimmer(height: 24),
+                        child: LoadingShimmer(height: LifeOSTokens.spaceMd),
                       )
                     : null,
                 onTap: _busy ? null : _export,
