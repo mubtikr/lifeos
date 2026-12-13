@@ -212,4 +212,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsErrorTitle => 'حدث خطأ ما.';
+
+  @override
+  String get settingsPairSubtitle =>
+      'اعرض رمز QR ورمزاً من 6 أرقام لتسجيل الدخول على جهاز Mac.';
 }

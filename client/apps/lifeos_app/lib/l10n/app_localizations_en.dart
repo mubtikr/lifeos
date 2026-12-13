@@ -219,4 +219,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsErrorTitle => 'Something went wrong.';
+
+  @override
+  String get settingsPairSubtitle =>
+      'Show a QR and 6-digit code to sign in on your Mac.';
 }

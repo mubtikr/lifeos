@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:api_client/api.dart';
 import 'package:drift/native.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,13 +64,13 @@ class _FakeAuthApi extends AuthApi {
   }
 }
 
-class _FakeDevicesApi extends DevicesApi {
-  _FakeDevicesApi(this.pairResult);
+class _FakePairing extends PairingGateway {
+  _FakePairing(this.pairResult) : super(Dio());
 
   final Object? pairResult;
 
   @override
-  Future<PairStartResponse?> devicePairStart() async {
+  Future<PairStartResponse?> start() async {
     final result = pairResult;
     if (result is PairStartResponse) return result;
     if (result is Exception) throw result;
@@ -79,15 +80,15 @@ class _FakeDevicesApi extends DevicesApi {
 
 ProviderContainer _container({
   required _FakeAuthApi authApi,
-  _FakeDevicesApi? devicesApi,
+  _FakePairing? pairing,
 }) {
   final db = LifeOsDatabase(NativeDatabase.memory());
   return ProviderContainer(
     overrides: [
       lifeOsDatabaseProvider.overrideWith((ref) async => db),
       authApiProvider.overrideWithValue(authApi),
-      devicesApiProvider.overrideWithValue(
-        devicesApi ?? _FakeDevicesApi(null),
+      pairingGatewayProvider.overrideWithValue(
+        pairing ?? _FakePairing(null),
       ),
     ],
   );
@@ -233,7 +234,7 @@ void main() {
   test('pairing start returns the 6-digit code or null on failure', () async {
     final pairing = _container(
       authApi: _FakeAuthApi(null),
-      devicesApi: _FakeDevicesApi(
+      pairing: _FakePairing(
         PairStartResponse(code: '482913', expiresIn: 600),
       ),
     );
@@ -246,7 +247,7 @@ void main() {
 
     final failing = _container(
       authApi: _FakeAuthApi(null),
-      devicesApi: _FakeDevicesApi(ApiException(500, 'boom')),
+      pairing: _FakePairing(ApiException(500, 'boom')),
     );
     addTearDown(failing.dispose);
     await failing.read(authControllerProvider.future);

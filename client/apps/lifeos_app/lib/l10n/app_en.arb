@@ -76,5 +76,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsPairSubtitle": "Show a QR and 6-digit code to sign in on your Mac."
 }

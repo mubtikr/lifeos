@@ -217,6 +217,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             children: [
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.devices_outlined,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                title: Text(l10n.authPairDevice),
+                subtitle: Text(l10n.settingsPairSubtitle),
+                onTap: () => context.push('/pair'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 leading: const Icon(
                   Icons.download_outlined,
                   color: LifeOSTokens.pillarFinance,

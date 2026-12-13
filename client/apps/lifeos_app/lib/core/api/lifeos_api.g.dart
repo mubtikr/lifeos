@@ -145,6 +145,52 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
 
 String _$dioHash() => r'5b76e36c2d95203ba6d7c325e5868eb5833a148d';
 
+/// Authenticated pairing gateway provider.
+
+@ProviderFor(pairingGateway)
+final pairingGatewayProvider = PairingGatewayProvider._();
+
+/// Authenticated pairing gateway provider.
+
+final class PairingGatewayProvider
+    extends $FunctionalProvider<PairingGateway, PairingGateway, PairingGateway>
+    with $Provider<PairingGateway> {
+  /// Authenticated pairing gateway provider.
+  PairingGatewayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pairingGatewayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pairingGatewayHash();
+
+  @$internal
+  @override
+  $ProviderElement<PairingGateway> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PairingGateway create(Ref ref) {
+    return pairingGateway(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PairingGateway value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PairingGateway>(value),
+    );
+  }
+}
+
+String _$pairingGatewayHash() => r'c99509d2d446c1ca1b1b528c7a550eb442df6398';
+
 /// Authenticated account gateway provider.
 
 @ProviderFor(accountGateway)

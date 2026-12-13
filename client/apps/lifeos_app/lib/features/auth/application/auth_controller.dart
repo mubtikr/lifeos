@@ -93,8 +93,6 @@ class AuthController extends _$AuthController {
 
   AuthApi get _authApi => ref.read(authApiProvider);
 
-  DevicesApi get _devicesApi => ref.read(devicesApiProvider);
-
   /// Email + password login against `POST /api/v1/auth/login`.
   Future<AuthFailure?> login(String email, String password) async {
     try {
@@ -161,7 +159,7 @@ class AuthController extends _$AuthController {
   /// Issues the Mac-to-iPhone pairing QR/6-digit code (Doc 07 §6.1-39).
   Future<PairStartResponse?> startPairing() async {
     try {
-      return await _devicesApi.devicePairStart();
+      return await ref.read(pairingGatewayProvider).start();
     } on Object {
       return null;
     }

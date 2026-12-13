@@ -481,6 +481,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong.'**
   String get settingsErrorTitle;
+
+  /// No description provided for @settingsPairSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a QR and 6-digit code to sign in on your Mac.'**
+  String get settingsPairSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -167,10 +167,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 label: l10n.authForgotPassword,
                 onPressed: () => context.push('/reset'),
               ),
-              LifeOsTextButton(
-                label: l10n.authPairDevice,
-                onPressed: () => context.push('/pair'),
-              ),
             ],
           ),
         ),
