@@ -2,6 +2,12 @@
 [advisories]
 version = 2
 yanked = "warn"
+ignore = [
+  # chrono is unmaintained (RUSTSEC-2026-0543). It is a required transitive of
+  # sqlx 0.9's `chrono` feature with no patched release; no known CVE. Tracked
+  # as dependency debt in the backend follow-ups.
+  "RUSTSEC-2026-0543",
+]
 
 [licenses]
 version = 2
