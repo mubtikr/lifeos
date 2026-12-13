@@ -10,4 +10,9 @@ analyzer:
     - lib/auth/**
     - lib/model/**
 
+language:
+  strict-casts: true
+  strict-inference: true
+  strict-raw-types: true
+
 include: package:very_good_analysis/analysis_options.yaml

@@ -53,11 +53,19 @@ class DevicesApi {
   /// Parameters:
   ///
   /// * [PairConfirmRequest] pairConfirmRequest (required):
-  Future<void> devicePairConfirm(PairConfirmRequest pairConfirmRequest,) async {
+  Future<PairConfirmResponse?> devicePairConfirm(PairConfirmRequest pairConfirmRequest,) async {
     final response = await devicePairConfirmWithHttpInfo(pairConfirmRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PairConfirmResponse',) as PairConfirmResponse;
+    
+    }
+    return null;
   }
 
   /// `POST /api/v1/devices/pair/start`: signed-in device issues a 6-digit code.
@@ -110,8 +118,11 @@ class DevicesApi {
   ///
   /// Parameters:
   ///
+  /// * [String] xDeviceId (required):
+  ///   Stable client-generated device id
+  ///
   /// * [DeviceRegisterRequest] deviceRegisterRequest (required):
-  Future<Response> deviceRegisterWithHttpInfo(DeviceRegisterRequest deviceRegisterRequest,) async {
+  Future<Response> deviceRegisterWithHttpInfo(String xDeviceId, DeviceRegisterRequest deviceRegisterRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/devices/register';
 
@@ -121,6 +132,8 @@ class DevicesApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    headerParams[r'x-device-id'] = parameterToString(xDeviceId);
 
     const contentTypes = <String>['application/json'];
 
@@ -140,9 +153,12 @@ class DevicesApi {
   ///
   /// Parameters:
   ///
+  /// * [String] xDeviceId (required):
+  ///   Stable client-generated device id
+  ///
   /// * [DeviceRegisterRequest] deviceRegisterRequest (required):
-  Future<DeviceResponse?> deviceRegister(DeviceRegisterRequest deviceRegisterRequest,) async {
-    final response = await deviceRegisterWithHttpInfo(deviceRegisterRequest,);
+  Future<DeviceResponse?> deviceRegister(String xDeviceId, DeviceRegisterRequest deviceRegisterRequest,) async {
+    final response = await deviceRegisterWithHttpInfo(xDeviceId, deviceRegisterRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

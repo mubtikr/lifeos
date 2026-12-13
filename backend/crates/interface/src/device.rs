@@ -9,7 +9,8 @@ use axum::Json;
 
 use crate::api_json::ApiJson;
 use crate::auth::dto::{
-    DeviceRegisterRequest, DeviceResponse, PairConfirmRequest, PairStartResponse,
+    DeviceRegisterRequest, DeviceResponse, PairConfirmRequest, PairConfirmResponse,
+    PairStartResponse,
 };
 use crate::auth::error::{auth_problem, unavailable};
 use crate::auth::AuthUser;
@@ -37,6 +38,8 @@ fn device_id(headers: &HeaderMap) -> Option<uuid::Uuid> {
     operation_id = "device_register",
     path = "/api/v1/devices/register",
     request_body = DeviceRegisterRequest,
+    security(("bearer" = [])),
+    params(("x-device-id" = uuid::Uuid, Header, description = "Stable client-generated device id")),
     responses((status = 200, body = DeviceResponse), (status = 401, body = crate::problem::ProblemDetails))
 )]
 pub async fn register(
@@ -83,6 +86,7 @@ pub async fn register(
     tag = "Devices",
     operation_id = "device_pair_start",
     path = "/api/v1/devices/pair/start",
+    security(("bearer" = [])),
     responses((status = 200, body = PairStartResponse), (status = 401, body = crate::problem::ProblemDetails))
 )]
 pub async fn pair_start(
@@ -115,7 +119,7 @@ pub async fn pair_start(
     operation_id = "device_pair_confirm",
     path = "/api/v1/devices/pair/confirm",
     request_body = PairConfirmRequest,
-    responses((status = 200), (status = 401, body = crate::problem::ProblemDetails))
+    responses((status = 200, body = PairConfirmResponse), (status = 401, body = crate::problem::ProblemDetails))
 )]
 pub async fn pair_confirm(
     State(state): State<AppState>,
@@ -144,13 +148,13 @@ pub async fn pair_confirm(
                 (header::CACHE_CONTROL, "no-store"),
                 (header::PRAGMA, "no-cache"),
             ],
-            Json(serde_json::json!({
-                "device_id": device_id,
-                "access_token": pair.access_token,
-                "refresh_token": pair.refresh_token,
-                "token_type": "Bearer",
-                "expires_in": pair.expires_in,
-            })),
+            Json(PairConfirmResponse {
+                device_id,
+                access_token: pair.access_token,
+                refresh_token: pair.refresh_token,
+                token_type: "Bearer",
+                expires_in: pair.expires_in,
+            }),
         )
             .into_response(),
         Err(error) => auth_problem(&error, instance),

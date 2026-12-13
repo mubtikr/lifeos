@@ -24,6 +24,7 @@ use utoipa::OpenApi;
         crate::device::pair_start,
         crate::device::pair_confirm
     ),
+    modifiers(&AddBearerScheme),
     components(schemas(
         crate::auth::dto::RegisterRequest,
         crate::auth::dto::LoginRequest,
@@ -35,6 +36,7 @@ use utoipa::OpenApi;
         crate::auth::dto::PairConfirmRequest,
         crate::auth::dto::DeviceRegisterRequest,
         crate::auth::dto::DeviceResponse,
+        crate::auth::dto::PairConfirmResponse,
         crate::problem::ProblemDetails
     ))
 )]
@@ -45,5 +47,23 @@ impl ApiDoc {
     #[must_use]
     pub fn document() -> utoipa::openapi::OpenApi {
         Self::openapi()
+    }
+}
+
+/// Declares the bearer JWT scheme used by the authenticated operations.
+struct AddBearerScheme;
+
+impl utoipa::Modify for AddBearerScheme {
+    fn modify(&self, document: &mut utoipa::openapi::OpenApi) {
+        use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
+        let scheme = SecurityScheme::Http(
+            HttpBuilder::new()
+                .scheme(HttpAuthScheme::Bearer)
+                .bearer_format("JWT")
+                .build(),
+        );
+        if let Some(components) = document.components.as_mut() {
+            components.add_security_scheme("bearer", scheme);
+        }
     }
 }

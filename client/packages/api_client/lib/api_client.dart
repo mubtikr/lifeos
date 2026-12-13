@@ -192,6 +192,8 @@ class ApiClient {
           return LoginRequest.fromJson(value);
         case 'PairConfirmRequest':
           return PairConfirmRequest.fromJson(value);
+        case 'PairConfirmResponse':
+          return PairConfirmResponse.fromJson(value);
         case 'PairStartResponse':
           return PairStartResponse.fromJson(value);
         case 'ProblemDetails':

@@ -31,7 +31,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/account/export": {
@@ -60,7 +65,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/auth/forgot-password": {
@@ -311,7 +321,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairConfirmResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "",
@@ -354,7 +371,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/devices/register": {
@@ -364,6 +386,18 @@
         ],
         "summary": "`POST /api/v1/devices/register`: upsert by `X-Device-Id` + store APNs token.",
         "operationId": "device_register",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "description": "Stable client-generated device id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -395,7 +429,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     }
   },
@@ -481,6 +520,41 @@
           "platform": {
             "type": "string",
             "description": "`ios`, `macos` or `android`."
+          }
+        }
+      },
+      "PairConfirmResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/devices/pair/confirm` response: the new device + its session.",
+        "required": [
+          "device_id",
+          "access_token",
+          "refresh_token",
+          "token_type",
+          "expires_in"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "Access JWT for the paired device."
+          },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Created device id."
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Access-token lifetime in seconds."
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Rotating refresh secret for the paired device."
+          },
+          "token_type": {
+            "type": "string",
+            "description": "Always `Bearer`."
           }
         }
       },
@@ -627,6 +701,13 @@
             "description": "Always `Bearer`."
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

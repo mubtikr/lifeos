@@ -23,6 +23,7 @@ pub fn routes() -> axum::Router<AppState> {
     tag = "Account",
     operation_id = "account_export",
     path = "/api/v1/account/export",
+    security(("bearer" = [])),
     responses((status = 200, body = serde_json::Value), (status = 401, body = crate::problem::ProblemDetails))
 )]
 pub async fn export_account(
@@ -54,6 +55,7 @@ pub async fn export_account(
     tag = "Account",
     operation_id = "account_delete",
     path = "/api/v1/account",
+    security(("bearer" = [])),
     responses((status = 204), (status = 401, body = crate::problem::ProblemDetails))
 )]
 pub async fn delete_account(

@@ -86,6 +86,7 @@ pub fn router(state: AppState) -> Router {
         .merge(device::routes())
         .merge(ws::routes());
     Router::new()
+        .route("/api/v1/openapi.json", get(openapi_document))
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .nest("/api/v1", api)
@@ -93,6 +94,11 @@ pub fn router(state: AppState) -> Router {
         .method_not_allowed_fallback(method_not_allowed)
         .layer(tower_http::trace::TraceLayer::new_for_http())
         .with_state(state)
+}
+
+/// Serves the OpenAPI 3.1 contract (Doc 07 §3.1).
+async fn openapi_document() -> Json<utoipa::openapi::OpenApi> {
+    Json(openapi::ApiDoc::document())
 }
 
 /// Unknown path: RFC 7807 instead of an empty 404 body.

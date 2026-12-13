@@ -37,6 +37,7 @@ part 'model/device_response.dart';
 part 'model/forgot_password_request.dart';
 part 'model/login_request.dart';
 part 'model/pair_confirm_request.dart';
+part 'model/pair_confirm_response.dart';
 part 'model/pair_start_response.dart';
 part 'model/problem_details.dart';
 part 'model/refresh_request.dart';
