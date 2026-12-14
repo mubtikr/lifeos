@@ -1,0 +1,182 @@
+// Device-driven wizard walkthrough for TASK-101 (Doc 09 Guard 2 evidence).
+//
+// Renders the real OnboardingScreen + controller on the target device and
+// drives every stage, capturing real screenshots. Only the HTTP transport is a
+// fake (the accounting of the 422 is asserted in the Testcontainers suite and
+// on the Android device); the widget tree, state machine, Drift draft store
+// and localization are the production ones.
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
+import 'package:lifeos_app/features/onboarding/data/onboarding_draft_store.dart';
+import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
+import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeGateway implements OnboardingGateway {
+  bool overConstrained = false;
+
+  @override
+  Future<void> putProfile(Map<String, Object?> body) async {}
+
+  @override
+  Future<void> putPillars(List<Map<String, Object?>> pillars) async {
+    if (!overConstrained) {
+      overConstrained = true;
+      throw const OnboardingApiException(
+        status: 422,
+        code: 'over_constraint',
+        detail:
+            'weekly pillar floors of 54.5 hours exceed the audited '
+            'discretionary capacity of 48 hours by 6.5 hours',
+      );
+    }
+  }
+
+  @override
+  Future<void> putGoals({
+    required List<Map<String, Object?>> bossFights,
+    required List<Map<String, Object?>> dailyLevers,
+  }) async {}
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+}
+
+Future<void> _shot(
+  IntegrationTestWidgetsFlutterBinding binding,
+  String name,
+) async {
+  try {
+    await binding.takeScreenshot(name);
+  } on Object {
+    // Desktop targets have no pixel-capture path; the walkthrough still runs.
+  }
+}
+
+Future<void> _enter(WidgetTester tester, int index, String text) async {
+  final field = find.byType(TextFormField).at(index);
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+Future<void> _tapText(WidgetTester tester, String label) async {
+  final target = find.text(label);
+  await tester.ensureVisible(target.first);
+  await tester.tap(target.first);
+  await _settle(tester);
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('onboarding screens walkthrough', (tester) async {
+    final database = LifeOsDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final gateway = _FakeGateway();
+    final container = ProviderContainer(
+      overrides: [
+        onboardingDraftStoreProvider.overrideWith(
+          (ref) async =>
+              OnboardingDraftStore(database, () async => 'device.draft'),
+        ),
+        onboardingGatewayProvider.overrideWithValue(gateway),
+        onboardingCompletionStoreProvider.overrideWith(
+          (ref) async => OnboardingCompletionStore(
+            await SharedPreferences.getInstance(),
+            () async => 'device-user',
+          ),
+        ),
+        onboardingCompleteProvider.overrideWith((ref) async => false),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await _settle(tester);
+
+    await _shot(binding, 'ios_01_empty');
+    await _tapText(tester, 'Begin Stage 1');
+
+    await _enter(
+      tester,
+      0,
+      'The unlived Tuesday at 41, scrolling while the '
+      'work stays unshipped',
+    );
+    const pillars = [
+      'Fajr anchored, family visited',
+      'A paid pilot shipped',
+      'Verified craft, weekly',
+      'Strong, rested, walking',
+      'Six months of runway kept',
+      'Weekly calls and visits',
+      'One finished book a month',
+    ];
+    for (var i = 0; i < pillars.length; i++) {
+      await _enter(tester, i + 1, pillars[i]);
+    }
+    await _enter(tester, 8, 'I ship verified code before feeds');
+    await _settle(tester);
+    await _shot(binding, 'ios_02_stage1');
+    await _tapText(tester, 'Continue');
+
+    final audit = ['49', '45', '5', '21', '6'];
+    for (var i = 0; i < audit.length; i++) {
+      await _enter(tester, i, audit[i]);
+    }
+    await _enter(tester, 5, 'No chronic conditions');
+    await _enter(tester, 6, 'Sun-Thu 09:00-18:00');
+    await _enter(tester, 7, 'Fajr in jamaa');
+    const floors = ['12', '0', '0', '42.5', '0', '0', '0'];
+    for (var i = 0; i < floors.length; i++) {
+      await _enter(tester, 8 + i, floors[i]);
+    }
+    await _settle(tester);
+    await _shot(binding, 'ios_03_stage2');
+    await _tapText(tester, 'Save my reality');
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.textContaining('6.5'), findsWidgets);
+    await _shot(binding, 'ios_04_deficit');
+
+    await _enter(tester, 11, '6');
+    await _tapText(tester, 'Save my reality');
+    await _settle(tester);
+
+    await _enter(tester, 0, 'Seed Capitalisation Sprint');
+    await _enter(tester, 1, 'Ship the paid pilot');
+    await _settle(tester);
+    await _shot(binding, 'ios_05_stage3');
+    await _tapText(tester, 'Enter my season');
+    // The completion mark touches platform preferences; give it real time.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await _settle(tester);
+    await _shot(binding, 'ios_06_done');
+  });
+}
