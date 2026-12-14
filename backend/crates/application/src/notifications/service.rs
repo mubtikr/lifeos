@@ -283,7 +283,13 @@ impl NotificationOrchestratorService {
             if !self.store.claim_queued(user_id, row.id).await? {
                 continue;
             }
-            self.push_record(now, &row).await?;
+            if let Err(error) = self.push_record(now, &row).await {
+                // Release the claim so the retry / next tick re-attempts it.
+                self.store
+                    .update_status(user_id, row.id, NotificationStatus::Queued, None, None)
+                    .await?;
+                return Err(error);
+            }
             delivered += 1;
         }
         Ok(delivered)

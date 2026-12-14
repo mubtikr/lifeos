@@ -808,6 +808,41 @@ async fn a_failed_digest_batch_releases_its_claim_and_retries() {
 }
 
 #[tokio::test]
+async fn a_failed_laser_flush_releases_the_row_back_to_the_queue() {
+    let harness = harness(0, true);
+    let now = at(10, 0);
+    harness
+        .service
+        .handle_event(now, relative_reminder())
+        .await
+        .unwrap();
+    harness
+        .laser
+        .active
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    let failing = std::sync::Arc::new(FlakyPush::fail_once());
+    let service = NotificationOrchestratorService::new(
+        harness.store.clone(),
+        harness.nudge.clone(),
+        harness.laser.clone(),
+        std::sync::Arc::new(FakeTokens::one()),
+        failing,
+    );
+    assert!(service.flush_laser_queue(now, USER).await.is_err());
+    assert_eq!(
+        harness.store.rows()[0].status,
+        NotificationStatus::Queued,
+        "a transient failure releases the claim for the next flush"
+    );
+    let flushed = service.flush_laser_queue(now, USER).await.unwrap();
+    assert_eq!(flushed, 1);
+    assert_eq!(
+        harness.store.rows()[0].status,
+        NotificationStatus::Delivered
+    );
+}
+
+#[tokio::test]
 async fn a_stale_dispatching_row_is_retried() {
     let harness = harness(0, false);
     let now = at(10, 0);
