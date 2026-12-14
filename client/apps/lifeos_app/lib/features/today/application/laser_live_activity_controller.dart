@@ -149,9 +149,17 @@ class LaserLiveActivity extends _$LaserLiveActivity {
     final gateway = ref.read(timeFocusGatewayProvider);
     final current = state;
     try {
-      final result = await gateway.toggleLaser(
+      var result = await gateway.toggleLaser(
         idempotencyKey: newIdempotencyKey(),
       );
+      if (result.active) {
+        // The toggle found no active session and started one instead of
+        // pausing: immediately toggle again to stop it so a stale pause can
+        // never leave an active backend session without a Live Activity.
+        result = await gateway.toggleLaser(
+          idempotencyKey: newIdempotencyKey(),
+        );
+      }
       if (current is LaserLiveActive && !result.active) {
         state = LaserLiveActive(
           title: current.title,
@@ -159,6 +167,8 @@ class LaserLiveActivity extends _$LaserLiveActivity {
           endsAt: current.endsAt,
           paused: true,
         );
+      } else if (result.active) {
+        state = const LaserLiveIdle();
       }
       await syncSnapshot(now: now);
       return null;

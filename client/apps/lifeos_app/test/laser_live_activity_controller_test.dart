@@ -241,6 +241,29 @@ void main() {
   });
 
   test(
+    'pause replay compensates when toggle reports active (stale pause)',
+    () async {
+      final gateway = FakeLaserGateway();
+      final host = FakeWidgetHost();
+      final container = containerFor(gateway: gateway, host: host);
+      addTearDown(container.dispose);
+      await container.read(todayHomeProvider.future);
+      await container.read(prayerHorizonProvider.future);
+      final notifier = container.read(laserLiveActivityProvider.notifier);
+
+      // Both toggles report active: the first started a session because the
+      // backend already ended the old one, the second pauses it again.
+      host.pending = ['pause'];
+      await notifier.replayPendingIntents(now: fixtureNow);
+
+      expect(gateway.toggleCalls, hasLength(2));
+      expect(container.read(laserLiveActivityProvider), isA<LaserLiveIdle>());
+      final decoded = jsonDecode(host.snapshots.last) as Map<String, dynamic>;
+      expect(decoded.containsKey('laser'), isFalse);
+    },
+  );
+
+  test(
     'failed replay re-queues the pending intent flag for the next sync',
     () async {
       final gateway = FakeLaserGateway();
