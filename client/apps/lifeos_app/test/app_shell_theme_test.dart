@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'task103b_support.dart';
 
 class _SignedInAuthController extends AuthController {
   @override
@@ -26,6 +29,11 @@ Widget _app(AppSettingsState settings) {
     overrides: [
       authControllerProvider.overrideWith(_SignedInAuthController.new),
       appSettingsProvider.overrideWith(() => _FixedAppSettings(settings)),
+      // The real Today face needs the encrypted Drift store, which has no
+      // plugin in a host test; the theme assertions only need a stable screen.
+      todayHomeProvider.overrideWith(
+        () => FakeTodayHome(samplePopulatedDay()),
+      ),
     ],
     child: const LifeOsApp(),
   );

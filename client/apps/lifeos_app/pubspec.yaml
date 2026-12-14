@@ -20,6 +20,7 @@ dependencies:
   flutter_riverpod: ^3.0.0
   flutter_secure_storage: ^11.2.0
   go_router: ^16.0.0
+  image_picker: ^1.2.4
   intl: any
   lifeos_ui:
     path: ../../packages/lifeos_ui
