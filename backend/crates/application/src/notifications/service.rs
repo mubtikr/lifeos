@@ -205,23 +205,7 @@ impl NotificationOrchestratorService {
                     .insert_with(new, NotificationStatus::Dispatching, None)
                     .await?
                 else {
-                    // A retried job must re-attempt a previously failed push;
-                    // anything else is a genuine duplicate.
-                    let Some(row) = self
-                        .store
-                        .find_by_idempotency(new.user_id, &new.idempotency_key)
-                        .await?
-                    else {
-                        return Ok(HandleOutcome::Duplicate);
-                    };
-                    if row.status != NotificationStatus::Failed {
-                        return Ok(HandleOutcome::Duplicate);
-                    }
-                    self.push_record(now, &row).await?;
-                    return Ok(HandleOutcome::Dispatched {
-                        tier,
-                        notification_id: row.id,
-                    });
+                    return self.retry_failed_dispatch(now, new, tier).await;
                 };
                 self.push_row(now, new, id).await?;
                 Ok(HandleOutcome::Dispatched {
@@ -334,7 +318,21 @@ impl NotificationOrchestratorService {
                 payload: json!({ "items": titles }),
                 token: token.token.clone(),
             };
-            self.push.dispatch(&request).await?;
+            if let Err(error) = self.push.dispatch(&request).await {
+                // Release the claim so the next tick retries the batch.
+                for row in &claimed {
+                    self.store
+                        .update_status(
+                            user_id,
+                            row.id,
+                            NotificationStatus::DigestBatched,
+                            row.deliver_at,
+                            None,
+                        )
+                        .await?;
+                }
+                return Err(error);
+            }
         }
         for row in &claimed {
             self.store
@@ -397,6 +395,32 @@ impl NotificationOrchestratorService {
         })
     }
 
+    /// Re-attempts a previously failed (or stale in-flight) push.
+    async fn retry_failed_dispatch(
+        &self,
+        now: DateTime<Utc>,
+        new: &NewNotification,
+        tier: Tier,
+    ) -> Result<HandleOutcome, NotificationError> {
+        let Some(row) = self
+            .store
+            .find_by_idempotency(new.user_id, &new.idempotency_key)
+            .await?
+        else {
+            return Ok(HandleOutcome::Duplicate);
+        };
+        let stale_dispatching = row.status == NotificationStatus::Dispatching
+            && now.signed_duration_since(row.updated_at) > chrono::Duration::minutes(5);
+        if row.status != NotificationStatus::Failed && !stale_dispatching {
+            return Ok(HandleOutcome::Duplicate);
+        }
+        self.push_record(now, &row).await?;
+        Ok(HandleOutcome::Dispatched {
+            tier,
+            notification_id: row.id,
+        })
+    }
+
     async fn insert_with(
         &self,
         new: &NewNotification,
@@ -426,6 +450,7 @@ impl NotificationOrchestratorService {
             payload: new.payload.clone(),
             status: NotificationStatus::Queued,
             deliver_at: None,
+            updated_at: now,
         };
         self.push_record(now, &record).await
     }

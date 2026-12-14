@@ -114,6 +114,8 @@ pub struct NotificationRecord {
     pub status: NotificationStatus,
     /// When a held notification becomes due.
     pub deliver_at: Option<DateTime<Utc>>,
+    /// Last lifecycle write.
+    pub updated_at: DateTime<Utc>,
 }
 
 /// Per-nudge-type anti-nagging state.

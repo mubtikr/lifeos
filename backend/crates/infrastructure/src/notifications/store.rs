@@ -38,6 +38,7 @@ struct NotificationRow {
     payload: serde_json::Value,
     status: String,
     deliver_at: Option<DateTime<Utc>>,
+    updated_at: DateTime<Utc>,
 }
 
 impl TryFrom<NotificationRow> for NotificationRecord {
@@ -58,12 +59,13 @@ impl TryFrom<NotificationRow> for NotificationRecord {
             status: NotificationStatus::from_wire(&row.status)
                 .ok_or_else(|| NotificationError::Store("invalid status".to_owned()))?,
             deliver_at: row.deliver_at,
+            updated_at: row.updated_at,
         })
     }
 }
 
 const RECORD_COLUMNS: &str =
-    "id, user_id, event_name, tier, category, title, body, payload, status, deliver_at";
+    "id, user_id, event_name, tier, category, title, body, payload, status, deliver_at, updated_at";
 
 #[async_trait]
 impl NotificationStore for PgNotificationStore {

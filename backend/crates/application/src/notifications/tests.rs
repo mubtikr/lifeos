@@ -34,6 +34,7 @@ struct Stored {
     status: NotificationStatus,
     deliver_at: Option<DateTime<Utc>>,
     delivered_at: Option<DateTime<Utc>>,
+    updated_at: DateTime<Utc>,
 }
 
 #[derive(Default)]
@@ -66,7 +67,14 @@ impl FakeStore {
             payload: row.new.payload.clone(),
             status: row.status,
             deliver_at: row.deliver_at,
+            updated_at: row.updated_at,
         }
+    }
+
+    fn set_updated_at(&self, id: Uuid, updated_at: DateTime<Utc>) {
+        let mut rows = self.rows.lock().unwrap();
+        let row = rows.iter_mut().find(|row| row.id == id).unwrap();
+        row.updated_at = updated_at;
     }
 }
 
@@ -90,6 +98,7 @@ impl NotificationStore for FakeStore {
             status: new.status,
             deliver_at: new.deliver_at,
             delivered_at: None,
+            updated_at: Utc.with_ymd_and_hms(2026, 12, 14, 6, 0, 0).unwrap(),
         });
         Ok(Some(id))
     }
@@ -214,6 +223,7 @@ impl NotificationStore for FakeStore {
         row.status = status;
         row.deliver_at = deliver_at;
         row.delivered_at = delivered_at;
+        row.updated_at = Utc::now();
         Ok(())
     }
 
@@ -347,6 +357,38 @@ impl PushDispatcher for RecordingPush {
     async fn dispatch(&self, request: &PushRequest) -> Result<(), super::NotificationError> {
         self.requests.lock().unwrap().push(request.clone());
         Ok(())
+    }
+}
+
+struct FlakyPush {
+    remaining_failures: AtomicU32,
+    inner: RecordingPush,
+}
+
+impl FlakyPush {
+    fn fail_once() -> Self {
+        Self {
+            remaining_failures: AtomicU32::new(1),
+            inner: RecordingPush::default(),
+        }
+    }
+}
+
+#[async_trait]
+impl PushDispatcher for FlakyPush {
+    async fn dispatch(&self, request: &PushRequest) -> Result<(), super::NotificationError> {
+        if self
+            .remaining_failures
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |value| {
+                value.checked_sub(1)
+            })
+            .is_ok()
+        {
+            return Err(super::NotificationError::Push(
+                "simulated APNs failure".to_owned(),
+            ));
+        }
+        self.inner.dispatch(request).await
     }
 }
 
@@ -716,6 +758,76 @@ async fn due_digest_is_batched_into_one_push() {
     assert_eq!(requests.len(), 1);
     assert_eq!(requests[0].title, "Evening digest");
     assert_eq!(requests[0].tier, Tier::Digest);
+    assert_eq!(
+        harness.store.rows()[0].status,
+        NotificationStatus::Delivered
+    );
+}
+
+#[tokio::test]
+async fn a_failed_digest_batch_releases_its_claim_and_retries() {
+    let harness = harness(0, false);
+    let now = at(19, 0);
+    let row = NewNotification {
+        user_id: USER,
+        idempotency_key: "evt-digest-fail".to_owned(),
+        event_name: "habit.missed_consecutive".to_owned(),
+        tier: Tier::Digest,
+        category: lifeos_domain::notifications::NotificationCategory::Habit,
+        title: "Digest item".to_owned(),
+        body: "Batched".to_owned(),
+        payload: Value::Null,
+        status: NotificationStatus::DigestBatched,
+        deliver_at: Some(at(18, 0)),
+    };
+    harness.store.insert(&row).await.unwrap();
+    // No tokens means dispatch still succeeds, so force a failure through a
+    // dispatcher that rejects the first call.
+    let failing = std::sync::Arc::new(FlakyPush::fail_once());
+    let service = NotificationOrchestratorService::new(
+        harness.store.clone(),
+        harness.nudge.clone(),
+        harness.laser.clone(),
+        std::sync::Arc::new(FakeTokens::one()),
+        failing.clone(),
+    );
+    let error = service.deliver_due_digest(now, USER).await;
+    assert!(error.is_err());
+    let state = harness.store.rows();
+    assert_eq!(
+        state[0].status,
+        NotificationStatus::DigestBatched,
+        "a failed batch releases its claim for the next tick"
+    );
+    let delivered = service.deliver_due_digest(now, USER).await.unwrap();
+    assert_eq!(delivered, 1);
+    assert_eq!(
+        harness.store.rows()[0].status,
+        NotificationStatus::Delivered
+    );
+}
+
+#[tokio::test]
+async fn a_stale_dispatching_row_is_retried() {
+    let harness = harness(0, false);
+    let now = at(10, 0);
+    let event = habit();
+    harness
+        .service
+        .handle_event(now, event.clone())
+        .await
+        .unwrap();
+    let id = harness.store.rows()[0].id;
+    harness
+        .store
+        .update_status(USER, id, NotificationStatus::Dispatching, None, None)
+        .await
+        .unwrap();
+    harness
+        .store
+        .set_updated_at(id, now - chrono::Duration::minutes(10));
+    let outcome = harness.service.handle_event(now, event).await.unwrap();
+    assert!(matches!(outcome, HandleOutcome::Dispatched { .. }));
     assert_eq!(
         harness.store.rows()[0].status,
         NotificationStatus::Delivered
