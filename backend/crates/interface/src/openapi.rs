@@ -28,7 +28,14 @@ use utoipa::OpenApi;
         crate::finance::routes::create_account,
         crate::finance::routes::list_accounts,
         crate::finance::routes::create_recurring,
-        crate::finance::routes::recurring_alerts
+        crate::finance::routes::recurring_alerts,
+        crate::health_habits::routes::ingest_biometrics,
+        crate::health_habits::routes::list_conditions,
+        crate::health_habits::routes::create_condition,
+        crate::health_habits::routes::get_condition,
+        crate::health_habits::routes::update_condition,
+        crate::health_habits::routes::delete_condition,
+        crate::health_habits::routes::contraindications
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -52,6 +59,13 @@ use utoipa::OpenApi;
         crate::finance::dto::CreateRecurringRequest,
         crate::finance::dto::RecurringScheduleDto,
         crate::finance::dto::RecurringAlertDto,
+        crate::health_habits::dto::IngestRequest,
+        crate::health_habits::dto::BiometricSampleRequest,
+        crate::health_habits::dto::IngestResponse,
+        crate::health_habits::dto::CreateConditionRequest,
+        crate::health_habits::dto::UpdateConditionRequest,
+        crate::health_habits::dto::ConditionDto,
+        crate::health_habits::dto::ContraindicationDto,
         crate::problem::ProblemDetails
     ))
 )]

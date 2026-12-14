@@ -759,6 +759,394 @@
           }
         ]
       }
+    },
+    "/api/v1/health/conditions": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/conditions`: this user's conditions, newest first.",
+        "operationId": "list_health_conditions",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConditionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/health/conditions`: store one chronic/temporary condition.",
+        "operationId": "create_health_condition",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/conditions/contraindications": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/conditions/contraindications`: structured safety rules\nfor System 2 ranking (AC2).",
+        "operationId": "health_contraindications",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContraindicationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/conditions/{condition_id}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/conditions/{id}`: one stored condition.",
+        "operationId": "get_health_condition",
+        "parameters": [
+          {
+            "name": "condition_id",
+            "in": "path",
+            "description": "Condition UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`DELETE /api/v1/health/conditions/{id}`: remove one condition.",
+        "operationId": "delete_health_condition",
+        "parameters": [
+          {
+            "name": "condition_id",
+            "in": "path",
+            "description": "Condition UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`PATCH /api/v1/health/conditions/{id}`: partial update.",
+        "operationId": "update_health_condition",
+        "parameters": [
+          {
+            "name": "condition_id",
+            "in": "path",
+            "description": "Condition UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/integrations/biometrics/ingest": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/integrations/biometrics/ingest`: idempotent batch ingest\n(AC1). Emits `biometric.synced` once per batch that persists rows.",
+        "operationId": "ingest_biometrics",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 06 §2.3-5)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "description": "Mandatory originating device UUID (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -794,6 +1182,50 @@
           "name": {
             "type": "string",
             "description": "Display name."
+          }
+        }
+      },
+      "BiometricSampleRequest": {
+        "type": "object",
+        "description": "One normalised biometric sample on the wire.",
+        "required": [
+          "client_event_id",
+          "recorded_at",
+          "metric_type",
+          "value"
+        ],
+        "properties": {
+          "client_event_id": {
+            "type": "string",
+            "description": "Producer-generated dedup key (HealthKit UUID or ring event id)."
+          },
+          "metric_type": {
+            "type": "string",
+            "description": "`resting_heart_rate` | `hrv_rmssd` | `sleep_stage_deep` | … ."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 instant of the measurement."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Producing platform / device."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional unit; the canonical unit applies when omitted."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "Measured magnitude in `unit`."
           }
         }
       },
@@ -939,6 +1371,83 @@
         ],
         "description": "One capture source, tagged by `source_kind`."
       },
+      "ConditionDto": {
+        "type": "object",
+        "description": "Stored condition with its structured rules.",
+        "required": [
+          "id",
+          "condition_name",
+          "safety_constraints",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Whether System 2 evaluates it today."
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "chronic | temporary | latent … ."
+          },
+          "condition_name": {
+            "type": "string",
+            "description": "Human label."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "safety_constraints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Structured clinical rule keys."
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "active | recovering … ."
+          }
+        }
+      },
+      "ContraindicationDto": {
+        "type": "object",
+        "description": "One structured rule returned to System 2 suggestion ranking.",
+        "required": [
+          "key",
+          "condition_id",
+          "condition_name"
+        ],
+        "properties": {
+          "condition_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Originating condition."
+          },
+          "condition_name": {
+            "type": "string",
+            "description": "Human label for the rationale card."
+          },
+          "key": {
+            "type": "string",
+            "description": "Machine key, e.g. `no_high_impact_running`."
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Condition severity when known."
+          }
+        }
+      },
       "CreateAccountRequest": {
         "type": "object",
         "description": "`POST /api/v1/finance/accounts` body.",
@@ -966,6 +1475,50 @@
               "null"
             ],
             "description": "Optional opening balance as a decimal string (defaults to 0)."
+          }
+        }
+      },
+      "CreateConditionRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/health/conditions` body.",
+        "required": [
+          "condition_name"
+        ],
+        "properties": {
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether System 2 may evaluate it today (defaults to true)."
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "chronic | temporary | latent … ."
+          },
+          "condition_name": {
+            "type": "string",
+            "description": "Human label, e.g. \"Patellofemoral knee syndrome\"."
+          },
+          "safety_constraints": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Structured clinical rules, e.g. `[\"no_high_impact_running\"]`."
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "active | recovering … ."
           }
         }
       },
@@ -1067,6 +1620,44 @@
           "email": {
             "type": "string",
             "description": "Account email."
+          }
+        }
+      },
+      "IngestRequest": {
+        "type": "object",
+        "description": "One authenticated ingest batch from HealthKit or a custom band.",
+        "required": [
+          "samples"
+        ],
+        "properties": {
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BiometricSampleRequest"
+            },
+            "description": "Normalised samples produced by the bridge or webhook."
+          }
+        }
+      },
+      "IngestResponse": {
+        "type": "object",
+        "description": "Ingest outcome: rows that landed versus suppressed duplicates.",
+        "required": [
+          "persisted",
+          "duplicates"
+        ],
+        "properties": {
+          "duplicates": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Samples suppressed by the idempotency constraint.",
+            "minimum": 0
+          },
+          "persisted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Samples inserted by this call.",
+            "minimum": 0
           }
         }
       },
@@ -1455,6 +2046,50 @@
           "triage_status": {
             "type": "string",
             "description": "`auto`, `pending_review` or `confirmed`."
+          }
+        }
+      },
+      "UpdateConditionRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/health/conditions/{id}` body; omitted fields are unchanged.",
+        "properties": {
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Activate / deactivate."
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New category; an empty string clears it."
+          },
+          "condition_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New human label."
+          },
+          "safety_constraints": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Replacement rule keys."
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New severity; an empty string clears it."
           }
         }
       }
