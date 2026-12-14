@@ -44,6 +44,12 @@ pub fn time_focus_problem(error: &TimeFocusError, instance: String) -> Response 
             (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request")
         }
         TimeFocusError::NotFound(_) => (StatusCode::NOT_FOUND, "Not Found", "not_found"),
+        TimeFocusError::NoActiveHighlight => {
+            (StatusCode::CONFLICT, "Conflict", "no_active_highlight")
+        }
+        TimeFocusError::LaserAlreadyActive => {
+            (StatusCode::CONFLICT, "Conflict", "laser_already_active")
+        }
         TimeFocusError::Unavailable(_) => (
             StatusCode::SERVICE_UNAVAILABLE,
             "Service Unavailable",

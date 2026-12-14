@@ -10,7 +10,7 @@ use lifeos_application::auth::{
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
-use lifeos_application::time_focus::TimeFocusService;
+use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
@@ -66,7 +66,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
     let identity = build_identity_service(pool.clone());
-    let time_focus = build_time_focus_service(pool.clone());
+    let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
+    let time_focus = build_time_focus_service(time_focus_store.clone());
+    let telemetry = Arc::new(TelemetryService::new(time_focus_store.clone()));
+    let laser = Arc::new(LaserService::new(
+        time_focus_store.clone(),
+        time_focus_store,
+        Arc::new(TracingTimeFocusEventPublisher),
+    ));
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
@@ -75,7 +82,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
     .with_identity(Arc::new(identity))
-    .with_time_focus(Arc::new(time_focus));
+    .with_time_focus(Arc::new(time_focus))
+    .with_telemetry(telemetry)
+    .with_laser(laser);
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -205,11 +214,8 @@ async fn shutdown_signal() {
 ///
 /// Photo uploads stay unavailable (503) until the `S3_*` keys are configured;
 /// every other endpoint works without object storage.
-fn build_time_focus_service(pool: sqlx::PgPool) -> TimeFocusService {
-    let service = TimeFocusService::new(
-        Arc::new(PgTimeFocusStore::new(pool)),
-        Arc::new(TracingTimeFocusEventPublisher),
-    );
+fn build_time_focus_service(store: Arc<PgTimeFocusStore>) -> TimeFocusService {
+    let service = TimeFocusService::new(store, Arc::new(TracingTimeFocusEventPublisher));
     match S3PhotoUploadSigner::from_env() {
         Ok(Some(signer)) => service.with_photo_signer(Arc::new(signer)),
         Ok(None) => {

@@ -1,8 +1,10 @@
 //! SQLx time/focus adapters implementing the application ports (Doc 06 §2.2).
 
 pub mod event_publisher;
+pub mod laser_store;
 pub mod presign;
 pub mod store;
+pub mod telemetry_store;
 
 pub use event_publisher::TracingTimeFocusEventPublisher;
 pub use presign::{PhotoSignerConfig, S3PhotoUploadSigner};
@@ -14,8 +16,10 @@ mod tests {
 
     use std::{path::PathBuf, time::Duration};
 
-    use chrono::NaiveDate;
-    use lifeos_application::time_focus::ports::{HighlightUpdate, TimeFocusStore};
+    use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+    use lifeos_application::time_focus::ports::{
+        HighlightUpdate, LaserStore, TelemetryBlockRecord, TelemetryStore, TimeFocusStore,
+    };
     use lifeos_domain::time_focus::{
         validate_anchor, validate_highlight, HighlightCategory, HighlightStatus,
     };
@@ -334,5 +338,238 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(count, 1, "up restores the task's columns");
+    }
+
+    fn block(
+        id: &str,
+        started_at: DateTime<Utc>,
+        focus_class: &str,
+        domain: Option<&str>,
+    ) -> TelemetryBlockRecord {
+        TelemetryBlockRecord {
+            client_event_id: id.to_owned(),
+            started_at,
+            duration_sec: 60,
+            device_id: None,
+            app_bundle_id: Some("com.apple.Safari".to_owned()),
+            sanitized_domain: domain.map(str::to_owned),
+            focus_class: focus_class.to_owned(),
+        }
+    }
+
+    #[tokio::test]
+    async fn telemetry_batch_is_idempotent_and_tenanted() {
+        let (_container, pool) = start_pg().await;
+        let user_a = Uuid::new_v4();
+        let user_b = Uuid::new_v4();
+        seed_user(&pool, user_a).await;
+        seed_user(&pool, user_b).await;
+        let store = PgTimeFocusStore::new(pool.clone());
+        let start = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
+        let blocks: Vec<TelemetryBlockRecord> = (0..10)
+            .map(|index| {
+                block(
+                    &format!("block-{index}"),
+                    start + chrono::Duration::minutes(index),
+                    "deep_work",
+                    Some("docs.rs"),
+                )
+            })
+            .collect();
+
+        let first = store
+            .insert_telemetry_blocks(user_a, &blocks)
+            .await
+            .unwrap();
+        assert_eq!((first.persisted, first.duplicates), (10, 0));
+        let replay = store
+            .insert_telemetry_blocks(user_a, &blocks)
+            .await
+            .unwrap();
+        assert_eq!(
+            (replay.persisted, replay.duplicates),
+            (0, 10),
+            "replaying the same batch inserts nothing"
+        );
+        let count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM activity_sessions WHERE user_id = $1::uuid")
+                .bind(user_a)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(count, 10, "zero duplicates in TimescaleDB");
+
+        // Tenancy: user B's summary sees none of user A's blocks.
+        let other = store
+            .focus_summary(user_b, date(2026, 12, 14))
+            .await
+            .unwrap();
+        assert_eq!(other.total_sec, 0);
+    }
+
+    #[tokio::test]
+    async fn focus_summary_aggregates_the_three_buckets_in_user_timezone() {
+        let (_container, pool) = start_pg().await;
+        let user = Uuid::new_v4();
+        seed_user(&pool, user).await;
+        // Africa/Cairo (UTC+2): 2026-12-13 22:30 UTC is 2026-12-14 00:30 local.
+        sqlx::query("UPDATE users SET timezone = 'Africa/Cairo' WHERE id = $1")
+            .bind(user)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let store = PgTimeFocusStore::new(pool.clone());
+        let early_local = Utc.with_ymd_and_hms(2026, 12, 13, 22, 30, 0).unwrap();
+        let midday = Utc.with_ymd_and_hms(2026, 12, 14, 10, 0, 0).unwrap();
+        let blocks = vec![
+            block("deep-1", early_local, "deep_work", Some("docs.rs")),
+            block("maint-1", midday, "work_maintenance", Some("slack.com")),
+            block(
+                "maint-2",
+                midday + chrono::Duration::minutes(1),
+                "work_maintenance",
+                None,
+            ),
+            block(
+                "drift-1",
+                midday + chrono::Duration::minutes(2),
+                "drift",
+                Some("youtube.com"),
+            ),
+            block(
+                "other-1",
+                midday + chrono::Duration::minutes(3),
+                "other",
+                None,
+            ),
+        ];
+        store.insert_telemetry_blocks(user, &blocks).await.unwrap();
+
+        let summary = store.focus_summary(user, date(2026, 12, 14)).await.unwrap();
+        assert_eq!(summary.deep_work_sec, 60);
+        assert_eq!(summary.work_maintenance_sec, 120);
+        assert_eq!(summary.drift_sec, 60);
+        assert_eq!(summary.other_sec, 60);
+        assert_eq!(summary.total_sec, 300);
+
+        // The same UTC rows belong to 2026-12-13 (local) except the early one.
+        let previous = store.focus_summary(user, date(2026, 12, 13)).await.unwrap();
+        assert_eq!(
+            previous.total_sec, 0,
+            "early-local block is the 14th locally"
+        );
+    }
+
+    #[tokio::test]
+    async fn telemetry_focus_class_check_constraint_is_enforced() {
+        let (_container, pool) = start_pg().await;
+        let user = Uuid::new_v4();
+        seed_user(&pool, user).await;
+        let bad = sqlx::query(
+            "INSERT INTO activity_sessions \
+             (user_id, started_at, duration_sec, focus_class, client_event_id) \
+             VALUES ($1::uuid, NOW(), 60, 'bogus', 'bad-1')",
+        )
+        .bind(user)
+        .execute(&pool)
+        .await;
+        assert!(
+            bad.is_err(),
+            "focus_class is constrained to the three buckets + other"
+        );
+        let good = sqlx::query(
+            "INSERT INTO activity_sessions \
+             (user_id, started_at, duration_sec, focus_class, client_event_id) \
+             VALUES ($1::uuid, NOW(), 60, 'drift', 'ok-1')",
+        )
+        .bind(user)
+        .execute(&pool)
+        .await;
+        assert!(good.is_ok());
+    }
+
+    #[tokio::test]
+    async fn laser_sessions_replay_and_pause_are_tenanted() {
+        let (_container, pool) = start_pg().await;
+        let user = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        seed_user(&pool, user).await;
+        seed_user(&pool, other).await;
+        let store = PgTimeFocusStore::new(pool.clone());
+        let highlight = store
+            .lock_highlight(
+                user,
+                date(2026, 12, 14),
+                "hl-1",
+                &highlight("Ship the menu bar"),
+            )
+            .await
+            .unwrap();
+        let highlight_id = highlight.id;
+        let started = store
+            .start_laser(user, highlight_id, "standard", "laser-1")
+            .await
+            .unwrap()
+            .expect("first start wins");
+        assert!(started.ended_at.is_none());
+        let replay = store
+            .find_laser_by_client_event(user, "laser-1")
+            .await
+            .unwrap()
+            .expect("replay finds the stored session");
+        assert_eq!(replay.id, started.id);
+        assert!(store
+            .find_laser_by_client_event(other, "laser-1")
+            .await
+            .unwrap()
+            .is_none());
+        let paused = store
+            .pause_laser(user, started.id, "laser-2")
+            .await
+            .unwrap()
+            .expect("active session pauses");
+        assert!(paused.ended_at.is_some());
+        assert!(store
+            .pause_laser(user, started.id, "laser-3")
+            .await
+            .unwrap()
+            .is_none());
+    }
+
+    #[tokio::test]
+    async fn telemetry_migration_down_up_roundtrip() {
+        let (_container, pool) = start_pg().await;
+        let down = std::fs::read_to_string(
+            migration_dir().join("20261215000000_telemetry_focus_class.down.sql"),
+        )
+        .unwrap();
+        let up = std::fs::read_to_string(
+            migration_dir().join("20261215000000_telemetry_focus_class.up.sql"),
+        )
+        .unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(down))
+            .execute(&pool)
+            .await
+            .expect("down migration reverts cleanly");
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM information_schema.columns \
+             WHERE table_name = 'laser_sessions' AND column_name = 'client_event_id'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(count, 0, "down drops the laser dedup column");
+        sqlx::raw_sql(sqlx::AssertSqlSafe(up))
+            .execute(&pool)
+            .await
+            .expect("up migration re-applies cleanly");
+        let constraints: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM information_schema.table_constraints \
+             WHERE constraint_name = 'activity_sessions_focus_class_check'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(constraints, 1, "up restores the focus-class CHECK");
     }
 }

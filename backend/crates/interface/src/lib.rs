@@ -27,7 +27,7 @@ use lifeos_application::auth::AuthService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
-use lifeos_application::time_focus::TimeFocusService;
+use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
 use serde::Serialize;
@@ -44,6 +44,8 @@ pub struct AppState {
     health_habits: Option<Arc<HealthHabitsService>>,
     identity: Option<Arc<IdentityService>>,
     time_focus: Option<Arc<TimeFocusService>>,
+    telemetry: Option<Arc<TelemetryService>>,
+    laser: Option<Arc<LaserService>>,
     hub: Arc<ws::WsHub>,
 }
 
@@ -59,6 +61,8 @@ impl AppState {
             health_habits: None,
             identity: None,
             time_focus: None,
+            telemetry: None,
+            laser: None,
             hub: Arc::new(ws::WsHub::default()),
         }
     }
@@ -98,6 +102,20 @@ impl AppState {
         self
     }
 
+    /// Attaches the passive-telemetry service (TASK-106).
+    #[must_use]
+    pub fn with_telemetry(mut self, telemetry: Arc<TelemetryService>) -> Self {
+        self.telemetry = Some(telemetry);
+        self
+    }
+
+    /// Attaches the Laser Mode service (TASK-106).
+    #[must_use]
+    pub fn with_laser(mut self, laser: Arc<LaserService>) -> Self {
+        self.laser = Some(laser);
+        self
+    }
+
     /// Returns the auth services when this instance is configured for them.
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {
@@ -128,6 +146,18 @@ impl AppState {
         self.time_focus.as_deref()
     }
 
+    /// Returns the passive-telemetry service when configured.
+    #[must_use]
+    pub fn telemetry(&self) -> Option<&TelemetryService> {
+        self.telemetry.as_deref()
+    }
+
+    /// Returns the Laser Mode service when configured.
+    #[must_use]
+    pub fn laser(&self) -> Option<&LaserService> {
+        self.laser.as_deref()
+    }
+
     /// Returns the WebSocket room hub.
     #[must_use]
     pub fn hub(&self) -> &ws::WsHub {
@@ -156,6 +186,8 @@ pub fn router(state: AppState) -> Router {
         .merge(health_habits::health_habits_routes())
         .merge(identity::identity_routes())
         .merge(time_focus::time_focus_routes())
+        .merge(time_focus::telemetry_routes())
+        .merge(time_focus::laser_routes())
         .merge(ws::routes());
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_document))

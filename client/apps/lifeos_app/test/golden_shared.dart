@@ -129,9 +129,13 @@ Widget goldenApp({
 
 /// Applies the variant's viewport (390×844 @1x) and text scale to the tester,
 /// registering the resets so each test leaves the binding clean.
-void applyVariant(WidgetTester tester, GoldenVariant variant) {
+void applyVariant(
+  WidgetTester tester,
+  GoldenVariant variant, {
+  Size surface = const Size(390, 844),
+}) {
   tester.view
-    ..physicalSize = const Size(390, 844)
+    ..physicalSize = surface
     ..devicePixelRatio = 1;
   tester.platformDispatcher.textScaleFactorTestValue = variant.textScale;
   addTearDown(tester.view.reset);

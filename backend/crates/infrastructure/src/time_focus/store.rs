@@ -25,10 +25,16 @@ impl PgTimeFocusStore {
     pub const fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// Shared pool for the sibling telemetry/laser adapters (TASK-106).
+    #[must_use]
+    pub(super) const fn pool(&self) -> &PgPool {
+        &self.pool
+    }
 }
 
 #[derive(sqlx::FromRow)]
-struct HighlightRow {
+pub(super) struct HighlightRow {
     id: Uuid,
     date: NaiveDate,
     title: String,
@@ -101,7 +107,8 @@ impl From<AnchorRow> for MemoryAnchorRecord {
 }
 
 /// Columns returned for every Highlight read/write.
-const HIGHLIGHT_COLUMNS: &str = "id, date, title, category, scheduled_start, scheduled_end, \
+pub(super) const HIGHLIGHT_COLUMNS: &str =
+    "id, date, title, category, scheduled_start, scheduled_end, \
                                  status, blocker_tag, version, completed_at, updated_at";
 
 /// Columns returned for every Memory Anchor read/write.

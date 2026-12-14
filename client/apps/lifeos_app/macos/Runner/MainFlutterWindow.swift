@@ -19,6 +19,8 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    // TASK-106: Pigeon MacTelemetryService host (Doc 07 §3.2-11).
+    MacTelemetrySetup.register(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
