@@ -7,7 +7,7 @@
 /// day; sighting correction is a declared follow-up.
 library;
 
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 /// A date in the tabular civil Islamic calendar.
 @immutable

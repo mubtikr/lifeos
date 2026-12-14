@@ -12,8 +12,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:lifeos_app/features/spiritual/domain/prayer_method.dart';
+import 'package:meta/meta.dart';
 
 /// The kind of failure the prayer engine reports (typed for callers).
 enum PrayerExceptionKind {
