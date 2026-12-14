@@ -27,8 +27,8 @@ class BiometricSampleRequest {
   /// `resting_heart_rate` | `hrv_rmssd` | `sleep_stage_deep` | … .
   String metricType;
 
-  /// ISO-8601 instant of the measurement.
-  DateTime recordedAt;
+  /// ISO-8601 instant of the measurement (parsed at the edge).
+  String recordedAt;
 
   /// Producing platform / device.
   String? source_;
@@ -68,7 +68,7 @@ class BiometricSampleRequest {
     final json = <String, dynamic>{};
     json[r'client_event_id'] = this.clientEventId;
     json[r'metric_type'] = this.metricType;
-    json[r'recorded_at'] = this.recordedAt.toUtc().toIso8601String();
+    json[r'recorded_at'] = this.recordedAt;
     if (this.source_ != null) {
       json[r'source'] = this.source_;
     } else {
@@ -106,7 +106,7 @@ class BiometricSampleRequest {
       return BiometricSampleRequest(
         clientEventId: mapValueOfType<String>(json, r'client_event_id')!,
         metricType: mapValueOfType<String>(json, r'metric_type')!,
-        recordedAt: mapDateTime(json, r'recorded_at', r'')!,
+        recordedAt: mapValueOfType<String>(json, r'recorded_at')!,
         source_: mapValueOfType<String>(json, r'source'),
         unit: mapValueOfType<String>(json, r'unit'),
         value: mapValueOfType<double>(json, r'value')!,

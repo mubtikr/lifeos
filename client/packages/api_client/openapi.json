@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "LifeOS API",
-    "description": "First-party auth, account ownership, exact-decimal finance ledger and realtime sync (Doc 07 §3.1).",
+    "description": "First-party auth, account ownership, Module 1 identity onboarding, exact-decimal finance ledger and realtime sync (Doc 07 §3.1).",
     "license": {
       "name": "Proprietary",
       "url": "https://lifeos.app/terms"
@@ -1072,6 +1072,368 @@
         ]
       }
     },
+    "/api/v1/identity/goals": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`GET /api/v1/identity/goals`: the season's Boss Fights and Daily Levers.",
+        "operationId": "identity_get_goals",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`PUT /api/v1/identity/goals`: replaces the season goal tree (idempotent).",
+        "operationId": "identity_put_goals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGoalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/identity/pillars": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`GET /api/v1/identity/pillars`: the user's pillar floors.",
+        "operationId": "identity_get_pillars",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PillarDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`PUT /api/v1/identity/pillars`: upserts floors, enforcing the\nOver-Constraint rule (422 with the exact deficit, AC1).",
+        "operationId": "identity_put_pillars",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPillarsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PillarDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/identity/profile": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`GET /api/v1/identity/profile`: the signed-in user's identity profile.",
+        "operationId": "identity_get_profile",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`PUT /api/v1/identity/profile`: upserts the profile (idempotent).",
+        "operationId": "identity_put_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/integrations/biometrics/ingest": {
       "post": {
         "tags": [
@@ -1205,8 +1567,7 @@
           },
           "recorded_at": {
             "type": "string",
-            "format": "date-time",
-            "description": "ISO-8601 instant of the measurement."
+            "description": "ISO-8601 instant of the measurement (parsed at the edge)."
           },
           "source": {
             "type": [
@@ -1226,6 +1587,30 @@
             "type": "number",
             "format": "double",
             "description": "Measured magnitude in `unit`."
+          }
+        }
+      },
+      "BossFightRequest": {
+        "type": "object",
+        "description": "One Boss Fight submission.",
+        "required": [
+          "id",
+          "pillar_key",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated id (idempotent completion sync)."
+          },
+          "pillar_key": {
+            "type": "string",
+            "description": "The pillar the outcome serves."
+          },
+          "title": {
+            "type": "string",
+            "description": "The measurable 30-day outcome."
           }
         }
       },
@@ -1576,6 +1961,31 @@
           }
         }
       },
+      "DailyLeverRequest": {
+        "type": "object",
+        "description": "One starter micro-habit submission.",
+        "required": [
+          "id",
+          "parent_id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated id (idempotent completion sync)."
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The Boss Fight this lever supports."
+          },
+          "title": {
+            "type": "string",
+            "description": "The gradual micro-habit."
+          }
+        }
+      },
       "DeviceRegisterRequest": {
         "type": "object",
         "description": "`POST /api/v1/devices/register` body.",
@@ -1620,6 +2030,63 @@
           "email": {
             "type": "string",
             "description": "Account email."
+          }
+        }
+      },
+      "GoalDto": {
+        "type": "object",
+        "description": "One stored goal row.",
+        "required": [
+          "id",
+          "pillar_key",
+          "hierarchy_level",
+          "title",
+          "metric_source_type"
+        ],
+        "properties": {
+          "hierarchy_level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "`0` vision, `1` mission, `2` Boss Fight, `3` Daily Lever."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key (client-generated on creation)."
+          },
+          "metric_current": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Metric current, decimal string."
+          },
+          "metric_source_type": {
+            "type": "string",
+            "description": "Metric verification source."
+          },
+          "metric_target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Metric target, decimal string."
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Parent goal id, for Daily Levers."
+          },
+          "pillar_key": {
+            "type": "string",
+            "description": "The owning pillar."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
           }
         }
       },
@@ -1752,6 +2219,73 @@
           }
         }
       },
+      "PillarDto": {
+        "type": "object",
+        "description": "One pillar row.",
+        "required": [
+          "id",
+          "pillar_key",
+          "weekly_floor_hours"
+        ],
+        "properties": {
+          "current_floor_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Floor status; owned by the Priority Engine (TASK-403)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "pillar_key": {
+            "type": "string",
+            "description": "The pillar key."
+          },
+          "weekly_floor_hours": {
+            "type": "string",
+            "description": "Weekly floor hours, decimal string."
+          }
+        }
+      },
+      "PillarFloorRequest": {
+        "type": "object",
+        "description": "One pillar floor submission.",
+        "required": [
+          "pillar_key",
+          "weekly_floor_hours"
+        ],
+        "properties": {
+          "pillar_key": {
+            "type": "string",
+            "description": "The pillar key."
+          },
+          "weekly_floor_hours": {
+            "type": "string",
+            "description": "Weekly floor hours, decimal string."
+          }
+        }
+      },
+      "PillarVisionRequest": {
+        "type": "object",
+        "description": "One pillar's 3-Year Vision entry.",
+        "required": [
+          "pillar",
+          "text"
+        ],
+        "properties": {
+          "pillar": {
+            "type": "string",
+            "description": "`deen`, `business`, `career`, `health`, `finance`, `family`, `growth`."
+          },
+          "text": {
+            "type": "string",
+            "description": "The pillar's ordinary-Tuesday target."
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "description": "RFC 7807 error body: `{type, title, status, detail, instance, code}`.",
@@ -1783,6 +2317,204 @@
           },
           "type": {
             "type": "string"
+          }
+        }
+      },
+      "ProfileDto": {
+        "type": "object",
+        "description": "`GET /api/v1/identity/profile` body.",
+        "required": [
+          "id",
+          "vision_3yr",
+          "identity_statements",
+          "reality_audit",
+          "updated_at"
+        ],
+        "properties": {
+          "active_season_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Active Season name."
+          },
+          "anti_vision_narrative": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The failure trajectory narrative."
+          },
+          "chronotype_preset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chronotype preset wire value."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "identity_statements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Identity invariants."
+          },
+          "reality_audit": {
+            "type": "object",
+            "description": "The audited Stage 2 reality."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Last write time (RFC 3339)."
+          },
+          "vision_3yr": {
+            "type": "object",
+            "description": "The 3-Year Vision keyed by pillar."
+          }
+        }
+      },
+      "PutGoalsRequest": {
+        "type": "object",
+        "description": "`PUT /api/v1/identity/goals` body.",
+        "required": [
+          "boss_fights"
+        ],
+        "properties": {
+          "boss_fights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossFightRequest"
+            },
+            "description": "1–3 Boss Fights."
+          },
+          "daily_levers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyLeverRequest"
+            },
+            "description": "At most two starter micro-habits."
+          }
+        }
+      },
+      "PutPillarsRequest": {
+        "type": "object",
+        "description": "`PUT /api/v1/identity/pillars` body.",
+        "required": [
+          "pillars"
+        ],
+        "properties": {
+          "pillars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarFloorRequest"
+            },
+            "description": "The floors to upsert."
+          }
+        }
+      },
+      "PutProfileRequest": {
+        "type": "object",
+        "description": "`PUT /api/v1/identity/profile` body.",
+        "required": [
+          "anti_vision_narrative",
+          "vision",
+          "reality_audit"
+        ],
+        "properties": {
+          "active_season_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Active Season, once Stage 3 has named it."
+          },
+          "anti_vision_narrative": {
+            "type": "string",
+            "description": "The Anti-Vision narrative."
+          },
+          "chronotype_preset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`post_fajr`, `mid_morning` or `evening`."
+          },
+          "identity_statements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Identity invariants."
+          },
+          "reality_audit": {
+            "$ref": "#/components/schemas/RealityAuditRequest",
+            "description": "The Stage 2 reality audit."
+          },
+          "vision": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarVisionRequest"
+            },
+            "description": "The 3-Year Vision, one entry per pillar."
+          }
+        }
+      },
+      "RealityAuditRequest": {
+        "type": "object",
+        "description": "The Stage 2 reality audit.",
+        "required": [
+          "sleep_hours",
+          "job_hours",
+          "commute_hours",
+          "baseline_physiology_hours",
+          "non_negotiables_hours"
+        ],
+        "properties": {
+          "baseline_physiology_hours": {
+            "type": "string",
+            "description": "Baseline physiology hours."
+          },
+          "commute_hours": {
+            "type": "string",
+            "description": "Weekly commute hours."
+          },
+          "fixed_job_schedule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text fixed job schedule."
+          },
+          "health_baseline": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text health baseline."
+          },
+          "job_hours": {
+            "type": "string",
+            "description": "Fixed day-job hours."
+          },
+          "non_negotiables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Free-text non-negotiable anchors."
+          },
+          "non_negotiables_hours": {
+            "type": "string",
+            "description": "Anchored non-negotiable hours (recorded, not in the formula)."
+          },
+          "sleep_hours": {
+            "type": "string",
+            "description": "Average weekly sleep hours, decimal string."
           }
         }
       },

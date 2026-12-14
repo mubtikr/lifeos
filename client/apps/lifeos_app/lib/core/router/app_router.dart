@@ -6,6 +6,8 @@ import 'package:lifeos_app/features/auth/presentation/first_run_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/login_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/pairing_sheet.dart';
 import 'package:lifeos_app/features/auth/presentation/reset_password_screen.dart';
+import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
+import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/today_home_shell.dart';
@@ -43,6 +45,13 @@ class AppRouter {
       final firstRunComplete =
           settings.isLoading || (settings.value?.firstRunComplete ?? false);
       final signedIn = session.value?.isSignedIn ?? false;
+      final onboarding = _ref.read(onboardingCompleteProvider);
+      // While the completion flag is still loading, stay put instead of
+      // flashing the wrong surface; the refresh listenable re-runs this.
+      if (signedIn && onboarding.isLoading) return null;
+      // An unreadable completion store must never trap a signed-in user on the
+      // wizard (Doc 01 §8-3 calm error): fall through to Today instead.
+      final onboarded = onboarding.hasError || (onboarding.value ?? false);
       final location = state.matchedLocation;
       final onIntroRoute = location == '/intro';
       if (!firstRunComplete) {
@@ -50,10 +59,15 @@ class AppRouter {
       }
       if (onIntroRoute) return signedIn ? '/' : '/login';
       final onAuthRoute = location == '/login';
+      final onOnboardingRoute = location == '/onboarding';
       // Pairing is a signed-in operation, so /pair is not public.
       final onPublicRoute = location == '/reset';
       if (!signedIn && !onAuthRoute && !onPublicRoute) return '/login';
-      if (signedIn && onAuthRoute) return '/';
+      if (signedIn && onAuthRoute) return onboarded ? '/' : '/onboarding';
+      // TASK-101: a signed-in user who has not finished the excavation wizard
+      // is held on the wizard; a finished user never sees it again.
+      if (signedIn && !onboarded && !onOnboardingRoute) return '/onboarding';
+      if (signedIn && onboarded && onOnboardingRoute) return '/';
       return null;
     },
     routes: [
@@ -78,6 +92,10 @@ class AppRouter {
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
       ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
     ],
   );
 }
@@ -90,7 +108,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefresh();
   ref
     ..listen(authControllerProvider, (previous, next) => refresh.ping())
-    ..listen(appSettingsProvider, (previous, next) => refresh.ping());
+    ..listen(appSettingsProvider, (previous, next) => refresh.ping())
+    ..listen(onboardingCompleteProvider, (previous, next) => refresh.ping());
   final router = AppRouter(ref, refreshListenable: refresh).router;
   ref
     ..onDispose(router.dispose)

@@ -11,6 +11,7 @@ pub mod auth;
 pub mod db;
 pub mod finance;
 pub mod health_habits;
+pub mod identity;
 pub mod laya;
 
 /// PostgreSQL readiness adapter.

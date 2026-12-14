@@ -266,4 +266,238 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsPairSubtitle =>
       'Show a QR and 6-digit code to sign in on your Mac.';
+
+  @override
+  String get onboardingEmptyTitle => 'Let\'s excavate.';
+
+  @override
+  String get onboardingEmptyMessage =>
+      'Three quiet stages: your stakes, your reality, your season. You can pause at any point — your answers stay on this device.';
+
+  @override
+  String get onboardingBegin => 'Begin Stage 1';
+
+  @override
+  String onboardingProgress(int stage) {
+    return 'Stage $stage of 3';
+  }
+
+  @override
+  String get onboardingStage1Title => 'Stakes & identity';
+
+  @override
+  String get onboardingStage1Subtitle =>
+      'Start with the Tuesday you refuse to live, then the ordinary Tuesday you want.';
+
+  @override
+  String get onboardingAntiVisionLabel => 'Anti-Vision: the unlived Tuesday';
+
+  @override
+  String get onboardingAntiVisionHint =>
+      'Five years from now, if nothing changes — what does that Tuesday look like?';
+
+  @override
+  String get onboardingVisionTitle => 'Your 3-Year Vision, pillar by pillar';
+
+  @override
+  String get onboardingVisionHint =>
+      'Describe an ordinary Tuesday in each pillar.';
+
+  @override
+  String get onboardingStatementsTitle => 'Identity statements';
+
+  @override
+  String get onboardingStatementHint =>
+      'I am an engineer who ships verified code before consuming feeds';
+
+  @override
+  String get onboardingAddStatement => 'Add another statement';
+
+  @override
+  String get onboardingRemove => 'Remove';
+
+  @override
+  String get onboardingContinue => 'Continue';
+
+  @override
+  String get onboardingStage2Title => 'Reality audit';
+
+  @override
+  String get onboardingStage2Subtitle =>
+      'Your week, honestly. This is what makes the plan winnable.';
+
+  @override
+  String get onboardingSleepHours => 'Sleep (hours/week)';
+
+  @override
+  String get onboardingJobHours => 'Fixed job (hours/week)';
+
+  @override
+  String get onboardingCommuteHours => 'Commute (hours/week)';
+
+  @override
+  String get onboardingBaselineHours => 'Baseline physiology (hours/week)';
+
+  @override
+  String get onboardingNonNegotiableHours =>
+      'Non-negotiable anchored hours/week';
+
+  @override
+  String get onboardingHealthBaseline => 'Health baseline';
+
+  @override
+  String get onboardingHealthBaselineHint =>
+      'Conditions, injuries, energy notes';
+
+  @override
+  String get onboardingFixedJobSchedule => 'Fixed job schedule';
+
+  @override
+  String get onboardingFixedJobScheduleHint => 'e.g. Sun–Thu 09:00–18:00';
+
+  @override
+  String get onboardingNonNegotiablesTitle => 'Non-negotiables';
+
+  @override
+  String get onboardingNonNegotiablesHint =>
+      'Fajr in jamaa, Friday family lunch…';
+
+  @override
+  String get onboardingChronotypeTitle => 'When is your sharpest deep work?';
+
+  @override
+  String get onboardingChronotypePostFajr => 'Post-Fajr / morning';
+
+  @override
+  String get onboardingChronotypeMidMorning => 'Late morning / midday';
+
+  @override
+  String get onboardingChronotypeEvening => 'Evening, after Isha';
+
+  @override
+  String get onboardingFloorsTitle => 'Weekly pillar floors';
+
+  @override
+  String get onboardingFloorsHint =>
+      'The minimum each pillar needs so it does not decay.';
+
+  @override
+  String get onboardingPillarDeen => 'Deen';
+
+  @override
+  String get onboardingPillarBusiness => 'Business & mission';
+
+  @override
+  String get onboardingPillarCareer => 'Career & income';
+
+  @override
+  String get onboardingPillarHealth => 'Health & energy';
+
+  @override
+  String get onboardingPillarFinance => 'Finance';
+
+  @override
+  String get onboardingPillarFamily => 'Family & kinship';
+
+  @override
+  String get onboardingPillarGrowth => 'Knowledge & growth';
+
+  @override
+  String get onboardingHoursSuffix => 'h';
+
+  @override
+  String get onboardingSaveReality => 'Save my reality';
+
+  @override
+  String get onboardingStage3Title => 'Active season';
+
+  @override
+  String get onboardingStage3Subtitle =>
+      'One dominant season, one to three fights, and at most two starter habits.';
+
+  @override
+  String get onboardingSeasonLabel => 'Name this season';
+
+  @override
+  String get onboardingSeasonHint => 'e.g. Seed Capitalisation Sprint';
+
+  @override
+  String get onboardingBossFightsTitle => 'Boss Fights (1–3)';
+
+  @override
+  String get onboardingBossFightTitle => 'Outcome';
+
+  @override
+  String get onboardingBossFightPillar => 'Pillar';
+
+  @override
+  String get onboardingAddBossFight => 'Add a Boss Fight';
+
+  @override
+  String get onboardingStarterHabitsTitle => 'Starter micro-habits';
+
+  @override
+  String get onboardingStarterHabitTitle => 'Habit';
+
+  @override
+  String get onboardingAddStarterHabit => 'Add a starter habit';
+
+  @override
+  String get onboardingCapacityCap =>
+      'Capacity Cap: two starter habits at most, so your first weeks stay winnable.';
+
+  @override
+  String get onboardingFinish => 'Enter my season';
+
+  @override
+  String get onboardingDeficitTitle => 'Your week is over-constrained.';
+
+  @override
+  String onboardingDeficit(String requested, String available, String deficit) {
+    return 'Your pillars ask for $requested hours, but your audited week holds $available free hours — a gap of $deficit hours. Lower a floor, or retake your reality audit.';
+  }
+
+  @override
+  String get onboardingNetwork =>
+      'You appear to be offline. Your answers are saved on this device; retry when you are connected.';
+
+  @override
+  String get onboardingServerRejected =>
+      'The server could not save this stage. Check the fields and try again.';
+
+  @override
+  String get onboardingSubmitError =>
+      'We couldn\'t save this stage. Try again.';
+
+  @override
+  String get onboardingFieldRequired => 'This field is required.';
+
+  @override
+  String get onboardingHoursInvalid => 'Enter hours as a number, e.g. 6.5.';
+
+  @override
+  String get onboardingSeasonRequired => 'Name the season to continue.';
+
+  @override
+  String get onboardingFightTitleRequired => 'Give the outcome a title.';
+
+  @override
+  String get onboardingOffline =>
+      'Saved on this device. It will sync when you\'re back online.';
+
+  @override
+  String get onboardingErrorTitle => 'Something interrupted us.';
+
+  @override
+  String get onboardingLoadError => 'We couldn\'t open your draft. Try again.';
+
+  @override
+  String get onboardingStage1Incomplete =>
+      'Fill the Anti-Vision, all seven pillars, and one statement.';
+
+  @override
+  String get onboardingHabitCapReached => 'Two starter habits is the cap.';
+
+  @override
+  String get onboardingFightCapReached => 'Three Boss Fights is the cap.';
 }
