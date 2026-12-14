@@ -27,7 +27,15 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = _normalize(entity.path);
       if (allowed.any(path.startsWith)) continue;
-      if (path.contains('/.dart_tool/') || path.contains('/build/')) continue;
+      // Skip build outputs and Flutter's generated per-platform plugin
+      // ephemerals (e.g. windows/flutter/ephemeral/.plugin_symlinks written by
+      // `flutter pub get` on Linux — third-party plugin code, never authored
+      // in this repo; TASK-011 adds the Windows target).
+      if (path.contains('/.dart_tool/') ||
+          path.contains('/build/') ||
+          path.contains('/ephemeral/')) {
+        continue;
+      }
       final lines = entity.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (pattern.hasMatch(lines[i])) {
