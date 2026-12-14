@@ -144,7 +144,13 @@ if prs_path:
         prs = prs.get("prs", [])
     for pr in prs:
         merged_at = parse_iso(pr.get("mergedAt", ""))
-        if since is not None and merged_at is not None and merged_at <= since:
+        # `phase-complete` is applied by the queue AFTER the PR merges, so its
+        # mergedAt can predate the last tag (the merge itself produced a
+        # minor/patch release). Always consider phase-complete PRs; the
+        # monotonic guard below prevents re-releasing an already-stamped phase.
+        is_phase_complete = "phase-complete" in label_names(pr.get("labels", []))
+        if (since is not None and merged_at is not None
+                and merged_at <= since and not is_phase_complete):
             continue
         consider(pr.get("title", ""), pr.get("labels", []), pr.get("body", ""),
                  pr.get("number", "?"))
@@ -167,7 +173,8 @@ else:
         consider(subject, [], "", "commit")
 
 major, minor, patch = parse_version(last_tag)
-if phase_major is not None:
+last_tuple = (major, minor, patch)
+if phase_major is not None and (phase_major, 0, 0) > last_tuple:
     version = (phase_major, 0, 0)
     bump = "major"
 elif bump_rank == 3:
@@ -190,7 +197,7 @@ if version is None:
     print(f"LAST_TAG={last_tag}")
     print("BUMP=none")
     print("REASON=no bump-driving conventional PRs since last release")
-elif version <= (major, minor, patch):
+elif version <= last_tuple:
     print("RELEASE=no")
     print("VERSION=")
     print("TAG=")

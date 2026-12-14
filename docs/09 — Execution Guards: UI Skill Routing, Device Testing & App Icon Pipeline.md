@@ -110,9 +110,9 @@ Founder decision, 2026-12-14 (TASK-011). Every push to `main` — which is branc
 | Phase completed | major | 2.0.0 |
 
 - Phase **N** completing → **(N+1).0.0** (phase 0 → 1.0.0, phase 1 → 2.0.0, … phase 5 → 6.0.0), so a version number tells the founder which Doc 05 phase the build belongs to.
-- Pre-1.0 while phase 0 is still in progress: **0.x.y** (baseline `0.0.0`; the first `fix:` yields 0.0.1, the first `feat:` 0.1.0).
+- Pre-1.0 while phase 0 is still in progress: **0.x.y** (baseline `0.0.0`, aligned with the shipped pubspec placeholder `0.0.0+1`; the first `fix:` yields 0.0.1, the first `feat:` 0.1.0).
 - Bump driver — **conventional PR titles** of merged PRs since the last `v*` tag: `fix:` → patch, `feat:` → minor; `!` or a `BREAKING CHANGE` footer → major. Unrecognised titles (`chore:`, `docs:`, …) bump nothing.
-- A PR labelled **`phase-complete`** whose title names "Phase N" (e.g. `chore: complete Phase 0 foundation [phase-complete]`) bumps to `(N+1).0.0`. The queue (`scripts/clickup-task-queue.sh` → `scripts/release/phase_complete.sh`) applies the label automatically when the last open task of a `phase-N` tag reaches UAT.
+- A PR labelled **`phase-complete`** whose title names "Phase N" (e.g. `chore: complete Phase 0 foundation [phase-complete]`) bumps to `(N+1).0.0`. The queue (`scripts/clickup-task-queue.sh` → `scripts/release/phase_complete.sh`) applies the label automatically when the last open task of a `phase-N` tag reaches UAT. Because the label lands **after** the PR's own merge (which may already have produced a minor/patch release), `phase-complete` PRs are always considered regardless of their `mergedAt` vs the last tag; the monotonic guard makes an already-stamped phase a no-op and never suppresses later `fix:`/`feat:` bumps.
 - A release is published only when the computed version advances past the last tag (monotonic guard); doc-only pushes publish nothing.
 - Implemented and unit-tested in `scripts/release/compute_version.sh` (+ `test_compute_version.sh`).
 

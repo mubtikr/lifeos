@@ -107,6 +107,22 @@ out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
 assert_field "case 10" "$out" BUMP patch
 assert_field "case 10" "$out" VERSION 1.1.2
 
+# ── 10b. phase-complete applied after merge (PR predates last tag) → major ──
+echo "case 10b: phase-complete label applied after merge still major-bumps"
+p="$(prs '[{"number":15,"title":"feat: final phase 0 task [phase-complete]","labels":[{"name":"phase-complete"}],"mergedAt":"2026-12-13T10:00:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v0.3.0)"
+assert_field "case 10b" "$out" RELEASE yes
+assert_field "case 10b" "$out" BUMP major
+assert_field "case 10b" "$out" VERSION 1.0.0
+
+# ── 10c. an already-stamped phase-complete PR never suppresses later bumps ──
+echo "case 10c: old phase-complete label does not suppress a later fix release"
+p="$(prs '[{"number":15,"title":"chore: complete Phase 0 [phase-complete]","labels":["phase-complete"],"mergedAt":"2026-12-01T10:00:00Z"},{"number":16,"title":"fix: settle rounding after 1.0","labels":[],"mergedAt":"2026-12-14T12:00:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.2.3)"
+assert_field "case 10c" "$out" RELEASE yes
+assert_field "case 10c" "$out" BUMP patch
+assert_field "case 10c" "$out" VERSION 1.2.4
+
 # ── 11. pre-1.0 baseline: no tags yet, feat → 0.1.0 ─────────────────────────
 echo "case 11: no tags, feat → 0.1.0"
 p="$(prs '[{"number":14,"title":"feat: first automated release","labels":[],"mergedAt":"2026-12-14T12:00:00Z"}]')"
