@@ -175,11 +175,6 @@ printf '%s\n' "$cl" | grep -q '### Features' && printf '%s\n' "$cl" | grep -q 'a
 printf '%s\n' "$cl" | grep -q '### Fixes' && printf '%s\n' "$cl" | grep -q 'a bug (#1)' && pass "case 14b (fixes listed)" || fail "case 14b — fixes missing"
 printf '%s\n' "$cl" | grep -q 'housekeeping (#3)' && pass "case 14c (other listed)" || fail "case 14c — other missing"
 
-if [[ "$failures" -gt 0 ]]; then
-  echo "FAILED: $failures test(s)"
-  exit 1
-fi
-echo "All compute_version/sync/changelog tests passed."
 
 # ── 11. queue-title classifier: [TASK-XXX] PRs bump like conventional PRs ───
 echo "case 11a: bare [TASK-XXX] — Title -> minor"
@@ -208,3 +203,9 @@ out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
 assert_field "case 11d" "$out" RELEASE yes
 assert_field "case 11d" "$out" BUMP minor
 assert_field "case 11d" "$out" VERSION 1.2.0
+
+if [[ "$failures" -gt 0 ]]; then
+  echo "FAILED: $failures test(s)"
+  exit 1
+fi
+echo "All compute_version/sync/changelog tests passed."
