@@ -107,6 +107,17 @@ out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
 assert_field "case 10" "$out" BUMP patch
 assert_field "case 10" "$out" VERSION 1.1.2
 
+# ── 9b. phase carried by the queue's machine-readable label (no Phase in title) ─
+echo "case 9b: phase-N-complete label works without Phase N in the PR title"
+p="$(prs '[{"number":17,"title":"[TASK-101] — 3-Stage Onboarding Excavation","labels":[{"name":"phase-complete"},{"name":"phase-0-complete"}],"mergedAt":"2026-12-14T10:00:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v0.4.0)"
+assert_field "case 9b" "$out" RELEASE yes
+assert_field "case 9b" "$out" BUMP major
+assert_field "case 9b" "$out" VERSION 1.0.0
+p="$(prs '[{"number":18,"title":"[TASK-108] — last Phase 1 task","labels":["phase-1-complete"],"mergedAt":"2026-12-14T10:00:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.3.0)"
+assert_field "case 9b2" "$out" VERSION 2.0.0
+
 # ── 10b. phase-complete applied after merge (PR predates last tag) → major ──
 echo "case 10b: phase-complete label applied after merge still major-bumps"
 p="$(prs '[{"number":15,"title":"feat: final phase 0 task [phase-complete]","labels":[{"name":"phase-complete"}],"mergedAt":"2026-12-13T10:00:00Z"}]')"

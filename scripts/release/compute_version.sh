@@ -99,20 +99,37 @@ def label_names(labels):
             names.append(str(label))
     return [n.strip().lower() for n in names if n]
 
+def is_phase_complete_labels(names):
+    return any(
+        n == "phase-complete" or re.match(r"^phase-\d+-complete$", n)
+        for n in names
+    )
+
 def consider(title, labels, body, ident):
     global bump_rank, phase_major, breaking
     title = (title or "").strip()
     names = label_names(labels)
-    if "phase-complete" in names:
-        m = re.search(r"phase\s+(\d+)", title, re.IGNORECASE)
-        if not m:
+    if is_phase_complete_labels(names):
+        # The queue applies `phase-complete` plus a machine-readable
+        # `phase-N-complete` label (from the task's ClickUp phase-N tag).
+        # Fall back to "Phase N" in the title for manual labels.
+        phase = None
+        for name in names:
+            m = re.match(r"^phase-(\d+)-complete$", name)
+            if m:
+                phase = int(m.group(1))
+                break
+        if phase is None:
+            m = re.search(r"phase\s+(\d+)", title, re.IGNORECASE)
+            if m:
+                phase = int(m.group(1))
+        if phase is None:
             sys.stderr.write(
-                "compute_version.sh: PR #%s carries the phase-complete label "
-                "but its title does not name 'Phase N' — cannot map the phase "
-                "to (N+1).0.0\n" % ident
+                "compute_version.sh: PR #%s carries a phase-complete label "
+                "but neither a phase-N-complete label nor 'Phase N' in its "
+                "title — cannot map the phase to (N+1).0.0\n" % ident
             )
             sys.exit(3)
-        phase = int(m.group(1))
         candidate = phase + 1
         phase_major = candidate if phase_major is None else max(phase_major, candidate)
         reasons.append(f"#{ident} phase-complete (Phase {phase}) -> {candidate}.0.0")
@@ -148,7 +165,8 @@ if prs_path:
         # mergedAt can predate the last tag (the merge itself produced a
         # minor/patch release). Always consider phase-complete PRs; the
         # monotonic guard below prevents re-releasing an already-stamped phase.
-        is_phase_complete = "phase-complete" in label_names(pr.get("labels", []))
+        is_phase_complete = is_phase_complete_labels(
+            label_names(pr.get("labels", [])))
         if (since is not None and merged_at is not None
                 and merged_at <= since and not is_phase_complete):
             continue

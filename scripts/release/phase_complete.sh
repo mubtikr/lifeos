@@ -79,6 +79,12 @@ if [[ "$DECISION" != label-phase-complete* ]]; then
   exit 0
 fi
 
+# DECISION is "label-phase-complete phase-N"; carry the phase number into a
+# machine-readable label so compute_version.sh never depends on the PR title.
+PHASE_LABEL="${DECISION##* }"
+PHASE_NUM="${PHASE_LABEL#phase-}"
+PHASE_COMPLETE_LABEL="phase-${PHASE_NUM}-complete"
+
 if [[ "$APPLY" -ne 1 ]]; then
   exit 0
 fi
@@ -88,9 +94,12 @@ if [[ -z "$PR" ]]; then
 fi
 
 cd "$REPO"
-# The label must exist before it can be attached; create it once (idempotent).
+# The labels must exist before they can be attached; create them once (idempotent).
 gh label create phase-complete \
   --description "Last task of the phase reached founder UAT — major bump" \
   --color 0E8A16 --force >/dev/null 2>&1 || true
-gh pr edit "$PR" --add-label phase-complete >/dev/null
-echo "labelled PR #$PR phase-complete"
+gh label create "$PHASE_COMPLETE_LABEL" \
+  --description "Phase ${PHASE_NUM} complete — next release maps to $((PHASE_NUM + 1)).0.0" \
+  --color 0E8A16 --force >/dev/null 2>&1 || true
+gh pr edit "$PR" --add-label "phase-complete,${PHASE_COMPLETE_LABEL}" >/dev/null
+echo "labelled PR #$PR phase-complete,${PHASE_COMPLETE_LABEL}"

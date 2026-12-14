@@ -67,7 +67,8 @@ PATH="$TMP/bin:$PATH" bash "$HERE/phase_complete.sh" \
   --task "$TMP/task-open.json" --list "$TMP/list-last-one.json" \
   --apply --pr 42 --repo "$TMP" >/dev/null
 grep -q "label create phase-complete" "$TMP/gh-calls.log" && pass "apply creates phase-complete label" || fail "apply did not create label"
-grep -q "pr edit 42 --add-label phase-complete" "$TMP/gh-calls.log" && pass "apply labels merged PR" || fail "apply did not label PR"
+grep -q "label create phase-1-complete" "$TMP/gh-calls.log" && pass "apply creates machine-readable phase-1-complete label" || fail "apply did not create phase-N-complete label"
+grep -q "pr edit 42 --add-label phase-complete,phase-1-complete" "$TMP/gh-calls.log" && pass "apply labels merged PR with both phase labels" || fail "apply did not label PR with both phase labels"
 
 if grep -q "phase_complete.sh" "$QUEUE"; then pass "queue calls phase_complete.sh"; else fail "queue does not call phase_complete.sh"; fi
 
