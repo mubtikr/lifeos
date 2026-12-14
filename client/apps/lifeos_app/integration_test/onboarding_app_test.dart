@@ -77,7 +77,7 @@ void main() {
       await _enter(tester, 0, email);
       await _enter(tester, 1, 'correct horse battery');
       await _tap(tester, 'Sign up');
-      await _waitFor(tester, find.text("Let's excavate."), 120);
+      await _waitFor(tester, find.text("Let's excavate."));
     }
     if (find.text('Good morning').evaluate().isNotEmpty) {
       await _shot(binding, 'ios_16_today');
