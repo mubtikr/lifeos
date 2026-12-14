@@ -5,6 +5,7 @@
 pub mod finance;
 pub mod health_habits;
 pub mod identity;
+pub mod prayer;
 
 /// Outcome of one dependency readiness probe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

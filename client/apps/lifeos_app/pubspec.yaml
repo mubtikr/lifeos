@@ -24,6 +24,7 @@ dependencies:
   lifeos_ui:
     path: ../../packages/lifeos_ui
   material_ui: ^1.13.0
+  meta: ^1.16.0
   native_bridge:
     path: ../../packages/native_bridge
   path_provider: ^2.1.6

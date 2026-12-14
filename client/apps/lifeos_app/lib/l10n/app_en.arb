@@ -163,6 +163,51 @@
   "onboardingStage1Incomplete": "Fill the Anti-Vision, all seven pillars, and one statement.",
   "onboardingHabitCapReached": "Two starter habits is the cap.",
   "onboardingFightCapReached": "Three Boss Fights is the cap.",
-  "@onboardingProgress": {"placeholders": {"stage": {"type": "int"}}},
-  "@onboardingDeficit": {"placeholders": {"requested": {"type": "String"}, "available": {"type": "String"}, "deficit": {"type": "String"}}}
+  "@onboardingProgress": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "@onboardingDeficit": {
+    "placeholders": {
+      "requested": {
+        "type": "String"
+      },
+      "available": {
+        "type": "String"
+      },
+      "deficit": {
+        "type": "String"
+      }
+    }
+  },
+  "horizonTitle": "Temporal horizon",
+  "horizonEmptyTitle": "Light up your horizon.",
+  "horizonEmptyMessage": "Pick your city once — prayer times are then calculated entirely on this device, even fully offline.",
+  "horizonChooseCity": "Choose city",
+  "horizonCityPickerTitle": "Your city",
+  "horizonOfflineBanner": "Computed on this device. No connection needed.",
+  "horizonErrorTitle": "Prayer times could not be calculated.",
+  "horizonErrorPolar": "The sun does not reach the required twilight angle here today.",
+  "horizonErrorGeneric": "Something interrupted the calculation.",
+  "horizonChangeCity": "Change city",
+  "prayerFajr": "Fajr",
+  "prayerDhuhr": "Dhuhr",
+  "prayerJumuah": "Jumu'ah",
+  "prayerAsr": "Asr",
+  "prayerMaghrib": "Maghrib",
+  "prayerIsha": "Isha",
+  "prayerSleep": "Sleep",
+  "youAreHere": "You are here",
+  "ramadanSchedule": "Ramadan schedule",
+  "awakeLeft": "{time} awake left",
+  "@awakeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

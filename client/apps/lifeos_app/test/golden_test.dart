@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 
@@ -16,6 +17,12 @@ class _SignedInAuthController extends AuthController {
 
 void main() {
   setUpAll(loadAppFonts);
+
+  setUp(() {
+    // The Today shell's horizon card reads the persisted city preference;
+    // an unanswered channel would leave its shimmer running forever.
+    SharedPreferences.setMockInitialValues({});
+  });
 
   for (final variant in goldenVariants) {
     testWidgets('golden today_${variant.name}', (tester) async {

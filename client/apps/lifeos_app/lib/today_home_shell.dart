@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,11 +82,15 @@ class TodayHomeShell extends StatelessWidget {
       ],
       TodayViewState.empty => [nextUp],
       TodayViewState.populated => [
+        const TemporalHorizonCard(),
+        const SizedBox(height: LifeOSTokens.spaceSm),
         highlight,
         const SizedBox(height: LifeOSTokens.spaceSm),
         nextUp,
       ],
       TodayViewState.offline => [
+        const TemporalHorizonCard(),
+        const SizedBox(height: LifeOSTokens.spaceSm),
         OfflineBanner(message: l10n.offlineBanner),
         const SizedBox(height: LifeOSTokens.spaceSm),
         highlight,
