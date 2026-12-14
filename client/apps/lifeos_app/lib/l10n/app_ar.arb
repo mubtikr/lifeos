@@ -157,7 +157,7 @@
   "horizonOfflineBanner": "يُحسب على هذا الجهاز. لا حاجة للاتصال.",
   "horizonErrorTitle": "تعذّر حساب أوقات الصلاة.",
   "horizonErrorPolar": "لا تصل الشمس اليوم إلى زاوية الشفق المطلوبة هنا.",
-  "horizonErrorGeneric": "قاطع الحساب شيء ما.",
+  "horizonErrorGeneric": "تعذّر إكمال الحساب.",
   "horizonChangeCity": "تغيير المدينة",
   "prayerFajr": "الفجر",
   "prayerDhuhr": "الظهر",

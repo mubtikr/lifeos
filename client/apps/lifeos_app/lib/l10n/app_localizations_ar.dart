@@ -518,7 +518,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تصل الشمس اليوم إلى زاوية الشفق المطلوبة هنا.';
 
   @override
-  String get horizonErrorGeneric => 'قاطع الحساب شيء ما.';
+  String get horizonErrorGeneric => 'تعذّر إكمال الحساب.';
 
   @override
   String get horizonChangeCity => 'تغيير المدينة';
