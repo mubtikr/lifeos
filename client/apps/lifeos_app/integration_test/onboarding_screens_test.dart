@@ -206,12 +206,8 @@ void main() {
     await _settle(tester);
     await _shot(binding, 'ios_05_stage3');
     await _tapText(tester, 'Enter my season');
-    // The completion mark touches platform preferences; give it real time.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 2)),
-    );
-    await _settle(tester);
-    await _shot(binding, 'ios_06_done');
+    // Completion is the app-shell hand-off; that is captured by
+    // onboarding_app_test.dart (Today screen). This harness ends here.
   });
 
   testWidgets('offline state renders the local-cache banner', (tester) async {
