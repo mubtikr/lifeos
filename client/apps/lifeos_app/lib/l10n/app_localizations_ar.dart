@@ -554,4 +554,210 @@ class AppLocalizationsAr extends AppLocalizations {
   String awakeLeft(String time) {
     return '$time حتى النوم';
   }
+
+  @override
+  String get tabToday => 'اليوم';
+
+  @override
+  String get tabHorizon => 'الأفق';
+
+  @override
+  String get tabPulse => 'النبض';
+
+  @override
+  String get tabFutureSelf => 'ذاتك المستقبلية';
+
+  @override
+  String get tabReservedMessage =>
+      'هذه المساحة محفوظة — تصل وحدتها في مهمة لاحقة.';
+
+  @override
+  String get heroEmptyMessage =>
+      'يومك مفتوح. اختر شيئًا واحدًا يستحق ٦٠–٩٠ دقيقة.';
+
+  @override
+  String get heroPlanToday => 'خطّط ليومك';
+
+  @override
+  String get heroProgressLabel => 'نافذة الإنجاز';
+
+  @override
+  String get triageBannerTitle => 'قيد المراجعة';
+
+  @override
+  String get pillsTitle => 'عادات صغيرة ومراسٍ';
+
+  @override
+  String get todayOfflineNote =>
+      'تُعرض بياناتك المحفوظة. ستتزامن عند عودة الاتصال.';
+
+  @override
+  String get todayErrorMessage => 'تعذّر تحميل يومك. حاول مرة أخرى.';
+
+  @override
+  String get quickCaptureTitle => 'التقاط سريع';
+
+  @override
+  String get quickCaptureMemory => 'أضف لحظة ذكرى';
+
+  @override
+  String get quickCaptureExpense => 'سجّل مصروفًا';
+
+  @override
+  String get quickCaptureLaser => 'ابدأ جلسة تركيز';
+
+  @override
+  String get quickCaptureVoice => 'ملاحظة صوتية';
+
+  @override
+  String get quickCaptureComingSoon => 'يصل مع وحدته';
+
+  @override
+  String get ritualMorningTitle => 'إنجاز الصباح';
+
+  @override
+  String get ritualHighlightQuestion => 'ما إنجاز اليوم؟';
+
+  @override
+  String get ritualHighlightHint => 'شيء واحد، ٦٠–٩٠ دقيقة.';
+
+  @override
+  String get ritualCategoryUrgency => 'إلحاح';
+
+  @override
+  String get ritualCategoryUrgencyDetail => 'دين عالي الأثر لا ينتظر';
+
+  @override
+  String get ritualCategorySatisfaction => 'رضا';
+
+  @override
+  String get ritualCategorySatisfactionDetail => 'عمل رسالي يتراكم أثره';
+
+  @override
+  String get ritualCategoryJoy => 'فرح';
+
+  @override
+  String get ritualCategoryJoyDetail => 'راحة وناس ولعب';
+
+  @override
+  String get ritualContinue => 'متابعة';
+
+  @override
+  String get ritualBack => 'رجوع';
+
+  @override
+  String get ritualSlotTitle => 'اختر نافذتك';
+
+  @override
+  String get ritualSlotSubtitle => '٦٠–٩٠ دقيقة بين مراسي الصلاة';
+
+  @override
+  String get ritualSlotEmpty =>
+      'مواقيت الصلاة غير جاهزة بعد — يمكنك الإغلاق دون نافذة.';
+
+  @override
+  String get ritualConfirmTitle => 'أغلقه الآن';
+
+  @override
+  String get ritualLockCta => 'أغلق إنجاز اليوم';
+
+  @override
+  String get ritualLockedTitle => 'تم إغلاق إنجاز اليوم.';
+
+  @override
+  String get ritualOfflineNote =>
+      'حُفظ على هذا الجهاز. سيُغلق عند عودة الاتصال.';
+
+  @override
+  String get ritualErrorNote => 'تعذّر الإغلاق الآن. حاول مرة أخرى.';
+
+  @override
+  String get eveningTitle => 'أغلق اليوم';
+
+  @override
+  String get eveningOutcomeQuestion => 'هل تحقّق إنجاز اليوم؟';
+
+  @override
+  String get eveningOutcomeYes => 'نعم';
+
+  @override
+  String get eveningOutcomePartial => 'جزئيًا';
+
+  @override
+  String get eveningOutcomeNo => 'لا';
+
+  @override
+  String get eveningBlockersTitle => 'ما الذي أعاقك؟';
+
+  @override
+  String get blockerLowEnergy => 'طاقة منخفضة';
+
+  @override
+  String get blockerUnplannedWork => 'عمل غير مخطط';
+
+  @override
+  String get blockerDistraction => 'تشتّت';
+
+  @override
+  String get eveningFeelingsTitle => 'كيف كان الشعور؟';
+
+  @override
+  String get eveningEnergy => 'الطاقة';
+
+  @override
+  String get eveningFocus => 'التركيز';
+
+  @override
+  String get eveningMemoryTitle => 'ما الشيء الواحد الذي تريد تذكّره اليوم؟';
+
+  @override
+  String get eveningMemoryHint => 'جملة واحدة تكفي.';
+
+  @override
+  String get eveningPhotoAdd => 'أضف صورة (اختياري)';
+
+  @override
+  String get eveningPhotoRemove => 'أزل الصورة';
+
+  @override
+  String get eveningPhotoFailed => 'لم تُرفع الصورة — حُفظت ذكراك بدونها.';
+
+  @override
+  String get eveningCloseCta => 'أغلق اليوم';
+
+  @override
+  String get eveningDoneTitle => 'أُغلق اليوم.';
+
+  @override
+  String get eveningDoneMessage => 'انضمت ذكراك إلى شريط هذا الأسبوع.';
+
+  @override
+  String get eveningConflictNote =>
+      'حُدّث هذا اليوم على جهاز آخر. تُعرض أحدث نسخة.';
+
+  @override
+  String get eveningOfflineNote =>
+      'حُفظ على هذا الجهاز. سيتزامن عند عودة الاتصال.';
+
+  @override
+  String get eveningErrorNote => 'تعذّر إغلاق اليوم. حاول مرة أخرى.';
+
+  @override
+  String get filmstripTitle => 'هذا الأسبوع في الذكريات';
+
+  @override
+  String get filmstripEmptyMessage =>
+      'لا ذكريات بعد. أغلق كل يوم بجملة واحدة — تتجمّع هنا.';
+
+  @override
+  String get filmstripOffline => 'تُعرض أسبوعك المحفوظ.';
+
+  @override
+  String get filmstripErrorTitle => 'لم يُحمّل الأسبوع.';
+
+  @override
+  String get filmstripErrorMessage => 'حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get minuteShort => 'دقيقة';
 }

@@ -1117,6 +1117,402 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{time} awake left'**
   String awakeLeft(String time);
+
+  /// No description provided for @tabToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tabToday;
+
+  /// No description provided for @tabHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizon'**
+  String get tabHorizon;
+
+  /// No description provided for @tabPulse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse'**
+  String get tabPulse;
+
+  /// No description provided for @tabFutureSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Future Self'**
+  String get tabFutureSelf;
+
+  /// No description provided for @tabReservedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This space is reserved — its module ships in a later task.'**
+  String get tabReservedMessage;
+
+  /// No description provided for @heroEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your day is open. Choose one thing worth 60–90 minutes.'**
+  String get heroEmptyMessage;
+
+  /// No description provided for @heroPlanToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan today'**
+  String get heroPlanToday;
+
+  /// No description provided for @heroProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight window'**
+  String get heroProgressLabel;
+
+  /// No description provided for @triageBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending triage'**
+  String get triageBannerTitle;
+
+  /// No description provided for @pillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Micro-habits & anchors'**
+  String get pillsTitle;
+
+  /// No description provided for @todayOfflineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing your saved day. It syncs when you\'re back online.'**
+  String get todayOfflineNote;
+
+  /// No description provided for @todayErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your day. Try again.'**
+  String get todayErrorMessage;
+
+  /// No description provided for @quickCaptureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick capture'**
+  String get quickCaptureTitle;
+
+  /// No description provided for @quickCaptureMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add memory moment'**
+  String get quickCaptureMemory;
+
+  /// No description provided for @quickCaptureExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Log expense'**
+  String get quickCaptureExpense;
+
+  /// No description provided for @quickCaptureLaser.
+  ///
+  /// In en, this message translates to:
+  /// **'Start laser session'**
+  String get quickCaptureLaser;
+
+  /// No description provided for @quickCaptureVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get quickCaptureVoice;
+
+  /// No description provided for @quickCaptureComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with its module'**
+  String get quickCaptureComingSoon;
+
+  /// No description provided for @ritualMorningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning Highlight'**
+  String get ritualMorningTitle;
+
+  /// No description provided for @ritualHighlightQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s today\'s Highlight?'**
+  String get ritualHighlightQuestion;
+
+  /// No description provided for @ritualHighlightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One thing, 60–90 minutes.'**
+  String get ritualHighlightHint;
+
+  /// No description provided for @ritualCategoryUrgency.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgency'**
+  String get ritualCategoryUrgency;
+
+  /// No description provided for @ritualCategoryUrgencyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'High-consequence debt that can\'t wait'**
+  String get ritualCategoryUrgencyDetail;
+
+  /// No description provided for @ritualCategorySatisfaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Satisfaction'**
+  String get ritualCategorySatisfaction;
+
+  /// No description provided for @ritualCategorySatisfactionDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission work that compounds'**
+  String get ritualCategorySatisfactionDetail;
+
+  /// No description provided for @ritualCategoryJoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Joy'**
+  String get ritualCategoryJoy;
+
+  /// No description provided for @ritualCategoryJoyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest, people, play'**
+  String get ritualCategoryJoyDetail;
+
+  /// No description provided for @ritualContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get ritualContinue;
+
+  /// No description provided for @ritualBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ritualBack;
+
+  /// No description provided for @ritualSlotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your window'**
+  String get ritualSlotTitle;
+
+  /// No description provided for @ritualSlotSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'60–90 minutes between prayer anchors'**
+  String get ritualSlotSubtitle;
+
+  /// No description provided for @ritualSlotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer times aren\'t ready yet — you can lock without a window.'**
+  String get ritualSlotEmpty;
+
+  /// No description provided for @ritualConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock it in'**
+  String get ritualConfirmTitle;
+
+  /// No description provided for @ritualLockCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock today\'s Highlight'**
+  String get ritualLockCta;
+
+  /// No description provided for @ritualLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Highlight is locked.'**
+  String get ritualLockedTitle;
+
+  /// No description provided for @ritualOfflineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It locks when you\'re back online.'**
+  String get ritualOfflineNote;
+
+  /// No description provided for @ritualErrorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t lock this right now. Try again.'**
+  String get ritualErrorNote;
+
+  /// No description provided for @eveningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the day'**
+  String get eveningTitle;
+
+  /// No description provided for @eveningOutcomeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Did today\'s Highlight happen?'**
+  String get eveningOutcomeQuestion;
+
+  /// No description provided for @eveningOutcomeYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get eveningOutcomeYes;
+
+  /// No description provided for @eveningOutcomePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly'**
+  String get eveningOutcomePartial;
+
+  /// No description provided for @eveningOutcomeNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get eveningOutcomeNo;
+
+  /// No description provided for @eveningBlockersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What got in the way?'**
+  String get eveningBlockersTitle;
+
+  /// No description provided for @blockerLowEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Low energy'**
+  String get blockerLowEnergy;
+
+  /// No description provided for @blockerUnplannedWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Unplanned work'**
+  String get blockerUnplannedWork;
+
+  /// No description provided for @blockerDistraction.
+  ///
+  /// In en, this message translates to:
+  /// **'Distraction'**
+  String get blockerDistraction;
+
+  /// No description provided for @eveningFeelingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it feel?'**
+  String get eveningFeelingsTitle;
+
+  /// No description provided for @eveningEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get eveningEnergy;
+
+  /// No description provided for @eveningFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get eveningFocus;
+
+  /// No description provided for @eveningMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the 1 thing you want to remember today?'**
+  String get eveningMemoryTitle;
+
+  /// No description provided for @eveningMemoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One sentence is enough.'**
+  String get eveningMemoryHint;
+
+  /// No description provided for @eveningPhotoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo (optional)'**
+  String get eveningPhotoAdd;
+
+  /// No description provided for @eveningPhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get eveningPhotoRemove;
+
+  /// No description provided for @eveningPhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo didn\'t upload — your memory is saved without it.'**
+  String get eveningPhotoFailed;
+
+  /// No description provided for @eveningCloseCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the day'**
+  String get eveningCloseCta;
+
+  /// No description provided for @eveningDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day closed.'**
+  String get eveningDoneTitle;
+
+  /// No description provided for @eveningDoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your memory joined this week\'s filmstrip.'**
+  String get eveningDoneMessage;
+
+  /// No description provided for @eveningConflictNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This day was updated on another device. Showing the latest.'**
+  String get eveningConflictNote;
+
+  /// No description provided for @eveningOfflineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It syncs when you\'re back online.'**
+  String get eveningOfflineNote;
+
+  /// No description provided for @eveningErrorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t close the day. Try again.'**
+  String get eveningErrorNote;
+
+  /// No description provided for @filmstripTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week in memories'**
+  String get filmstripTitle;
+
+  /// No description provided for @filmstripEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet. Close each day with one sentence — they gather here.'**
+  String get filmstripEmptyMessage;
+
+  /// No description provided for @filmstripOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing your saved week.'**
+  String get filmstripOffline;
+
+  /// No description provided for @filmstripErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The week didn\'t load.'**
+  String get filmstripErrorTitle;
+
+  /// No description provided for @filmstripErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get filmstripErrorMessage;
+
+  /// No description provided for @minuteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get minuteShort;
 }
 
 class _AppLocalizationsDelegate

@@ -565,4 +565,213 @@ class AppLocalizationsEn extends AppLocalizations {
   String awakeLeft(String time) {
     return '$time awake left';
   }
+
+  @override
+  String get tabToday => 'Today';
+
+  @override
+  String get tabHorizon => 'Horizon';
+
+  @override
+  String get tabPulse => 'Pulse';
+
+  @override
+  String get tabFutureSelf => 'Future Self';
+
+  @override
+  String get tabReservedMessage =>
+      'This space is reserved — its module ships in a later task.';
+
+  @override
+  String get heroEmptyMessage =>
+      'Your day is open. Choose one thing worth 60–90 minutes.';
+
+  @override
+  String get heroPlanToday => 'Plan today';
+
+  @override
+  String get heroProgressLabel => 'Highlight window';
+
+  @override
+  String get triageBannerTitle => 'Pending triage';
+
+  @override
+  String get pillsTitle => 'Micro-habits & anchors';
+
+  @override
+  String get todayOfflineNote =>
+      'Showing your saved day. It syncs when you\'re back online.';
+
+  @override
+  String get todayErrorMessage => 'We couldn\'t load your day. Try again.';
+
+  @override
+  String get quickCaptureTitle => 'Quick capture';
+
+  @override
+  String get quickCaptureMemory => 'Add memory moment';
+
+  @override
+  String get quickCaptureExpense => 'Log expense';
+
+  @override
+  String get quickCaptureLaser => 'Start laser session';
+
+  @override
+  String get quickCaptureVoice => 'Voice note';
+
+  @override
+  String get quickCaptureComingSoon => 'Arrives with its module';
+
+  @override
+  String get ritualMorningTitle => 'Morning Highlight';
+
+  @override
+  String get ritualHighlightQuestion => 'What\'s today\'s Highlight?';
+
+  @override
+  String get ritualHighlightHint => 'One thing, 60–90 minutes.';
+
+  @override
+  String get ritualCategoryUrgency => 'Urgency';
+
+  @override
+  String get ritualCategoryUrgencyDetail =>
+      'High-consequence debt that can\'t wait';
+
+  @override
+  String get ritualCategorySatisfaction => 'Satisfaction';
+
+  @override
+  String get ritualCategorySatisfactionDetail => 'Mission work that compounds';
+
+  @override
+  String get ritualCategoryJoy => 'Joy';
+
+  @override
+  String get ritualCategoryJoyDetail => 'Rest, people, play';
+
+  @override
+  String get ritualContinue => 'Continue';
+
+  @override
+  String get ritualBack => 'Back';
+
+  @override
+  String get ritualSlotTitle => 'Pick your window';
+
+  @override
+  String get ritualSlotSubtitle => '60–90 minutes between prayer anchors';
+
+  @override
+  String get ritualSlotEmpty =>
+      'Prayer times aren\'t ready yet — you can lock without a window.';
+
+  @override
+  String get ritualConfirmTitle => 'Lock it in';
+
+  @override
+  String get ritualLockCta => 'Lock today\'s Highlight';
+
+  @override
+  String get ritualLockedTitle => 'Today\'s Highlight is locked.';
+
+  @override
+  String get ritualOfflineNote =>
+      'Saved on this device. It locks when you\'re back online.';
+
+  @override
+  String get ritualErrorNote => 'We couldn\'t lock this right now. Try again.';
+
+  @override
+  String get eveningTitle => 'Close the day';
+
+  @override
+  String get eveningOutcomeQuestion => 'Did today\'s Highlight happen?';
+
+  @override
+  String get eveningOutcomeYes => 'Yes';
+
+  @override
+  String get eveningOutcomePartial => 'Partly';
+
+  @override
+  String get eveningOutcomeNo => 'No';
+
+  @override
+  String get eveningBlockersTitle => 'What got in the way?';
+
+  @override
+  String get blockerLowEnergy => 'Low energy';
+
+  @override
+  String get blockerUnplannedWork => 'Unplanned work';
+
+  @override
+  String get blockerDistraction => 'Distraction';
+
+  @override
+  String get eveningFeelingsTitle => 'How did it feel?';
+
+  @override
+  String get eveningEnergy => 'Energy';
+
+  @override
+  String get eveningFocus => 'Focus';
+
+  @override
+  String get eveningMemoryTitle =>
+      'What is the 1 thing you want to remember today?';
+
+  @override
+  String get eveningMemoryHint => 'One sentence is enough.';
+
+  @override
+  String get eveningPhotoAdd => 'Add photo (optional)';
+
+  @override
+  String get eveningPhotoRemove => 'Remove photo';
+
+  @override
+  String get eveningPhotoFailed =>
+      'Photo didn\'t upload — your memory is saved without it.';
+
+  @override
+  String get eveningCloseCta => 'Close the day';
+
+  @override
+  String get eveningDoneTitle => 'Day closed.';
+
+  @override
+  String get eveningDoneMessage => 'Your memory joined this week\'s filmstrip.';
+
+  @override
+  String get eveningConflictNote =>
+      'This day was updated on another device. Showing the latest.';
+
+  @override
+  String get eveningOfflineNote =>
+      'Saved on this device. It syncs when you\'re back online.';
+
+  @override
+  String get eveningErrorNote => 'We couldn\'t close the day. Try again.';
+
+  @override
+  String get filmstripTitle => 'This week in memories';
+
+  @override
+  String get filmstripEmptyMessage =>
+      'No memories yet. Close each day with one sentence — they gather here.';
+
+  @override
+  String get filmstripOffline => 'Showing your saved week.';
+
+  @override
+  String get filmstripErrorTitle => 'The week didn\'t load.';
+
+  @override
+  String get filmstripErrorMessage => 'Try again in a moment.';
+
+  @override
+  String get minuteShort => 'min';
 }

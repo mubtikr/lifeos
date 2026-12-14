@@ -4,10 +4,12 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
+import 'task103b_support.dart';
 
 /// Signed-in stub so the Today goldens render the shell, not the auth gate.
 class _SignedInAuthController extends AuthController {
@@ -31,6 +33,9 @@ void main() {
         ProviderScope(
           overrides: [
             authControllerProvider.overrideWith(_SignedInAuthController.new),
+            todayHomeProvider.overrideWith(
+              () => FakeTodayHome(samplePopulatedDay()),
+            ),
           ],
           child: LifeOsApp(
             brightness: variant.brightness,

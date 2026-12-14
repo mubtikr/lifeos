@@ -10,7 +10,7 @@ import 'package:lifeos_app/features/onboarding/application/onboarding_controller
 import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
-import 'package:lifeos_app/today_home_shell.dart';
+import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 
 /// Typed route table with the first-run gate (Doc 07 §6.1): a fresh install
 /// opens the introduction (brand + appearance + language), then auth; a
@@ -71,7 +71,7 @@ class AppRouter {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const TodayHomeShell()),
+      GoRoute(path: '/', builder: (context, state) => const TodayNavShell()),
       GoRoute(
         path: '/intro',
         builder: (context, state) => const FirstRunScreen(),
