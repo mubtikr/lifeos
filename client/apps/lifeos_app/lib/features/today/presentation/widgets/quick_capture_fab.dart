@@ -1,14 +1,19 @@
 /// The global Quick-Capture FAB and its one-tap menu (TASK-103B, D10;
 /// Doc 01 §5-13).
 ///
-/// The sheet lists all four capture actions. Only "Add memory moment" has a
-/// surface in Phase 1; the other three render visibly disabled with a reason
-/// until their modules ship — no dead navigation and no fake handlers.
+/// The sheet lists all four capture actions. "Add memory moment" and (since
+/// TASK-104) "Start Laser Session" have live handlers; the other two render
+/// visibly disabled until their modules ship — no dead navigation and no
+/// fake handlers.
 library;
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/rituals/application/evening_ritual_controller.dart';
 import 'package:lifeos_app/features/rituals/presentation/evening_ritual_sheet.dart';
+import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/token_surfaces.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
@@ -57,6 +62,12 @@ class QuickCaptureSheet extends ConsumerWidget {
       showEveningRitual(context, step: EveningStep.memory);
     }
 
+    void startLaser() {
+      Navigator.of(context).pop();
+      HapticFeedback.mediumImpact();
+      unawaited(ref.read(laserLiveActivityProvider.notifier).start());
+    }
+
     final actions = <QuickCaptureAction>[
       QuickCaptureAction(
         label: l10n.quickCaptureMemory,
@@ -70,6 +81,7 @@ class QuickCaptureSheet extends ConsumerWidget {
       QuickCaptureAction(
         label: l10n.quickCaptureLaser,
         icon: Icons.center_focus_strong_outlined,
+        onTap: startLaser,
       ),
       QuickCaptureAction(
         label: l10n.quickCaptureVoice,

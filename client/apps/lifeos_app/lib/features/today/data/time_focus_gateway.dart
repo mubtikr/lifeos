@@ -114,6 +114,21 @@ class TimeFocusGateway {
     });
   }
 
+  /// `POST /api/v1/laser/sessions/toggle` — starts a Laser session for
+  /// today's Highlight, or pauses the active one (TASK-104, Doc 07 §3.2-7).
+  Future<LaserToggleResponse> toggleLaser({
+    required String idempotencyKey,
+  }) async {
+    return _guard(() async {
+      final response = await _dio.post<Object>(
+        '$_base/laser/sessions/toggle',
+        options: _captureOptions(idempotencyKey),
+      );
+      return LaserToggleResponse.fromJson(response.data) ??
+          (throw const GatewayUnknown());
+    });
+  }
+
   /// `POST /api/v1/memory-anchors` — upserts the day's single anchor.
   Future<AnchorResponse> upsertAnchor(
     UpsertAnchorRequest request, {

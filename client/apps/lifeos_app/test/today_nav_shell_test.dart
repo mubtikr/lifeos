@@ -62,7 +62,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quick capture'), findsOneWidget);
     expect(find.text('Add memory moment'), findsOneWidget);
-    // Only the memory action has a surface in Phase 1.
-    expect(find.text('Arrives with its module'), findsNWidgets(3));
+    // Memory and (since TASK-104) Laser have live handlers; expense and
+    // voice still wait for their modules.
+    expect(find.text('Start laser session'), findsOneWidget);
+    expect(find.text('Arrives with its module'), findsNWidgets(2));
   });
 }

@@ -21,6 +21,24 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A30100000000000000000031 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A30100000000000000000030 /* PrivacyInfo.xcprivacy */; };
+		A31000000000000000000021 /* HighlightSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000004 /* HighlightSnapshotStore.swift */; };
+		A31000000000000000000022 /* LaserActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000008 /* LaserActivityAttributes.swift */; };
+		A31000000000000000000023 /* LaserActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000A /* LaserActivityIntents.swift */; };
+		A31000000000000000000024 /* WidgetLiveActivityHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000B /* WidgetLiveActivityHost.swift */; };
+		A31000000000000000000025 /* LifeOSWidgetSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000C /* LifeOSWidgetSetup.swift */; };
+		A31000000000000000000026 /* WidgetLiveActivityService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000D /* WidgetLiveActivityService.g.swift */; };
+		A31000000000000000000031 /* LifeOSWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000003 /* LifeOSWidgetBundle.swift */; };
+		A31000000000000000000032 /* HighlightSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000004 /* HighlightSnapshotStore.swift */; };
+		A31000000000000000000033 /* HighlightWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000005 /* HighlightWidgetProvider.swift */; };
+		A31000000000000000000034 /* HighlightCircularWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000006 /* HighlightCircularWidget.swift */; };
+		A31000000000000000000035 /* HighlightRectangularWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000007 /* HighlightRectangularWidget.swift */; };
+		A31000000000000000000036 /* LaserActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000008 /* LaserActivityAttributes.swift */; };
+		A31000000000000000000037 /* LaserLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000009 /* LaserLiveActivityView.swift */; };
+		A31000000000000000000038 /* LaserActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000A /* LaserActivityIntents.swift */; };
+		A31000000000000000000039 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000E /* LifeOSTokens.swift */; };
+		A31000000000000000000041 /* HighlightSnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */; };
+		A31000000000000000000042 /* LaserWidgetStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000F2 /* LaserWidgetStateTests.swift */; };
+		A31000000000000000000051 /* LifeOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000F /* LifeOSWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,9 +49,27 @@
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
 		};
+		A31000000000000000000061 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A31000000000000000000081;
+			remoteInfo = LifeOSWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		A31000000000000000000071 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A31000000000000000000051 /* LifeOSWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -53,6 +89,23 @@
 		A30100000000000000000004 /* HealthBridgeSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthBridgeSetup.swift"; sourceTree = "<group>"; };
 		A30100000000000000000005 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Runner.entitlements"; sourceTree = "<group>"; };
 		A30100000000000000000030 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A31000000000000000000001 /* LifeOSWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LifeOSWidgets.entitlements; sourceTree = "<group>"; };
+		A31000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A31000000000000000000003 /* LifeOSWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeOSWidgetBundle.swift; sourceTree = "<group>"; };
+		A31000000000000000000004 /* HighlightSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightSnapshotStore.swift; sourceTree = "<group>"; };
+		A31000000000000000000005 /* HighlightWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightWidgetProvider.swift; sourceTree = "<group>"; };
+		A31000000000000000000006 /* HighlightCircularWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightCircularWidget.swift; sourceTree = "<group>"; };
+		A31000000000000000000007 /* HighlightRectangularWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightRectangularWidget.swift; sourceTree = "<group>"; };
+		A31000000000000000000008 /* LaserActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserActivityAttributes.swift; sourceTree = "<group>"; };
+		A31000000000000000000009 /* LaserLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserLiveActivityView.swift; sourceTree = "<group>"; };
+		A3100000000000000000000A /* LaserActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserActivityIntents.swift; sourceTree = "<group>"; };
+		A3100000000000000000000B /* WidgetLiveActivityHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetLiveActivityHost.swift; sourceTree = "<group>"; };
+		A3100000000000000000000C /* LifeOSWidgetSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeOSWidgetSetup.swift; sourceTree = "<group>"; };
+		A3100000000000000000000D /* WidgetLiveActivityService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/WidgetLiveActivityService.g.swift"; sourceTree = "<group>"; };
+		A3100000000000000000000E /* LifeOSTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LifeOSTokens.swift; path = "../../../../../packages/design-tokens/swift/LifeOSTokens.swift"; sourceTree = "<group>"; };
+		A3100000000000000000000F /* LifeOSWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LifeOSWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightSnapshotStoreTests.swift; sourceTree = "<group>"; };
+		A310000000000000000000F2 /* LaserWidgetStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserWidgetStateTests.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -73,6 +126,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		A31000000000000000000083 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EB1CF9000F007C117D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -88,8 +148,31 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */,
+				A310000000000000000000F2 /* LaserWidgetStateTests.swift */,
 			);
 			path = RunnerTests;
+			sourceTree = "<group>";
+		};
+		A310000000000000000000A0 /* LifeOSWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A3100000000000000000000D /* WidgetLiveActivityService.g.swift */,
+				A31000000000000000000001 /* LifeOSWidgets.entitlements */,
+				A31000000000000000000002 /* Info.plist */,
+				A31000000000000000000003 /* LifeOSWidgetBundle.swift */,
+				A31000000000000000000004 /* HighlightSnapshotStore.swift */,
+				A31000000000000000000005 /* HighlightWidgetProvider.swift */,
+				A31000000000000000000006 /* HighlightCircularWidget.swift */,
+				A31000000000000000000007 /* HighlightRectangularWidget.swift */,
+				A31000000000000000000008 /* LaserActivityAttributes.swift */,
+				A31000000000000000000009 /* LaserLiveActivityView.swift */,
+				A3100000000000000000000A /* LaserActivityIntents.swift */,
+				A3100000000000000000000B /* WidgetLiveActivityHost.swift */,
+				A3100000000000000000000C /* LifeOSWidgetSetup.swift */,
+				A3100000000000000000000E /* LifeOSTokens.swift */,
+			);
+			path = LifeOSWidgets;
 			sourceTree = "<group>";
 		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
@@ -109,6 +192,7 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				A30100000000000000000020 /* HealthBridge */,
+				A310000000000000000000A0 /* LifeOSWidgets */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -120,6 +204,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				A3100000000000000000000F /* LifeOSWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -156,6 +241,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A31000000000000000000081 /* LifeOSWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A31000000000000000000091 /* Build configuration list for PBXNativeTarget "LifeOSWidgets" */;
+			buildPhases = (
+				A31000000000000000000082 /* Sources */,
+				A31000000000000000000083 /* Frameworks */,
+				A31000000000000000000084 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LifeOSWidgets;
+			productName = LifeOSWidgets;
+			productReference = A3100000000000000000000F /* LifeOSWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C8080294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -182,11 +284,13 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				A31000000000000000000071 /* Embed Foundation Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A31000000000000000000062 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -206,6 +310,9 @@
 				LastUpgradeCheck = 1510;
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
+					A31000000000000000000081 = {
+						CreatedOnToolsVersion = 26.0;
+					};
 					331C8080294A63A400263BE5 = {
 						CreatedOnToolsVersion = 14.0;
 						TestTargetID = 97C146ED1CF9000F007C117D;
@@ -234,11 +341,19 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				A31000000000000000000081 /* LifeOSWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		A31000000000000000000084 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C807F294A63A400263BE5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -295,11 +410,29 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A31000000000000000000082 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A31000000000000000000031 /* LifeOSWidgetBundle.swift in Sources */,
+				A31000000000000000000032 /* HighlightSnapshotStore.swift in Sources */,
+				A31000000000000000000033 /* HighlightWidgetProvider.swift in Sources */,
+				A31000000000000000000034 /* HighlightCircularWidget.swift in Sources */,
+				A31000000000000000000035 /* HighlightRectangularWidget.swift in Sources */,
+				A31000000000000000000036 /* LaserActivityAttributes.swift in Sources */,
+				A31000000000000000000037 /* LaserLiveActivityView.swift in Sources */,
+				A31000000000000000000038 /* LaserActivityIntents.swift in Sources */,
+				A31000000000000000000039 /* LifeOSTokens.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C807D294A63A400263BE5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				A31000000000000000000041 /* HighlightSnapshotStoreTests.swift in Sources */,
+				A31000000000000000000042 /* LaserWidgetStateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -314,12 +447,23 @@
 				A30100000000000000000012 /* BiometricHealthServiceHost.swift in Sources */,
 				A30100000000000000000013 /* HealthKitSampleMapper.swift in Sources */,
 				A30100000000000000000014 /* HealthBridgeSetup.swift in Sources */,
+				A31000000000000000000021 /* HighlightSnapshotStore.swift in Sources */,
+				A31000000000000000000022 /* LaserActivityAttributes.swift in Sources */,
+				A31000000000000000000023 /* LaserActivityIntents.swift in Sources */,
+				A31000000000000000000024 /* WidgetLiveActivityHost.swift in Sources */,
+				A31000000000000000000025 /* LifeOSWidgetSetup.swift in Sources */,
+				A31000000000000000000026 /* WidgetLiveActivityService.g.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A31000000000000000000062 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A31000000000000000000081 /* LifeOSWidgets */;
+			targetProxy = A31000000000000000000061 /* PBXContainerItemProxy */;
+		};
 		331C8086294A63A400263BE5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
@@ -419,6 +563,95 @@
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Profile;
+		};
+		A31000000000000000000092 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = LifeOSWidgets/LifeOSWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LifeOSWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.LifeOSWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A31000000000000000000093 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = LifeOSWidgets/LifeOSWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LifeOSWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.LifeOSWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A31000000000000000000094 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = LifeOSWidgets/LifeOSWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LifeOSWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.LifeOSWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Profile;
 		};
@@ -630,6 +863,16 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A31000000000000000000091 /* Build configuration list for PBXNativeTarget "LifeOSWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A31000000000000000000092 /* Debug */,
+				A31000000000000000000093 /* Release */,
+				A31000000000000000000094 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

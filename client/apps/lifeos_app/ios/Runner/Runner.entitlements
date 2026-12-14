@@ -8,5 +8,9 @@
 	<array/>
 	<key>com.apple.developer.family-controls.development</key>
 	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.lifeos.lifeosApp</string>
+	</array>
 </dict>
 </plist>

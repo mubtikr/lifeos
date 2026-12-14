@@ -1,6 +1,9 @@
 /// Today Home: the four-card daily cockpit (TASK-103B, D3;
-/// Doc 01 §5-17, §8-13).
+/// Doc 01 §5-17, §8-13). Enter Laser Mode starts the Laser Live Activity
+/// and keeps the widget snapshot in sync (TASK-104, Doc 07 §3.2-7).
 library;
+
+import 'dart:async';
 
 import 'package:api_client/api.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
+import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/domain/today_items.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
@@ -20,7 +24,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Today Home's four cards in one calm scroll.
-class TodayScreen extends ConsumerWidget {
+class TodayScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const TodayScreen({this.now, super.key});
 
@@ -28,9 +32,57 @@ class TodayScreen extends ConsumerWidget {
   final DateTime? now;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends ConsumerState<TodayScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Drain any AppIntent flags and publish the current widget snapshot
+      // without blocking the first paint (TASK-104 D7).
+      unawaited(
+        ref.read(laserLiveActivityProvider.notifier).replayPendingIntents(),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(
+        ref.read(laserLiveActivityProvider.notifier).replayPendingIntents(),
+      );
+    }
+  }
+
+  void _startLaser() {
+    HapticFeedback.mediumImpact();
+    unawaited(ref.read(laserLiveActivityProvider.notifier).start());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(todayHomeProvider);
+    // Every Highlight change republishes the Lock Screen snapshot.
+    ref.listen(todayHomeProvider, (previous, next) {
+      unawaited(
+        ref
+            .read(laserLiveActivityProvider.notifier)
+            .syncSnapshot(now: widget.now),
+      );
+    });
     return SafeArea(
       child: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(
@@ -184,9 +236,9 @@ class TodayScreen extends ConsumerWidget {
       // Card 2 — the Dawn Gold hero with the single primary CTA.
       HeroHighlightCard(
         highlight: highlight,
-        now: now,
+        now: widget.now,
         onPlan: () => showMorningRitual(context),
-        onEnterLaserMode: HapticFeedback.mediumImpact,
+        onEnterLaserMode: _startLaser,
       ),
       if (triage.isNotEmpty) ...[
         const SizedBox(height: LifeOSTokens.spaceSm),
@@ -237,7 +289,7 @@ class TodayScreen extends ConsumerWidget {
       _ => null,
     };
     if (snapshot == null) return null;
-    final currentTime = now ?? DateTime.now();
+    final currentTime = widget.now ?? DateTime.now();
     final entries = snapshot.clockTimes.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
     final next = entries
