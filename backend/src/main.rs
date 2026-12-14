@@ -8,6 +8,7 @@ use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
 use lifeos_application::finance::service::FinanceService;
+use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
@@ -15,6 +16,9 @@ use lifeos_infrastructure::auth::{
 use lifeos_infrastructure::finance::{
     PgAccountRepository, PgRecurringScheduleRepository, PgTransactionRepository,
     TracingFinanceEventPublisher,
+};
+use lifeos_infrastructure::health_habits::{
+    PgBiometricSampleRepository, PgHealthConditionRepository, TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
@@ -54,12 +58,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let redis_client = redis::Client::open(valkey_url)?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
     let finance = build_finance_service(pool.clone());
+    let health_habits = build_health_habits_service(pool.clone());
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
     )
     .with_auth(Arc::new(auth))
-    .with_finance(Arc::new(finance));
+    .with_finance(Arc::new(finance))
+    .with_health_habits(Arc::new(health_habits));
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -125,6 +131,16 @@ fn build_finance_service(pool: sqlx::PgPool) -> FinanceService {
             service
         }
     }
+}
+
+/// Builds the TASK-301 health service: SQLx biometric/condition repositories
+/// with the tracing `biometric.synced` publisher.
+fn build_health_habits_service(pool: sqlx::PgPool) -> HealthHabitsService {
+    HealthHabitsService::new(
+        Arc::new(PgBiometricSampleRepository::new(pool.clone())),
+        Arc::new(PgHealthConditionRepository::new(pool)),
+        Arc::new(TracingHealthEventPublisher),
+    )
 }
 
 /// Resend/Brevo when a key is configured, otherwise the logging dev sender.

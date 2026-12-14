@@ -231,6 +231,8 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AccountDto':
           return AccountDto.fromJson(value);
+        case 'BiometricSampleRequest':
+          return BiometricSampleRequest.fromJson(value);
         case 'CaptureRequest':
           return CaptureRequest.fromJson(value);
         case 'CaptureResponse':
@@ -243,8 +245,14 @@ class ApiClient {
           return CaptureSourceOneOf1.fromJson(value);
         case 'CaptureSourceOneOf2':
           return CaptureSourceOneOf2.fromJson(value);
+        case 'ConditionDto':
+          return ConditionDto.fromJson(value);
+        case 'ContraindicationDto':
+          return ContraindicationDto.fromJson(value);
         case 'CreateAccountRequest':
           return CreateAccountRequest.fromJson(value);
+        case 'CreateConditionRequest':
+          return CreateConditionRequest.fromJson(value);
         case 'CreateRecurringRequest':
           return CreateRecurringRequest.fromJson(value);
         case 'DeviceRegisterRequest':
@@ -253,6 +261,10 @@ class ApiClient {
           return DeviceResponse.fromJson(value);
         case 'ForgotPasswordRequest':
           return ForgotPasswordRequest.fromJson(value);
+        case 'IngestRequest':
+          return IngestRequest.fromJson(value);
+        case 'IngestResponse':
+          return IngestResponse.fromJson(value);
         case 'LoginRequest':
           return LoginRequest.fromJson(value);
         case 'PairConfirmRequest':
@@ -277,6 +289,8 @@ class ApiClient {
           return TokenResponse.fromJson(value);
         case 'TransactionDto':
           return TransactionDto.fromJson(value);
+        case 'UpdateConditionRequest':
+          return UpdateConditionRequest.fromJson(value);
         default:
           dynamic match;
           if (value is List &&

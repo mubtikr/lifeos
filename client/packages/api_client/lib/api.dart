@@ -32,19 +32,26 @@ part 'api/account_api.dart';
 part 'api/auth_api.dart';
 part 'api/devices_api.dart';
 part 'api/finance_api.dart';
+part 'api/health_api.dart';
 
 part 'model/account_dto.dart';
+part 'model/biometric_sample_request.dart';
 part 'model/capture_request.dart';
 part 'model/capture_response.dart';
 part 'model/capture_source.dart';
 part 'model/capture_source_one_of.dart';
 part 'model/capture_source_one_of1.dart';
 part 'model/capture_source_one_of2.dart';
+part 'model/condition_dto.dart';
+part 'model/contraindication_dto.dart';
 part 'model/create_account_request.dart';
+part 'model/create_condition_request.dart';
 part 'model/create_recurring_request.dart';
 part 'model/device_register_request.dart';
 part 'model/device_response.dart';
 part 'model/forgot_password_request.dart';
+part 'model/ingest_request.dart';
+part 'model/ingest_response.dart';
 part 'model/login_request.dart';
 part 'model/pair_confirm_request.dart';
 part 'model/pair_confirm_response.dart';
@@ -57,6 +64,7 @@ part 'model/register_request.dart';
 part 'model/reset_password_request.dart';
 part 'model/token_response.dart';
 part 'model/transaction_dto.dart';
+part 'model/update_condition_request.dart';
 
 /// An [ApiClient] instance that uses the default values obtained from
 /// the OpenAPI specification file.

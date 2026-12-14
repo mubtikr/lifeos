@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A30100000000000000000011 /* BiometricHealthService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30100000000000000000001 /* BiometricHealthService.g.swift */; };
+		A30100000000000000000012 /* BiometricHealthServiceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30100000000000000000002 /* BiometricHealthServiceHost.swift */; };
+		A30100000000000000000013 /* HealthKitSampleMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30100000000000000000003 /* HealthKitSampleMapper.swift */; };
+		A30100000000000000000014 /* HealthBridgeSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30100000000000000000004 /* HealthBridgeSetup.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -42,6 +46,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A30100000000000000000001 /* BiometricHealthService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/BiometricHealthService.g.swift"; sourceTree = "<group>"; };
+		A30100000000000000000002 /* BiometricHealthServiceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BiometricHealthServiceHost.swift"; sourceTree = "<group>"; };
+		A30100000000000000000003 /* HealthKitSampleMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthKitSampleMapper.swift"; sourceTree = "<group>"; };
+		A30100000000000000000004 /* HealthBridgeSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthBridgeSetup.swift"; sourceTree = "<group>"; };
+		A30100000000000000000005 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Runner.entitlements"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -97,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
+				A30100000000000000000020 /* HealthBridge */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -124,8 +134,20 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				A30100000000000000000005 /* Runner.entitlements */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		A30100000000000000000020 /* HealthBridge */ = {
+			isa = PBXGroup;
+			children = (
+				A30100000000000000000001 /* BiometricHealthService.g.swift */,
+				A30100000000000000000002 /* BiometricHealthServiceHost.swift */,
+				A30100000000000000000003 /* HealthKitSampleMapper.swift */,
+				A30100000000000000000004 /* HealthBridgeSetup.swift */,
+			);
+			path = HealthBridge;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -284,6 +306,10 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				A30100000000000000000011 /* BiometricHealthService.g.swift in Sources */,
+				A30100000000000000000012 /* BiometricHealthServiceHost.swift in Sources */,
+				A30100000000000000000013 /* HealthKitSampleMapper.swift in Sources */,
+				A30100000000000000000014 /* HealthBridgeSetup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -378,6 +404,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -559,6 +586,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -581,6 +609,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

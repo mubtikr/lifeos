@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>LifeOS reads sleep stages, resting heart rate, HRV, steps, active energy, workouts, body mass and blood oxygen to compute your daily energy readiness.</string>
 </dict>
 </plist>

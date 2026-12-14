@@ -7,6 +7,7 @@ pub mod api_json;
 pub mod auth;
 pub mod device;
 pub mod finance;
+pub mod health_habits;
 pub mod openapi;
 pub mod problem;
 pub mod ws;
@@ -22,6 +23,7 @@ use axum::{
 };
 use lifeos_application::auth::AuthService;
 use lifeos_application::finance::service::FinanceService;
+use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
 use serde::Serialize;
@@ -35,6 +37,7 @@ pub struct AppState {
     valkey: Option<Arc<dyn DependencyProbe>>,
     auth: Option<Arc<AuthService>>,
     finance: Option<Arc<FinanceService>>,
+    health_habits: Option<Arc<HealthHabitsService>>,
     hub: Arc<ws::WsHub>,
 }
 
@@ -47,6 +50,7 @@ impl AppState {
             valkey: Some(valkey),
             auth: None,
             finance: None,
+            health_habits: None,
             hub: Arc::new(ws::WsHub::default()),
         }
     }
@@ -65,6 +69,13 @@ impl AppState {
         self
     }
 
+    /// Attaches the health/biometrics use-case services (TASK-301).
+    #[must_use]
+    pub fn with_health_habits(mut self, health_habits: Arc<HealthHabitsService>) -> Self {
+        self.health_habits = Some(health_habits);
+        self
+    }
+
     /// Returns the auth services when this instance is configured for them.
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {
@@ -75,6 +86,12 @@ impl AppState {
     #[must_use]
     pub fn finance(&self) -> Option<&FinanceService> {
         self.finance.as_deref()
+    }
+
+    /// Returns the health/biometrics services when configured.
+    #[must_use]
+    pub fn health_habits(&self) -> Option<&HealthHabitsService> {
+        self.health_habits.as_deref()
     }
 
     /// Returns the WebSocket room hub.
@@ -102,6 +119,7 @@ pub fn router(state: AppState) -> Router {
         .merge(account::routes())
         .merge(device::routes())
         .merge(finance::finance_routes())
+        .merge(health_habits::health_habits_routes())
         .merge(ws::routes());
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_document))

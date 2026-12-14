@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod finance;
+pub mod health_habits;
 
 /// Outcome of one dependency readiness probe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
