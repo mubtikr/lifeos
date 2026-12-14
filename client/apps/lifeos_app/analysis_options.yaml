@@ -11,3 +11,4 @@ analyzer:
     - android/**
     - ios/**
     - macos/**
+    - windows/**

@@ -48,12 +48,13 @@ class FirstRunScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        // Desktop variant (Doc 09 v3.8): a readable column on macOS instead
-        // of full-width stretched phone fields; mobile stays full-width.
+        // Desktop variant (Doc 09 v3.8/v3.9): a readable column on desktop
+        // (macOS + Windows) instead of full-width stretched phone fields;
+        // mobile stays full-width.
         child: Align(
           alignment: AlignmentDirectional.topCenter,
           child: SizedBox(
-            width: ref.watch(platformCapabilitiesProvider).isMacCompanion
+            width: ref.watch(platformCapabilitiesProvider).isDesktop
                 ? 720
                 : double.infinity,
             child: SingleChildScrollView(

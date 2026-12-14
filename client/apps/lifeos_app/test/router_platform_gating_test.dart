@@ -134,6 +134,39 @@ void main() {
   );
 
   testWidgets(
+    'Windows signed-out lands on email/password login with no pairing QR '
+    '(Apple-only QR sign-in hidden)',
+    (tester) async {
+      await _pumpApp(
+        tester,
+        platform: TargetPlatform.windows,
+        auth: const AuthSignedOut(),
+      );
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(MacPairingSignInScreen), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Windows hides both the Mac QR sign-in route and the scanner route',
+    (tester) async {
+      final router = await _pumpApp(
+        tester,
+        platform: TargetPlatform.windows,
+        auth: const AuthSignedIn(),
+      );
+      router.go('/pair');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(ScannerScreen), findsNothing);
+      router.go('/sign-in/mac');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(MacPairingSignInScreen), findsNothing);
+    },
+  );
+
+  testWidgets(
     'mobile rejects the Mac QR sign-in route and redirects it away',
     (tester) async {
       final router = await _pumpApp(

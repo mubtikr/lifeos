@@ -350,7 +350,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isMac = ref.watch(platformCapabilitiesProvider).isMacCompanion;
+    final isDesktop = ref.watch(platformCapabilitiesProvider).isDesktop;
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -366,9 +366,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          // Desktop variant (Doc 09 v3.8): a readable column, not a stretched
-          // phone form across the whole macOS window.
-          child: isMac
+          // Desktop variant (Doc 09 v3.8/v3.9): a readable column, not a
+          // stretched phone form across the whole desktop window.
+          child: isDesktop
               ? Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 720),

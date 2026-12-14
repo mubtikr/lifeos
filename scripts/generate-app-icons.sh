@@ -172,6 +172,33 @@ alpha="$(sips -g hasAlpha "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png" | awk
 mk "$LOGO/web"
 for s in 16 32 48; do compose "$LOGO/web/favicon-$s.png" "$s" "$DARK" 80; done
 
+# ── Windows runner icon (.ico from the brand master — Guard 3, TASK-011) ──
+WIN_ICON_DIR="$APP/windows/runner/resources"
+mk "$WIN_ICON_DIR"
+WIN_STAGE="$(mktemp -d)"
+for s in 16 32 48 64 128 256; do compose "$WIN_STAGE/icon-$s.png" "$s" "$DARK" 62; done
+python3 - "$WIN_STAGE" "$WIN_ICON_DIR/app_icon.ico" <<'PYEOF'
+import os, struct, sys
+stage, out = sys.argv[1], sys.argv[2]
+sizes = [16, 32, 48, 64, 128, 256]
+pngs = []
+for size in sizes:
+    with open(os.path.join(stage, f"icon-{size}.png"), "rb") as handle:
+        pngs.append((size, handle.read()))
+header = struct.pack("<HHH", 0, 1, len(pngs))
+entries = b""
+offset = 6 + 16 * len(pngs)
+payload = b""
+for size, data in pngs:
+    dim = 0 if size >= 256 else size
+    entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(data), offset)
+    offset += len(data)
+    payload += data
+with open(out, "wb") as handle:
+    handle.write(header + entries + payload)
+PYEOF
+rm -rf "$WIN_STAGE"
+
 rm -f "$CENTERED"
 echo "✔ icons generated:"
-echo "   $LOGO/exports/  $LOGO/ios/  $LOGO/macos/  $LOGO/android/  $LOGO/web/"
+echo "   $LOGO/exports/  $LOGO/ios/  $LOGO/macos/  $LOGO/android/  $LOGO/web/  windows/runner/resources/app_icon.ico"

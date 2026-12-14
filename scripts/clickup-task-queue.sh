@@ -351,6 +351,40 @@ sys.exit(1)
 ' "$tid"
 }
 
+# phase_complete_label <tid> — TASK-011 / Doc 09 v3.9: when the task that was
+# just merged + set to UAT is the last open task of its `phase-N` tag, label
+# its merged PR `phase-complete` so the next release is major-bumped.
+# The decision logic lives in scripts/release/phase_complete.sh (unit-tested).
+phase_complete_label() {
+  local tid="$1" pr_number script task_file list_file
+  script="$REPO_DIR/scripts/release/phase_complete.sh"
+  [[ -f "$script" ]] || return 0
+  pr_number=$(cd "$REPO_DIR" && gh pr list --state merged --limit 50 --json number,title,body 2>/dev/null \
+    | python3 -c '
+import json, sys
+tid = sys.argv[1]
+try:
+    prs = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+for pr in prs:
+    blob = (pr.get("title") or "") + " " + (pr.get("body") or "")
+    if tid in blob:
+        print(pr.get("number", ""))
+        break
+' "$tid" 2>/dev/null || true)
+  [[ -n "$pr_number" ]] || return 0
+  task_file="$LOG_ROOT/${tid}-task.json"
+  list_file="$LOG_ROOT/${tid}-list.json"
+  cu_get "https://api.clickup.com/api/v2/task/${tid}?custom_task_ids=true&team_id=${TEAM_ID}" \
+    > "$task_file" 2>/dev/null || return 0
+  cu_get "https://api.clickup.com/api/v2/list/${LIST_ID}/task?include_closed=false&subtasks=false" \
+    > "$list_file" 2>/dev/null || return 0
+  bash "$script" --task "$task_file" --list "$list_file" \
+    --apply --pr "$pr_number" --repo "$REPO_DIR" \
+    || warn "[$tid] phase-complete labeling skipped"
+}
+
 # ──────────────── opencode invocations (build agent, --auto) ────────────────
 
 # run_new <model> <log> <title> <prompt> — create a session.
@@ -510,6 +544,9 @@ impl_phase() {
         warn "[$tid] PR merged but task status is '$final' — setting '$ST_UAT'"
         set_status_tree "$tid" "$ST_UAT" || true
       fi
+      # TASK-011 / Doc 09 v3.9: label the PR `phase-complete` when this was
+      # the last open task of its phase (drives the next major release).
+      phase_complete_label "$tid"
       git_ensure_main || warn "[$tid] could not return to main — next task will retry"
       say "[$tid] done — merged and Ready for Founder UAT"
       return 0

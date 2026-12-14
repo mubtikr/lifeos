@@ -96,3 +96,49 @@ Founder decision, 2026-12-13 (TASK-009 implements; Spec Ready):
 ### Correction (2026-12-14 — TASK-008 merged into TASK-009)
 
 The block-text screenshots are **Android-only** (iOS/macOS render real text), so the root cause is **Android font bundling in the app build** — not the golden harness alone. **TASK-008 is superseded and merged into** [TASK-009](https://app.clickup.com/t/123tp5xghp0), which carries: the Android font fix (readable glyphs on every platform), golden-harness real-font loading + regeneration of all goldens, and this v3.6 evidence rule (real-data device captures; golden renders never count as v3.5 evidence).
+
+## Addendum v3.9 — Release & Versioning Policy (Binding)
+
+Founder decision, 2026-12-14 (TASK-011). Every push to `main` — which is branch-protected, so every push to `main` is a merged PR — is evaluated by `.github/workflows/release.yml` and produces a release when the computed version advances.
+
+### 1. Phase-based SemVer (Doc 05 phases)
+
+| Change | Version bump | Example |
+| --- | --- | --- |
+| Bug fix | patch | 1.1.1 |
+| Regular feature release (within a phase) | minor | 1.1.0 |
+| Phase completed | major | 2.0.0 |
+
+- Phase **N** completing → **(N+1).0.0** (phase 0 → 1.0.0, phase 1 → 2.0.0, … phase 5 → 6.0.0), so a version number tells the founder which Doc 05 phase the build belongs to.
+- Pre-1.0 while phase 0 is still in progress: **0.x.y** (baseline `0.0.0`; the first `fix:` yields 0.0.1, the first `feat:` 0.1.0).
+- Bump driver — **conventional PR titles** of merged PRs since the last `v*` tag: `fix:` → patch, `feat:` → minor; `!` or a `BREAKING CHANGE` footer → major. Unrecognised titles (`chore:`, `docs:`, …) bump nothing.
+- A PR labelled **`phase-complete`** whose title names "Phase N" (e.g. `chore: complete Phase 0 foundation [phase-complete]`) bumps to `(N+1).0.0`. The queue (`scripts/clickup-task-queue.sh` → `scripts/release/phase_complete.sh`) applies the label automatically when the last open task of a `phase-N` tag reaches UAT.
+- A release is published only when the computed version advances past the last tag (monotonic guard); doc-only pushes publish nothing.
+- Implemented and unit-tested in `scripts/release/compute_version.sh` (+ `test_compute_version.sh`).
+
+### 2. Version sync (pubspec.yaml == release tag)
+
+- The release workflow rewrites `client/apps/lifeos_app/pubspec.yaml` to `version: X.Y.Z+<CI run number>` (`scripts/release/sync_pubspec_version.sh`), asserts the line matches `vX.Y.Z` before tagging, commits `chore(release): vX.Y.Z [skip release]` and pushes **only the tag** `vX.Y.Z`. The commit rides on the tag because `main` is branch-protected; artifacts build from the tag tree, so the published pubspec version matches the release tag exactly.
+- Any push whose head commit contains `[skip release]` is ignored by the release workflow.
+
+### 3. Artifact matrix
+
+| Target | Runner | Artifact | Notes |
+| --- | --- | --- | --- |
+| Android | `ubuntu-latest` | `LifeOS-android.apk` + `LifeOS-android.aab` | Signed when the `LIFEOS_ANDROID_KEYSTORE_*` secrets are configured (gradle reads `android/key.properties`, debug fallback otherwise) |
+| macOS | `macos-latest` | `LifeOS-macos.dmg` | Developer ID signed + notarized + stapled via `fastlane macos package_dmg` (Doc 06 §5.3); unsigned DMG fallback with a CI warning when secrets are absent |
+| Windows | `windows-latest` | `LifeOS-windows-x64.zip` | `flutter analyze/test` + release build on `windows-latest`; unsigned in v1 |
+| iOS | `macos-latest` | Private Internal TestFlight build | `fastlane ios internal_testflight` (`distribute_external: false`) — internal testers only, **never** a public artifact |
+
+- Secrets are referenced by **name only** (values live in GitHub Actions secrets): `LIFEOS_ANDROID_KEYSTORE_BASE64`, `LIFEOS_ANDROID_KEYSTORE_PASSWORD`, `LIFEOS_ANDROID_KEY_ALIAS`, `LIFEOS_ANDROID_KEY_PASSWORD`, `MAC_CERTIFICATES_P12`, `MAC_CERTIFICATES_PASSWORD`, `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_JSON`, `MAC_APP_SIGNING_IDENTITY`, `MAC_NOTARYTOOL_KEYCHAIN_PROFILE`.
+
+### 4. Windows target (new — Doc 09 v3.8 platform-capability gating)
+
+- The shared Dart code compiles for Windows; `client/apps/lifeos_app/windows/` is the Flutter desktop runner.
+- The **platform-capability service** (`lib/core/platform/platform_capabilities.dart`) gains the Windows row: desktop-rail navigation and bounded desktop columns, while all Apple-only features (FamilyControls, Live Activities, HealthKit, menu-bar companion, Mac pairing QR) and mobile-only features (camera QR scanning, touch haptics, edge-swipe) are hidden on Windows. Zero wrong-platform instruction text.
+- CI keeps Windows green on `windows-latest` (`flutter analyze --fatal-infos`, `flutter test`, `flutter build windows --release`).
+
+### 5. Verification
+
+- `scripts/release/test_compute_version.sh` — SemVer bump, phase-complete mapping, monotonic guard, pubspec sync, changelog grouping.
+- `scripts/release/test_release_tooling.sh` — release workflow structure, phase-complete labeling, DMG packaging, README sections, this policy, Android signing config.

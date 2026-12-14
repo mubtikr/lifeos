@@ -17,6 +17,7 @@
 #   fastlane ios validate_config        zero-error config gate (CI, no secrets)
 #   fastlane ios internal_testflight    private internal TestFlight upload
 #   fastlane macos notarize_macos       Developer ID sign + notarize + staple
+#   fastlane macos package_dmg          Developer ID sign + DMG + notarize + staple (TASK-011)
 
 ROOT = File.expand_path("..", __dir__)
 IOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/ios")
@@ -107,7 +108,7 @@ platform :ios do
 
     UI.header("5/5 — Signing lanes")
     fastfile = File.read(__FILE__)
-    %w[validate_config internal_testflight notarize_macos].each do |lane|
+    %w[validate_config internal_testflight notarize_macos package_dmg].each do |lane|
       check(fastfile.include?("lane :#{lane}"), "Fastfile is missing lane :#{lane}.")
     end
 
@@ -163,5 +164,29 @@ platform :macos do
     sh("xcrun notarytool submit '#{zip_path}' --keychain-profile '#{profile}' --wait")
     sh("xcrun stapler staple '#{app_path}'")
     UI.success("macOS build signed with Developer ID, notarized and stapled.")
+  end
+
+  desc "macOS Developer ID signing + DMG packaging + notarytool notarization + stapling (TASK-011, Doc 06 §5.3-5)."
+  lane :package_dmg do
+    identity = ENV.fetch("MAC_APP_SIGNING_IDENTITY", "Developer ID Application")
+    profile = ENV.fetch("MAC_NOTARYTOOL_KEYCHAIN_PROFILE")
+    # The macOS product is LifeOS.app (PRODUCT_NAME in Runner/Configs/AppInfo.xcconfig),
+    # not the pubspec project name lifeos_app.
+    app_path = File.join(ROOT, "build/macos/LifeOS.app")
+    dmg_path = File.join(ROOT, "build/macos/LifeOS.dmg")
+
+    build_app(
+      project: File.join(MACOS_ROOT, "Runner.xcodeproj"),
+      scheme: "Runner",
+      export_method: "developer-id",
+      codesigning_identity: identity,
+      output_directory: File.join(ROOT, "build/macos"),
+      xcargs: "ENABLE_HARDENED_RUNTIME=YES"
+    )
+    sh("bash '#{ROOT}/scripts/release/make_dmg.sh' '#{app_path}' '#{dmg_path}'")
+    sh("xcrun notarytool submit '#{dmg_path}' --keychain-profile '#{profile}' --wait")
+    sh("xcrun stapler staple '#{dmg_path}'")
+    sh("xcrun stapler validate '#{dmg_path}'")
+    UI.success("macOS DMG signed with Developer ID, notarized and stapled: #{dmg_path}")
   end
 end

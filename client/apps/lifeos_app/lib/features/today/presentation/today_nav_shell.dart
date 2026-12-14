@@ -54,9 +54,10 @@ class _TodayNavShellState extends ConsumerState<TodayNavShell> {
       (Icons.grid_view_outlined, Icons.grid_view, l10n.tabPulse),
       (Icons.auto_awesome_outlined, Icons.auto_awesome, l10n.tabFutureSelf),
     ];
-    if (caps.isMacCompanion) {
-      // Desktop variant (Doc 09 v3.8): a left NavigationRail and a bounded
-      // content column — never a stretched phone shell with a bottom bar.
+    if (caps.isDesktop) {
+      // Desktop variant (Doc 09 v3.8/v3.9 — macOS companion + Windows
+      // desktop): a left NavigationRail and a bounded content column — never
+      // a stretched phone shell with a bottom bar.
       return Scaffold(
         body: Row(
           children: [
