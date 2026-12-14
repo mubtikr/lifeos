@@ -6,25 +6,37 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::State;
+use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use axum::routing::get;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
+use crate::auth::error::{auth_problem, unavailable};
 use crate::auth::AuthUser;
 use crate::AppState;
 
-/// Fan-out registry keyed by `user_id`; each socket owns one subscription.
+/// How long an undelivered pairing completion is held for a late-subscribing Mac.
+const PAIRING_PENDING_TTL: Duration = Duration::from_secs(120);
+
+/// Fan-out registry keyed by `user_id` (or pairing session id); each socket
+/// owns one subscription. Pairing rooms hold a short-lived pending envelope
+/// when the Mac's socket has not subscribed yet at confirm time (TASK-010).
 #[derive(Default)]
 pub struct WsHub {
     rooms: Mutex<HashMap<Uuid, Vec<broadcast::Sender<String>>>>,
+    pending: Mutex<HashMap<Uuid, (String, Instant)>>,
 }
 
 impl WsHub {
-    /// Subscribes a socket to the user's room.
+    /// Subscribes a socket to the user's room (or pairing session room).
+    ///
+    /// If a pairing completion was deferred while no socket was attached, it
+    /// is delivered immediately on subscription and removed from pending.
     pub fn subscribe(&self, user_id: Uuid) -> broadcast::Receiver<String> {
         let mut rooms = self
             .rooms
@@ -33,6 +45,16 @@ impl WsHub {
         let room = rooms.entry(user_id).or_default();
         room.retain(|sender| sender.receiver_count() > 0);
         let (sender, receiver) = broadcast::channel(64);
+        if let Some((envelope, expires_at)) = self
+            .pending
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&user_id)
+        {
+            if Instant::now() < expires_at {
+                let _ = sender.send(envelope);
+            }
+        }
         room.push(sender);
         receiver
     }
@@ -49,6 +71,22 @@ impl WsHub {
                 rooms.remove(&user_id);
             }
         }
+    }
+
+    /// Publishes a pairing completion to the session room, or holds it for a
+    /// short TTL so a reconnecting Mac collects it on subscribe (TASK-010 AC3).
+    pub fn publish_or_defer(&self, session_id: Uuid, envelope: &str) -> usize {
+        let delivered = self.publish(session_id, envelope);
+        if delivered == 0 {
+            let now = Instant::now();
+            let mut pending = self
+                .pending
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            pending.retain(|_, (_, expires_at)| *expires_at > now);
+            pending.insert(session_id, (envelope.to_owned(), now + PAIRING_PENDING_TTL));
+        }
+        delivered
     }
 
     /// Publishes an envelope to every live socket of `user_id`.
@@ -74,7 +112,11 @@ impl WsHub {
 
 /// Builds the `/api/v1/ws` sub-router.
 pub fn routes() -> axum::Router<AppState> {
-    axum::Router::new().route("/ws", get(upgrade))
+    axum::Router::new()
+        .route("/ws", get(upgrade))
+        // Pre-auth pairing room (TASK-010): the unpaired Mac cannot present a
+        // JWT yet, so the socket is authenticated by the session attestation.
+        .route("/ws/pair/{session_id}", get(pair_upgrade))
 }
 
 /// Envelope set the room relay accepts (Doc 07 §3.1-4).
@@ -101,14 +143,45 @@ async fn upgrade(
 ) -> Response {
     let receiver = state.hub().subscribe(user.user_id);
     let hub = state.hub_arc();
-    upgrade.on_upgrade(move |socket| run_socket(socket, receiver, hub, user.user_id))
+    upgrade.on_upgrade(move |socket| run_socket(socket, receiver, hub, user.user_id, true))
+}
+
+async fn pair_upgrade(
+    State(state): State<AppState>,
+    Path(session_id): Path<Uuid>,
+    headers: HeaderMap,
+    upgrade: WebSocketUpgrade,
+) -> Response {
+    let instance = format!("/api/v1/ws/pair/{session_id}");
+    let Some(auth) = state.auth() else {
+        return unavailable(instance);
+    };
+    let Some(secret) = headers
+        .get("x-pairing-secret")
+        .and_then(|value| value.to_str().ok())
+    else {
+        return auth_problem(
+            &lifeos_application::auth::AuthError::InvalidRequest(
+                "X-Pairing-Secret header is required".to_owned(),
+            ),
+            instance,
+        );
+    };
+    if let Err(error) = auth.verify_pair_session(session_id, secret).await {
+        return auth_problem(&error, instance);
+    }
+    // Room keyed by the pairing session id (a UUID, same map as user rooms).
+    let receiver = state.hub().subscribe(session_id);
+    let hub = state.hub_arc();
+    upgrade.on_upgrade(move |socket| run_socket(socket, receiver, hub, session_id, false))
 }
 
 async fn run_socket(
     mut socket: WebSocket,
     mut receiver: broadcast::Receiver<String>,
     hub: Arc<WsHub>,
-    user_id: Uuid,
+    room_id: Uuid,
+    relay: bool,
 ) {
     loop {
         tokio::select! {
@@ -125,9 +198,12 @@ async fn run_socket(
                 Some(Ok(Message::Text(text))) => {
                     // Relay only well-formed typed envelopes inside the caller's
                     // own room; the client can never publish to another user.
-                    if let Ok(envelope) = serde_json::from_str::<Envelope>(&text) {
-                        if ENVELOPE_TYPES.contains(&envelope.kind.as_str()) {
-                            hub.publish(user_id, &text);
+                    // Pairing-room sockets are receive-only.
+                    if relay {
+                        if let Ok(envelope) = serde_json::from_str::<Envelope>(&text) {
+                            if ENVELOPE_TYPES.contains(&envelope.kind.as_str()) {
+                                hub.publish(room_id, &text);
+                            }
                         }
                     }
                 }
@@ -137,5 +213,5 @@ async fn run_socket(
         }
     }
     drop(receiver);
-    hub.prune(user_id);
+    hub.prune(room_id);
 }

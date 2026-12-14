@@ -76,5 +76,7 @@
 	<string>LifeOS lets you attach a photo from your library to today's Memory Anchor so the day stays memorable.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>LifeOS uses Face ID to unlock your private finances, health data and journal on this device.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LifeOS uses the camera only to scan the pairing QR code shown on your Mac.</string>
 </dict>
 </plist>

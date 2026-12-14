@@ -185,14 +185,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pairingTitle => 'ربط جهاز Mac';
 
   @override
-  String get pairingSubtitle =>
-      'امسح هذا الرمز على جهاز Mac، أو اكتب الأرقام الستة في تطبيق LifeOS لـ macOS.';
-
-  @override
-  String get pairingHint =>
-      'الرمز يُستخدم مرة واحدة ويعمل على الجهازين في الحساب نفسه.';
-
-  @override
   String get pairingErrorTitle => 'تعذّر بدء الربط.';
 
   @override
@@ -260,7 +252,141 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsPairSubtitle =>
-      'اعرض رمز QR ورمزاً من 6 أرقام لتسجيل الدخول على جهاز Mac.';
+      'امسح رمز QR الظاهر على جهاز Mac لتسجيل الدخول عليه.';
+
+  @override
+  String get macSignInTitle => 'سجّل الدخول من هاتفك';
+
+  @override
+  String get macSignInSubtitle =>
+      'افتح LifeOS على هاتفك، اضغط على «ربط جهاز Mac»، ثم امسح هذا الرمز.';
+
+  @override
+  String get macSignInNewCode => 'رمز جديد';
+
+  @override
+  String get macSignInOffline =>
+      'لا يوجد اتصال. يتجدد الرمز تلقائيًا عند عودة الاتصال.';
+
+  @override
+  String get macSignInErrorTitle => 'تعذّر بدء الربط.';
+
+  @override
+  String get macSignInErrorMessage => 'تحقق من اتصالك ثم حاول مرة أخرى.';
+
+  @override
+  String macSignInConnected(String deviceName) {
+    return 'تم الاتصال بـ $deviceName';
+  }
+
+  @override
+  String get scannerHint => 'وجّه هاتفك نحو رمز QR الظاهر على جهاز Mac.';
+
+  @override
+  String get scannerStarting => 'جارٍ تشغيل الكاميرا…';
+
+  @override
+  String get scannerPermissionTitle => 'نحتاج إلى إذن الكاميرا';
+
+  @override
+  String get scannerPermissionMessage =>
+      'يحتاج LifeOS إلى الكاميرا لمسح رمز الربط.';
+
+  @override
+  String get scannerInvalidTitle =>
+      'انتهت صلاحية هذا الرمز أو تم استخدامه من قبل.';
+
+  @override
+  String get scannerInvalidMessage => 'اطلب من جهاز Mac عرض رمز جديد.';
+
+  @override
+  String get scannerWrongServerTitle => 'هذا الرمز يخص خادم LifeOS آخر.';
+
+  @override
+  String get scannerWrongServerMessage =>
+      'تأكد من أن الجهازين يستخدمان الخادم نفسه ثم حاول مرة أخرى.';
+
+  @override
+  String get scannerOffline => 'أنت غير متصل. المسح يحتاج إلى اتصال بالإنترنت.';
+
+  @override
+  String get confirmPairingTitle => 'تسجيل الدخول على هذا الجهاز؟';
+
+  @override
+  String confirmPairingBody(String deviceName) {
+    return 'سيتم تسجيل الدخول لجهاز «$deviceName» إلى حسابك في LifeOS.';
+  }
+
+  @override
+  String confirmPairingAccount(String email) {
+    return 'الحساب: $email';
+  }
+
+  @override
+  String get confirmPairingWarning =>
+      'أكّد فقط إذا كان هذا هو جهاز Mac الموجود أمامك.';
+
+  @override
+  String get confirmPairingConfirm => 'تسجيل الدخول';
+
+  @override
+  String get confirmPairingCancel => 'إلغاء';
+
+  @override
+  String get pairingConnectedTitle => 'تم ربط جهاز Mac';
+
+  @override
+  String pairingConnectedBody(String deviceName) {
+    return 'تم تسجيل الدخول لجهاز $deviceName إلى حسابك في LifeOS.';
+  }
+
+  @override
+  String get pairingFailedMessage => 'فشل الربط. ربما انتهت صلاحية الرمز.';
+
+  @override
+  String get devicesTitle => 'الأجهزة';
+
+  @override
+  String get devicesEmptyMessage =>
+      'لا توجد أجهزة بعد. اربط جهاز Mac ليظهر هنا.';
+
+  @override
+  String get devicesErrorTitle => 'تعذّر تحميل أجهزتك.';
+
+  @override
+  String get devicesRevoked => 'تم تسجيل الخروج';
+
+  @override
+  String get devicesActive => 'نشط';
+
+  @override
+  String get devicesRevokeAction => 'تسجيل الخروج';
+
+  @override
+  String get devicesRevokeTitle => 'تسجيل الخروج من هذا الجهاز؟';
+
+  @override
+  String devicesRevokeBody(String deviceName) {
+    return 'سيتم تسجيل خروج «$deviceName» من حسابك في LifeOS فورًا.';
+  }
+
+  @override
+  String devicesRevokedSnack(String deviceName) {
+    return 'تم تسجيل خروج $deviceName.';
+  }
+
+  @override
+  String get devicesRevokeFailed =>
+      'تعذّر تسجيل خروج ذلك الجهاز. حاول مرة أخرى.';
+
+  @override
+  String get devicePlatformMac => 'جهاز Mac';
+
+  @override
+  String get devicePlatformIos => 'هاتف iPhone / iPad';
+
+  @override
+  String get devicePlatformAndroid => 'هاتف Android';
 
   @override
   String get onboardingEmptyTitle => 'لنبدأ الحفر.';
@@ -760,4 +886,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get minuteShort => 'دقيقة';
+
+  @override
+  String get macSignInExpired =>
+      'انتهت صلاحية هذا الرمز. اضغط على «رمز جديد» لعرض رمز آخر.';
+
+  @override
+  String get pairingDone => 'تم';
 }

@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:api_client/api.dart';
+import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/core/realtime/lifeos_realtime.dart';
+import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_controller.g.dart';
@@ -43,6 +46,12 @@ final class RateLimited extends AuthFailure {
   const RateLimited();
 }
 
+/// The scanned pairing code/session expired or was already used (410).
+final class PairingExpired extends AuthFailure {
+  /// Creates the failure.
+  const PairingExpired();
+}
+
 /// Device/network unreachable.
 final class NetworkFailure extends AuthFailure {
   /// Creates the failure.
@@ -66,6 +75,32 @@ final class ServerRejected extends AuthFailure {
 
   /// The ProblemDetails `detail` string, or null when unavailable.
   final String? detail;
+}
+
+/// Outcome of a pre-auth pairing request from the Mac (TASK-010).
+sealed class PairRequestOutcome {
+  const PairRequestOutcome();
+}
+
+/// The server started a short-lived pairing session.
+final class PairRequestStarted extends PairRequestOutcome {
+  /// Creates the started outcome.
+  const PairRequestStarted(this.response);
+
+  /// Session id, code, expiry and echoed device name.
+  final PairRequestResponse response;
+}
+
+/// The request could not reach the server (offline / timeout).
+final class PairRequestOffline extends PairRequestOutcome {
+  /// Creates the offline outcome.
+  const PairRequestOffline();
+}
+
+/// The server rejected the request or the response was unreadable.
+final class PairRequestFailed extends PairRequestOutcome {
+  /// Creates the failed outcome.
+  const PairRequestFailed();
 }
 
 /// Signed-in or signed-out session state.
@@ -124,6 +159,42 @@ AuthFailure mapAuthFailure(Object error, {bool isSignUp = false}) {
   return const UnknownFailure();
 }
 
+/// Maps a raw pairing-gateway failure (`DioException`/contract exception) to
+/// the calm copy hierarchy. A 410 (`pairing_expired`) is the explicit expired
+/// / already-used state (TASK-010 AC4).
+AuthFailure mapPairingFailure(Object error) {
+  if (error is DioException) {
+    final status = error.response?.statusCode;
+    final data = error.response?.data;
+    final code = data is Map ? data['code'] : null;
+    if (status == 410 || code == 'pairing_expired') {
+      return const PairingExpired();
+    }
+    if (status == 429) return const RateLimited();
+    if (status == 400 && data is Map && data['detail'] is String) {
+      return ServerRejected(data['detail'] as String);
+    }
+    if (error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout) {
+      return const NetworkFailure();
+    }
+    return const UnknownFailure();
+  }
+  if (error is ApiException) {
+    if (error.innerException != null) return const NetworkFailure();
+    final problem = _problemFrom(error.message);
+    if (problem?.code == 'pairing_expired' || error.code == 410) {
+      return const PairingExpired();
+    }
+    if (error.code == 429) return const RateLimited();
+    return const UnknownFailure();
+  }
+  if (error is TimeoutException) return const NetworkFailure();
+  return const UnknownFailure();
+}
+
 /// Decodes an RFC 7807 body held in `ApiException.message`, or null when the
 /// body is not a complete ProblemDetails envelope.
 ProblemDetails? _problemFrom(String? raw) {
@@ -171,7 +242,7 @@ class AuthController extends _$AuthController {
         LoginRequest(email: email, password: password),
       );
       if (token == null) return const UnknownFailure();
-      await _persist(token);
+      await _persist(token, email: email);
       return null;
     } on Object catch (error) {
       return mapAuthFailure(error);
@@ -185,7 +256,7 @@ class AuthController extends _$AuthController {
         RegisterRequest(email: email, password: password),
       );
       if (token == null) return const UnknownFailure();
-      await _persist(token);
+      await _persist(token, email: email);
       return null;
     } on Object catch (error) {
       return mapAuthFailure(error, isSignUp: true);
@@ -225,13 +296,85 @@ class AuthController extends _$AuthController {
     }
   }
 
-  /// Issues the Mac-to-iPhone pairing QR/6-digit code (Doc 07 §6.1-39).
-  Future<PairStartResponse?> startPairing() async {
+  /// Starts a pre-auth pairing session on this Mac (TASK-010 AC1/AC7): the
+  /// brand-new Mac needs no credentials at all — pairing is its sign-in.
+  Future<PairRequestOutcome> startPairRequest({
+    required String deviceName,
+    required String attestationSecret,
+  }) async {
     try {
-      return await ref.read(pairingGatewayProvider).start();
+      final response = await ref
+          .read(pairRequestGatewayProvider)
+          .start(deviceName: deviceName, attestationSecret: attestationSecret);
+      return PairRequestStarted(response);
+    } on DioException catch (error) {
+      final unreachable =
+          error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout;
+      return unreachable
+          ? const PairRequestOffline()
+          : const PairRequestFailed();
     } on Object {
-      return null;
+      return const PairRequestFailed();
     }
+  }
+
+  /// Confirms the scanned Mac session as the signed-in phone (AC2/AC3).
+  Future<AuthFailure?> confirmPairing({
+    required String sessionId,
+    required String code,
+    required String platform,
+    required String deviceName,
+  }) async {
+    try {
+      await ref
+          .read(pairingGatewayProvider)
+          .confirm(
+            sessionId: sessionId,
+            code: code,
+            platform: platform,
+            deviceName: deviceName,
+          );
+      return null;
+    } on Object catch (error) {
+      return mapPairingFailure(error);
+    }
+  }
+
+  /// Signs this Mac in with the token pair delivered over the pairing channel
+  /// (TASK-010 Edit 1): stores only the Mac's own tokens, never credentials.
+  Future<void> acceptPairing(PairingCompletion completion) async {
+    await _session.save(
+      AuthTokens(
+        accessToken: completion.accessToken,
+        refreshToken: completion.refreshToken,
+      ),
+    );
+    await _session.savePairedDeviceId(completion.deviceId);
+    // Pairing-confirm is only reachable from a phone that already finished
+    // the excavation wizard (Settings lives behind the /onboarding gate), so
+    // this account is onboarded: the Mac lands straight in the live companion
+    // instead of replaying the wizard on a brand-new device (TASK-010 AC7).
+    try {
+      final store = await ref.read(onboardingCompletionStoreProvider.future);
+      await store.markComplete();
+    } on Object {
+      // Never block a completed sign-in on a local preference write.
+    }
+    state = const AsyncData(AuthSignedIn());
+  }
+
+  /// Handles a realtime `device.revoked`: when this build was signed in by
+  /// pairing and the event matches it, clears the session immediately.
+  Future<bool> handleDeviceRevoked(String deviceId) async {
+    final paired = await _session.pairedDeviceId();
+    if (paired == null || paired != deviceId) return false;
+    await _clearLocalCache();
+    await _session.clear();
+    state = const AsyncData(AuthSignedOut());
+    return true;
   }
 
   /// Clears the Keychain session and returns to the auth gate.
@@ -251,13 +394,16 @@ class AuthController extends _$AuthController {
     state = const AsyncData(AuthSignedOut());
   }
 
-  Future<void> _persist(TokenResponse token) async {
+  Future<void> _persist(TokenResponse token, {String? email}) async {
     await _session.save(
       AuthTokens(
         accessToken: token.accessToken,
         refreshToken: token.refreshToken,
       ),
     );
+    if (email != null) {
+      await _session.saveAccountEmail(email.trim().toLowerCase());
+    }
     state = const AsyncData(AuthSignedIn());
   }
 }

@@ -13,58 +13,42 @@ part of openapi.api;
 class PairConfirmResponse {
   /// Returns a new [PairConfirmResponse] instance.
   PairConfirmResponse({
-    required this.accessToken,
     required this.deviceId,
-    required this.expiresIn,
-    required this.refreshToken,
-    required this.tokenType,
+    required this.deviceName,
+    required this.phoneDeviceName,
   });
 
-  /// Access JWT for the paired device.
-  String accessToken;
-
-  /// Created device id.
+  /// Created Mac device id.
   String deviceId;
 
-  /// Access-token lifetime in seconds.
-  int expiresIn;
+  /// Mac device name (from the scanned session).
+  String deviceName;
 
-  /// Rotating refresh secret for the paired device.
-  String refreshToken;
-
-  /// Always `Bearer`.
-  String tokenType;
+  /// Confirming phone's device name, echoed to the Mac.
+  String phoneDeviceName;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PairConfirmResponse &&
-          other.accessToken == accessToken &&
           other.deviceId == deviceId &&
-          other.expiresIn == expiresIn &&
-          other.refreshToken == refreshToken &&
-          other.tokenType == tokenType;
+          other.deviceName == deviceName &&
+          other.phoneDeviceName == phoneDeviceName;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accessToken.hashCode) +
-      (deviceId.hashCode) +
-      (expiresIn.hashCode) +
-      (refreshToken.hashCode) +
-      (tokenType.hashCode);
+      (deviceId.hashCode) + (deviceName.hashCode) + (phoneDeviceName.hashCode);
 
   @override
   String toString() =>
-      'PairConfirmResponse[accessToken=$accessToken, deviceId=$deviceId, expiresIn=$expiresIn, refreshToken=$refreshToken, tokenType=$tokenType]';
+      'PairConfirmResponse[deviceId=$deviceId, deviceName=$deviceName, phoneDeviceName=$phoneDeviceName]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-    json[r'access_token'] = this.accessToken;
     json[r'device_id'] = this.deviceId;
-    json[r'expires_in'] = this.expiresIn;
-    json[r'refresh_token'] = this.refreshToken;
-    json[r'token_type'] = this.tokenType;
+    json[r'device_name'] = this.deviceName;
+    json[r'phone_device_name'] = this.phoneDeviceName;
     return json;
   }
 
@@ -89,11 +73,9 @@ class PairConfirmResponse {
       }());
 
       return PairConfirmResponse(
-        accessToken: mapValueOfType<String>(json, r'access_token')!,
         deviceId: mapValueOfType<String>(json, r'device_id')!,
-        expiresIn: mapValueOfType<int>(json, r'expires_in')!,
-        refreshToken: mapValueOfType<String>(json, r'refresh_token')!,
-        tokenType: mapValueOfType<String>(json, r'token_type')!,
+        deviceName: mapValueOfType<String>(json, r'device_name')!,
+        phoneDeviceName: mapValueOfType<String>(json, r'phone_device_name')!,
       );
     }
     return null;
@@ -150,10 +132,8 @@ class PairConfirmResponse {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'access_token',
     'device_id',
-    'expires_in',
-    'refresh_token',
-    'token_type',
+    'device_name',
+    'phone_device_name',
   };
 }

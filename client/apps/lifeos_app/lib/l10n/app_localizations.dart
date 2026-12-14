@@ -434,18 +434,6 @@ abstract class AppLocalizations {
   /// **'Pair your Mac'**
   String get pairingTitle;
 
-  /// No description provided for @pairingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan this code on your Mac, or type the 6 digits into LifeOS for macOS.'**
-  String get pairingSubtitle;
-
-  /// No description provided for @pairingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The code is single-use and works for both devices on the same account.'**
-  String get pairingHint;
-
   /// No description provided for @pairingErrorTitle.
   ///
   /// In en, this message translates to:
@@ -569,8 +557,236 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPairSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Show a QR and 6-digit code to sign in on your Mac.'**
+  /// **'Scan the QR code shown on your Mac to sign it in.'**
   String get settingsPairSubtitle;
+
+  /// No description provided for @macSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your phone'**
+  String get macSignInTitle;
+
+  /// No description provided for @macSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open LifeOS on your phone, tap Pair a Mac, and scan this code.'**
+  String get macSignInSubtitle;
+
+  /// No description provided for @macSignInNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get macSignInNewCode;
+
+  /// No description provided for @macSignInOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. The code refreshes automatically when you\'re back online.'**
+  String get macSignInOffline;
+
+  /// No description provided for @macSignInErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t start pairing.'**
+  String get macSignInErrorTitle;
+
+  /// No description provided for @macSignInErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get macSignInErrorMessage;
+
+  /// No description provided for @macSignInConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {deviceName}'**
+  String macSignInConnected(String deviceName);
+
+  /// No description provided for @scannerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your phone at the QR code on your Mac.'**
+  String get scannerHint;
+
+  /// No description provided for @scannerStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting camera…'**
+  String get scannerStarting;
+
+  /// No description provided for @scannerPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is needed'**
+  String get scannerPermissionTitle;
+
+  /// No description provided for @scannerPermissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS needs camera access to scan the pairing code.'**
+  String get scannerPermissionMessage;
+
+  /// No description provided for @scannerInvalidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This code expired or was already used.'**
+  String get scannerInvalidTitle;
+
+  /// No description provided for @scannerInvalidMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your Mac to show a new code.'**
+  String get scannerInvalidMessage;
+
+  /// No description provided for @scannerWrongServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is for a different LifeOS server.'**
+  String get scannerWrongServerTitle;
+
+  /// No description provided for @scannerWrongServerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure both devices use the same server, then try again.'**
+  String get scannerWrongServerMessage;
+
+  /// No description provided for @scannerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Scanning needs a connection.'**
+  String get scannerOffline;
+
+  /// No description provided for @confirmPairingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in this Mac?'**
+  String get confirmPairingTitle;
+
+  /// No description provided for @confirmPairingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will sign in \'{deviceName}\' to your LifeOS account.'**
+  String confirmPairingBody(String deviceName);
+
+  /// No description provided for @confirmPairingAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account: {email}'**
+  String confirmPairingAccount(String email);
+
+  /// No description provided for @confirmPairingWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Only confirm if this is the Mac in front of you.'**
+  String get confirmPairingWarning;
+
+  /// No description provided for @confirmPairingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in Mac'**
+  String get confirmPairingConfirm;
+
+  /// No description provided for @confirmPairingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get confirmPairingCancel;
+
+  /// No description provided for @pairingConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac connected'**
+  String get pairingConnectedTitle;
+
+  /// No description provided for @pairingConnectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} is now signed in to your LifeOS account.'**
+  String pairingConnectedBody(String deviceName);
+
+  /// No description provided for @pairingFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing failed. The code may have expired.'**
+  String get pairingFailedMessage;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices yet. Pair a Mac to see it here.'**
+  String get devicesEmptyMessage;
+
+  /// No description provided for @devicesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your devices.'**
+  String get devicesErrorTitle;
+
+  /// No description provided for @devicesRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get devicesRevoked;
+
+  /// No description provided for @devicesActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get devicesActive;
+
+  /// No description provided for @devicesRevokeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get devicesRevokeAction;
+
+  /// No description provided for @devicesRevokeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out this device?'**
+  String get devicesRevokeTitle;
+
+  /// No description provided for @devicesRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will sign \'{deviceName}\' out of your LifeOS account immediately.'**
+  String devicesRevokeBody(String deviceName);
+
+  /// No description provided for @devicesRevokedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} signed out.'**
+  String devicesRevokedSnack(String deviceName);
+
+  /// No description provided for @devicesRevokeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t sign that device out. Try again.'**
+  String get devicesRevokeFailed;
+
+  /// No description provided for @devicePlatformMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac'**
+  String get devicePlatformMac;
+
+  /// No description provided for @devicePlatformIos.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone / iPad'**
+  String get devicePlatformIos;
+
+  /// No description provided for @devicePlatformAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android'**
+  String get devicePlatformAndroid;
 
   /// No description provided for @onboardingEmptyTitle.
   ///
@@ -1513,6 +1729,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'min'**
   String get minuteShort;
+
+  /// No description provided for @macSignInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code expired. Tap New code to show a fresh one.'**
+  String get macSignInExpired;
+
+  /// No description provided for @pairingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get pairingDone;
 }
 
 class _AppLocalizationsDelegate

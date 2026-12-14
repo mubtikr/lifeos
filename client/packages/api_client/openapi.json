@@ -179,6 +179,42 @@
         }
       }
     },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "`GET /api/v1/auth/me`: the signed-in account's login email.",
+        "operationId": "auth_me",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "tags": [
@@ -302,12 +338,48 @@
         }
       }
     },
+    "/api/v1/devices": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "`GET /api/v1/devices`: the account's devices for the Settings list (AC3).",
+        "operationId": "device_list",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/devices/pair/confirm": {
       "post": {
         "tags": [
           "Devices"
         ],
-        "summary": "`POST /api/v1/devices/pair/confirm`: unauthenticated Mac redeems the code.",
+        "summary": "`POST /api/v1/devices/pair/confirm`: the signed-in phone approves the\nscanned session; the Mac receives its token pair over the open pairing\nWebSocket channel (TASK-010 AC2/AC3/AC7).",
         "operationId": "device_pair_confirm",
         "requestBody": {
           "content": {
@@ -339,29 +411,8 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/v1/devices/pair/start": {
-      "post": {
-        "tags": [
-          "Devices"
-        ],
-        "summary": "`POST /api/v1/devices/pair/start`: signed-in device issues a 6-digit code.",
-        "operationId": "device_pair_start",
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PairStartResponse"
-                }
-              }
-            }
           },
-          "401": {
+          "410": {
             "description": "",
             "content": {
               "application/json": {
@@ -377,6 +428,57 @@
             "bearer": []
           }
         ]
+      }
+    },
+    "/api/v1/devices/pair/request": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "`POST /api/v1/devices/pair/request`: pre-auth Mac starts a short-lived\npairing session and displays the QR (TASK-010 AC1/AC7).",
+        "operationId": "device_pair_request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairRequestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/devices/register": {
@@ -420,6 +522,64 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/devices/{device_id}/revoke": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "`POST /api/v1/devices/{device_id}/revoke`: remote revocation of a paired Mac\n(TASK-010 Edit 1): kills its refresh sessions and notifies it in realtime.",
+        "operationId": "device_revoke",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "description": "Device to revoke",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeDeviceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "",
             "content": {
               "application/json": {
@@ -1690,6 +1850,83 @@
         ]
       }
     },
+    "/api/v1/laser/sessions/toggle": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/laser/sessions/toggle`: starts a Laser session for today's\nHighlight, or pauses the active one; emits `laser.state_changed`.",
+        "operationId": "laser_sessions_toggle",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaserToggleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No active Highlight is locked for today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/memory-anchors": {
       "get": {
         "tags": [
@@ -1884,6 +2121,139 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PhotoUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/telemetry/sessions/batch": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/telemetry/sessions/batch`: flushes buffered 1-minute\nactivity blocks; replayed blocks are counted as duplicates, never inserted.",
+        "operationId": "telemetry_sessions_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetryBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/telemetry/sessions/summary": {
+      "get": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`GET /api/v1/telemetry/sessions/summary?date=YYYY-MM-DD`: today's live\nfocus breakdown plus the active Laser session.",
+        "operationId": "telemetry_sessions_summary",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Calendar day (YYYY-MM-DD); defaults to today in the user's timezone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetrySummaryResponse"
                 }
               }
             }
@@ -2420,6 +2790,62 @@
           }
         }
       },
+      "DeviceListItem": {
+        "type": "object",
+        "description": "One device row in the Settings device list.",
+        "required": [
+          "device_id",
+          "platform"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Device id."
+          },
+          "device_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name captured at pairing/registration time."
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last time the device was seen (ISO-8601), when known."
+          },
+          "platform": {
+            "type": "string",
+            "description": "`ios`, `macos` or `android`."
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO-8601 revocation time; absent while the device is live."
+          }
+        }
+      },
+      "DeviceListResponse": {
+        "type": "object",
+        "description": "`GET /api/v1/devices` response.",
+        "required": [
+          "devices"
+        ],
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceListItem"
+            },
+            "description": "The account's devices, newest seen first."
+          }
+        }
+      },
       "DeviceRegisterRequest": {
         "type": "object",
         "description": "`POST /api/v1/devices/register` body.",
@@ -2712,6 +3138,68 @@
           }
         }
       },
+      "LaserSessionDto": {
+        "type": "object",
+        "description": "One stored Laser session.",
+        "required": [
+          "id",
+          "started_at",
+          "mode"
+        ],
+        "properties": {
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Session end (RFC 3339); `null` while active."
+          },
+          "highlight_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The Highlight the session serves, when linked."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "mode": {
+            "type": "string",
+            "description": "`standard`, `deep_lock` or `research`."
+          },
+          "started_at": {
+            "type": "string",
+            "description": "Session start (RFC 3339)."
+          }
+        }
+      },
+      "LaserToggleResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/laser/sessions/toggle` response.",
+        "required": [
+          "active",
+          "replayed",
+          "session"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "True when a session is now active."
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the `Idempotency-Key` had already been applied."
+          },
+          "session": {
+            "$ref": "#/components/schemas/LaserSessionDto",
+            "description": "The session started, paused, or previously written."
+          }
+        }
+      },
       "LockHighlightRequest": {
         "type": "object",
         "description": "`POST /api/v1/highlights/today` body.",
@@ -2779,6 +3267,19 @@
           }
         }
       },
+      "MeResponse": {
+        "type": "object",
+        "description": "`GET /api/v1/auth/me` response: the signed-in account identity.",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Login email of the authenticated account."
+          }
+        }
+      },
       "MemoryAnchorDto": {
         "type": "object",
         "description": "One stored Evening Memory Anchor.",
@@ -2840,74 +3341,108 @@
       },
       "PairConfirmRequest": {
         "type": "object",
-        "description": "`POST /api/v1/devices/pair/confirm` body.",
+        "description": "`POST /api/v1/devices/pair/confirm` body (signed-in phone).",
         "required": [
+          "session_id",
           "code",
-          "platform"
+          "platform",
+          "device_name"
         ],
         "properties": {
           "code": {
             "type": "string",
-            "description": "Six-digit pairing code from the signed-in device."
+            "description": "Single-use six-digit code parsed from the scanned QR."
+          },
+          "device_name": {
+            "type": "string",
+            "description": "The phone's display name, echoed to the Mac."
           },
           "platform": {
             "type": "string",
-            "description": "`ios`, `macos` or `android`."
+            "description": "`ios` or `android` — the phone doing the confirming."
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Session id parsed from the scanned QR."
           }
         }
       },
       "PairConfirmResponse": {
         "type": "object",
-        "description": "`POST /api/v1/devices/pair/confirm` response: the new device + its session.",
+        "description": "`POST /api/v1/devices/pair/confirm` response: the Mac that joined the account.",
         "required": [
           "device_id",
-          "access_token",
-          "refresh_token",
-          "token_type",
-          "expires_in"
+          "device_name",
+          "phone_device_name"
         ],
         "properties": {
-          "access_token": {
-            "type": "string",
-            "description": "Access JWT for the paired device."
-          },
           "device_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Created device id."
+            "description": "Created Mac device id."
           },
-          "expires_in": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Access-token lifetime in seconds."
-          },
-          "refresh_token": {
+          "device_name": {
             "type": "string",
-            "description": "Rotating refresh secret for the paired device."
+            "description": "Mac device name (from the scanned session)."
           },
-          "token_type": {
+          "phone_device_name": {
             "type": "string",
-            "description": "Always `Bearer`."
+            "description": "Confirming phone's device name, echoed to the Mac."
           }
         }
       },
-      "PairStartResponse": {
+      "PairRequestRequest": {
         "type": "object",
-        "description": "`POST /api/v1/devices/pair/start` response.",
+        "description": "`POST /api/v1/devices/pair/request` body (pre-auth, TASK-010).",
         "required": [
+          "platform",
+          "device_name",
+          "attestation_secret"
+        ],
+        "properties": {
+          "attestation_secret": {
+            "type": "string",
+            "description": "Client-generated secret only the Mac holds; binds the WS socket."
+          },
+          "device_name": {
+            "type": "string",
+            "description": "Human-readable Mac name shown on the phone's confirm sheet."
+          },
+          "platform": {
+            "type": "string",
+            "description": "Must be `macos`: only the desktop companion starts a session."
+          }
+        }
+      },
+      "PairRequestResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/devices/pair/request` response.",
+        "required": [
+          "session_id",
           "code",
-          "expires_in"
+          "expires_in",
+          "device_name"
         ],
         "properties": {
           "code": {
             "type": "string",
-            "description": "Six-digit pairing code."
+            "description": "Single-use six-digit fallback code."
+          },
+          "device_name": {
+            "type": "string",
+            "description": "Echo of the Mac's device name."
           },
           "expires_in": {
             "type": "integer",
             "format": "int64",
-            "description": "Code lifetime in seconds.",
+            "description": "Session lifetime in seconds.",
             "minimum": 0
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Session id carried in the QR alongside the code."
           }
         }
       },
@@ -3418,6 +3953,173 @@
           "new_password": {
             "type": "string",
             "description": "New password (8-128 characters)."
+          }
+        }
+      },
+      "RevokeDeviceResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/devices/{id}/revoke` response.",
+        "required": [
+          "device_id",
+          "revoked"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Revoked device id."
+          },
+          "revoked": {
+            "type": "boolean",
+            "description": "Always true on success (absence is a 404 Problem Details)."
+          }
+        }
+      },
+      "TelemetryBatchRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/telemetry/sessions/batch` body.",
+        "required": [
+          "sessions"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetrySessionRequest"
+            },
+            "description": "The buffered 1-minute activity blocks being flushed."
+          }
+        }
+      },
+      "TelemetryBatchResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/telemetry/sessions/batch` response.",
+        "required": [
+          "persisted",
+          "duplicates"
+        ],
+        "properties": {
+          "duplicates": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Blocks already stored (same `client_event_id` + `started_at`).",
+            "minimum": 0
+          },
+          "persisted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Blocks newly persisted.",
+            "minimum": 0
+          }
+        }
+      },
+      "TelemetrySessionRequest": {
+        "type": "object",
+        "description": "One telemetry session block in a flush batch (TASK-106).",
+        "required": [
+          "client_event_id",
+          "started_at",
+          "duration_sec",
+          "focus_class"
+        ],
+        "properties": {
+          "app_bundle_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Frontmost application bundle id."
+          },
+          "client_event_id": {
+            "type": "string",
+            "description": "Client-generated deduplication key (unique per user + `started_at`)."
+          },
+          "duration_sec": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Block length in seconds (1–3600)."
+          },
+          "focus_class": {
+            "type": "string",
+            "description": "`deep_work`, `work_maintenance`, `drift` or `other`."
+          },
+          "sanitized_domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Active browser domain/URL sample; query strings are stripped server-side."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Block start (RFC 3339)."
+          }
+        }
+      },
+      "TelemetrySummaryResponse": {
+        "type": "object",
+        "description": "`GET /api/v1/telemetry/sessions/summary` response.",
+        "required": [
+          "date",
+          "deep_work_sec",
+          "work_maintenance_sec",
+          "drift_sec",
+          "other_sec",
+          "total_sec"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The resolved calendar day (`YYYY-MM-DD`)."
+          },
+          "deep_work_sec": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Deep Work seconds."
+          },
+          "drift_sec": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Drift seconds."
+          },
+          "highlight": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HighlightDto",
+                "description": "Today's locked Highlight, when one exists (popover status + CTA)."
+              }
+            ]
+          },
+          "laser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LaserSessionDto",
+                "description": "The active Laser session, when one exists."
+              }
+            ]
+          },
+          "other_sec": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unclassified seconds."
+          },
+          "total_sec": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total tracked seconds."
+          },
+          "work_maintenance_sec": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Work Maintenance seconds."
           }
         }
       },

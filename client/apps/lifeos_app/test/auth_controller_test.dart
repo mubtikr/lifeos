@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/core/realtime/lifeos_realtime.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 TokenResponse _token(String access) => TokenResponse(
   accessToken: access,
@@ -78,22 +80,45 @@ class _FakeAuthApi extends AuthApi {
   }
 }
 
-class _FakePairing extends PairingGateway {
-  _FakePairing(this.pairResult) : super(Dio());
+class _FakePairRequest extends PairRequestGateway {
+  _FakePairRequest(this.result) : super(Dio());
 
-  final Object? pairResult;
+  final Object? result;
 
   @override
-  Future<PairStartResponse?> start() async {
-    final result = pairResult;
-    if (result is PairStartResponse) return result;
-    if (result is Exception) throw result;
-    return null;
+  Future<PairRequestResponse> start({
+    required String deviceName,
+    required String attestationSecret,
+  }) async {
+    final value = result;
+    if (value is PairRequestResponse) return value;
+    if (value is Exception) throw value;
+    throw const FormatException('no pair-request result');
+  }
+}
+
+class _FakePairing extends PairingGateway {
+  _FakePairing(this.confirmResult) : super(Dio());
+
+  final Object? confirmResult;
+
+  @override
+  Future<PairConfirmResponse> confirm({
+    required String sessionId,
+    required String code,
+    required String platform,
+    required String deviceName,
+  }) async {
+    final value = confirmResult;
+    if (value is PairConfirmResponse) return value;
+    if (value is Exception) throw value;
+    throw const FormatException('no pair-confirm result');
   }
 }
 
 ProviderContainer _container({
   required _FakeAuthApi authApi,
+  _FakePairRequest? pairRequest,
   _FakePairing? pairing,
 }) {
   final db = LifeOsDatabase(NativeDatabase.memory());
@@ -101,6 +126,9 @@ ProviderContainer _container({
     overrides: [
       lifeOsDatabaseProvider.overrideWith((ref) async => db),
       authApiProvider.overrideWithValue(authApi),
+      pairRequestGatewayProvider.overrideWithValue(
+        pairRequest ?? _FakePairRequest(null),
+      ),
       pairingGatewayProvider.overrideWithValue(
         pairing ?? _FakePairing(null),
       ),
@@ -113,6 +141,7 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
   });
 
   test('starts signed out when the Keychain holds no tokens', () async {
@@ -347,30 +376,164 @@ void main() {
     expect(tokens, isNull);
   });
 
-  test('pairing start returns the 6-digit code or null on failure', () async {
-    final pairing = _container(
-      authApi: _FakeAuthApi(null),
-      pairing: _FakePairing(
-        PairStartResponse(code: '482913', expiresIn: 600),
+  test(
+    'pair request returns the session, offline, or failed outcome',
+    () async {
+      final started = _container(
+        authApi: _FakeAuthApi(null),
+        pairRequest: _FakePairRequest(
+          PairRequestResponse(
+            sessionId: 'session-1',
+            code: '482913',
+            expiresIn: 90,
+            deviceName: 'MacBook Pro',
+          ),
+        ),
+      );
+      addTearDown(started.dispose);
+      await started.read(authControllerProvider.future);
+      final outcome = await started
+          .read(authControllerProvider.notifier)
+          .startPairRequest(
+            deviceName: 'MacBook Pro',
+            attestationSecret: 'attestation-secret-0123456789',
+          );
+      expect(outcome, isA<PairRequestStarted>());
+      expect((outcome as PairRequestStarted).response.code, '482913');
+      expect(outcome.response.sessionId, 'session-1');
+
+      final offline = _container(
+        authApi: _FakeAuthApi(null),
+        pairRequest: _FakePairRequest(
+          DioException(
+            requestOptions: RequestOptions(
+              path: '/api/v1/devices/pair/request',
+            ),
+            type: DioExceptionType.connectionError,
+          ),
+        ),
+      );
+      addTearDown(offline.dispose);
+      await offline.read(authControllerProvider.future);
+      expect(
+        await offline
+            .read(authControllerProvider.notifier)
+            .startPairRequest(
+              deviceName: 'MacBook Pro',
+              attestationSecret: 'attestation-secret-0123456789',
+            ),
+        isA<PairRequestOffline>(),
+      );
+
+      final failed = _container(
+        authApi: _FakeAuthApi(null),
+        pairRequest: _FakePairRequest(const FormatException('boom')),
+      );
+      addTearDown(failed.dispose);
+      await failed.read(authControllerProvider.future);
+      expect(
+        await failed
+            .read(authControllerProvider.notifier)
+            .startPairRequest(
+              deviceName: 'MacBook Pro',
+              attestationSecret: 'attestation-secret-0123456789',
+            ),
+        isA<PairRequestFailed>(),
+      );
+    },
+  );
+
+  test(
+    'confirm pairing maps expired codes and succeeds as the phone',
+    () async {
+      final ok = _container(
+        authApi: _FakeAuthApi(null),
+        pairing: _FakePairing(
+          PairConfirmResponse(
+            deviceId: 'mac-1',
+            deviceName: 'MacBook Pro',
+            phoneDeviceName: "Hesham's iPhone",
+          ),
+        ),
+      );
+      addTearDown(ok.dispose);
+      await ok.read(authControllerProvider.future);
+      expect(
+        await ok
+            .read(authControllerProvider.notifier)
+            .confirmPairing(
+              sessionId: 'session-1',
+              code: '482913',
+              platform: 'ios',
+              deviceName: "Hesham's iPhone",
+            ),
+        isNull,
+      );
+
+      final expired = _container(
+        authApi: _FakeAuthApi(null),
+        pairing: _FakePairing(
+          DioException(
+            requestOptions: RequestOptions(
+              path: '/api/v1/devices/pair/confirm',
+            ),
+            response: Response(
+              statusCode: 410,
+              requestOptions: RequestOptions(
+                path: '/api/v1/devices/pair/confirm',
+              ),
+              data: {'code': 'pairing_expired', 'detail': 'expired'},
+            ),
+          ),
+        ),
+      );
+      addTearDown(expired.dispose);
+      await expired.read(authControllerProvider.future);
+      expect(
+        await expired
+            .read(authControllerProvider.notifier)
+            .confirmPairing(
+              sessionId: 'session-1',
+              code: '482913',
+              platform: 'ios',
+              deviceName: "Hesham's iPhone",
+            ),
+        isA<PairingExpired>(),
+      );
+    },
+  );
+
+  test('acceptPairing signs the Mac in with its own tokens only', () async {
+    final container = _container(authApi: _FakeAuthApi(null));
+    addTearDown(container.dispose);
+    await container.read(authControllerProvider.future);
+    final notifier = container.read(authControllerProvider.notifier);
+    await notifier.acceptPairing(
+      const PairingCompletion(
+        deviceId: 'mac-1',
+        deviceName: 'MacBook Pro',
+        phoneDeviceName: "Hesham's iPhone",
+        accessToken: 'mac-access',
+        refreshToken: 'mac-refresh',
+        expiresIn: 900,
       ),
     );
-    addTearDown(pairing.dispose);
-    await pairing.read(authControllerProvider.future);
-    final response = await pairing
-        .read(authControllerProvider.notifier)
-        .startPairing();
-    expect(response?.code, '482913');
-
-    final failing = _container(
-      authApi: _FakeAuthApi(null),
-      pairing: _FakePairing(ApiException(500, 'boom')),
-    );
-    addTearDown(failing.dispose);
-    await failing.read(authControllerProvider.future);
+    final session = AuthSession();
+    final tokens = await session.read();
+    expect(tokens?.accessToken, 'mac-access');
+    expect(tokens?.refreshToken, 'mac-refresh');
+    expect(await session.pairedDeviceId(), 'mac-1');
     expect(
-      await failing.read(authControllerProvider.notifier).startPairing(),
-      isNull,
+      container.read(authControllerProvider).value?.isSignedIn,
+      isTrue,
     );
+
+    // Remote revocation for this Mac signs it out; other ids are ignored.
+    expect(await notifier.handleDeviceRevoked('other-device'), isFalse);
+    expect(container.read(authControllerProvider).value?.isSignedIn, isTrue);
+    expect(await notifier.handleDeviceRevoked('mac-1'), isTrue);
+    expect(await session.read(), isNull);
+    expect(container.read(authControllerProvider).value?.isSignedIn, isFalse);
   });
 
   test('signOut revokes the refresh token and wipes the Keychain', () async {

@@ -6,18 +6,22 @@ use chrono::{Duration, Utc};
 use uuid::Uuid;
 
 use super::ports::{
-    AuthError, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
-    RefreshTokenRecord, TokenIssuer, UserRecord,
+    AuthError, AuthStore, CredentialsHasher, DeviceRecord, EmailSender, PairingSession,
+    PairingStore, RateLimiter, RefreshTokenRecord, TokenIssuer, UserRecord,
 };
 
 /// Password-reset code lifetime: 15 minutes.
 pub const RESET_TTL_SECS: i64 = 15 * 60;
-/// Pairing-code lifetime: 10 minutes.
-pub const PAIRING_TTL_SECS: u64 = 10 * 60;
+/// Pairing-session lifetime: 90 seconds (inside the 60–120s window, TASK-010).
+pub const PAIRING_TTL_SECS: u64 = 90;
 /// Password-reset requests per hour per email (task rule: 5/hour).
 const RESET_ATTEMPTS_PER_HOUR: u32 = 5;
 /// Wrong six-digit attempts allowed per pending code.
 const RESET_CODE_ATTEMPTS: i16 = 5;
+/// Maximum characters accepted for a device display name.
+const DEVICE_NAME_MAX_CHARS: usize = 64;
+/// Minimum length of the initiator-held attestation secret.
+const ATTESTATION_SECRET_MIN_CHARS: usize = 16;
 
 /// One issued session: access JWT plus the opaque refresh secret.
 #[derive(Debug, Clone)]
@@ -28,6 +32,32 @@ pub struct TokenPair {
     pub refresh_token: String,
     /// Access-token lifetime in seconds.
     pub expires_in: i64,
+}
+
+/// A freshly started pre-auth pairing session returned to the Mac.
+#[derive(Debug, Clone)]
+pub struct PairRequest {
+    /// Session primary key (also the realtime room key).
+    pub session_id: Uuid,
+    /// Single-use six-digit fallback code.
+    pub code: String,
+    /// Session lifetime in seconds.
+    pub expires_in: u64,
+    /// Echo of the initiator's device name.
+    pub device_name: String,
+}
+
+/// The outcome of a phone-confirmed pairing: the new Mac device and its session.
+#[derive(Debug, Clone)]
+pub struct PairConfirmOutcome {
+    /// Created Mac device id.
+    pub device_id: Uuid,
+    /// Mac device name (from the QR session).
+    pub device_name: String,
+    /// Name of the confirming phone, echoed to the Mac.
+    pub phone_device_name: String,
+    /// Token pair minted for the Mac.
+    pub tokens: TokenPair,
 }
 
 /// Orchestrates the identity use-cases over the injected ports.
@@ -274,39 +304,103 @@ impl AuthService {
             .await
     }
 
-    /// Issues a ten-minute pairing code for a signed-in device.
-    pub async fn pair_start(&self, user_id: Uuid) -> Result<String, AuthError> {
-        if !self
-            .limiter
-            .allow(&format!("pair-start:{user_id}"), 10, 3600)
-            .await?
-        {
-            return Err(AuthError::RateLimited);
+    /// Starts a pre-auth pairing session on the Mac (TASK-010, AC1/AC7).
+    ///
+    /// The brand-new Mac sends only its device name, platform and a
+    /// client-generated attestation secret; nothing here proves an account
+    /// yet — the phone's confirm binds the session to its signed-in account.
+    pub async fn pair_request(
+        &self,
+        platform: &str,
+        device_name: &str,
+        attestation_secret: &str,
+        client_hint: &str,
+    ) -> Result<PairRequest, AuthError> {
+        if platform != "macos" {
+            return Err(invalid("only macOS may start a pairing session"));
         }
+        let device_name = device_name.trim();
+        if device_name.is_empty() || device_name.chars().count() > DEVICE_NAME_MAX_CHARS {
+            return Err(invalid("device_name must be 1 to 64 characters"));
+        }
+        if attestation_secret.chars().count() < ATTESTATION_SECRET_MIN_CHARS {
+            return Err(invalid("attestation_secret is too short"));
+        }
+        // Pre-auth endpoint: bound per client hint and globally so a fresh
+        // attacker cannot mint sessions without limit.
+        for (key, max, window) in [
+            (format!("pair-request:client:{client_hint}"), 10, 60),
+            ("pair-request:global".to_owned(), 120, 60),
+        ] {
+            if !self.limiter.allow(&key, max, window).await? {
+                return Err(AuthError::RateLimited);
+            }
+        }
+        let attestation_hash = self.tokens.hash_refresh(attestation_secret);
         // Collisions on a 6-digit code are possible; NX insert + retry keeps
-        // each code bound to exactly one account.
+        // each code bound to exactly one live session.
         for _ in 0..5 {
             let code = self.tokens.new_six_digit_code();
+            let session = PairingSession {
+                session_id: Uuid::new_v4(),
+                platform: platform.to_owned(),
+                device_name: device_name.to_owned(),
+                attestation_hash: attestation_hash.clone(),
+            };
             let stored = self
                 .pairing
-                .put_code(&self.tokens.hash_refresh(&code), user_id, PAIRING_TTL_SECS)
+                .put_session(&session, &self.tokens.hash_refresh(&code), PAIRING_TTL_SECS)
                 .await?;
             if stored {
-                return Ok(code);
+                return Ok(PairRequest {
+                    session_id: session.session_id,
+                    code,
+                    expires_in: PAIRING_TTL_SECS,
+                    device_name: device_name.to_owned(),
+                });
             }
         }
         Err(AuthError::RateLimited)
     }
 
-    /// Consumes a pairing code and starts the new device's first session.
+    /// Proves the socket belongs to the Mac that started the session.
+    pub async fn verify_pair_session(
+        &self,
+        session_id: Uuid,
+        attestation_secret: &str,
+    ) -> Result<PairingSession, AuthError> {
+        let session = self
+            .pairing
+            .find_session(session_id)
+            .await?
+            .ok_or(AuthError::PairingExpired)?;
+        if session.attestation_hash != self.tokens.hash_refresh(attestation_secret) {
+            return Err(AuthError::InvalidToken);
+        }
+        Ok(session)
+    }
+
+    /// Consumes the session on behalf of the signed-in phone and signs the Mac in.
+    ///
+    /// The token pair is minted for the phone's account and handed back for
+    /// realtime delivery over the pairing room; the HTTP caller only learns
+    /// which Mac device joined the account (TASK-010, AC2/AC3/AC7).
     pub async fn pair_confirm(
         &self,
+        user_id: Uuid,
+        session_id: Uuid,
         code: &str,
         platform: &str,
+        phone_device_name: &str,
         client_hint: &str,
-    ) -> Result<(Uuid, TokenPair), AuthError> {
-        if !matches!(platform, "ios" | "macos" | "android") {
-            return Err(invalid("platform must be ios, macos or android"));
+    ) -> Result<PairConfirmOutcome, AuthError> {
+        if !matches!(platform, "ios" | "android") {
+            return Err(invalid("platform must be ios or android"));
+        }
+        let phone_device_name = phone_device_name.trim();
+        if phone_device_name.is_empty() || phone_device_name.chars().count() > DEVICE_NAME_MAX_CHARS
+        {
+            return Err(invalid("device_name must be 1 to 64 characters"));
         }
         let code_hash = self.tokens.hash_refresh(code.trim());
         // Three gates: per submitted code, per client hint (X-Forwarded-For),
@@ -321,14 +415,57 @@ impl AuthService {
                 return Err(AuthError::RateLimited);
             }
         }
-        let user_id = self
+        let code_session = self
             .pairing
             .take_code(&code_hash)
             .await?
-            .ok_or(AuthError::InvalidToken)?;
-        let device_id = self.store.create_device(user_id, platform).await?;
-        let pair = self.start_session(user_id, Some(device_id)).await?;
-        Ok((device_id, pair))
+            .ok_or(AuthError::PairingExpired)?;
+        if code_session != session_id {
+            return Err(AuthError::PairingExpired);
+        }
+        let session = self
+            .pairing
+            .find_session(session_id)
+            .await?
+            .ok_or(AuthError::PairingExpired)?;
+        let device_id = self
+            .store
+            .create_device(user_id, &session.platform, Some(&session.device_name))
+            .await?;
+        let tokens = self.start_session(user_id, Some(device_id)).await?;
+        // The session entry stays in Valkey until its short TTL so a Mac whose
+        // socket reconnects can still attest and collect the deferred
+        // `pairing.completed` envelope; the single-use code is already gone
+        // (GETDEL) so the session cannot be confirmed twice.
+        Ok(PairConfirmOutcome {
+            device_id,
+            device_name: session.device_name,
+            phone_device_name: phone_device_name.to_owned(),
+            tokens,
+        })
+    }
+
+    /// Returns the authenticated account's login email (profile fallback for
+    /// anti-phishing confirm sheets on restored sessions, TASK-010 Edit 1).
+    pub async fn account_email(&self, user_id: Uuid) -> Result<String, AuthError> {
+        self.store
+            .find_user_by_id(user_id)
+            .await?
+            .map(|user| user.email)
+            .ok_or(AuthError::UserNotFound)
+    }
+
+    /// Lists the account's devices (tenanted).
+    pub async fn list_devices(&self, user_id: Uuid) -> Result<Vec<DeviceRecord>, AuthError> {
+        self.store.list_devices(user_id).await
+    }
+
+    /// Revokes a device and kills its refresh-token sessions (TASK-010 Edit 1).
+    pub async fn revoke_device(&self, user_id: Uuid, device_id: Uuid) -> Result<(), AuthError> {
+        if !self.store.revoke_device(user_id, device_id).await? {
+            return Err(AuthError::DeviceNotFound);
+        }
+        Ok(())
     }
 
     /// Deletes the account; cascading FKs purge every user-owned row.

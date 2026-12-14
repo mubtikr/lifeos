@@ -16,7 +16,53 @@ class DevicesApi {
 
   final ApiClient apiClient;
 
-  /// `POST /api/v1/devices/pair/confirm`: unauthenticated Mac redeems the code.
+  /// `GET /api/v1/devices`: the account's devices for the Settings list (AC3).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> deviceListWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/devices';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/devices`: the account's devices for the Settings list (AC3).
+  Future<DeviceListResponse?> deviceList() async {
+    final response = await deviceListWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DeviceListResponse',
+      ) as DeviceListResponse;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/devices/pair/confirm`: the signed-in phone approves the scanned session; the Mac receives its token pair over the open pairing WebSocket channel (TASK-010 AC2/AC3/AC7).
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -49,7 +95,7 @@ class DevicesApi {
     );
   }
 
-  /// `POST /api/v1/devices/pair/confirm`: unauthenticated Mac redeems the code.
+  /// `POST /api/v1/devices/pair/confirm`: the signed-in phone approves the scanned session; the Mac receives its token pair over the open pairing WebSocket channel (TASK-010 AC2/AC3/AC7).
   ///
   /// Parameters:
   ///
@@ -76,21 +122,27 @@ class DevicesApi {
     return null;
   }
 
-  /// `POST /api/v1/devices/pair/start`: signed-in device issues a 6-digit code.
+  /// `POST /api/v1/devices/pair/request`: pre-auth Mac starts a short-lived pairing session and displays the QR (TASK-010 AC1/AC7).
   ///
   /// Note: This method returns the HTTP [Response].
-  Future<Response> devicePairStartWithHttpInfo() async {
+  ///
+  /// Parameters:
+  ///
+  /// * [PairRequestRequest] pairRequestRequest (required):
+  Future<Response> devicePairRequestWithHttpInfo(
+    PairRequestRequest pairRequestRequest,
+  ) async {
     // ignore: prefer_const_declarations
-    final path = r'/api/v1/devices/pair/start';
+    final path = r'/api/v1/devices/pair/request';
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = pairRequestRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
     return apiClient.invokeAPI(
       path,
@@ -103,9 +155,17 @@ class DevicesApi {
     );
   }
 
-  /// `POST /api/v1/devices/pair/start`: signed-in device issues a 6-digit code.
-  Future<PairStartResponse?> devicePairStart() async {
-    final response = await devicePairStartWithHttpInfo();
+  /// `POST /api/v1/devices/pair/request`: pre-auth Mac starts a short-lived pairing session and displays the QR (TASK-010 AC1/AC7).
+  ///
+  /// Parameters:
+  ///
+  /// * [PairRequestRequest] pairRequestRequest (required):
+  Future<PairRequestResponse?> devicePairRequest(
+    PairRequestRequest pairRequestRequest,
+  ) async {
+    final response = await devicePairRequestWithHttpInfo(
+      pairRequestRequest,
+    );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -116,8 +176,8 @@ class DevicesApi {
         response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(
         await _decodeBodyBytes(response),
-        'PairStartResponse',
-      ) as PairStartResponse;
+        'PairRequestResponse',
+      ) as PairRequestResponse;
     }
     return null;
   }
@@ -189,6 +249,69 @@ class DevicesApi {
         await _decodeBodyBytes(response),
         'DeviceResponse',
       ) as DeviceResponse;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/devices/{device_id}/revoke`: remote revocation of a paired Mac (TASK-010 Edit 1): kills its refresh sessions and notifies it in realtime.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] deviceId (required):
+  ///   Device to revoke
+  Future<Response> deviceRevokeWithHttpInfo(
+    String deviceId,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/devices/{device_id}/revoke'
+        .replaceAll('{device_id}', deviceId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/devices/{device_id}/revoke`: remote revocation of a paired Mac (TASK-010 Edit 1): kills its refresh sessions and notifies it in realtime.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] deviceId (required):
+  ///   Device to revoke
+  Future<RevokeDeviceResponse?> deviceRevoke(
+    String deviceId,
+  ) async {
+    final response = await deviceRevokeWithHttpInfo(
+      deviceId,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'RevokeDeviceResponse',
+      ) as RevokeDeviceResponse;
     }
     return null;
   }

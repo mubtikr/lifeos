@@ -32,9 +32,43 @@ pub enum AuthError {
     /// Input rejected at the API edge.
     #[error("{0}")]
     InvalidRequest(String),
+    /// Pairing session expired, belongs to another account, or was already used.
+    #[error("pairing session expired or already used")]
+    PairingExpired,
+    /// Device is not owned by the authenticated account.
+    #[error("device not found")]
+    DeviceNotFound,
     /// Persistence failure; the stored text never reaches clients.
     #[error("persistence failure")]
     Store(String),
+}
+
+/// A live pre-auth pairing session started by a desktop companion (TASK-010).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PairingSession {
+    /// Session primary key; also the realtime room key.
+    pub session_id: Uuid,
+    /// Platform of the device that started the session (`macos`).
+    pub platform: String,
+    /// Human-readable device name shown on the confirming phone.
+    pub device_name: String,
+    /// SHA-256 hex of the secret only the initiating device holds.
+    pub attestation_hash: String,
+}
+
+/// A device row as listed in Settings (secrets never included).
+#[derive(Debug, Clone)]
+pub struct DeviceRecord {
+    /// Device primary key.
+    pub id: Uuid,
+    /// Human-readable name captured at pairing time.
+    pub device_name: Option<String>,
+    /// `ios`, `macos` or `android`.
+    pub platform: String,
+    /// Last time this device was seen.
+    pub last_seen_at: Option<DateTime<Utc>>,
+    /// Set when the user revoked the device from Settings.
+    pub revoked_at: Option<DateTime<Utc>>,
 }
 
 /// A stored account row (password hash never leaves the server).
@@ -83,6 +117,8 @@ pub trait AuthStore: Send + Sync {
     ) -> Result<UserRecord, AuthError>;
     /// Looks an account up by login email.
     async fn find_user_by_email(&self, email: &str) -> Result<Option<UserRecord>, AuthError>;
+    /// Looks an account up by primary key (session-scoped profile lookups).
+    async fn find_user_by_id(&self, user_id: Uuid) -> Result<Option<UserRecord>, AuthError>;
     /// Tenancy/existence probe used by the JWT extractor.
     async fn user_exists(&self, user_id: Uuid) -> Result<bool, AuthError>;
     /// Stores a freshly minted refresh token.
@@ -135,8 +171,18 @@ pub trait AuthStore: Send + Sync {
         platform: &str,
         apns_token: Option<&str>,
     ) -> Result<(), AuthError>;
-    /// Creates a device row and returns its id.
-    async fn create_device(&self, user_id: Uuid, platform: &str) -> Result<Uuid, AuthError>;
+    /// Creates a device row with an optional display name and returns its id.
+    async fn create_device(
+        &self,
+        user_id: Uuid,
+        platform: &str,
+        device_name: Option<&str>,
+    ) -> Result<Uuid, AuthError>;
+    /// Lists the account's devices, newest seen first.
+    async fn list_devices(&self, user_id: Uuid) -> Result<Vec<DeviceRecord>, AuthError>;
+    /// Marks a device revoked and kills its refresh-token sessions.
+    /// Returns false when the device is not owned by the account.
+    async fn revoke_device(&self, user_id: Uuid, device_id: Uuid) -> Result<bool, AuthError>;
 }
 
 /// Transactional email port (Resend/Brevo in production, mock in tests).
@@ -153,18 +199,20 @@ pub trait RateLimiter: Send + Sync {
     async fn allow(&self, key: &str, max: u32, window_secs: u64) -> Result<bool, AuthError>;
 }
 
-/// Ephemeral, single-use Mac-to-iPhone pairing codes.
+/// Ephemeral, single-use Mac-to-iPhone pairing sessions (TASK-010).
 #[async_trait]
 pub trait PairingStore: Send + Sync {
-    /// Stores `user_id` under the code hash for `ttl_secs`; false when the
+    /// Stores a session and its single-use code for `ttl_secs`; false when the
     /// code is already taken (the caller must mint a different one).
-    async fn put_code(
+    async fn put_session(
         &self,
+        session: &PairingSession,
         code_hash: &str,
-        user_id: Uuid,
         ttl_secs: u64,
     ) -> Result<bool, AuthError>;
-    /// Consumes the code and returns its owner.
+    /// Reads a live session without consuming it (WS attestation check).
+    async fn find_session(&self, session_id: Uuid) -> Result<Option<PairingSession>, AuthError>;
+    /// Consumes the code and returns the session it was minted for.
     async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError>;
 }
 

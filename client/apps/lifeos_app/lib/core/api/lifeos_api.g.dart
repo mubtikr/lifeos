@@ -145,6 +145,105 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
 
 String _$dioHash() => r'5b76e36c2d95203ba6d7c325e5868eb5833a148d';
 
+/// Authenticated session profile gateway provider.
+
+@ProviderFor(sessionGateway)
+final sessionGatewayProvider = SessionGatewayProvider._();
+
+/// Authenticated session profile gateway provider.
+
+final class SessionGatewayProvider
+    extends $FunctionalProvider<SessionGateway, SessionGateway, SessionGateway>
+    with $Provider<SessionGateway> {
+  /// Authenticated session profile gateway provider.
+  SessionGatewayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sessionGatewayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sessionGatewayHash();
+
+  @$internal
+  @override
+  $ProviderElement<SessionGateway> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SessionGateway create(Ref ref) {
+    return sessionGateway(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SessionGateway value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SessionGateway>(value),
+    );
+  }
+}
+
+String _$sessionGatewayHash() => r'c6c83caf38acc9c4f5fc0777aa444ade145115e9';
+
+/// Anonymous Dio used only by pre-auth pairing requests.
+
+@ProviderFor(pairRequestGateway)
+final pairRequestGatewayProvider = PairRequestGatewayProvider._();
+
+/// Anonymous Dio used only by pre-auth pairing requests.
+
+final class PairRequestGatewayProvider
+    extends
+        $FunctionalProvider<
+          PairRequestGateway,
+          PairRequestGateway,
+          PairRequestGateway
+        >
+    with $Provider<PairRequestGateway> {
+  /// Anonymous Dio used only by pre-auth pairing requests.
+  PairRequestGatewayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pairRequestGatewayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pairRequestGatewayHash();
+
+  @$internal
+  @override
+  $ProviderElement<PairRequestGateway> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PairRequestGateway create(Ref ref) {
+    return pairRequestGateway(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PairRequestGateway value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PairRequestGateway>(value),
+    );
+  }
+}
+
+String _$pairRequestGatewayHash() =>
+    r'd5d743a8662080f507a0b254e504219299e75e4c';
+
 /// Authenticated pairing gateway provider.
 
 @ProviderFor(pairingGateway)
@@ -190,6 +289,52 @@ final class PairingGatewayProvider
 }
 
 String _$pairingGatewayHash() => r'c99509d2d446c1ca1b1b528c7a550eb442df6398';
+
+/// Authenticated devices registry gateway provider.
+
+@ProviderFor(deviceGateway)
+final deviceGatewayProvider = DeviceGatewayProvider._();
+
+/// Authenticated devices registry gateway provider.
+
+final class DeviceGatewayProvider
+    extends $FunctionalProvider<DeviceGateway, DeviceGateway, DeviceGateway>
+    with $Provider<DeviceGateway> {
+  /// Authenticated devices registry gateway provider.
+  DeviceGatewayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deviceGatewayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deviceGatewayHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeviceGateway> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DeviceGateway create(Ref ref) {
+    return deviceGateway(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeviceGateway value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeviceGateway>(value),
+    );
+  }
+}
+
+String _$deviceGatewayHash() => r'd53094f2b9adf3fb3f433cb380854ff5e0143156';
 
 /// Authenticated account gateway provider.
 

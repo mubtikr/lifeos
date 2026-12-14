@@ -2,7 +2,9 @@
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use lifeos_application::auth::{AuthError, AuthStore, RefreshTokenRecord, UserRecord};
+use lifeos_application::auth::{
+    AuthError, AuthStore, DeviceRecord, RefreshTokenRecord, UserRecord,
+};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
@@ -106,6 +108,18 @@ impl AuthStore for PgAuthStore {
              FROM users WHERE email = $1",
         )
         .bind(email)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.as_ref().map(row_to_user).transpose()
+    }
+
+    async fn find_user_by_id(&self, user_id: Uuid) -> Result<Option<UserRecord>, AuthError> {
+        let row = sqlx::query(
+            "SELECT id, email, password_hash_argon2id, display_name, timezone, locale \
+             FROM users WHERE id = $1",
+        )
+        .bind(user_id)
         .fetch_optional(&self.pool)
         .await
         .map_err(|error| store_error(&error))?;
@@ -327,16 +341,72 @@ impl AuthStore for PgAuthStore {
         Ok(())
     }
 
-    async fn create_device(&self, user_id: Uuid, platform: &str) -> Result<Uuid, AuthError> {
+    async fn create_device(
+        &self,
+        user_id: Uuid,
+        platform: &str,
+        device_name: Option<&str>,
+    ) -> Result<Uuid, AuthError> {
         sqlx::query_scalar(
-            "INSERT INTO devices (user_id, platform, last_seen_at) \
-             VALUES ($1, $2, NOW()) RETURNING id",
+            "INSERT INTO devices (user_id, platform, device_name, last_seen_at) \
+             VALUES ($1, $2, $3, NOW()) RETURNING id",
         )
         .bind(user_id)
         .bind(platform)
+        .bind(device_name)
         .fetch_one(&self.pool)
         .await
         .map_err(|error| store_error(&error))
+    }
+
+    async fn list_devices(&self, user_id: Uuid) -> Result<Vec<DeviceRecord>, AuthError> {
+        let rows = sqlx::query(
+            "SELECT id, device_name, platform, last_seen_at, revoked_at \
+             FROM devices WHERE user_id = $1 \
+             ORDER BY last_seen_at DESC NULLS LAST, created_at DESC",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        rows.iter()
+            .map(|row| {
+                Ok(DeviceRecord {
+                    id: row.try_get("id").map_err(|e| decode_error(&e))?,
+                    device_name: row.try_get("device_name").map_err(|e| decode_error(&e))?,
+                    platform: row.try_get("platform").map_err(|e| decode_error(&e))?,
+                    last_seen_at: row.try_get("last_seen_at").map_err(|e| decode_error(&e))?,
+                    revoked_at: row.try_get("revoked_at").map_err(|e| decode_error(&e))?,
+                })
+            })
+            .collect()
+    }
+
+    async fn revoke_device(&self, user_id: Uuid, device_id: Uuid) -> Result<bool, AuthError> {
+        let mut transaction = self.pool.begin().await.map_err(|e| store_error(&e))?;
+        let updated = sqlx::query(
+            "UPDATE devices SET revoked_at = COALESCE(revoked_at, NOW()), updated_at = NOW() \
+             WHERE id = $1 AND user_id = $2",
+        )
+        .bind(device_id)
+        .bind(user_id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| store_error(&error))?;
+        if updated.rows_affected() == 0 {
+            return Ok(false);
+        }
+        sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at = NOW() \
+             WHERE device_id = $1 AND user_id = $2 AND revoked_at IS NULL",
+        )
+        .bind(device_id)
+        .bind(user_id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| store_error(&error))?;
+        transaction.commit().await.map_err(|e| store_error(&e))?;
+        Ok(true)
     }
 
     async fn export_user_data(&self, user_id: Uuid) -> Result<serde_json::Value, AuthError> {

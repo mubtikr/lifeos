@@ -14,34 +14,50 @@ class PairConfirmRequest {
   /// Returns a new [PairConfirmRequest] instance.
   PairConfirmRequest({
     required this.code,
+    required this.deviceName,
     required this.platform,
+    required this.sessionId,
   });
 
-  /// Six-digit pairing code from the signed-in device.
+  /// Single-use six-digit code parsed from the scanned QR.
   String code;
 
-  /// `ios`, `macos` or `android`.
+  /// The phone's display name, echoed to the Mac.
+  String deviceName;
+
+  /// `ios` or `android` — the phone doing the confirming.
   String platform;
+
+  /// Session id parsed from the scanned QR.
+  String sessionId;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PairConfirmRequest &&
           other.code == code &&
-          other.platform == platform;
+          other.deviceName == deviceName &&
+          other.platform == platform &&
+          other.sessionId == sessionId;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (code.hashCode) + (platform.hashCode);
+      (code.hashCode) +
+      (deviceName.hashCode) +
+      (platform.hashCode) +
+      (sessionId.hashCode);
 
   @override
-  String toString() => 'PairConfirmRequest[code=$code, platform=$platform]';
+  String toString() =>
+      'PairConfirmRequest[code=$code, deviceName=$deviceName, platform=$platform, sessionId=$sessionId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'code'] = this.code;
+    json[r'device_name'] = this.deviceName;
     json[r'platform'] = this.platform;
+    json[r'session_id'] = this.sessionId;
     return json;
   }
 
@@ -67,7 +83,9 @@ class PairConfirmRequest {
 
       return PairConfirmRequest(
         code: mapValueOfType<String>(json, r'code')!,
+        deviceName: mapValueOfType<String>(json, r'device_name')!,
         platform: mapValueOfType<String>(json, r'platform')!,
+        sessionId: mapValueOfType<String>(json, r'session_id')!,
       );
     }
     return null;
@@ -125,6 +143,8 @@ class PairConfirmRequest {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'code',
+    'device_name',
     'platform',
+    'session_id',
   };
 }

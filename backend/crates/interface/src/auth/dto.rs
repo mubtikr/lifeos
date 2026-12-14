@@ -48,22 +48,41 @@ pub struct ResetPasswordRequest {
     pub new_password: String,
 }
 
-/// `POST /api/v1/devices/pair/start` response.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct PairStartResponse {
-    /// Six-digit pairing code.
-    pub code: String,
-    /// Code lifetime in seconds.
-    pub expires_in: u64,
+/// `POST /api/v1/devices/pair/request` body (pre-auth, TASK-010).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PairRequestRequest {
+    /// Must be `macos`: only the desktop companion starts a session.
+    pub platform: String,
+    /// Human-readable Mac name shown on the phone's confirm sheet.
+    pub device_name: String,
+    /// Client-generated secret only the Mac holds; binds the WS socket.
+    pub attestation_secret: String,
 }
 
-/// `POST /api/v1/devices/pair/confirm` body.
+/// `POST /api/v1/devices/pair/request` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PairRequestResponse {
+    /// Session id carried in the QR alongside the code.
+    pub session_id: uuid::Uuid,
+    /// Single-use six-digit fallback code.
+    pub code: String,
+    /// Session lifetime in seconds.
+    pub expires_in: u64,
+    /// Echo of the Mac's device name.
+    pub device_name: String,
+}
+
+/// `POST /api/v1/devices/pair/confirm` body (signed-in phone).
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PairConfirmRequest {
-    /// Six-digit pairing code from the signed-in device.
+    /// Session id parsed from the scanned QR.
+    pub session_id: uuid::Uuid,
+    /// Single-use six-digit code parsed from the scanned QR.
     pub code: String,
-    /// `ios`, `macos` or `android`.
+    /// `ios` or `android` — the phone doing the confirming.
     pub platform: String,
+    /// The phone's display name, echoed to the Mac.
+    pub device_name: String,
 }
 
 /// `POST /api/v1/devices/register` body.
@@ -82,19 +101,53 @@ pub struct DeviceResponse {
     pub device_id: uuid::Uuid,
 }
 
-/// `POST /api/v1/devices/pair/confirm` response: the new device + its session.
+/// `POST /api/v1/devices/pair/confirm` response: the Mac that joined the account.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PairConfirmResponse {
-    /// Created device id.
+    /// Created Mac device id.
     pub device_id: uuid::Uuid,
-    /// Access JWT for the paired device.
-    pub access_token: String,
-    /// Rotating refresh secret for the paired device.
-    pub refresh_token: String,
-    /// Always `Bearer`.
-    pub token_type: &'static str,
-    /// Access-token lifetime in seconds.
-    pub expires_in: i64,
+    /// Mac device name (from the scanned session).
+    pub device_name: String,
+    /// Confirming phone's device name, echoed to the Mac.
+    pub phone_device_name: String,
+}
+
+/// One device row in the Settings device list.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeviceListItem {
+    /// Device id.
+    pub device_id: uuid::Uuid,
+    /// Display name captured at pairing/registration time.
+    pub device_name: Option<String>,
+    /// `ios`, `macos` or `android`.
+    pub platform: String,
+    /// Last time the device was seen (ISO-8601), when known.
+    pub last_seen_at: Option<String>,
+    /// ISO-8601 revocation time; absent while the device is live.
+    pub revoked_at: Option<String>,
+}
+
+/// `GET /api/v1/devices` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeviceListResponse {
+    /// The account's devices, newest seen first.
+    pub devices: Vec<DeviceListItem>,
+}
+
+/// `POST /api/v1/devices/{id}/revoke` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct RevokeDeviceResponse {
+    /// Revoked device id.
+    pub device_id: uuid::Uuid,
+    /// Always true on success (absence is a 404 Problem Details).
+    pub revoked: bool,
+}
+
+/// `GET /api/v1/auth/me` response: the signed-in account identity.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MeResponse {
+    /// Login email of the authenticated account.
+    pub email: String,
 }
 
 /// Issued session pair.
