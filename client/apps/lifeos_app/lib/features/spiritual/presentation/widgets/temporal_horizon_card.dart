@@ -134,7 +134,10 @@ class TemporalHorizonCard extends ConsumerWidget {
   ) {
     final theme = Theme.of(context);
     final clock = snapshot.clockTimes;
-    final reference = now ?? DateTime.now();
+    // Anchors are the city's wall clock; the marker and countdown must use
+    // the same clock, not the device's (a traveler still prays Cairo time).
+    final reference =
+        now ?? cityWallClock(DateTime.now(), snapshot.city.utcOffsetSeconds);
     final data = TemporalHorizonData(
       anchors: [
         TemporalHorizonAnchor(label: l10n.prayerFajr, at: clock['fajr']!),
@@ -193,6 +196,19 @@ class TemporalHorizonCard extends ConsumerWidget {
 
   static String _cityName(LifeOsCity city, Locale locale) =>
       locale.languageCode == 'ar' ? city.nameAr : city.nameEn;
+}
+
+/// The wall clock of a city at [instant], as a local-flagged [DateTime] so it
+/// compares directly with the engine's minute anchors.
+DateTime cityWallClock(DateTime instant, int utcOffsetSeconds) {
+  final shifted = instant.toUtc().add(Duration(seconds: utcOffsetSeconds));
+  return DateTime(
+    shifted.year,
+    shifted.month,
+    shifted.day,
+    shifted.hour,
+    shifted.minute,
+  );
 }
 
 /// Muted Sanctuary-Teal badge marking the Ramadan schedule (calm, no pulse).

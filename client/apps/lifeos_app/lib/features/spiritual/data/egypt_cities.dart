@@ -15,6 +15,7 @@ class LifeOsCity {
     required this.nameAr,
     required this.latitude,
     required this.longitude,
+    this.utcOffsetSeconds = egyptUtcOffsetSeconds,
   });
 
   /// Stable storage key.
@@ -31,7 +32,13 @@ class LifeOsCity {
 
   /// Longitude in decimal degrees, positive east.
   final double longitude;
+
+  /// The city's fixed civil offset from UTC (Egypt is UTC+02:00 all year).
+  final int utcOffsetSeconds;
 }
+
+/// Egypt's fixed civil time offset (EET): no DST since 2015 in this schedule.
+const int egyptUtcOffsetSeconds = 2 * 60 * 60;
 
 /// Egypt's major cities, Cairo first (the Egyptian General Authority default).
 const lifeOsCities = <LifeOsCity>[

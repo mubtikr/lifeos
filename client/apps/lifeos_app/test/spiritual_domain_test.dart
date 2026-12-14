@@ -180,6 +180,21 @@ void main() {
     }
   });
 
+  test('anchors follow the city offset, never the device timezone', () {
+    // Even with the runner in UTC the Cairo anchors stay Cairo wall clock.
+    final snapshot = const OfflinePrayerTimesSource().build(
+      city: cityById('cairo')!,
+      now: DateTime(2026, 12, 12, 14),
+    );
+    expect(snapshot.city.utcOffsetSeconds, 2 * 3600);
+    expect(snapshot.prayerTimes.fajr, 5 * 60 + 9);
+    expect(snapshot.prayerTimes.isha, 18 * 60 + 19);
+    expect(
+      snapshot.clockTimes['fajr'],
+      DateTime(2026, 12, 12, 5, 9),
+    );
+  });
+
   test('offline source anchors the day and sleeps two hours after Isha', () {
     const source = OfflinePrayerTimesSource();
     final city = cityById('cairo')!;

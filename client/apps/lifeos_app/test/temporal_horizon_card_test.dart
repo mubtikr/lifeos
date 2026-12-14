@@ -53,6 +53,15 @@ Widget _host(
 }
 
 void main() {
+  test('cityWallClock moves the device instant onto the city clock', () {
+    // 12:00 UTC is 14:00 in Cairo (UTC+02:00) — the card marks that wall clock
+    // so a device in another timezone still shows Cairo's prayer anchors.
+    expect(
+      cityWallClock(DateTime.utc(2026, 12, 12, 12), 2 * 3600),
+      DateTime(2026, 12, 12, 14),
+    );
+  });
+
   testWidgets('loading state shows a geometry-matched shimmer', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
