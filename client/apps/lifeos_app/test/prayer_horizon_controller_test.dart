@@ -13,6 +13,7 @@ class _PolarSource extends OfflinePrayerTimesSource {
   PrayerHorizonSnapshot build({
     required LifeOsCity city,
     required DateTime now,
+    int? utcOffsetSeconds,
   }) {
     throw const PrayerException.polarDayNight();
   }

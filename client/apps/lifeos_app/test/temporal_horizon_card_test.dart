@@ -29,6 +29,7 @@ PrayerHorizonSnapshot _snapshot({DateTime? now}) =>
     const OfflinePrayerTimesSource().build(
       city: cityById('cairo')!,
       now: now ?? DateTime(2026, 12, 12, 14),
+      utcOffsetSeconds: 2 * 3600,
     );
 
 Widget _host(

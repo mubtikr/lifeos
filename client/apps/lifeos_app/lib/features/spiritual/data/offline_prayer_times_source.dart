@@ -65,11 +65,16 @@ class OfflinePrayerTimesSource {
 
   /// Builds the day's [PrayerHorizonSnapshot] for [city] around [now].
   ///
+  /// [utcOffsetSeconds] defaults to the device's own offset (DST-correct);
+  /// fixed fixtures (goldens, widget tests) pass an explicit offset so their
+  /// rendered clock times never depend on the test machine's timezone.
+  ///
   /// Throws [PrayerException.polarDayNight] only in latitudes no Egyptian
   /// city reaches; callers map that to the error state (D6).
   PrayerHorizonSnapshot build({
     required LifeOsCity city,
     required DateTime now,
+    int? utcOffsetSeconds,
   }) {
     final date = DateTime(now.year, now.month, now.day);
     final schedule = PrayerSchedule.forDate(date);
@@ -79,7 +84,7 @@ class OfflinePrayerTimesSource {
         longitude: city.longitude,
       ),
       date: date,
-      utcOffsetSeconds: now.timeZoneOffset.inSeconds,
+      utcOffsetSeconds: utcOffsetSeconds ?? now.timeZoneOffset.inSeconds,
       isRamadan: schedule.isRamadan,
     );
     final sleepAt = DateTime(

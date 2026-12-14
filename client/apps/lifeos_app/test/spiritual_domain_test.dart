@@ -183,7 +183,11 @@ void main() {
   test('offline source anchors the day and sleeps two hours after Isha', () {
     const source = OfflinePrayerTimesSource();
     final city = cityById('cairo')!;
-    final snapshot = source.build(city: city, now: DateTime(2026, 12, 12, 14));
+    final snapshot = source.build(
+      city: city,
+      now: DateTime(2026, 12, 12, 14),
+      utcOffsetSeconds: 2 * 3600,
+    );
     expect(snapshot.city.id, 'cairo');
     expect(snapshot.clockTimes.keys, containsAll(['fajr', 'dhuhr', 'isha']));
     expect(

@@ -31,6 +31,9 @@ PrayerHorizonSnapshot _snapshot(DateTime now, {String cityId = 'cairo'}) =>
     const OfflinePrayerTimesSource().build(
       city: cityById(cityId)!,
       now: now,
+      // Fixed UTC+02:00 (Africa/Cairo): golden clock times must not depend on
+      // the render machine's timezone (CI runners are UTC).
+      utcOffsetSeconds: 2 * 3600,
     );
 
 Widget _scene({

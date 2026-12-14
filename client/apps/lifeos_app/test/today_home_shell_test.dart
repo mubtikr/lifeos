@@ -16,6 +16,7 @@ class _FixedHorizon extends PrayerHorizon {
     const OfflinePrayerTimesSource().build(
       city: cityById('cairo')!,
       now: DateTime(2026, 12, 12, 14),
+      utcOffsetSeconds: 2 * 3600,
     ),
   );
 }
