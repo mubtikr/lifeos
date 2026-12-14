@@ -1,0 +1,5 @@
+# fastlane/Appfile — LifeOS (TASK-005).
+#
+# Authentication is App Store Connect API-key based (see Fastfile secrets), so no
+# Apple ID, team id, or password is stored here. Keep it that way.
+app_identifier("com.lifeos.lifeosApp")

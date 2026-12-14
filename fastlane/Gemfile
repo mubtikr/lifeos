@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+
+# TASK-005 — LifeOS private-first distribution: Private Internal TestFlight
+# (Stage 2, Doc 06 §5.2) and macOS Developer ID + notarization (Doc 06 §5.3-5).
+gem "fastlane", "~> 2.227"

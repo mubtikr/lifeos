@@ -68,5 +68,13 @@
 	</array>
 	<key>NSHealthShareUsageDescription</key>
 	<string>LifeOS reads sleep stages, resting heart rate, HRV, steps, active energy, workouts, body mass and blood oxygen to compute your daily energy readiness.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>LifeOS saves only the optional wellness logs you confirm — such as a completed workout or mindfulness session — back to Apple Health.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>LifeOS uses your location only while the app is open, and only to compute accurate prayer times for where you are.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>LifeOS lets you attach a photo from your library to today's Memory Anchor so the day stays memorable.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>LifeOS uses Face ID to unlock your private finances, health data and journal on this device.</string>
 </dict>
 </plist>
