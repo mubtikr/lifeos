@@ -1,0 +1,6 @@
+# Bundler installs (CI and local) — never commit gems.
+vendor/
+.bundle/
+
+# Per-run lane reports.
+report.xml

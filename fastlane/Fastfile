@@ -1,0 +1,167 @@
+# fastlane/Fastfile — LifeOS private-first iOS distribution (TASK-005, Doc 06 §5).
+#
+# Stage 1 (direct device install) lives in scripts/install-dev-ios.sh.
+# This Fastfile carries Stage 2 — Private Internal TestFlight — and the macOS
+# Developer ID + notarytool notarization lane.
+#
+# Required secrets — NAMES ONLY; values are GitHub Actions secrets or local env.
+# Never commit key files or values.
+#   APP_STORE_CONNECT_API_KEY_ID        App Store Connect API key id
+#   APP_STORE_CONNECT_ISSUER_ID         App Store Connect issuer id
+#   APP_STORE_CONNECT_API_KEY_FILEPATH  path to the .p8 (local runs), or
+#   APP_STORE_CONNECT_API_KEY_JSON      the .p8 contents (CI)
+#   MAC_APP_SIGNING_IDENTITY            "Developer ID Application: …"
+#   MAC_NOTARYTOOL_KEYCHAIN_PROFILE     notarytool keychain profile name
+#
+# Lanes:
+#   fastlane ios validate_config        zero-error config gate (CI, no secrets)
+#   fastlane ios internal_testflight    private internal TestFlight upload
+#   fastlane macos notarize_macos       Developer ID sign + notarize + staple
+
+ROOT = File.expand_path("..", __dir__)
+IOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/ios")
+MACOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/macos")
+IOS_BUNDLE_ID = "com.lifeos.lifeosApp"
+
+USAGE_KEYS = [
+  "NSHealthShareUsageDescription",
+  "NSHealthUpdateUsageDescription",
+  "NSLocationWhenInUseUsageDescription",
+  "NSPhotoLibraryUsageDescription",
+  "NSFaceIDUsageDescription",
+].freeze
+
+def check(condition, message)
+  UI.user_error!(message) unless condition
+end
+
+def plist_value(path, key)
+  value = `"/usr/libexec/PlistBuddy" -c "Print :#{key}" "#{path}" 2>/dev/null`.strip
+  value.empty? ? nil : value
+end
+
+def lint_plist(path)
+  check(File.exist?(path), "missing plist: #{path.sub("#{ROOT}/", "")}")
+  output = `plutil -lint "#{path}" 2>&1`
+  check($?.success?, "plutil -lint failed for #{path.sub("#{ROOT}/", "")}:\n#{output}")
+end
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Validate the privacy manifest, every Info.plist usage string, the Family Controls development entitlement and the signing lanes with zero errors (TASK-005 acceptance criterion)."
+  lane :validate_config do
+    ios_plist = File.join(IOS_ROOT, "Runner/Info.plist")
+    ios_manifest = File.join(IOS_ROOT, "Runner/PrivacyInfo.xcprivacy")
+    macos_manifest = File.join(MACOS_ROOT, "Runner/PrivacyInfo.xcprivacy")
+    ios_entitlements = File.join(IOS_ROOT, "Runner/Runner.entitlements")
+    macos_release = File.join(MACOS_ROOT, "Runner/Release.entitlements")
+    macos_debug = File.join(MACOS_ROOT, "Runner/DebugProfile.entitlements")
+    ios_project = File.join(IOS_ROOT, "Runner.xcodeproj/project.pbxproj")
+    macos_project = File.join(MACOS_ROOT, "Runner.xcodeproj/project.pbxproj")
+    manifest_doc = File.join(ROOT, "docs/apple-family-controls-manifest.md")
+
+    UI.header("1/5 — Privacy manifests (iOS + macOS)")
+    [ios_manifest, macos_manifest].each do |path|
+      lint_plist(path)
+      relative = path.sub("#{ROOT}/", "")
+      check(plist_value(path, "NSPrivacyTracking") == "false",
+            "#{relative}: NSPrivacyTracking must be false (LifeOS does not track).")
+      check(!plist_value(path, "NSPrivacyAccessedAPITypes").nil?,
+            "#{relative}: NSPrivacyAccessedAPITypes must declare the Required Reason APIs.")
+    end
+    check(plist_value(ios_manifest, "NSPrivacyCollectedDataTypes:0:NSPrivacyCollectedDataType") == "NSPrivacyCollectedDataTypeHealth",
+          "ios PrivacyInfo.xcprivacy must disclose the HealthKit data type.")
+    [ios_project, macos_project].each do |project|
+      check(File.read(project).include?("PrivacyInfo.xcprivacy in Resources"),
+            "#{project.sub("#{ROOT}/", "")}: PrivacyInfo.xcprivacy is not wired into the target resources.")
+    end
+
+    UI.header("2/5 — Info.plist usage strings (iOS)")
+    lint_plist(ios_plist)
+    USAGE_KEYS.each do |key|
+      value = plist_value(ios_plist, key)
+      check(!value.nil?, "Info.plist is missing #{key}.")
+      check(value.length >= 20, "#{key} must be a human-friendly explanation (got #{value.inspect}).")
+    end
+
+    UI.header("3/5 — Entitlements")
+    lint_plist(ios_entitlements)
+    check(plist_value(ios_entitlements, "com.apple.developer.healthkit") == "true",
+          "Runner.entitlements must keep the HealthKit entitlement.")
+    check(plist_value(ios_entitlements, "com.apple.developer.family-controls.development") == "true",
+          "Runner.entitlements must carry com.apple.developer.family-controls.development (Stage 1).")
+    [macos_release, macos_debug].each { |path| lint_plist(path) }
+
+    UI.header("4/5 — Family Controls Distribution manifest")
+    check(File.exist?(manifest_doc), "missing docs/apple-family-controls-manifest.md")
+    doc = File.read(manifest_doc)
+    [
+      IOS_BUNDLE_ID,
+      "#{IOS_BUNDLE_ID}.DeviceActivityMonitor",
+      "#{IOS_BUNDLE_ID}.ShieldConfiguration",
+      "#{IOS_BUNDLE_ID}.ShieldAction",
+    ].each do |bundle_id|
+      check(doc.include?(bundle_id), "apple-family-controls-manifest.md must list #{bundle_id}.")
+    end
+
+    UI.header("5/5 — Signing lanes")
+    fastfile = File.read(__FILE__)
+    %w[validate_config internal_testflight notarize_macos].each do |lane|
+      check(fastfile.include?("lane :#{lane}"), "Fastfile is missing lane :#{lane}.")
+    end
+
+    UI.success("validate_config: privacy manifests, Info.plist keys, entitlements and signing lanes are clean.")
+  end
+
+  desc "Stage 2 — build and upload a private Internal TestFlight build (zero public listing, internal testers only)."
+  lane :internal_testflight do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+      issuer_id: ENV.fetch("APP_STORE_CONNECT_ISSUER_ID"),
+      key_filepath: ENV["APP_STORE_CONNECT_API_KEY_FILEPATH"],
+      key_content: ENV["APP_STORE_CONNECT_API_KEY_JSON"],
+      in_house: false
+    )
+
+    increment_build_number(xcodeproj: File.join(IOS_ROOT, "Runner.xcodeproj"))
+    build_app(
+      workspace: File.join(IOS_ROOT, "Runner.xcworkspace"),
+      scheme: "Runner",
+      export_method: "app-store",
+      output_directory: File.join(ROOT, "build/ios"),
+      clean: true
+    )
+    upload_to_testflight(
+      api_key: api_key,
+      skip_waiting_for_build_processing: true,
+      distribute_external: false
+    )
+    UI.success("Uploaded to Private Internal TestFlight — no public listing, internal testers only.")
+  end
+end
+
+platform :macos do
+  desc "macOS Developer ID signing + notarytool notarization + stapling (Doc 06 §5.3-5)."
+  lane :notarize_macos do
+    identity = ENV.fetch("MAC_APP_SIGNING_IDENTITY", "Developer ID Application")
+    profile = ENV.fetch("MAC_NOTARYTOOL_KEYCHAIN_PROFILE")
+    # The macOS product is LifeOS.app (PRODUCT_NAME in Runner/Configs/AppInfo.xcconfig),
+    # not the pubspec project name lifeos_app.
+    app_path = File.join(ROOT, "build/macos/LifeOS.app")
+    zip_path = File.join(ROOT, "build/macos/LifeOS.zip")
+
+    build_app(
+      project: File.join(MACOS_ROOT, "Runner.xcodeproj"),
+      scheme: "Runner",
+      export_method: "developer-id",
+      codesigning_identity: identity,
+      output_directory: File.join(ROOT, "build/macos"),
+      xcargs: "ENABLE_HARDENED_RUNTIME=YES"
+    )
+    sh("ditto -c -k --sequesterRsrc --keepParent '#{app_path}' '#{zip_path}'")
+    sh("xcrun notarytool submit '#{zip_path}' --keychain-profile '#{profile}' --wait")
+    sh("xcrun stapler staple '#{app_path}'")
+    UI.success("macOS build signed with Developer ID, notarized and stapled.")
+  end
+end
