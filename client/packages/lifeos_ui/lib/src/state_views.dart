@@ -109,14 +109,20 @@ class EmptyStateView extends StatelessWidget {
   }
 }
 
-/// Error state: calm human copy plus a one-tap retry.
+/// Error state: calm human copy, plus a one-tap retry where retrying is the
+/// screen's own primary action.
+///
+/// Auth surfaces omit the retry (TASK-009 edit 10): the inline message sits
+/// next to the primary CTA, which stays enabled and re-runs the same call, so
+/// a second control would only add noise. The retry stays mandatory on
+/// dataset screens (Doc 01 §8-3).
 class ErrorStateView extends StatelessWidget {
   /// Creates the error state.
   const ErrorStateView({
     required this.title,
     required this.message,
-    required this.retryLabel,
-    required this.onRetry,
+    this.retryLabel,
+    this.onRetry,
     super.key,
   });
 
@@ -126,11 +132,11 @@ class ErrorStateView extends StatelessWidget {
   /// Human-readable explanation.
   final String message;
 
-  /// Retry action label.
-  final String retryLabel;
+  /// Retry action label; omit together with [onRetry] on auth surfaces.
+  final String? retryLabel;
 
-  /// Retry handler.
-  final VoidCallback onRetry;
+  /// Retry handler; omit together with [retryLabel] on auth surfaces.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +161,8 @@ class ErrorStateView extends StatelessWidget {
             color: LifeOsTheme.secondaryText(theme.brightness),
           ),
         ),
-        LifeOsTextButton(label: retryLabel, onPressed: onRetry),
+        if (retryLabel != null && onRetry != null)
+          LifeOsTextButton(label: retryLabel!, onPressed: onRetry),
       ],
     );
   }

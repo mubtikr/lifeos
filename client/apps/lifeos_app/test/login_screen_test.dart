@@ -106,10 +106,7 @@ void main() {
 
     expect(find.text('Welcome back'), findsNothing);
     expect(find.text('Create your account'), findsOneWidget);
-    expect(
-      find.text('Create your first-party LifeOS account.'),
-      findsOneWidget,
-    );
+    expect(find.text('Create your LifeOS account.'), findsOneWidget);
     expect(find.text('Sign up'), findsOneWidget);
   });
 
@@ -200,6 +197,49 @@ void main() {
     );
   });
 
+  testWidgets(
+    'a sign-in failure renders the inline message with no Retry button, and '
+    'the primary CTA stays enabled (TASK-009 edit 10)',
+    (tester) async {
+      final controller = _StubAuthController(
+        signInFailure: const WrongCredentials(),
+      );
+      await _pump(tester, controller);
+      await _fill(tester, password: 'wrong-password');
+      await tester.tap(_submit);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text("We couldn't sign you in."), findsOneWidget);
+      expect(
+        find.text('That email and password did not match. Try again.'),
+        findsOneWidget,
+      );
+      final cta = tester.widget<LifeOsButton>(_submit);
+      expect(cta.onPressed, isNotNull);
+      // The CTA itself is the retry: tapping it re-runs the request.
+      await tester.tap(_submit);
+      await tester.pumpAndSettle();
+      expect(controller.loginCalls, 2);
+    },
+  );
+
+  testWidgets('sign-up failures also render without a Retry control', (
+    tester,
+  ) async {
+    final controller = _StubAuthController(
+      signUpFailure: const ServerRejected('password must be 8 to 128 chars'),
+    );
+    await _pump(tester, controller);
+    await _switchToSignUp(tester);
+    await _fill(tester);
+    await tester.tap(_submit);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsNothing);
+    expect(tester.widget<LifeOsButton>(_submit).onPressed, isNotNull);
+  });
+
   testWidgets('empty submit shows inline field errors, no network call', (
     tester,
   ) async {
@@ -240,7 +280,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("We couldn't sign you in."), findsOneWidget);
 
-    // After a failure the retry button is first; target the toggle by label.
+    // After a failure the mode toggle is targeted by its own label.
     await tester.tap(find.text('Create a new account'));
     await tester.pumpAndSettle();
 

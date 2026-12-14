@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Brightness;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,6 +125,31 @@ void main() {
       (tokens['tints'] as Map<String, dynamic>)['pillarAlpha'],
     );
   });
+
+  test(
+    'typography tokens match tokens.json and drive the theme (Doc 01 §4)',
+    () {
+      final typography = tokens['typography'] as Map<String, dynamic>;
+      expect(
+        LifeOSTokens.typographyFontFamilyPrimary,
+        typography['fontFamilyPrimary'],
+      );
+      expect(
+        LifeOSTokens.typographyFontFamilyArabic,
+        typography['fontFamilyArabic'],
+      );
+      // The family is applied through ThemeData, never per-widget.
+      final theme = LifeOsTheme.build(Brightness.dark);
+      expect(
+        theme.textTheme.bodyMedium?.fontFamily,
+        LifeOSTokens.typographyFontFamilyPrimary,
+      );
+      expect(
+        theme.textTheme.bodyMedium?.fontFamilyFallback,
+        contains(LifeOSTokens.typographyFontFamilyArabic),
+      );
+    },
+  );
 
   test('SwiftUI extension matches tokens.json value-for-value', () {
     final swift = _locate(

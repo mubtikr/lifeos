@@ -75,3 +75,24 @@ Every PR that touches UI **or** client↔server requests must attach **real scre
 2. **How:** embedded in the PR body as images (`![description](url)`). **Never committed into the repository** — screenshots live in the PR body only; committing them is a blocking finding.
 3. **Reviewer enforcement:** the automated PR reviewer must verify the screenshots exist, are real (not mockups), cover the scenarios the PR claims, and match the implemented behavior. A UI/network PR without complete screenshot evidence is a **blocking review finding** — same severity as a failed gate.
 4. Golden Tests remain mandatory for new/changed screens (3 variants) — screenshots supplement them with human-visible evidence; neither replaces the other.
+
+## Addendum v3.6 — Real-Data Screenshot Evidence (Golden Renders Don't Count)
+
+Founder decision, 2026-12-13 (filed as TASK-008): the v3.5 screenshot evidence was being satisfied with **golden-test renders**, which render every text glyph as a solid block (Flutter's Ahem test font — the golden harness loads no real fonts). Binding changes:
+
+1. **Golden harness must load the app's real fonts** (`FontLoader` in the shared test setup) and all committed goldens must be regenerated — real text, no Ahem blocks (TASK-008 implements this).
+2. **v3.5 screenshot evidence must be real device/simulator captures showing real, readable, populated data** (Android/Genymotion, iOS, macOS). Golden renders are **not acceptable** as v3.5 evidence — they attach separately as golden artifacts only.
+3. **The automated reviewer must reject** screenshots that are block-text, empty, or mockups presented as real evidence.
+
+## Addendum v3.7 — First-Run Polish & Adaptive-Icon Layer Spec
+
+Founder decision, 2026-12-13 (TASK-009 implements; Spec Ready):
+
+1. **Theme defaults to the system** on every platform (system light → light, dark → dark); a System/Light/Dark switcher lives on the first-run introduction screen **and** in Settings, persisted and applied before the first frame. Language defaults to the **system locale** with an English/العربية switcher (full RTL), persisted the same way.
+2. **Splash:** branded native launch (Android 12+ splash API with the corrected adaptive mark on the brand ground, iOS launch storyboard, macOS) + a brief in-app introduction → first-run (theme/language → auth) or home when signed in.
+3. **Adaptive-icon layer spec (never regress):** adaptive **foreground** = the mark on a fully transparent canvas, centered in the ~50–60% safe zone of the 1080dp canvas — NEVER a filled square; **background** = solid brand ground; **monochrome** layer = white mark for themed icons; `mipmap-anydpi-v26/ic_launcher.xml` + round variant must exist; legacy density PNGs stay full-bleed. The generator (`scripts/generate-app-icons.sh` + `icon_tool.swift`) bakes this in permanently.
+4. **First-run gap audit:** progressive OS permissions (Doc 07 §6.1) and device-pairing screens are still missing from the shipped flow — TASK-009 delivers the introduction/theme/language shell and records the remaining Doc 01 §9 / Doc 07 §6.1 gaps as follow-ups (the 3-stage onboarding itself remains TASK-101).
+
+### Correction (2026-12-14 — TASK-008 merged into TASK-009)
+
+The block-text screenshots are **Android-only** (iOS/macOS render real text), so the root cause is **Android font bundling in the app build** — not the golden harness alone. **TASK-008 is superseded and merged into** [TASK-009](https://app.clickup.com/t/123tp5xghp0), which carries: the Android font fix (readable glyphs on every platform), golden-harness real-font loading + regeneration of all goldens, and this v3.6 evidence rule (real-data device captures; golden renders never count as v3.5 evidence).

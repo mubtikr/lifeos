@@ -30,6 +30,7 @@ dependencies:
   permission_handler: ^13.1.1
   qr_flutter: ^4.1.0
   riverpod_annotation: ^4.0.8
+  shared_preferences: ^2.5.3
   sqlcipher_flutter_libs: ^0.7.0+eol
 
 dev_dependencies:
@@ -45,3 +46,28 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/brand/
+  # Doc 01 §4-1: Inter + IBM Plex Sans Arabic (the mandated two-family stack).
+  # Bundled binaries are required so Android renders real glyphs (TASK-009
+  # finding 5) and the golden harness loads the same fonts deterministically
+  # (Doc 09 v3.6-1). Both families are OFL; licenses sit beside the assets.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600

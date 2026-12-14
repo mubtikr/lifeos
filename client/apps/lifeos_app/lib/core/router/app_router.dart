@@ -2,23 +2,27 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/auth/presentation/first_run_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/login_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/pairing_sheet.dart';
 import 'package:lifeos_app/features/auth/presentation/reset_password_screen.dart';
+import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/today_home_shell.dart';
 
-/// Typed route table with the first-run auth gate (Doc 07 §6.1): signed-out
-/// users land on `/login`; signed-in users land on Today. `/reset` and `/pair`
-/// stay reachable from the auth screen, `/settings` from a signed-in session.
+/// Typed route table with the first-run gate (Doc 07 §6.1): a fresh install
+/// opens the introduction (brand + appearance + language), then auth; a
+/// returned signed-out user lands on `/login`; a signed-in user lands on
+/// Today. `/reset` stays public, `/pair` requires a session, `/settings` is a
+/// signed-in surface.
 class AppRouter {
   /// Creates the router bound to the given container reference; the listenable
-  /// re-runs the redirect whenever the session flips (sign-out included).
+  /// re-runs the redirect whenever the session or the first-run state flips.
   AppRouter(this._ref, {required this.refreshListenable});
 
   final Ref _ref;
 
-  /// Re-runs the redirect whenever the session flips.
+  /// Re-runs the redirect whenever the session or the intro completion flips.
   final Listenable refreshListenable;
 
   /// The go_router instance handed to `MaterialApp.router`.
@@ -30,8 +34,21 @@ class AppRouter {
       // While the Keychain read is in flight, stay put instead of flashing the
       // auth screen; the refresh listenable re-runs this once it resolves.
       if (session.isLoading) return null;
+      final settings = _ref.read(appSettingsProvider);
+      // While the preference read is in flight, stay put (the intro's own
+      // loading face is the now-loaded screen). Once it resolves: an error —
+      // i.e. preferences that could not be read — surfaces on the
+      // introduction's calm error state, whose CTA still advances; only a
+      // known-completed first run skips the intro.
+      final firstRunComplete =
+          settings.isLoading || (settings.value?.firstRunComplete ?? false);
       final signedIn = session.value?.isSignedIn ?? false;
       final location = state.matchedLocation;
+      final onIntroRoute = location == '/intro';
+      if (!firstRunComplete) {
+        return onIntroRoute ? null : '/intro';
+      }
+      if (onIntroRoute) return signedIn ? '/' : '/login';
       final onAuthRoute = location == '/login';
       // Pairing is a signed-in operation, so /pair is not public.
       final onPublicRoute = location == '/reset';
@@ -41,6 +58,10 @@ class AppRouter {
     },
     routes: [
       GoRoute(path: '/', builder: (context, state) => const TodayHomeShell()),
+      GoRoute(
+        path: '/intro',
+        builder: (context, state) => const FirstRunScreen(),
+      ),
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
@@ -61,12 +82,15 @@ class AppRouter {
   );
 }
 
-/// Router provider. Rebuilds its `refreshListenable` on every auth-state change
-/// so redirects are re-evaluated (a plain `read` inside `redirect` only runs on
-/// navigation — sign-out would otherwise leave the app on Today).
+/// Router provider. Rebuilds its `refreshListenable` on every auth-state and
+/// first-run change so redirects are re-evaluated (a plain `read` inside
+/// `redirect` only runs on navigation — sign-out would otherwise leave the app
+/// on Today, and finishing the introduction would not advance to auth).
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefresh();
-  ref.listen(authControllerProvider, (previous, next) => refresh.ping());
+  ref
+    ..listen(authControllerProvider, (previous, next) => refresh.ping())
+    ..listen(appSettingsProvider, (previous, next) => refresh.ping());
   final router = AppRouter(ref, refreshListenable: refresh).router;
   ref
     ..onDispose(router.dispose)

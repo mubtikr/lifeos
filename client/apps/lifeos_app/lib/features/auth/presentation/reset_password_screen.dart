@@ -150,11 +150,11 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 ),
               ),
               if (_failure != null) ...[
+                // No separate Retry (TASK-009 edit 10): the primary CTA below
+                // stays enabled and runs the same request.
                 CalmErrorView(
                   title: l10n.authErrorTitle,
                   message: _copy(l10n, _failure!),
-                  retryLabel: l10n.retry,
-                  onRetry: _codeSent ? _reset : _sendCode,
                 ),
                 const SizedBox(height: LifeOSTokens.spaceSm),
               ],

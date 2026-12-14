@@ -16,7 +16,17 @@ abstract final class LifeOsTheme {
     final textPrimary = dark
         ? LifeOSTokens.textPrimaryDark
         : LifeOSTokens.textPrimaryLight;
-    final base = ThemeData(brightness: brightness, useMaterial3: true);
+    final base = ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+      // Doc 01 §4-1: Inter everywhere Latin, IBM Plex Sans Arabic for every
+      // Arabic glyph through per-glyph fallback. Both families are tokens
+      // (Doc 01 §8-1); the app bundles the binaries (TASK-009 finding 5).
+      fontFamily: LifeOSTokens.typographyFontFamilyPrimary,
+      fontFamilyFallback: const [
+        LifeOSTokens.typographyFontFamilyArabic,
+      ],
+    );
     return base.copyWith(
       scaffoldBackgroundColor: canvas,
       // Calm sanctuary motion: no sparkle shaders or flashy splash.
