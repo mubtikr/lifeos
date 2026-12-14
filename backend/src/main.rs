@@ -9,6 +9,7 @@ use lifeos_application::auth::{
 };
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
+use lifeos_application::identity::IdentityService;
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
@@ -20,6 +21,7 @@ use lifeos_infrastructure::finance::{
 use lifeos_infrastructure::health_habits::{
     PgBiometricSampleRepository, PgHealthConditionRepository, TracingHealthEventPublisher,
 };
+use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::{router, AppState};
@@ -59,13 +61,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
+    let identity = build_identity_service(pool.clone());
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
     )
     .with_auth(Arc::new(auth))
     .with_finance(Arc::new(finance))
-    .with_health_habits(Arc::new(health_habits));
+    .with_health_habits(Arc::new(health_habits))
+    .with_identity(Arc::new(identity));
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -189,4 +193,12 @@ async fn shutdown_signal() {
         () = ctrl_c => {},
         () = terminate => {},
     }
+}
+
+/// Builds the Module 1 identity service (TASK-101) over the shared pool.
+fn build_identity_service(pool: sqlx::PgPool) -> IdentityService {
+    IdentityService::new(
+        Arc::new(PgIdentityStore::new(pool)),
+        Arc::new(TracingIdentityEventPublisher),
+    )
 }

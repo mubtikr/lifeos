@@ -261,4 +261,233 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsPairSubtitle =>
       'اعرض رمز QR ورمزاً من 6 أرقام لتسجيل الدخول على جهاز Mac.';
+
+  @override
+  String get onboardingEmptyTitle => 'لنبدأ الحفر.';
+
+  @override
+  String get onboardingEmptyMessage =>
+      'ثلاث مراحل هادئة: ما تخشى أن تفقده، واقعك، ثم موسمك. يمكنك التوقف في أي لحظة — إجاباتك تبقى على هذا الجهاز.';
+
+  @override
+  String get onboardingBegin => 'ابدأ المرحلة الأولى';
+
+  @override
+  String onboardingProgress(int stage) {
+    return 'المرحلة $stage من 3';
+  }
+
+  @override
+  String get onboardingStage1Title => 'الرهان والهوية';
+
+  @override
+  String get onboardingStage1Subtitle =>
+      'ابدأ بالثلاثاء الذي ترفض أن تعيشه، ثم الثلاثاء العادي الذي تريده.';
+
+  @override
+  String get onboardingAntiVisionLabel => 'الرؤية المضادة: الثلاثاء غير المعاش';
+
+  @override
+  String get onboardingAntiVisionHint =>
+      'بعد خمس سنوات، إن لم يتغير شيء — كيف سيبدو ذلك الثلاثاء؟';
+
+  @override
+  String get onboardingVisionTitle => 'رؤيتك لثلاث سنوات، ركيزة ركيزة';
+
+  @override
+  String get onboardingVisionHint => 'صِف ثلاثاءً عادياً في كل ركيزة.';
+
+  @override
+  String get onboardingStatementsTitle => 'عبارات الهوية';
+
+  @override
+  String get onboardingStatementHint =>
+      'أنا مهندس يُسلّم كوداً مُتحققاً قبل أن يستهلك التغذية';
+
+  @override
+  String get onboardingAddStatement => 'أضف عبارة أخرى';
+
+  @override
+  String get onboardingRemove => 'إزالة';
+
+  @override
+  String get onboardingContinue => 'متابعة';
+
+  @override
+  String get onboardingStage2Title => 'تدقيق الواقع';
+
+  @override
+  String get onboardingStage2Subtitle =>
+      'أسبوعك بصدق. هذا ما يجعل الخطة قابلة للفوز.';
+
+  @override
+  String get onboardingSleepHours => 'النوم (ساعات/أسبوع)';
+
+  @override
+  String get onboardingJobHours => 'العمل الثابت (ساعات/أسبوع)';
+
+  @override
+  String get onboardingCommuteHours => 'الانتقال (ساعات/أسبوع)';
+
+  @override
+  String get onboardingBaselineHours => 'أساسيات الجسد (ساعات/أسبوع)';
+
+  @override
+  String get onboardingNonNegotiableHours => 'ساعات ثابتة لا تُساوم (أسبوعياً)';
+
+  @override
+  String get onboardingHealthBaseline => 'الحالة الصحية الأساسية';
+
+  @override
+  String get onboardingHealthBaselineHint => 'أمراض، إصابات، ملاحظات الطاقة';
+
+  @override
+  String get onboardingFixedJobSchedule => 'جدول العمل الثابت';
+
+  @override
+  String get onboardingFixedJobScheduleHint => 'مثال: الأحد–الخميس 09:00–18:00';
+
+  @override
+  String get onboardingNonNegotiablesTitle => 'ما لا يُساوم عليه';
+
+  @override
+  String get onboardingNonNegotiablesHint =>
+      'الفجر في جماعة، غداء الجمعة العائلي…';
+
+  @override
+  String get onboardingChronotypeTitle => 'متى يكون عمقك الذهني في أوجه؟';
+
+  @override
+  String get onboardingChronotypePostFajr => 'بعد الفجر / الصباح';
+
+  @override
+  String get onboardingChronotypeMidMorning => 'آخر الصباح / الظهيرة';
+
+  @override
+  String get onboardingChronotypeEvening => 'المساء، بعد العشاء';
+
+  @override
+  String get onboardingFloorsTitle => 'الحد الأدنى الأسبوعي لكل ركيزة';
+
+  @override
+  String get onboardingFloorsHint => 'الحد الذي تحتاجه كل ركيزة كي لا تتراجع.';
+
+  @override
+  String get onboardingPillarDeen => 'الدين';
+
+  @override
+  String get onboardingPillarBusiness => 'العمل والمهمة';
+
+  @override
+  String get onboardingPillarCareer => 'المسار والدخل';
+
+  @override
+  String get onboardingPillarHealth => 'الصحة والطاقة';
+
+  @override
+  String get onboardingPillarFinance => 'المال';
+
+  @override
+  String get onboardingPillarFamily => 'الأسرة وصلة الرحم';
+
+  @override
+  String get onboardingPillarGrowth => 'المعرفة والنمو';
+
+  @override
+  String get onboardingHoursSuffix => 'س';
+
+  @override
+  String get onboardingSaveReality => 'احفظ واقعي';
+
+  @override
+  String get onboardingStage3Title => 'الموسم النشط';
+
+  @override
+  String get onboardingStage3Subtitle =>
+      'موسم واحد مهيمن، من معركة إلى ثلاث، وبحد أقصى عادتان صغيرتان.';
+
+  @override
+  String get onboardingSeasonLabel => 'سمِّ هذا الموسم';
+
+  @override
+  String get onboardingSeasonHint => 'مثال: موسم تأمين رأس المال';
+
+  @override
+  String get onboardingBossFightsTitle => 'المعاركات الكبرى (1–3)';
+
+  @override
+  String get onboardingBossFightTitle => 'النتيجة';
+
+  @override
+  String get onboardingBossFightPillar => 'الركيزة';
+
+  @override
+  String get onboardingAddBossFight => 'أضف معركة';
+
+  @override
+  String get onboardingStarterHabitsTitle => 'عادات بداية صغيرة';
+
+  @override
+  String get onboardingStarterHabitTitle => 'العادة';
+
+  @override
+  String get onboardingAddStarterHabit => 'أضف عادة بداية';
+
+  @override
+  String get onboardingCapacityCap =>
+      'سقف القدرة: عادتان كحد أقصى، لتبقى أسابيعك الأولى قابلة للفوز.';
+
+  @override
+  String get onboardingFinish => 'ادخل موسمي';
+
+  @override
+  String get onboardingDeficitTitle => 'أسبوعك محمّل بأكثر من طاقته.';
+
+  @override
+  String onboardingDeficit(String requested, String available, String deficit) {
+    return 'ركائزك تطلب $requested ساعة، لكن أسبوعك المدقق يحمل $available ساعة حرة — بفارق $deficit ساعة. اخفض حداً، أو أعد تدقيق واقعك.';
+  }
+
+  @override
+  String get onboardingNetwork =>
+      'يبدو أنك غير متصل. إجاباتك محفوظة على هذا الجهاز؛ أعد المحاولة عند الاتصال.';
+
+  @override
+  String get onboardingServerRejected =>
+      'تعذّر على الخادم حفظ هذه المرحلة. تحقق من الحقول ثم أعد المحاولة.';
+
+  @override
+  String get onboardingSubmitError => 'تعذّر حفظ هذه المرحلة. أعد المحاولة.';
+
+  @override
+  String get onboardingFieldRequired => 'هذا الحقل مطلوب.';
+
+  @override
+  String get onboardingHoursInvalid => 'أدخل الساعات كرقم، مثال 6.5.';
+
+  @override
+  String get onboardingSeasonRequired => 'سمِّ الموسم للمتابعة.';
+
+  @override
+  String get onboardingFightTitleRequired => 'أعطِ النتيجة عنواناً.';
+
+  @override
+  String get onboardingOffline =>
+      'محفوظ على هذا الجهاز. سيُزامن عند عودتك للاتصال.';
+
+  @override
+  String get onboardingErrorTitle => 'قاطعنا شيء ما.';
+
+  @override
+  String get onboardingLoadError => 'تعذّر فتح مسودتك. أعد المحاولة.';
+
+  @override
+  String get onboardingStage1Incomplete =>
+      'املأ الرؤية المضادة، والركائز السبع، وعبارة هوية واحدة.';
+
+  @override
+  String get onboardingHabitCapReached => 'عادتان هو الحد الأقصى.';
+
+  @override
+  String get onboardingFightCapReached => 'ثلاث معارك هو الحد الأقصى.';
 }

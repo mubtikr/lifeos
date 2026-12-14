@@ -1,0 +1,216 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
+import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart';
+import 'package:lifeos_app/features/onboarding/data/onboarding_draft_store.dart';
+import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
+import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:lifeos_app/features/onboarding/presentation/widgets/deficit_banner.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _StubGateway implements OnboardingGateway {
+  @override
+  Future<void> putProfile(Map<String, Object?> body) async {}
+
+  @override
+  Future<void> putPillars(List<Map<String, Object?>> pillars) async {}
+
+  @override
+  Future<void> putGoals({
+    required List<Map<String, Object?>> bossFights,
+    required List<Map<String, Object?>> dailyLevers,
+  }) async {}
+}
+
+class _StubController extends OnboardingController {
+  _StubController(this._initial);
+
+  final OnboardingState _initial;
+
+  @override
+  Future<OnboardingState> build() async => _initial;
+}
+
+class _PendingController extends OnboardingController {
+  @override
+  Future<OnboardingState> build() => Completer<OnboardingState>().future;
+}
+
+class _ThrowingController extends OnboardingController {
+  @override
+  Future<OnboardingState> build() async => throw StateError('draft unreadable');
+}
+
+Widget _app({
+  required Widget home,
+  Locale locale = const Locale('en'),
+  List<Object> overrides = const [],
+}) => ProviderScope(
+  overrides: overrides.cast(),
+  child: MaterialApp(
+    theme: LifeOsTheme.build(Brightness.dark),
+    locale: locale,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: home,
+  ),
+);
+
+OnboardingDraft _seededDraft() => OnboardingDraft(
+  started: true,
+  antiVision: 'The unlived Tuesday at 41.',
+  vision: {
+    for (final pillar in onboardingPillars)
+      pillar: 'An ordinary Tuesday that honours $pillar',
+  },
+  statements: const ['I ship verified code before feeds'],
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('Loading state renders the obsidian shimmer', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        home: const OnboardingScreen(),
+        overrides: [
+          onboardingControllerProvider.overrideWith(_PendingController.new),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(LoadingShimmer), findsWidgets);
+    expect(find.text("Let's excavate."), findsNothing);
+  });
+
+  testWidgets('Error state shows calm copy and a retry (Doc 01 §8-3)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        home: const OnboardingScreen(),
+        overrides: [
+          onboardingControllerProvider.overrideWith(_ThrowingController.new),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ErrorStateView), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('Empty state introduces the wizard and starts Stage 1', (
+    tester,
+  ) async {
+    final database = LifeOsDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final container = ProviderContainer(
+      overrides: [
+        onboardingDraftStoreProvider.overrideWith(
+          (ref) async => OnboardingDraftStore(
+            database,
+            () async => 'onboarding.draft.test',
+          ),
+        ),
+        onboardingGatewayProvider.overrideWithValue(_StubGateway()),
+        onboardingCompletionStoreProvider.overrideWith(
+          (ref) async => OnboardingCompletionStore(
+            await SharedPreferences.getInstance(),
+            () async => 'test-user',
+          ),
+        ),
+        onboardingCompleteProvider.overrideWith((ref) async => false),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: _app(home: const OnboardingScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Let's excavate."), findsOneWidget);
+    await tester.tap(find.text('Begin Stage 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stakes & identity'), findsOneWidget);
+  });
+
+  testWidgets('Populated Stage 1 renders all seven pillars', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        home: const OnboardingScreen(),
+        overrides: [
+          onboardingControllerProvider.overrideWith(
+            () => _StubController(
+              OnboardingReady(draft: _seededDraft(), stage: 0),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Stakes & identity'), findsOneWidget);
+    expect(find.text('Deen'), findsOneWidget);
+    expect(find.text('Knowledge & growth'), findsOneWidget);
+    expect(find.text('Stage 1 of 3'), findsOneWidget);
+  });
+
+  testWidgets('the deficit banner shows the exact hours calmly (AC1)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        home: const Scaffold(
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
+              child: DeficitBanner(
+                failure: OverConstraintFailure(
+                  detail: '',
+                  requested: '54.5',
+                  available: '48',
+                  deficit: '6.5',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Your week is over-constrained.'), findsOneWidget);
+    expect(find.textContaining('6.5'), findsOneWidget);
+    expect(find.textContaining('54.5'), findsOneWidget);
+  });
+
+  testWidgets('Stage 1 survives Arabic RTL without overflow', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        locale: const Locale('ar'),
+        home: const OnboardingScreen(),
+        overrides: [
+          onboardingControllerProvider.overrideWith(
+            () => _StubController(
+              OnboardingReady(draft: _seededDraft(), stage: 0),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('الرهان والهوية'), findsOneWidget);
+  });
+}

@@ -233,6 +233,8 @@ class ApiClient {
           return AccountDto.fromJson(value);
         case 'BiometricSampleRequest':
           return BiometricSampleRequest.fromJson(value);
+        case 'BossFightRequest':
+          return BossFightRequest.fromJson(value);
         case 'CaptureRequest':
           return CaptureRequest.fromJson(value);
         case 'CaptureResponse':
@@ -255,12 +257,16 @@ class ApiClient {
           return CreateConditionRequest.fromJson(value);
         case 'CreateRecurringRequest':
           return CreateRecurringRequest.fromJson(value);
+        case 'DailyLeverRequest':
+          return DailyLeverRequest.fromJson(value);
         case 'DeviceRegisterRequest':
           return DeviceRegisterRequest.fromJson(value);
         case 'DeviceResponse':
           return DeviceResponse.fromJson(value);
         case 'ForgotPasswordRequest':
           return ForgotPasswordRequest.fromJson(value);
+        case 'GoalDto':
+          return GoalDto.fromJson(value);
         case 'IngestRequest':
           return IngestRequest.fromJson(value);
         case 'IngestResponse':
@@ -273,8 +279,24 @@ class ApiClient {
           return PairConfirmResponse.fromJson(value);
         case 'PairStartResponse':
           return PairStartResponse.fromJson(value);
+        case 'PillarDto':
+          return PillarDto.fromJson(value);
+        case 'PillarFloorRequest':
+          return PillarFloorRequest.fromJson(value);
+        case 'PillarVisionRequest':
+          return PillarVisionRequest.fromJson(value);
         case 'ProblemDetails':
           return ProblemDetails.fromJson(value);
+        case 'ProfileDto':
+          return ProfileDto.fromJson(value);
+        case 'PutGoalsRequest':
+          return PutGoalsRequest.fromJson(value);
+        case 'PutPillarsRequest':
+          return PutPillarsRequest.fromJson(value);
+        case 'PutProfileRequest':
+          return PutProfileRequest.fromJson(value);
+        case 'RealityAuditRequest':
+          return RealityAuditRequest.fromJson(value);
         case 'RecurringAlertDto':
           return RecurringAlertDto.fromJson(value);
         case 'RecurringScheduleDto':

@@ -571,6 +571,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show a QR and 6-digit code to sign in on your Mac.'**
   String get settingsPairSubtitle;
+
+  /// No description provided for @onboardingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s excavate.'**
+  String get onboardingEmptyTitle;
+
+  /// No description provided for @onboardingEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Three quiet stages: your stakes, your reality, your season. You can pause at any point — your answers stay on this device.'**
+  String get onboardingEmptyMessage;
+
+  /// No description provided for @onboardingBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin Stage 1'**
+  String get onboardingBegin;
+
+  /// No description provided for @onboardingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage {stage} of 3'**
+  String onboardingProgress(int stage);
+
+  /// No description provided for @onboardingStage1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stakes & identity'**
+  String get onboardingStage1Title;
+
+  /// No description provided for @onboardingStage1Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with the Tuesday you refuse to live, then the ordinary Tuesday you want.'**
+  String get onboardingStage1Subtitle;
+
+  /// No description provided for @onboardingAntiVisionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-Vision: the unlived Tuesday'**
+  String get onboardingAntiVisionLabel;
+
+  /// No description provided for @onboardingAntiVisionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Five years from now, if nothing changes — what does that Tuesday look like?'**
+  String get onboardingAntiVisionHint;
+
+  /// No description provided for @onboardingVisionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 3-Year Vision, pillar by pillar'**
+  String get onboardingVisionTitle;
+
+  /// No description provided for @onboardingVisionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe an ordinary Tuesday in each pillar.'**
+  String get onboardingVisionHint;
+
+  /// No description provided for @onboardingStatementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity statements'**
+  String get onboardingStatementsTitle;
+
+  /// No description provided for @onboardingStatementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'I am an engineer who ships verified code before consuming feeds'**
+  String get onboardingStatementHint;
+
+  /// No description provided for @onboardingAddStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another statement'**
+  String get onboardingAddStatement;
+
+  /// No description provided for @onboardingRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get onboardingRemove;
+
+  /// No description provided for @onboardingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingContinue;
+
+  /// No description provided for @onboardingStage2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality audit'**
+  String get onboardingStage2Title;
+
+  /// No description provided for @onboardingStage2Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week, honestly. This is what makes the plan winnable.'**
+  String get onboardingStage2Subtitle;
+
+  /// No description provided for @onboardingSleepHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep (hours/week)'**
+  String get onboardingSleepHours;
+
+  /// No description provided for @onboardingJobHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed job (hours/week)'**
+  String get onboardingJobHours;
+
+  /// No description provided for @onboardingCommuteHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Commute (hours/week)'**
+  String get onboardingCommuteHours;
+
+  /// No description provided for @onboardingBaselineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline physiology (hours/week)'**
+  String get onboardingBaselineHours;
+
+  /// No description provided for @onboardingNonNegotiableHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-negotiable anchored hours/week'**
+  String get onboardingNonNegotiableHours;
+
+  /// No description provided for @onboardingHealthBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Health baseline'**
+  String get onboardingHealthBaseline;
+
+  /// No description provided for @onboardingHealthBaselineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions, injuries, energy notes'**
+  String get onboardingHealthBaselineHint;
+
+  /// No description provided for @onboardingFixedJobSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed job schedule'**
+  String get onboardingFixedJobSchedule;
+
+  /// No description provided for @onboardingFixedJobScheduleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sun–Thu 09:00–18:00'**
+  String get onboardingFixedJobScheduleHint;
+
+  /// No description provided for @onboardingNonNegotiablesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-negotiables'**
+  String get onboardingNonNegotiablesTitle;
+
+  /// No description provided for @onboardingNonNegotiablesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr in jamaa, Friday family lunch…'**
+  String get onboardingNonNegotiablesHint;
+
+  /// No description provided for @onboardingChronotypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When is your sharpest deep work?'**
+  String get onboardingChronotypeTitle;
+
+  /// No description provided for @onboardingChronotypePostFajr.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-Fajr / morning'**
+  String get onboardingChronotypePostFajr;
+
+  /// No description provided for @onboardingChronotypeMidMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Late morning / midday'**
+  String get onboardingChronotypeMidMorning;
+
+  /// No description provided for @onboardingChronotypeEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening, after Isha'**
+  String get onboardingChronotypeEvening;
+
+  /// No description provided for @onboardingFloorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly pillar floors'**
+  String get onboardingFloorsTitle;
+
+  /// No description provided for @onboardingFloorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The minimum each pillar needs so it does not decay.'**
+  String get onboardingFloorsHint;
+
+  /// No description provided for @onboardingPillarDeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Deen'**
+  String get onboardingPillarDeen;
+
+  /// No description provided for @onboardingPillarBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business & mission'**
+  String get onboardingPillarBusiness;
+
+  /// No description provided for @onboardingPillarCareer.
+  ///
+  /// In en, this message translates to:
+  /// **'Career & income'**
+  String get onboardingPillarCareer;
+
+  /// No description provided for @onboardingPillarHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health & energy'**
+  String get onboardingPillarHealth;
+
+  /// No description provided for @onboardingPillarFinance.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get onboardingPillarFinance;
+
+  /// No description provided for @onboardingPillarFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family & kinship'**
+  String get onboardingPillarFamily;
+
+  /// No description provided for @onboardingPillarGrowth.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge & growth'**
+  String get onboardingPillarGrowth;
+
+  /// No description provided for @onboardingHoursSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get onboardingHoursSuffix;
+
+  /// No description provided for @onboardingSaveReality.
+  ///
+  /// In en, this message translates to:
+  /// **'Save my reality'**
+  String get onboardingSaveReality;
+
+  /// No description provided for @onboardingStage3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Active season'**
+  String get onboardingStage3Title;
+
+  /// No description provided for @onboardingStage3Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One dominant season, one to three fights, and at most two starter habits.'**
+  String get onboardingStage3Subtitle;
+
+  /// No description provided for @onboardingSeasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this season'**
+  String get onboardingSeasonLabel;
+
+  /// No description provided for @onboardingSeasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Seed Capitalisation Sprint'**
+  String get onboardingSeasonHint;
+
+  /// No description provided for @onboardingBossFightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss Fights (1–3)'**
+  String get onboardingBossFightsTitle;
+
+  /// No description provided for @onboardingBossFightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcome'**
+  String get onboardingBossFightTitle;
+
+  /// No description provided for @onboardingBossFightPillar.
+  ///
+  /// In en, this message translates to:
+  /// **'Pillar'**
+  String get onboardingBossFightPillar;
+
+  /// No description provided for @onboardingAddBossFight.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Boss Fight'**
+  String get onboardingAddBossFight;
+
+  /// No description provided for @onboardingStarterHabitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter micro-habits'**
+  String get onboardingStarterHabitsTitle;
+
+  /// No description provided for @onboardingStarterHabitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit'**
+  String get onboardingStarterHabitTitle;
+
+  /// No description provided for @onboardingAddStarterHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a starter habit'**
+  String get onboardingAddStarterHabit;
+
+  /// No description provided for @onboardingCapacityCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity Cap: two starter habits at most, so your first weeks stay winnable.'**
+  String get onboardingCapacityCap;
+
+  /// No description provided for @onboardingFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter my season'**
+  String get onboardingFinish;
+
+  /// No description provided for @onboardingDeficitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week is over-constrained.'**
+  String get onboardingDeficitTitle;
+
+  /// No description provided for @onboardingDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pillars ask for {requested} hours, but your audited week holds {available} free hours — a gap of {deficit} hours. Lower a floor, or retake your reality audit.'**
+  String onboardingDeficit(String requested, String available, String deficit);
+
+  /// No description provided for @onboardingNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear to be offline. Your answers are saved on this device; retry when you are connected.'**
+  String get onboardingNetwork;
+
+  /// No description provided for @onboardingServerRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not save this stage. Check the fields and try again.'**
+  String get onboardingServerRejected;
+
+  /// No description provided for @onboardingSubmitError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save this stage. Try again.'**
+  String get onboardingSubmitError;
+
+  /// No description provided for @onboardingFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get onboardingFieldRequired;
+
+  /// No description provided for @onboardingHoursInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter hours as a number, e.g. 6.5.'**
+  String get onboardingHoursInvalid;
+
+  /// No description provided for @onboardingSeasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the season to continue.'**
+  String get onboardingSeasonRequired;
+
+  /// No description provided for @onboardingFightTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the outcome a title.'**
+  String get onboardingFightTitleRequired;
+
+  /// No description provided for @onboardingOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will sync when you\'re back online.'**
+  String get onboardingOffline;
+
+  /// No description provided for @onboardingErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something interrupted us.'**
+  String get onboardingErrorTitle;
+
+  /// No description provided for @onboardingLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t open your draft. Try again.'**
+  String get onboardingLoadError;
+
+  /// No description provided for @onboardingStage1Incomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the Anti-Vision, all seven pillars, and one statement.'**
+  String get onboardingStage1Incomplete;
+
+  /// No description provided for @onboardingHabitCapReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Two starter habits is the cap.'**
+  String get onboardingHabitCapReached;
+
+  /// No description provided for @onboardingFightCapReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Three Boss Fights is the cap.'**
+  String get onboardingFightCapReached;
 }
 
 class _AppLocalizationsDelegate

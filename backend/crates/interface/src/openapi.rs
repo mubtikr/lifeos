@@ -8,7 +8,7 @@ use utoipa::OpenApi;
     info(
         title = "LifeOS API",
         version = "1.0.0",
-        description = "First-party auth, account ownership, exact-decimal finance ledger and realtime sync (Doc 07 §3.1).",
+        description = "First-party auth, account ownership, Module 1 identity onboarding, exact-decimal finance ledger and realtime sync (Doc 07 §3.1).",
         license(name = "Proprietary", url = "https://lifeos.app/terms")
     ),
     paths(
@@ -35,7 +35,13 @@ use utoipa::OpenApi;
         crate::health_habits::routes::get_condition,
         crate::health_habits::routes::update_condition,
         crate::health_habits::routes::delete_condition,
-        crate::health_habits::routes::contraindications
+        crate::health_habits::routes::contraindications,
+        crate::identity::routes::get_profile,
+        crate::identity::routes::put_profile,
+        crate::identity::routes::get_pillars,
+        crate::identity::routes::put_pillars,
+        crate::identity::routes::get_goals,
+        crate::identity::routes::put_goals
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -66,6 +72,17 @@ use utoipa::OpenApi;
         crate::health_habits::dto::UpdateConditionRequest,
         crate::health_habits::dto::ConditionDto,
         crate::health_habits::dto::ContraindicationDto,
+        crate::identity::dto::ProfileDto,
+        crate::identity::dto::PutProfileRequest,
+        crate::identity::dto::PillarVisionRequest,
+        crate::identity::dto::RealityAuditRequest,
+        crate::identity::dto::PillarDto,
+        crate::identity::dto::PutPillarsRequest,
+        crate::identity::dto::PillarFloorRequest,
+        crate::identity::dto::GoalDto,
+        crate::identity::dto::PutGoalsRequest,
+        crate::identity::dto::BossFightRequest,
+        crate::identity::dto::DailyLeverRequest,
         crate::problem::ProblemDetails
     ))
 )]

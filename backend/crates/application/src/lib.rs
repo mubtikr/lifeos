@@ -5,6 +5,7 @@
 pub mod auth;
 pub mod finance;
 pub mod health_habits;
+pub mod identity;
 pub mod laya;
 
 use lifeos_domain::DependencyState;

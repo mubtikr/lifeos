@@ -8,6 +8,7 @@ pub mod auth;
 pub mod device;
 pub mod finance;
 pub mod health_habits;
+pub mod identity;
 pub mod openapi;
 pub mod problem;
 pub mod ws;
@@ -24,6 +25,7 @@ use axum::{
 use lifeos_application::auth::AuthService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
+use lifeos_application::identity::IdentityService;
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
 use serde::Serialize;
@@ -38,6 +40,7 @@ pub struct AppState {
     auth: Option<Arc<AuthService>>,
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
+    identity: Option<Arc<IdentityService>>,
     hub: Arc<ws::WsHub>,
 }
 
@@ -51,6 +54,7 @@ impl AppState {
             auth: None,
             finance: None,
             health_habits: None,
+            identity: None,
             hub: Arc::new(ws::WsHub::default()),
         }
     }
@@ -76,6 +80,13 @@ impl AppState {
         self
     }
 
+    /// Attaches the Module 1 identity use-case services (TASK-101).
+    #[must_use]
+    pub fn with_identity(mut self, identity: Arc<IdentityService>) -> Self {
+        self.identity = Some(identity);
+        self
+    }
+
     /// Returns the auth services when this instance is configured for them.
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {
@@ -92,6 +103,12 @@ impl AppState {
     #[must_use]
     pub fn health_habits(&self) -> Option<&HealthHabitsService> {
         self.health_habits.as_deref()
+    }
+
+    /// Returns the Module 1 identity services when configured.
+    #[must_use]
+    pub fn identity(&self) -> Option<&IdentityService> {
+        self.identity.as_deref()
     }
 
     /// Returns the WebSocket room hub.
@@ -120,6 +137,7 @@ pub fn router(state: AppState) -> Router {
         .merge(device::routes())
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())
+        .merge(identity::identity_routes())
         .merge(ws::routes());
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_document))
