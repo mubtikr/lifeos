@@ -22,8 +22,16 @@ class TimeFocusApi {
   ///
   /// Parameters:
   ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  ///
+  /// * [String] xDeviceId (required):
+  ///   Mandatory originating device UUID (Doc 07 §3.1-3)
+  ///
   /// * [LockHighlightRequest] lockHighlightRequest (required):
   Future<Response> highlightsLockTodayWithHttpInfo(
+    String idempotencyKey,
+    String xDeviceId,
     LockHighlightRequest lockHighlightRequest,
   ) async {
     // ignore: prefer_const_declarations
@@ -35,6 +43,9 @@ class TimeFocusApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+    headerParams[r'X-Device-Id'] = parameterToString(xDeviceId);
 
     const contentTypes = <String>['application/json'];
 
@@ -53,11 +64,21 @@ class TimeFocusApi {
   ///
   /// Parameters:
   ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  ///
+  /// * [String] xDeviceId (required):
+  ///   Mandatory originating device UUID (Doc 07 §3.1-3)
+  ///
   /// * [LockHighlightRequest] lockHighlightRequest (required):
   Future<HighlightResponse?> highlightsLockToday(
+    String idempotencyKey,
+    String xDeviceId,
     LockHighlightRequest lockHighlightRequest,
   ) async {
     final response = await highlightsLockTodayWithHttpInfo(
+      idempotencyKey,
+      xDeviceId,
       lockHighlightRequest,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
@@ -278,8 +299,16 @@ class TimeFocusApi {
   ///
   /// Parameters:
   ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  ///
+  /// * [String] xDeviceId (required):
+  ///   Mandatory originating device UUID (Doc 07 §3.1-3)
+  ///
   /// * [UpsertAnchorRequest] upsertAnchorRequest (required):
   Future<Response> memoryAnchorsUpsertWithHttpInfo(
+    String idempotencyKey,
+    String xDeviceId,
     UpsertAnchorRequest upsertAnchorRequest,
   ) async {
     // ignore: prefer_const_declarations
@@ -291,6 +320,9 @@ class TimeFocusApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+    headerParams[r'X-Device-Id'] = parameterToString(xDeviceId);
 
     const contentTypes = <String>['application/json'];
 
@@ -309,11 +341,21 @@ class TimeFocusApi {
   ///
   /// Parameters:
   ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  ///
+  /// * [String] xDeviceId (required):
+  ///   Mandatory originating device UUID (Doc 07 §3.1-3)
+  ///
   /// * [UpsertAnchorRequest] upsertAnchorRequest (required):
   Future<AnchorResponse?> memoryAnchorsUpsert(
+    String idempotencyKey,
+    String xDeviceId,
     UpsertAnchorRequest upsertAnchorRequest,
   ) async {
     final response = await memoryAnchorsUpsertWithHttpInfo(
+      idempotencyKey,
+      xDeviceId,
       upsertAnchorRequest,
     );
     if (response.statusCode >= HttpStatus.badRequest) {

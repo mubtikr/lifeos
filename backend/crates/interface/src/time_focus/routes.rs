@@ -81,6 +81,10 @@ fn idempotency_key(headers: &HeaderMap, instance: &str) -> Result<String, Respon
     path = "/api/v1/highlights/today",
     security(("bearer" = [])),
     request_body = LockHighlightRequest,
+    params(
+        ("Idempotency-Key" = String, Header, description = "Mandatory deduplication key (Doc 07 §3.1-3)"),
+        ("X-Device-Id" = String, Header, description = "Mandatory originating device UUID (Doc 07 §3.1-3)")
+    ),
     responses(
         (status = 201, body = HighlightResponse),
         (status = 200, description = "Idempotent replay of a previous lock", body = HighlightResponse),
@@ -181,6 +185,10 @@ pub async fn update_highlight(
     path = "/api/v1/memory-anchors",
     security(("bearer" = [])),
     request_body = UpsertAnchorRequest,
+    params(
+        ("Idempotency-Key" = String, Header, description = "Mandatory deduplication key (Doc 07 §3.1-3)"),
+        ("X-Device-Id" = String, Header, description = "Mandatory originating device UUID (Doc 07 §3.1-3)")
+    ),
     responses(
         (status = 201, body = AnchorResponse),
         (status = 200, description = "Idempotent replay of a previous anchor", body = AnchorResponse),
