@@ -293,6 +293,8 @@ class ApiClient {
           return LockHighlightRequest.fromJson(value);
         case 'LoginRequest':
           return LoginRequest.fromJson(value);
+        case 'MeResponse':
+          return MeResponse.fromJson(value);
         case 'MemoryAnchorDto':
           return MemoryAnchorDto.fromJson(value);
         case 'PairConfirmRequest':

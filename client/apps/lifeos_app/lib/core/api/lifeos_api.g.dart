@@ -145,6 +145,52 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
 
 String _$dioHash() => r'5b76e36c2d95203ba6d7c325e5868eb5833a148d';
 
+/// Authenticated session profile gateway provider.
+
+@ProviderFor(sessionGateway)
+final sessionGatewayProvider = SessionGatewayProvider._();
+
+/// Authenticated session profile gateway provider.
+
+final class SessionGatewayProvider
+    extends $FunctionalProvider<SessionGateway, SessionGateway, SessionGateway>
+    with $Provider<SessionGateway> {
+  /// Authenticated session profile gateway provider.
+  SessionGatewayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sessionGatewayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sessionGatewayHash();
+
+  @$internal
+  @override
+  $ProviderElement<SessionGateway> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SessionGateway create(Ref ref) {
+    return sessionGateway(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SessionGateway value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SessionGateway>(value),
+    );
+  }
+}
+
+String _$sessionGatewayHash() => r'c6c83caf38acc9c4f5fc0777aa444ade145115e9';
+
 /// Anonymous Dio used only by pre-auth pairing requests.
 
 @ProviderFor(pairRequestGateway)

@@ -117,6 +117,8 @@ pub trait AuthStore: Send + Sync {
     ) -> Result<UserRecord, AuthError>;
     /// Looks an account up by login email.
     async fn find_user_by_email(&self, email: &str) -> Result<Option<UserRecord>, AuthError>;
+    /// Looks an account up by primary key (session-scoped profile lookups).
+    async fn find_user_by_id(&self, user_id: Uuid) -> Result<Option<UserRecord>, AuthError>;
     /// Tenancy/existence probe used by the JWT extractor.
     async fn user_exists(&self, user_id: Uuid) -> Result<bool, AuthError>;
     /// Stores a freshly minted refresh token.
@@ -212,8 +214,6 @@ pub trait PairingStore: Send + Sync {
     async fn find_session(&self, session_id: Uuid) -> Result<Option<PairingSession>, AuthError>;
     /// Consumes the code and returns the session it was minted for.
     async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError>;
-    /// Drops a session once its confirm landed.
-    async fn delete_session(&self, session_id: Uuid) -> Result<(), AuthError>;
 }
 
 /// Password hashing port (Argon2id adapter in infrastructure).

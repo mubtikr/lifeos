@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
@@ -6,7 +7,6 @@ import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/domain/pairing_qr.dart';
 import 'package:lifeos_app/features/auth/presentation/scanner_screen.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
@@ -36,6 +36,15 @@ class _StubAuthController extends AuthController {
     });
     return failure;
   }
+}
+
+class _FakeSessionGateway extends SessionGateway {
+  _FakeSessionGateway(this.email) : super(Dio());
+
+  final String? email;
+
+  @override
+  Future<String?> accountEmail() async => email;
 }
 
 class _FixedIdentity implements DeviceIdentity {
@@ -70,12 +79,14 @@ Future<void> _pumpScanner(
   required _StubAuthController auth,
   required String raw,
   CameraAccess access = CameraAccess.granted,
+  QrScannerBuilder? scannerBuilder,
+  SessionGateway? sessionGateway,
 }) async {
   await tester.pumpWidget(
     goldenApp(
       home: ScannerScreen(
         permissionChecker: () async => access,
-        scannerBuilder: _scannerWith(raw),
+        scannerBuilder: scannerBuilder ?? _scannerWith(raw),
       ),
       variant: goldenVariants.first,
       overrides: [
@@ -86,6 +97,8 @@ Future<void> _pumpScanner(
         platformCapabilitiesProvider.overrideWithValue(
           const PlatformCapabilities(platform: TargetPlatform.iOS),
         ),
+        if (sessionGateway != null)
+          sessionGatewayProvider.overrideWithValue(sessionGateway),
       ],
     ),
   );
@@ -254,4 +267,61 @@ void main() {
     );
     expect(find.text('Retry'), findsOneWidget);
   });
+
+  testWidgets('detections while the confirm sheet is open are ignored', (
+    tester,
+  ) async {
+    final auth = _StubAuthController(null);
+    final raw = _payload();
+    late void Function(String) scan;
+    await _pumpScanner(
+      tester,
+      auth: auth,
+      raw: raw,
+      scannerBuilder: (context, onDetect) {
+        scan = onDetect;
+        return TextButton(
+          onPressed: () {
+            onDetect(raw);
+            onDetect(raw);
+            onDetect(raw);
+          },
+          child: const Text('scan'),
+        );
+      },
+    );
+
+    await tester.tap(find.text('scan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in this Mac?'), findsOneWidget);
+    // More frames while the sheet is open must not stack sheets or confirms.
+    scan(raw);
+    scan(raw);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in this Mac?'), findsOneWidget);
+
+    await tester.tap(find.text('Sign in Mac'));
+    await tester.pumpAndSettle();
+    expect(auth.confirmCalls, hasLength(1));
+  });
+
+  testWidgets(
+    'restored session without a cached email fetches it for the sheet',
+    (
+      tester,
+    ) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final auth = _StubAuthController(null);
+      await _pumpScanner(
+        tester,
+        auth: auth,
+        raw: _payload(),
+        sessionGateway: _FakeSessionGateway('founder@lifeos.app'),
+      );
+
+      await tester.tap(find.text('scan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Account: founder@lifeos.app'), findsOneWidget);
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
@@ -47,93 +48,103 @@ class FirstRunScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: LifeOSTokens.spaceXl),
-              Center(
-                child: Image.asset(
-                  _markAsset,
-                  height: LifeOSTokens.spaceXl * 2,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceMd),
-              Text(l10n.introTitle, style: theme.textTheme.headlineMedium),
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              Text(
-                l10n.introValueProp,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: LifeOsTheme.secondaryText(theme.brightness),
-                ),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceLg),
-              LifeOsCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ChoiceRow<ThemeMode>(
-                      title: l10n.appearanceTitle,
-                      selected: value.themeMode,
-                      options: [
-                        ChoiceOption(
-                          value: ThemeMode.system,
-                          label: l10n.appearanceSystem,
-                        ),
-                        ChoiceOption(
-                          value: ThemeMode.light,
-                          label: l10n.appearanceLight,
-                        ),
-                        ChoiceOption(
-                          value: ThemeMode.dark,
-                          label: l10n.appearanceDark,
-                        ),
-                      ],
-                      onSelected: (mode) => ref
-                          .read(appSettingsProvider.notifier)
-                          .setThemeMode(mode),
+        // Desktop variant (Doc 09 v3.8): a readable column on macOS instead
+        // of full-width stretched phone fields; mobile stays full-width.
+        child: Align(
+          alignment: AlignmentDirectional.topCenter,
+          child: SizedBox(
+            width: ref.watch(platformCapabilitiesProvider).isMacCompanion
+                ? 720
+                : double.infinity,
+            child: SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: LifeOSTokens.spaceXl),
+                  Center(
+                    child: Image.asset(
+                      _markAsset,
+                      height: LifeOSTokens.spaceXl * 2,
+                      excludeFromSemantics: true,
                     ),
-                    const SizedBox(height: LifeOSTokens.spaceMd),
-                    ChoiceRow<LocalePreference>(
-                      title: l10n.languageTitle,
-                      selected: value.localePreference,
-                      options: [
-                        ChoiceOption(
-                          value: LocalePreference.system,
-                          label: l10n.languageSystem,
+                  ),
+                  const SizedBox(height: LifeOSTokens.spaceMd),
+                  Text(l10n.introTitle, style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: LifeOSTokens.spaceXs),
+                  Text(
+                    l10n.introValueProp,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: LifeOsTheme.secondaryText(theme.brightness),
+                    ),
+                  ),
+                  const SizedBox(height: LifeOSTokens.spaceLg),
+                  LifeOsCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ChoiceRow<ThemeMode>(
+                          title: l10n.appearanceTitle,
+                          selected: value.themeMode,
+                          options: [
+                            ChoiceOption(
+                              value: ThemeMode.system,
+                              label: l10n.appearanceSystem,
+                            ),
+                            ChoiceOption(
+                              value: ThemeMode.light,
+                              label: l10n.appearanceLight,
+                            ),
+                            ChoiceOption(
+                              value: ThemeMode.dark,
+                              label: l10n.appearanceDark,
+                            ),
+                          ],
+                          onSelected: (mode) => ref
+                              .read(appSettingsProvider.notifier)
+                              .setThemeMode(mode),
                         ),
-                        ChoiceOption(
-                          value: LocalePreference.english,
-                          label: l10n.languageEnglish,
-                        ),
-                        ChoiceOption(
-                          value: LocalePreference.arabic,
-                          label: l10n.languageArabic,
+                        const SizedBox(height: LifeOSTokens.spaceMd),
+                        ChoiceRow<LocalePreference>(
+                          title: l10n.languageTitle,
+                          selected: value.localePreference,
+                          options: [
+                            ChoiceOption(
+                              value: LocalePreference.system,
+                              label: l10n.languageSystem,
+                            ),
+                            ChoiceOption(
+                              value: LocalePreference.english,
+                              label: l10n.languageEnglish,
+                            ),
+                            ChoiceOption(
+                              value: LocalePreference.arabic,
+                              label: l10n.languageArabic,
+                            ),
+                          ],
+                          onSelected: (preference) => ref
+                              .read(appSettingsProvider.notifier)
+                              .setLocalePreference(preference),
                         ),
                       ],
-                      onSelected: (preference) => ref
-                          .read(appSettingsProvider.notifier)
-                          .setLocalePreference(preference),
+                    ),
+                  ),
+                  if (settings.hasError) ...[
+                    const SizedBox(height: LifeOSTokens.spaceSm),
+                    CalmErrorView(
+                      title: l10n.errorTitle,
+                      message: l10n.errorMessage,
                     ),
                   ],
-                ),
+                  const SizedBox(height: LifeOSTokens.spaceLg),
+                  LifeOsButton(
+                    label: l10n.introGetStarted,
+                    onPressed: () => _start(context, ref),
+                  ),
+                  const SizedBox(height: LifeOSTokens.spaceSm),
+                ],
               ),
-              if (settings.hasError) ...[
-                const SizedBox(height: LifeOSTokens.spaceSm),
-                CalmErrorView(
-                  title: l10n.errorTitle,
-                  message: l10n.errorMessage,
-                ),
-              ],
-              const SizedBox(height: LifeOSTokens.spaceLg),
-              LifeOsButton(
-                label: l10n.introGetStarted,
-                onPressed: () => _start(context, ref),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-            ],
+            ),
           ),
         ),
       ),

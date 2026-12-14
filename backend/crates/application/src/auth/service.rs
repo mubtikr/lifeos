@@ -433,13 +433,26 @@ impl AuthService {
             .create_device(user_id, &session.platform, Some(&session.device_name))
             .await?;
         let tokens = self.start_session(user_id, Some(device_id)).await?;
-        self.pairing.delete_session(session_id).await?;
+        // The session entry stays in Valkey until its short TTL so a Mac whose
+        // socket reconnects can still attest and collect the deferred
+        // `pairing.completed` envelope; the single-use code is already gone
+        // (GETDEL) so the session cannot be confirmed twice.
         Ok(PairConfirmOutcome {
             device_id,
             device_name: session.device_name,
             phone_device_name: phone_device_name.to_owned(),
             tokens,
         })
+    }
+
+    /// Returns the authenticated account's login email (profile fallback for
+    /// anti-phishing confirm sheets on restored sessions, TASK-010 Edit 1).
+    pub async fn account_email(&self, user_id: Uuid) -> Result<String, AuthError> {
+        self.store
+            .find_user_by_id(user_id)
+            .await?
+            .map(|user| user.email)
+            .ok_or(AuthError::UserNotFound)
     }
 
     /// Lists the account's devices (tenanted).

@@ -76,7 +76,7 @@
   "settingsDeleteError": "تعذّر حذف حسابك. أعد المحاولة.",
   "settingsErrorTitle": "حدث خطأ ما.",
   "settingsPairSubtitle": "امسح رمز QR الظاهر على جهاز Mac لتسجيل الدخول عليه.",
-  "macSignInTitle": "سجّل الدخول من هاتف iPhone",
+  "macSignInTitle": "سجّل الدخول من هاتفك",
   "macSignInSubtitle": "افتح LifeOS على هاتفك، اضغط على «ربط جهاز Mac»، ثم امسح هذا الرمز.",
   "macSignInNewCode": "رمز جديد",
   "macSignInOffline": "لا يوجد اتصال. يتجدد الرمز تلقائيًا عند عودة الاتصال.",

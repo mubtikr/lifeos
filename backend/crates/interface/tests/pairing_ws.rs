@@ -365,3 +365,77 @@ async fn phone_confirm_signs_the_mac_in_over_ws_and_revocation_reaches_it() {
     let _ = mac.close(None).await;
     let _ = mac_room.close(None).await;
 }
+
+#[tokio::test]
+async fn confirm_before_socket_delivery_holds_tokens_for_late_attested_connect() {
+    let h = fixture().await;
+    let app = h.app.clone();
+    let phone = register(&h.app, "pair-late@example.com").await;
+    let phone_token = phone["access_token"].as_str().unwrap().to_owned();
+    let started = pair_request(&h.app, "MacBook Pro").await;
+    let session_id = started["session_id"].as_str().unwrap().to_owned();
+    let code = started["code"].as_str().unwrap().to_owned();
+
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let addr = listener.local_addr().unwrap();
+    let served = app.clone();
+    tokio::spawn(async move {
+        axum::serve(listener, served).await.unwrap();
+    });
+
+    // Phone confirms before the Mac's pairing socket is subscribed.
+    let (status, confirmed) = send(
+        &h.app,
+        Request::builder()
+            .method(Method::POST)
+            .uri("/api/v1/devices/pair/confirm")
+            .header(header::AUTHORIZATION, format!("Bearer {phone_token}"))
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(
+                json!({
+                    "session_id": session_id,
+                    "code": code,
+                    "platform": "ios",
+                    "device_name": "Hesham's iPhone",
+                })
+                .to_string(),
+            ))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "confirm: {confirmed}");
+
+    // A wrong attestation still cannot connect to the retained session.
+    let wrong = connect_pair_ws(addr, &session_id, "wrong-secret-0123456789abcdef").await;
+    assert!(wrong.is_err(), "wrong attestation must be rejected");
+
+    // The late attested Mac collects the deferred token pair on subscribe.
+    let mut mac = connect_pair_ws(addr, &session_id, ATTESTATION)
+        .await
+        .unwrap();
+    let envelope = read_json(&mut mac, Duration::from_millis(2000)).await;
+    assert_eq!(envelope["type"], "pairing.completed");
+    assert_eq!(envelope["payload"]["device_name"], "MacBook Pro");
+    assert_eq!(envelope["payload"]["device_id"], confirmed["device_id"]);
+    let mac_refresh = envelope["payload"]["refresh_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let (status, rotated) = send(
+        &h.app,
+        request(
+            Method::POST,
+            "/api/v1/auth/refresh",
+            Some(json!({"refresh_token": mac_refresh})),
+        ),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "late-delivered Mac can refresh: {rotated}"
+    );
+    let _ = mac.close(None).await;
+}

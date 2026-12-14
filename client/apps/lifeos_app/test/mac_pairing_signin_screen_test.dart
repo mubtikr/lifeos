@@ -104,7 +104,7 @@ void main() {
     final auth = _StubAuthController([_started()]);
     await _pumpScreen(tester, auth: auth);
 
-    expect(find.text('Sign in with your iPhone'), findsOneWidget);
+    expect(find.text('Sign in with your phone'), findsOneWidget);
     expect(find.byType(QrImageView), findsOneWidget);
     expect(find.text('482 913'), findsOneWidget);
     expect(find.text('Expires in 90s'), findsOneWidget);

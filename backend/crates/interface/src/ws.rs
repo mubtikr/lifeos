@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, State};
@@ -19,14 +20,23 @@ use crate::auth::error::{auth_problem, unavailable};
 use crate::auth::AuthUser;
 use crate::AppState;
 
-/// Fan-out registry keyed by `user_id`; each socket owns one subscription.
+/// How long an undelivered pairing completion is held for a late-subscribing Mac.
+const PAIRING_PENDING_TTL: Duration = Duration::from_secs(120);
+
+/// Fan-out registry keyed by `user_id` (or pairing session id); each socket
+/// owns one subscription. Pairing rooms hold a short-lived pending envelope
+/// when the Mac's socket has not subscribed yet at confirm time (TASK-010).
 #[derive(Default)]
 pub struct WsHub {
     rooms: Mutex<HashMap<Uuid, Vec<broadcast::Sender<String>>>>,
+    pending: Mutex<HashMap<Uuid, (String, Instant)>>,
 }
 
 impl WsHub {
-    /// Subscribes a socket to the user's room.
+    /// Subscribes a socket to the user's room (or pairing session room).
+    ///
+    /// If a pairing completion was deferred while no socket was attached, it
+    /// is delivered immediately on subscription and removed from pending.
     pub fn subscribe(&self, user_id: Uuid) -> broadcast::Receiver<String> {
         let mut rooms = self
             .rooms
@@ -35,6 +45,16 @@ impl WsHub {
         let room = rooms.entry(user_id).or_default();
         room.retain(|sender| sender.receiver_count() > 0);
         let (sender, receiver) = broadcast::channel(64);
+        if let Some((envelope, expires_at)) = self
+            .pending
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&user_id)
+        {
+            if Instant::now() < expires_at {
+                let _ = sender.send(envelope);
+            }
+        }
         room.push(sender);
         receiver
     }
@@ -51,6 +71,22 @@ impl WsHub {
                 rooms.remove(&user_id);
             }
         }
+    }
+
+    /// Publishes a pairing completion to the session room, or holds it for a
+    /// short TTL so a reconnecting Mac collects it on subscribe (TASK-010 AC3).
+    pub fn publish_or_defer(&self, session_id: Uuid, envelope: &str) -> usize {
+        let delivered = self.publish(session_id, envelope);
+        if delivered == 0 {
+            let now = Instant::now();
+            let mut pending = self
+                .pending
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            pending.retain(|_, (_, expires_at)| *expires_at > now);
+            pending.insert(session_id, (envelope.to_owned(), now + PAIRING_PENDING_TTL));
+        }
+        delivered
     }
 
     /// Publishes an envelope to every live socket of `user_id`.

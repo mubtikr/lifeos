@@ -68,6 +68,7 @@ part 'model/laser_session_dto.dart';
 part 'model/laser_toggle_response.dart';
 part 'model/lock_highlight_request.dart';
 part 'model/login_request.dart';
+part 'model/me_response.dart';
 part 'model/memory_anchor_dto.dart';
 part 'model/pair_confirm_request.dart';
 part 'model/pair_confirm_response.dart';

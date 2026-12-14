@@ -4,14 +4,15 @@ use axum::extract::{OriginalUri, State};
 use axum::http::header::{CACHE_CONTROL, PRAGMA};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::Json;
 
 use super::dto::{
-    ForgotPasswordRequest, LoginRequest, RefreshRequest, RegisterRequest, ResetPasswordRequest,
-    TokenResponse,
+    ForgotPasswordRequest, LoginRequest, MeResponse, RefreshRequest, RegisterRequest,
+    ResetPasswordRequest, TokenResponse,
 };
 use super::error::{auth_problem, unavailable};
+use super::AuthUser;
 use crate::api_json::ApiJson;
 use crate::AppState;
 
@@ -43,6 +44,36 @@ pub fn routes() -> axum::Router<AppState> {
         .route("/auth/logout", post(logout))
         .route("/auth/forgot-password", post(forgot_password))
         .route("/auth/reset-password", post(reset_password))
+        .route("/auth/me", get(me))
+}
+
+/// `GET /api/v1/auth/me`: the signed-in account's login email.
+#[utoipa::path(
+    get,
+    tag = "Auth",
+    operation_id = "auth_me",
+    path = "/api/v1/auth/me",
+    security(("bearer" = [])),
+    responses((status = 200, body = MeResponse), (status = 401, body = crate::problem::ProblemDetails))
+)]
+async fn me(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(auth) = state.auth() else {
+        return unavailable(instance);
+    };
+    match auth.account_email(user.user_id).await {
+        Ok(email) => (
+            StatusCode::OK,
+            [(CACHE_CONTROL, "no-store"), (PRAGMA, "no-cache")],
+            Json(MeResponse { email }),
+        )
+            .into_response(),
+        Err(error) => auth_problem(&error, instance),
+    }
 }
 
 #[utoipa::path(

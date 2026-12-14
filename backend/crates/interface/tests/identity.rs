@@ -177,10 +177,6 @@ impl PairingStore for NoPairing {
     async fn take_code(&self, _code_hash: &str) -> Result<Option<Uuid>, AuthError> {
         Ok(None)
     }
-
-    async fn delete_session(&self, _session_id: Uuid) -> Result<(), AuthError> {
-        Ok(())
-    }
 }
 
 async fn send(app: &Router, request: Request<Body>) -> (StatusCode, axum::http::HeaderMap, Value) {

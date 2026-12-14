@@ -90,7 +90,7 @@
     }
   },
   "settingsPairSubtitle": "Scan the QR code shown on your Mac to sign it in.",
-  "macSignInTitle": "Sign in with your iPhone",
+  "macSignInTitle": "Sign in with your phone",
   "macSignInSubtitle": "Open LifeOS on your phone, tap Pair a Mac, and scan this code.",
   "macSignInNewCode": "New code",
   "macSignInOffline": "No connection. The code refreshes automatically when you're back online.",

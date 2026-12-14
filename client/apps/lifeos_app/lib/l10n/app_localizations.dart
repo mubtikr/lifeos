@@ -563,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @macSignInTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with your iPhone'**
+  /// **'Sign in with your phone'**
   String get macSignInTitle;
 
   /// No description provided for @macSignInSubtitle.

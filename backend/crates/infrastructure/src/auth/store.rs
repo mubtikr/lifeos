@@ -114,6 +114,18 @@ impl AuthStore for PgAuthStore {
         row.as_ref().map(row_to_user).transpose()
     }
 
+    async fn find_user_by_id(&self, user_id: Uuid) -> Result<Option<UserRecord>, AuthError> {
+        let row = sqlx::query(
+            "SELECT id, email, password_hash_argon2id, display_name, timezone, locale \
+             FROM users WHERE id = $1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.as_ref().map(row_to_user).transpose()
+    }
+
     async fn user_exists(&self, user_id: Uuid) -> Result<bool, AuthError> {
         sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)")
             .bind(user_id)

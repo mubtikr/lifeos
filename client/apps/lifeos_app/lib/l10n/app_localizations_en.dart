@@ -260,7 +260,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scan the QR code shown on your Mac to sign it in.';
 
   @override
-  String get macSignInTitle => 'Sign in with your iPhone';
+  String get macSignInTitle => 'Sign in with your phone';
 
   @override
   String get macSignInSubtitle =>

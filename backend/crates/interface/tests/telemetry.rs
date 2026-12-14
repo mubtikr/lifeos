@@ -146,10 +146,6 @@ impl PairingStore for NoPairing {
     async fn take_code(&self, _code_hash: &str) -> Result<Option<uuid::Uuid>, AuthError> {
         Ok(None)
     }
-
-    async fn delete_session(&self, _session_id: uuid::Uuid) -> Result<(), AuthError> {
-        Ok(())
-    }
 }
 
 fn app(pool: &PgPool) -> Router {

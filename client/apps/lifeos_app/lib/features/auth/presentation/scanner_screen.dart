@@ -96,6 +96,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   ScannerStage _stage = ScannerStage.checking;
   String? _pairedDeviceName;
   MobileScannerController? _controller;
+  bool _handlingDetection = false;
 
   @override
   void initState() {
@@ -129,29 +130,45 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   }
 
   Future<void> _onDetect(String raw) async {
-    if (_stage != ScannerStage.scanning) return;
-    final payload = PairingQrPayload.tryParse(raw);
-    if (payload == null) {
-      setState(() => _stage = ScannerStage.invalid);
-      return;
+    // One frame at a time: while the confirm sheet is open the camera keeps
+    // delivering detections, and a second sheet/confirm must never stack.
+    if (_stage != ScannerStage.scanning || _handlingDetection) return;
+    _handlingDetection = true;
+    try {
+      final payload = PairingQrPayload.tryParse(raw);
+      if (payload == null) {
+        setState(() => _stage = ScannerStage.invalid);
+        return;
+      }
+      if (!payload.matchesServer(lifeosApiBaseUrl)) {
+        setState(() => _stage = ScannerStage.wrongServer);
+        return;
+      }
+      if (payload.isExpired(DateTime.now())) {
+        setState(() => _stage = ScannerStage.invalid);
+        return;
+      }
+      var email = await ref.read(authSessionProvider).accountEmail();
+      if (email == null) {
+        // Restored sessions created before the email cache: ask the server so
+        // the anti-phishing sheet still names the account.
+        try {
+          email = await ref.read(sessionGatewayProvider).accountEmail();
+        } on Object {
+          email = null;
+        }
+      }
+      if (!mounted) return;
+      final confirmed = await showPairingConfirmSheet(
+        context,
+        deviceName: payload.deviceName,
+        accountEmail: email,
+      );
+      if (!mounted || !confirmed) return;
+      await _confirm(payload);
+    } finally {
+      _handlingDetection = false;
     }
-    if (!payload.matchesServer(lifeosApiBaseUrl)) {
-      setState(() => _stage = ScannerStage.wrongServer);
-      return;
-    }
-    if (payload.isExpired(DateTime.now())) {
-      setState(() => _stage = ScannerStage.invalid);
-      return;
-    }
-    final email = await ref.read(authSessionProvider).accountEmail();
-    if (!mounted) return;
-    final confirmed = await showPairingConfirmSheet(
-      context,
-      deviceName: payload.deviceName,
-      accountEmail: email,
-    );
-    if (!mounted || !confirmed) return;
-    await _confirm(payload);
   }
 
   Future<void> _confirm(PairingQrPayload payload) async {

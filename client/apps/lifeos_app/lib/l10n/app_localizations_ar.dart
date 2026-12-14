@@ -255,7 +255,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'امسح رمز QR الظاهر على جهاز Mac لتسجيل الدخول عليه.';
 
   @override
-  String get macSignInTitle => 'سجّل الدخول من هاتف iPhone';
+  String get macSignInTitle => 'سجّل الدخول من هاتفك';
 
   @override
   String get macSignInSubtitle =>

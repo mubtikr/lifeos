@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/memory_filmstrip/presentation/filmstrip_view.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
@@ -25,6 +26,9 @@ class TodayNavShell extends ConsumerStatefulWidget {
   ConsumerState<TodayNavShell> createState() => _TodayNavShellState();
 }
 
+/// Widest comfortable column for desktop tab content (Doc 09 v3.8).
+const double _desktopContentMaxWidth = 900;
+
 class _TodayNavShellState extends ConsumerState<TodayNavShell> {
   int _index = 0;
 
@@ -32,18 +36,63 @@ class _TodayNavShellState extends ConsumerState<TodayNavShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final content = IndexedStack(
+      index: _index,
+      children: [
+        const TodayScreen(),
+        TabPlaceholder(title: l10n.tabHorizon),
+        TabPlaceholder(title: l10n.tabPulse),
+        // Built only when visited: the filmstrip fetches on build, and an
+        // unseen tab should not fire a request at app launch.
+        if (_index == 3) const _FutureSelfTab() else const SizedBox.shrink(),
+      ],
+    );
+    final destinations = [
+      (Icons.wb_sunny_outlined, Icons.wb_sunny, l10n.tabToday),
+      (Icons.calendar_today_outlined, Icons.calendar_today, l10n.tabHorizon),
+      (Icons.grid_view_outlined, Icons.grid_view, l10n.tabPulse),
+      (Icons.auto_awesome_outlined, Icons.auto_awesome, l10n.tabFutureSelf),
+    ];
+    if (caps.isMacCompanion) {
+      // Desktop variant (Doc 09 v3.8): a left NavigationRail and a bounded
+      // content column — never a stretched phone shell with a bottom bar.
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _index,
+              onDestinationSelected: (index) => setState(() => _index = index),
+              backgroundColor: surfaceColor(context),
+              indicatorColor: elevatedColor(context),
+              labelType: NavigationRailLabelType.all,
+              destinations: [
+                for (final destination in destinations)
+                  NavigationRailDestination(
+                    icon: Icon(destination.$1),
+                    selectedIcon: Icon(destination.$2),
+                    label: Text(destination.$3),
+                  ),
+              ],
+            ),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: _desktopContentMaxWidth,
+                  ),
+                  child: content,
+                ),
+              ),
+            ),
+          ],
+        ),
+        floatingActionButton: const QuickCaptureFab(),
+      );
+    }
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          const TodayScreen(),
-          TabPlaceholder(title: l10n.tabHorizon),
-          TabPlaceholder(title: l10n.tabPulse),
-          // Built only when visited: the filmstrip fetches on build, and an
-          // unseen tab should not fire a request at app launch.
-          if (_index == 3) const _FutureSelfTab() else const SizedBox.shrink(),
-        ],
-      ),
+      body: content,
       floatingActionButton: const QuickCaptureFab(),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(

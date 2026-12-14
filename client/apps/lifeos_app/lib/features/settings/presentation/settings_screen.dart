@@ -350,21 +350,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final isMac = ref.watch(platformCapabilitiesProvider).isMacCompanion;
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.isOffline) ...[
+          OfflineBanner(message: l10n.offlineBanner),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+        ],
+        ..._body(l10n, theme),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.isOffline) ...[
-                OfflineBanner(message: l10n.offlineBanner),
-                const SizedBox(height: LifeOSTokens.spaceSm),
-              ],
-              ..._body(l10n, theme),
-            ],
-          ),
+          // Desktop variant (Doc 09 v3.8): a readable column, not a stretched
+          // phone form across the whole macOS window.
+          child: isMac
+              ? Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: column,
+                  ),
+                )
+              : column,
         ),
       ),
     );

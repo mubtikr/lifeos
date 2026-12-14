@@ -165,6 +165,30 @@ class DeviceGateway {
   }
 }
 
+/// Session profile gateway: resolves the signed-in account's email when the
+/// local session predates the email cache (TASK-010 Edit 1 anti-phishing).
+class SessionGateway {
+  /// Creates the gateway over the authenticated [Dio].
+  const SessionGateway(this._dio);
+
+  final Dio _dio;
+
+  /// `GET /api/v1/auth/me` — the signed-in account's login email, or null.
+  Future<String?> accountEmail() async {
+    final response = await _dio.get<Object>('/api/v1/auth/me');
+    final data = response.data;
+    if (data is Map && data['email'] is String) {
+      return data['email'] as String;
+    }
+    return null;
+  }
+}
+
+/// Authenticated session profile gateway provider.
+@Riverpod(keepAlive: true)
+SessionGateway sessionGateway(Ref ref) =>
+    SessionGateway(ref.watch(dioProvider));
+
 /// Anonymous Dio used only by pre-auth pairing requests.
 @Riverpod(keepAlive: true)
 PairRequestGateway pairRequestGateway(Ref ref) => PairRequestGateway(

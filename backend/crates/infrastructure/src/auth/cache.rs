@@ -140,18 +140,4 @@ impl PairingStore for RedisPairingStore {
             .map_err(|error| redis_error(&error))?;
         Ok(value.and_then(|text| Uuid::parse_str(&text).ok()))
     }
-
-    async fn delete_session(&self, session_id: Uuid) -> Result<(), AuthError> {
-        let mut connection = self
-            .client
-            .get_multiplexed_async_connection()
-            .await
-            .map_err(|error| redis_error(&error))?;
-        let _: () = redis::cmd("DEL")
-            .arg(session_key(session_id))
-            .query_async(&mut connection)
-            .await
-            .map_err(|error| redis_error(&error))?;
-        Ok(())
-    }
 }

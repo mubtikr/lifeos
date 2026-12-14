@@ -143,6 +143,13 @@ pub struct RevokeDeviceResponse {
     pub revoked: bool,
 }
 
+/// `GET /api/v1/auth/me` response: the signed-in account identity.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MeResponse {
+    /// Login email of the authenticated account.
+    pub email: String,
+}
+
 /// Issued session pair.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TokenResponse {

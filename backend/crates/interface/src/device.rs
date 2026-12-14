@@ -200,7 +200,10 @@ pub async fn pair_confirm(
             });
             // Realtime hand-off to the Mac waiting on the pairing room; the
             // phone only learns which device joined (AC3).
-            let _ = state.hub().publish(body.session_id, &envelope.to_string());
+            // Deferred (not dropped) if the Mac's socket has not subscribed yet.
+            let _ = state
+                .hub()
+                .publish_or_defer(body.session_id, &envelope.to_string());
             (
                 StatusCode::OK,
                 [

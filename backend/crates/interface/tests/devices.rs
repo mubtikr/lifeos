@@ -265,6 +265,32 @@ async fn mac_pairing_is_pre_auth_on_the_mac_and_confirmed_by_the_signed_in_phone
     assert_eq!(stored.0, "ios");
     assert_eq!(stored.1.as_deref(), Some("a2-token"));
 
+    // The signed-in profile endpoint backs the confirm sheet's account line
+    // for restored sessions (TASK-010 Edit 1 anti-phishing).
+    let me = Request::builder()
+        .method(Method::GET)
+        .uri("/api/v1/auth/me")
+        .header(header::AUTHORIZATION, format!("Bearer {access}"))
+        .body(Body::empty())
+        .unwrap();
+    let (status, me_body) = send(app, me).await;
+    assert_eq!(status, StatusCode::OK, "me: {me_body}");
+    assert_eq!(me_body["email"], "pair@example.com");
+    let (status, _) = send(
+        app,
+        Request::builder()
+            .method(Method::GET)
+            .uri("/api/v1/auth/me")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::UNAUTHORIZED,
+        "/auth/me requires a session"
+    );
+
     // AC1/AC7: the Mac starts the session with no credentials at all.
     let (status, started) = send(app, pair_request("MacBook Pro")).await;
     assert_eq!(status, StatusCode::OK, "pair request: {started}");
