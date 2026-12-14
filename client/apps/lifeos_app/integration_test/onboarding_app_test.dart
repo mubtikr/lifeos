@@ -36,7 +36,7 @@ Future<void> _tap(WidgetTester tester, String label) async {
   final target = find.text(label);
   await tester.ensureVisible(target.first);
   await tester.tap(target.first);
-  await _settle(tester, 20);
+  await _settle(tester);
 }
 
 Future<void> _shot(
@@ -72,7 +72,7 @@ void main() {
           'shell+${DateTime.now().millisecondsSinceEpoch}@lifeos.test';
       if (find.text('Create a new account').evaluate().isNotEmpty) {
         await _tap(tester, 'Create a new account');
-        await _settle(tester, 8);
+        await _settle(tester);
       }
       await _enter(tester, 0, email);
       await _enter(tester, 1, 'correct horse battery');
@@ -133,9 +133,9 @@ void main() {
     await _enter(tester, 0, 'Seed Capitalisation Sprint');
     await _enter(tester, 1, 'Ship the paid pilot');
     await _tap(tester, 'Enter my season');
-    final done = await _waitFor(tester, find.text('Good morning'), 120);
+    final done = await _waitFor(tester, find.text('Good morning'));
     expect(done, isTrue, reason: 'the wizard should hand off to Today');
-    await _settle(tester, 8);
+    await _settle(tester);
     await _shot(binding, 'ios_16_today');
   });
 }

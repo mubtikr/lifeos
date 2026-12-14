@@ -5,8 +5,12 @@
 // fake (the accounting of the 422 is asserted in the Testcontainers suite and
 // on the Android device); the widget tree, state machine, Drift draft store
 // and localization are the production ones.
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -61,6 +65,23 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+final GlobalKey _rootKey = GlobalKey();
+
+/// Captures the app's own rendered pixels (works on desktop, where the host
+/// screen cannot be photographed because the GUI session is locked).
+Future<void> _captureBoundary(String name) async {
+  final object = _rootKey.currentContext?.findRenderObject();
+  if (object is! RenderRepaintBoundary) return;
+  final image = await object.toImage(pixelRatio: 2);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  if (data == null) return;
+  final directory = Directory('${Directory.systemTemp.path}/task101_shots')
+    ..createSync(recursive: true);
+  final file = File('${directory.path}/$name.png')
+    ..writeAsBytesSync(data.buffer.asUint8List());
+  debugPrint('TASK101_SHOT ${file.path}');
+}
+
 Future<void> _shot(
   IntegrationTestWidgetsFlutterBinding binding,
   String name,
@@ -68,7 +89,8 @@ Future<void> _shot(
   try {
     await binding.takeScreenshot(name);
   } on Object {
-    // Desktop targets have no pixel-capture path; the walkthrough still runs.
+    // Desktop: fall back to the app's own rasterized output.
+    await _captureBoundary(name);
   }
 }
 
@@ -114,14 +136,17 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: LifeOsTheme.build(Brightness.dark),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const OnboardingScreen(),
+        child: RepaintBoundary(
+          key: _rootKey,
+          child: MaterialApp(
+            theme: LifeOsTheme.build(Brightness.dark),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const OnboardingScreen(),
+          ),
         ),
       ),
     );
@@ -213,14 +238,17 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: LifeOsTheme.build(Brightness.dark),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const OnboardingScreen(),
+        child: RepaintBoundary(
+          key: _rootKey,
+          child: MaterialApp(
+            theme: LifeOsTheme.build(Brightness.dark),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const OnboardingScreen(),
+          ),
         ),
       ),
     );
@@ -259,14 +287,17 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: LifeOsTheme.build(Brightness.dark),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const OnboardingScreen(),
+        child: RepaintBoundary(
+          key: _rootKey,
+          child: MaterialApp(
+            theme: LifeOsTheme.build(Brightness.dark),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const OnboardingScreen(),
+          ),
         ),
       ),
     );
