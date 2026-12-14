@@ -4,6 +4,7 @@ import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _SignedInAuthController extends AuthController {
   @override
@@ -36,6 +37,11 @@ Brightness _renderedBrightness(WidgetTester tester) {
 }
 
 void main() {
+  setUp(() {
+    // The Today shell's horizon card reads the persisted city preference.
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('AC 1 — system mode follows the device light/dark setting', (
     tester,
   ) async {

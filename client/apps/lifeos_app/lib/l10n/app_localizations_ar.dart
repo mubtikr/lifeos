@@ -490,4 +490,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboardingFightCapReached => 'ثلاث معارك هو الحد الأقصى.';
+
+  @override
+  String get horizonTitle => 'الأفق الزمني';
+
+  @override
+  String get horizonEmptyTitle => 'أضئ أفقك.';
+
+  @override
+  String get horizonEmptyMessage =>
+      'اختر مدينتك مرة واحدة — تُحسب أوقات الصلاة بعدها على هذا الجهاز بالكامل، حتى دون اتصال.';
+
+  @override
+  String get horizonChooseCity => 'اختر المدينة';
+
+  @override
+  String get horizonCityPickerTitle => 'مدينتك';
+
+  @override
+  String get horizonOfflineBanner => 'يُحسب على هذا الجهاز. لا حاجة للاتصال.';
+
+  @override
+  String get horizonErrorTitle => 'تعذّر حساب أوقات الصلاة.';
+
+  @override
+  String get horizonErrorPolar =>
+      'لا تصل الشمس اليوم إلى زاوية الشفق المطلوبة هنا.';
+
+  @override
+  String get horizonErrorGeneric => 'قاطع الحساب شيء ما.';
+
+  @override
+  String get horizonChangeCity => 'تغيير المدينة';
+
+  @override
+  String get prayerFajr => 'الفجر';
+
+  @override
+  String get prayerDhuhr => 'الظهر';
+
+  @override
+  String get prayerJumuah => 'الجمعة';
+
+  @override
+  String get prayerAsr => 'العصر';
+
+  @override
+  String get prayerMaghrib => 'المغرب';
+
+  @override
+  String get prayerIsha => 'العشاء';
+
+  @override
+  String get prayerSleep => 'النوم';
+
+  @override
+  String get youAreHere => 'أنت هنا';
+
+  @override
+  String get ramadanSchedule => 'جدول رمضان';
+
+  @override
+  String awakeLeft(String time) {
+    return '$time حتى النوم';
+  }
 }

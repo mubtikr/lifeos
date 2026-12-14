@@ -9,3 +9,6 @@ export 'src/momentum_ring.dart';
 export 'src/numerals.dart';
 export 'src/spec_aliases.dart';
 export 'src/state_views.dart';
+export 'widgets/temporal_horizon/awake_countdown.dart';
+export 'widgets/temporal_horizon/temporal_horizon_data.dart';
+export 'widgets/temporal_horizon/temporal_horizon_strip.dart';

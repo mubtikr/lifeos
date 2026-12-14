@@ -500,4 +500,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingFightCapReached => 'Three Boss Fights is the cap.';
+
+  @override
+  String get horizonTitle => 'Temporal horizon';
+
+  @override
+  String get horizonEmptyTitle => 'Light up your horizon.';
+
+  @override
+  String get horizonEmptyMessage =>
+      'Pick your city once — prayer times are then calculated entirely on this device, even fully offline.';
+
+  @override
+  String get horizonChooseCity => 'Choose city';
+
+  @override
+  String get horizonCityPickerTitle => 'Your city';
+
+  @override
+  String get horizonOfflineBanner =>
+      'Computed on this device. No connection needed.';
+
+  @override
+  String get horizonErrorTitle => 'Prayer times could not be calculated.';
+
+  @override
+  String get horizonErrorPolar =>
+      'The sun does not reach the required twilight angle here today.';
+
+  @override
+  String get horizonErrorGeneric => 'Something interrupted the calculation.';
+
+  @override
+  String get horizonChangeCity => 'Change city';
+
+  @override
+  String get prayerFajr => 'Fajr';
+
+  @override
+  String get prayerDhuhr => 'Dhuhr';
+
+  @override
+  String get prayerJumuah => 'Jumu\'ah';
+
+  @override
+  String get prayerAsr => 'Asr';
+
+  @override
+  String get prayerMaghrib => 'Maghrib';
+
+  @override
+  String get prayerIsha => 'Isha';
+
+  @override
+  String get prayerSleep => 'Sleep';
+
+  @override
+  String get youAreHere => 'You are here';
+
+  @override
+  String get ramadanSchedule => 'Ramadan schedule';
+
+  @override
+  String awakeLeft(String time) {
+    return '$time awake left';
+  }
 }

@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
+import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
+import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/today_home_shell.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeHorizon extends PrayerHorizon {
+  _FakeHorizon(this.value);
+
+  final PrayerHorizonState value;
+
+  @override
+  Future<PrayerHorizonState> build() async => value;
+}
+
+class _PendingHorizon extends PrayerHorizon {
+  @override
+  Future<PrayerHorizonState> build() => Completer<PrayerHorizonState>().future;
+}
+
+PrayerHorizonSnapshot _snapshot({DateTime? now}) =>
+    const OfflinePrayerTimesSource().build(
+      city: cityById('cairo')!,
+      now: now ?? DateTime(2026, 12, 12, 14),
+    );
+
+Widget _host(
+  Widget child, {
+  required PrayerHorizonState state,
+  Locale locale = const Locale('en'),
+}) {
+  return ProviderScope(
+    overrides: [prayerHorizonProvider.overrideWith(() => _FakeHorizon(state))],
+    child: MaterialApp(
+      theme: LifeOsTheme.build(Brightness.dark),
+      locale: locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: SingleChildScrollView(child: child)),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('loading state shows a geometry-matched shimmer', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          prayerHorizonProvider.overrideWith(_PendingHorizon.new),
+        ],
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SingleChildScrollView(child: TemporalHorizonCard()),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(LoadingShimmer), findsWidgets);
+  });
+
+  testWidgets('empty state guides and opens the city picker', (tester) async {
+    await tester.pumpWidget(
+      _host(const TemporalHorizonCard(), state: const PrayerHorizonEmpty()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Light up your horizon.'), findsOneWidget);
+    await tester.tap(find.text('Choose city'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your city'), findsOneWidget);
+  });
+
+  testWidgets('populated state renders the strip, countdown and city', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        TemporalHorizonCard(now: DateTime(2026, 12, 12, 14)),
+        state: PrayerHorizonPopulated(_snapshot()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TemporalHorizonStrip), findsOneWidget);
+    expect(find.byType(AwakeCountdown), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('You are here|أنت هنا')),
+      findsOneWidget,
+    );
+    expect(find.text('Cairo'), findsOneWidget);
+  });
+
+  testWidgets('offline state adds the muted cached banner', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        TemporalHorizonCard(isOffline: true, now: DateTime(2026, 12, 12, 14)),
+        state: PrayerHorizonPopulated(_snapshot()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineBanner), findsOneWidget);
+    expect(find.byType(TemporalHorizonStrip), findsOneWidget);
+  });
+
+  testWidgets('error state is calm, human and retryable', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const TemporalHorizonCard(),
+        state: const PrayerHorizonFailureState(
+          PrayerHorizonFailure.polarDayNight,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Prayer times could not be calculated.'), findsOneWidget);
+    expect(
+      find.text(
+        'The sun does not reach the required twilight angle here today.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(ErrorStateView), findsOneWidget);
+  });
+
+  testWidgets('card renders under RTL with Arabic copy without overflow', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        TemporalHorizonCard(now: DateTime(2026, 12, 12, 14)),
+        state: PrayerHorizonPopulated(_snapshot()),
+        locale: const Locale('ar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final context = tester.element(find.byType(TemporalHorizonCard));
+    expect(Directionality.of(context), TextDirection.rtl);
+    expect(find.text('القاهرة'), findsOneWidget);
+  });
+
+  testWidgets('Today Home stays within the four-card cap (Doc 01 §8-13)', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          prayerHorizonProvider.overrideWith(
+            () => _FakeHorizon(PrayerHorizonPopulated(_snapshot())),
+          ),
+        ],
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const TodayHomeShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TemporalHorizonCard), findsOneWidget);
+    expect(find.byType(LifeOsCard).evaluate().length, lessThanOrEqualTo(4));
+  });
+}

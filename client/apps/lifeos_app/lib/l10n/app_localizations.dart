@@ -997,6 +997,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Three Boss Fights is the cap.'**
   String get onboardingFightCapReached;
+
+  /// No description provided for @horizonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporal horizon'**
+  String get horizonTitle;
+
+  /// No description provided for @horizonEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Light up your horizon.'**
+  String get horizonEmptyTitle;
+
+  /// No description provided for @horizonEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your city once — prayer times are then calculated entirely on this device, even fully offline.'**
+  String get horizonEmptyMessage;
+
+  /// No description provided for @horizonChooseCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose city'**
+  String get horizonChooseCity;
+
+  /// No description provided for @horizonCityPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your city'**
+  String get horizonCityPickerTitle;
+
+  /// No description provided for @horizonOfflineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Computed on this device. No connection needed.'**
+  String get horizonOfflineBanner;
+
+  /// No description provided for @horizonErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer times could not be calculated.'**
+  String get horizonErrorTitle;
+
+  /// No description provided for @horizonErrorPolar.
+  ///
+  /// In en, this message translates to:
+  /// **'The sun does not reach the required twilight angle here today.'**
+  String get horizonErrorPolar;
+
+  /// No description provided for @horizonErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something interrupted the calculation.'**
+  String get horizonErrorGeneric;
+
+  /// No description provided for @horizonChangeCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Change city'**
+  String get horizonChangeCity;
+
+  /// No description provided for @prayerFajr.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr'**
+  String get prayerFajr;
+
+  /// No description provided for @prayerDhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Dhuhr'**
+  String get prayerDhuhr;
+
+  /// No description provided for @prayerJumuah.
+  ///
+  /// In en, this message translates to:
+  /// **'Jumu\'ah'**
+  String get prayerJumuah;
+
+  /// No description provided for @prayerAsr.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr'**
+  String get prayerAsr;
+
+  /// No description provided for @prayerMaghrib.
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib'**
+  String get prayerMaghrib;
+
+  /// No description provided for @prayerIsha.
+  ///
+  /// In en, this message translates to:
+  /// **'Isha'**
+  String get prayerIsha;
+
+  /// No description provided for @prayerSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get prayerSleep;
+
+  /// No description provided for @youAreHere.
+  ///
+  /// In en, this message translates to:
+  /// **'You are here'**
+  String get youAreHere;
+
+  /// No description provided for @ramadanSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan schedule'**
+  String get ramadanSchedule;
+
+  /// No description provided for @awakeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} awake left'**
+  String awakeLeft(String time);
 }
 
 class _AppLocalizationsDelegate
