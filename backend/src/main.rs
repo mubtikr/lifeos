@@ -10,6 +10,7 @@ use lifeos_application::auth::{
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
+use lifeos_application::time_focus::TimeFocusService;
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
@@ -23,6 +24,9 @@ use lifeos_infrastructure::health_habits::{
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
+use lifeos_infrastructure::time_focus::{
+    PgTimeFocusStore, S3PhotoUploadSigner, TracingTimeFocusEventPublisher,
+};
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::{router, AppState};
 use sqlx::postgres::PgPoolOptions;
@@ -62,6 +66,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
     let identity = build_identity_service(pool.clone());
+    let time_focus = build_time_focus_service(pool.clone());
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
@@ -69,7 +74,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_auth(Arc::new(auth))
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
-    .with_identity(Arc::new(identity));
+    .with_identity(Arc::new(identity))
+    .with_time_focus(Arc::new(time_focus));
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -192,6 +198,28 @@ async fn shutdown_signal() {
     tokio::select! {
         () = ctrl_c => {},
         () = terminate => {},
+    }
+}
+
+/// Builds the Module 2 time/focus service (TASK-103A) over the shared pool.
+///
+/// Photo uploads stay unavailable (503) until the `S3_*` keys are configured;
+/// every other endpoint works without object storage.
+fn build_time_focus_service(pool: sqlx::PgPool) -> TimeFocusService {
+    let service = TimeFocusService::new(
+        Arc::new(PgTimeFocusStore::new(pool)),
+        Arc::new(TracingTimeFocusEventPublisher),
+    );
+    match S3PhotoUploadSigner::from_env() {
+        Ok(Some(signer)) => service.with_photo_signer(Arc::new(signer)),
+        Ok(None) => {
+            tracing::info!("S3_ENDPOINT not set; Memory Strip photo uploads are unavailable");
+            service
+        }
+        Err(error) => {
+            tracing::warn!(%error, "invalid S3 configuration; photo uploads are unavailable");
+            service
+        }
     }
 }
 

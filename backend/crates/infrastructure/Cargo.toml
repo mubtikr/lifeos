@@ -20,8 +20,10 @@ rust_decimal = { workspace = true, features = ["serde", "serde-with-str"] }
 argon2 = { version = "0.5", features = ["std"] }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+chrono-tz = "0.10"
 ed25519-dalek = "3"
 hex = "0.4"
+rusty-s3 = "0.12"
 sha2 = "0.10"
 tracing.workspace = true
 uuid = "1"

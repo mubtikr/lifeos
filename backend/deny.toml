@@ -7,6 +7,10 @@ ignore = [
   # sqlx 0.9's `chrono` feature with no patched release; no known CVE. Tracked
   # as dependency debt in the backend follow-ups.
   "RUSTSEC-2026-0543",
+  # chrono-tz is unmaintained (RUSTSEC-2026-0555), pulled in by TASK-103A to
+  # resolve "today" in the user's IANA timezone (`users.timezone`). No known
+  # CVE and no maintained drop-in for IANA data; tracked as dependency debt.
+  "RUSTSEC-2026-0555",
 ]
 
 [licenses]

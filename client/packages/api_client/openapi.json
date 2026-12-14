@@ -1072,6 +1072,186 @@
         ]
       }
     },
+    "/api/v1/highlights/today": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/highlights/today`: locks (or re-locks) the day's single\nHighlight and emits `highlight.locked`.",
+        "operationId": "highlights_lock_today",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "description": "Mandatory originating device UUID (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockHighlightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay of a previous lock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`PATCH /api/v1/highlights/today`: optimistic-version edit; completing the\nHighlight emits `highlight.completed`.",
+        "operationId": "highlights_update_today",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHighlightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A newer version exists; `latest` carries the server row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/identity/goals": {
       "get": {
         "tags": [
@@ -1509,6 +1689,242 @@
           }
         ]
       }
+    },
+    "/api/v1/memory-anchors": {
+      "get": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`GET /api/v1/memory-anchors?range=week|month`: the ordered life filmstrip.",
+        "operationId": "memory_anchors_filmstrip",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "description": "week or month",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Window end day (YYYY-MM-DD); defaults to today",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmstripResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/memory-anchors`: upserts the Evening Memory Anchor.",
+        "operationId": "memory_anchors_upsert",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "description": "Mandatory originating device UUID (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertAnchorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay of a previous anchor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnchorResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnchorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/memory-anchors/photo-upload": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/memory-anchors/photo-upload`: presigned R2/Garage `PUT`.",
+        "operationId": "memory_anchors_photo_upload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1544,6 +1960,24 @@
           "name": {
             "type": "string",
             "description": "Display name."
+          }
+        }
+      },
+      "AnchorResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/memory-anchors` response.",
+        "required": [
+          "anchor",
+          "replayed"
+        ],
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/MemoryAnchorDto",
+            "description": "The stored anchor."
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the `Idempotency-Key` had already been used."
           }
         }
       },
@@ -2020,6 +2454,64 @@
           }
         }
       },
+      "FilmstripResponse": {
+        "type": "object",
+        "description": "`GET /api/v1/memory-anchors?range=week|month` response.",
+        "required": [
+          "range",
+          "from",
+          "to",
+          "slots"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "First slot day (`YYYY-MM-DD`)."
+          },
+          "range": {
+            "type": "string",
+            "description": "`week` or `month`."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilmstripSlotDto"
+            },
+            "description": "The ordered slots, oldest first."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Last slot day (`YYYY-MM-DD`)."
+          }
+        }
+      },
+      "FilmstripSlotDto": {
+        "type": "object",
+        "description": "One filmstrip day slot.",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "anchor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MemoryAnchorDto",
+                "description": "That day's anchor, `null` when the day has none."
+              }
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The calendar day (`YYYY-MM-DD`)."
+          }
+        }
+      },
       "ForgotPasswordRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/forgot-password` body.",
@@ -2090,6 +2582,98 @@
           }
         }
       },
+      "HighlightDto": {
+        "type": "object",
+        "description": "One stored Daily Highlight.",
+        "required": [
+          "id",
+          "date",
+          "title",
+          "category",
+          "status",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "blocker_tag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional blocker tag."
+          },
+          "category": {
+            "type": "string",
+            "description": "`urgency`, `satisfaction` or `joy`."
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the Evening Shutdown closed it (RFC 3339)."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The calendar day (`YYYY-MM-DD`)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "scheduled_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional scheduled window end (RFC 3339)."
+          },
+          "scheduled_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional scheduled window start (RFC 3339)."
+          },
+          "status": {
+            "type": "string",
+            "description": "`locked` or `completed`."
+          },
+          "title": {
+            "type": "string",
+            "description": "The non-negotiable itself."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Last write time (RFC 3339)."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Optimistic version (send it back on PATCH)."
+          }
+        }
+      },
+      "HighlightResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/highlights/today` response.",
+        "required": [
+          "highlight",
+          "replayed"
+        ],
+        "properties": {
+          "highlight": {
+            "$ref": "#/components/schemas/HighlightDto",
+            "description": "The stored Highlight."
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the `Idempotency-Key` had already been used."
+          }
+        }
+      },
       "IngestRequest": {
         "type": "object",
         "description": "One authenticated ingest batch from HealthKit or a custom band.",
@@ -2128,6 +2712,55 @@
           }
         }
       },
+      "LockHighlightRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/highlights/today` body.",
+        "required": [
+          "title",
+          "category"
+        ],
+        "properties": {
+          "blocker_tag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional blocker tag."
+          },
+          "category": {
+            "type": "string",
+            "description": "`urgency`, `satisfaction` or `joy`."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day (`YYYY-MM-DD`); defaults to today in the user's timezone."
+          },
+          "scheduled_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional scheduled window end (RFC 3339)."
+          },
+          "scheduled_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional scheduled window start (RFC 3339)."
+          },
+          "title": {
+            "type": "string",
+            "description": "The non-negotiable itself."
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/login` body.",
@@ -2143,6 +2776,65 @@
           "password": {
             "type": "string",
             "description": "Plaintext password."
+          }
+        }
+      },
+      "MemoryAnchorDto": {
+        "type": "object",
+        "description": "One stored Evening Memory Anchor.",
+        "required": [
+          "id",
+          "date",
+          "sentence",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The calendar day (`YYYY-MM-DD`)."
+          },
+          "energy_rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Energy Level, 1–5."
+          },
+          "focus_rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Focus Integrity, 1–5."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "photo_r2_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Object-storage key of the day's photo, when uploaded."
+          },
+          "sentence": {
+            "type": "string",
+            "description": "The single distinguishing sentence."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Last write time (RFC 3339)."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Optimistic version."
           }
         }
       },
@@ -2216,6 +2908,57 @@
             "format": "int64",
             "description": "Code lifetime in seconds.",
             "minimum": 0
+          }
+        }
+      },
+      "PhotoUploadRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/memory-anchors/photo-upload` body.",
+        "required": [
+          "content_type",
+          "byte_length"
+        ],
+        "properties": {
+          "byte_length": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The photo's exact byte length.",
+            "minimum": 0
+          },
+          "content_type": {
+            "type": "string",
+            "description": "The photo's MIME type (`image/jpeg`, `image/png`, `image/webp`, `image/heic`)."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day the photo belongs to (`YYYY-MM-DD`); defaults to today."
+          }
+        }
+      },
+      "PhotoUploadResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/memory-anchors/photo-upload` response.",
+        "required": [
+          "upload_url",
+          "photo_r2_key",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "description": "When the URL stops working (RFC 3339)."
+          },
+          "photo_r2_key": {
+            "type": "string",
+            "description": "Object-storage key the anchor must reference."
+          },
+          "upload_url": {
+            "type": "string",
+            "description": "Presigned HTTP `PUT` URL."
           }
         }
       },
@@ -2306,6 +3049,13 @@
           },
           "instance": {
             "type": "string"
+          },
+          "latest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "RFC 7807 §3.2 extension member: the latest server payload behind a\n`409 Conflict` (omitted on every other problem)."
           },
           "status": {
             "type": "integer",
@@ -2822,6 +3572,112 @@
               "null"
             ],
             "description": "New severity; an empty string clears it."
+          }
+        }
+      },
+      "UpdateHighlightRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/highlights/today` body.",
+        "required": [
+          "version",
+          "title",
+          "category"
+        ],
+        "properties": {
+          "blocker_tag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional blocker tag (replaces the stored one)."
+          },
+          "category": {
+            "type": "string",
+            "description": "`urgency`, `satisfaction` or `joy`."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day (`YYYY-MM-DD`); defaults to today in the user's timezone."
+          },
+          "scheduled_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional scheduled window end (replaces the stored one)."
+          },
+          "scheduled_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional scheduled window start (replaces the stored one)."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional lifecycle transition (`completed`)."
+          },
+          "title": {
+            "type": "string",
+            "description": "The non-negotiable itself."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The optimistic version the client last read."
+          }
+        }
+      },
+      "UpsertAnchorRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/memory-anchors` body.",
+        "required": [
+          "sentence"
+        ],
+        "properties": {
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day (`YYYY-MM-DD`); defaults to today in the user's timezone."
+          },
+          "energy_rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Energy Level, 1–5."
+          },
+          "focus_rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Focus Integrity, 1–5."
+          },
+          "photo_r2_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Object-storage key from `/memory-anchors/photo-upload`."
+          },
+          "sentence": {
+            "type": "string",
+            "description": "The single distinguishing sentence."
           }
         }
       }

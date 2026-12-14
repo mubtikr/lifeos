@@ -6,6 +6,7 @@ use axum::{
     Json,
 };
 use serde::Serialize;
+use serde_json::Value;
 use utoipa::ToSchema;
 
 /// RFC 7807 error body: `{type, title, status, detail, instance, code}`.
@@ -18,6 +19,11 @@ pub struct ProblemDetails {
     detail: String,
     instance: String,
     code: &'static str,
+    /// RFC 7807 §3.2 extension member: the latest server payload behind a
+    /// `409 Conflict` (omitted on every other problem).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Object, nullable)]
+    latest: Option<Value>,
 }
 
 impl ProblemDetails {
@@ -37,7 +43,15 @@ impl ProblemDetails {
             detail: detail.into(),
             instance,
             code,
+            latest: None,
         }
+    }
+
+    /// Attaches the latest server payload to a conflict envelope.
+    #[must_use]
+    pub fn with_latest(mut self, latest: Value) -> Self {
+        self.latest = Some(latest);
+        self
     }
 }
 

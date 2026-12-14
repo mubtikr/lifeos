@@ -169,7 +169,11 @@ mod tests {
         assert_eq!(balance, "-0.3000");
 
         // Tenancy: user B sees nothing of user A's ledger.
-        assert!(transactions.list(user_b, 100).await.unwrap().is_empty());
+        let other_ledger = transactions.list(user_b, 100).await.unwrap();
+        assert!(
+            other_ledger.is_empty(),
+            "user B sees nothing: {other_ledger:?}"
+        );
         assert!(transactions
             .find_by_idempotency_key(user_b, "k1")
             .await
@@ -178,6 +182,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn pairs_link_atomically_and_mark_internal_transfer() {
         let (_container, pool) = start_pg().await;
         let user = Uuid::new_v4();

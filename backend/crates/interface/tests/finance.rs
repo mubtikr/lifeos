@@ -194,6 +194,7 @@ async fn register(app: &Router, email: &str) -> String {
     body["access_token"].as_str().unwrap().to_owned()
 }
 
+#[allow(clippy::needless_pass_by_value)]
 fn post_json(uri: &str, token: &str, body: Value, idempotency_key: Option<&str>) -> Request<Body> {
     let mut builder = Request::builder()
         .method(Method::POST)
@@ -266,6 +267,7 @@ fn assert_fixture(body: &Value, direction: &str, amount: &str, currency: &str) {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)]
 async fn canonical_ten_fixtures_capture_with_100_percent_accuracy() {
     let (_pg, url) = start_pg().await;
     let pool = connect(&url).await;
@@ -428,8 +430,10 @@ async fn body_account_id(app: &Router, token: &str, name: &str) -> String {
         .unwrap()
         .iter()
         .find(|account| account["name"] == name)
-        .map(|account| account["id"].as_str().unwrap().to_owned())
-        .unwrap_or_else(|| panic!("account {name} not found in {accounts}"))
+        .map_or_else(
+            || panic!("account {name} not found in {accounts}"),
+            |account| account["id"].as_str().unwrap().to_owned(),
+        )
 }
 
 #[tokio::test]
@@ -503,6 +507,7 @@ async fn fixture_10_internal_self_transfer_dedups_with_zero_net_spend() {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)]
 async fn duplicate_capture_with_same_idempotency_key_adjusts_balance_once() {
     let (_pg, url) = start_pg().await;
     let pool = connect(&url).await;
@@ -539,6 +544,7 @@ async fn duplicate_capture_with_same_idempotency_key_adjusts_balance_once() {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)]
 async fn finance_edge_is_rfc7807_and_strictly_tenanted() {
     let (_pg, url) = start_pg().await;
     let pool = connect(&url).await;

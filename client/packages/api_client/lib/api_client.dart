@@ -231,6 +231,8 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AccountDto':
           return AccountDto.fromJson(value);
+        case 'AnchorResponse':
+          return AnchorResponse.fromJson(value);
         case 'BiometricSampleRequest':
           return BiometricSampleRequest.fromJson(value);
         case 'BossFightRequest':
@@ -263,22 +265,38 @@ class ApiClient {
           return DeviceRegisterRequest.fromJson(value);
         case 'DeviceResponse':
           return DeviceResponse.fromJson(value);
+        case 'FilmstripResponse':
+          return FilmstripResponse.fromJson(value);
+        case 'FilmstripSlotDto':
+          return FilmstripSlotDto.fromJson(value);
         case 'ForgotPasswordRequest':
           return ForgotPasswordRequest.fromJson(value);
         case 'GoalDto':
           return GoalDto.fromJson(value);
+        case 'HighlightDto':
+          return HighlightDto.fromJson(value);
+        case 'HighlightResponse':
+          return HighlightResponse.fromJson(value);
         case 'IngestRequest':
           return IngestRequest.fromJson(value);
         case 'IngestResponse':
           return IngestResponse.fromJson(value);
+        case 'LockHighlightRequest':
+          return LockHighlightRequest.fromJson(value);
         case 'LoginRequest':
           return LoginRequest.fromJson(value);
+        case 'MemoryAnchorDto':
+          return MemoryAnchorDto.fromJson(value);
         case 'PairConfirmRequest':
           return PairConfirmRequest.fromJson(value);
         case 'PairConfirmResponse':
           return PairConfirmResponse.fromJson(value);
         case 'PairStartResponse':
           return PairStartResponse.fromJson(value);
+        case 'PhotoUploadRequest':
+          return PhotoUploadRequest.fromJson(value);
+        case 'PhotoUploadResponse':
+          return PhotoUploadResponse.fromJson(value);
         case 'PillarDto':
           return PillarDto.fromJson(value);
         case 'PillarFloorRequest':
@@ -313,6 +331,10 @@ class ApiClient {
           return TransactionDto.fromJson(value);
         case 'UpdateConditionRequest':
           return UpdateConditionRequest.fromJson(value);
+        case 'UpdateHighlightRequest':
+          return UpdateHighlightRequest.fromJson(value);
+        case 'UpsertAnchorRequest':
+          return UpsertAnchorRequest.fromJson(value);
         default:
           dynamic match;
           if (value is List &&

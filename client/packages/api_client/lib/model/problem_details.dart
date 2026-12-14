@@ -16,6 +16,7 @@ class ProblemDetails {
     required this.code,
     required this.detail,
     required this.instance,
+    this.latest,
     required this.status,
     required this.title,
     required this.type,
@@ -26,6 +27,9 @@ class ProblemDetails {
   String detail;
 
   String instance;
+
+  /// RFC 7807 §3.2 extension member: the latest server payload behind a `409 Conflict` (omitted on every other problem).
+  Object? latest;
 
   /// Minimum value: 0
   int status;
@@ -41,6 +45,7 @@ class ProblemDetails {
           other.code == code &&
           other.detail == detail &&
           other.instance == instance &&
+          other.latest == latest &&
           other.status == status &&
           other.title == title &&
           other.type == type;
@@ -51,19 +56,25 @@ class ProblemDetails {
       (code.hashCode) +
       (detail.hashCode) +
       (instance.hashCode) +
+      (latest == null ? 0 : latest!.hashCode) +
       (status.hashCode) +
       (title.hashCode) +
       (type.hashCode);
 
   @override
   String toString() =>
-      'ProblemDetails[code=$code, detail=$detail, instance=$instance, status=$status, title=$title, type=$type]';
+      'ProblemDetails[code=$code, detail=$detail, instance=$instance, latest=$latest, status=$status, title=$title, type=$type]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'code'] = this.code;
     json[r'detail'] = this.detail;
     json[r'instance'] = this.instance;
+    if (this.latest != null) {
+      json[r'latest'] = this.latest;
+    } else {
+      json[r'latest'] = null;
+    }
     json[r'status'] = this.status;
     json[r'title'] = this.title;
     json[r'type'] = this.type;
@@ -94,6 +105,7 @@ class ProblemDetails {
         code: mapValueOfType<String>(json, r'code')!,
         detail: mapValueOfType<String>(json, r'detail')!,
         instance: mapValueOfType<String>(json, r'instance')!,
+        latest: mapValueOfType<Object>(json, r'latest'),
         status: mapValueOfType<int>(json, r'status')!,
         title: mapValueOfType<String>(json, r'title')!,
         type: mapValueOfType<String>(json, r'type')!,
