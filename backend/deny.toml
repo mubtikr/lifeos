@@ -11,6 +11,17 @@ ignore = [
   # resolve "today" in the user's IANA timezone (`users.timezone`). No known
   # CVE and no maintained drop-in for IANA data; tracked as dependency debt.
   "RUSTSEC-2026-0555",
+  # TASK-202 mandates the `a2` APNs client. a2 0.10 (latest) pins
+  # hyper-rustls 0.26 -> rustls 0.22 / rustls-webpki 0.102, which have no
+  # patched release on that line. The client is outbound-only to Apple's APNs
+  # endpoints (trusted peer); see backend/audit.toml for the full rationale.
+  "RUSTSEC-2026-0346",
+  "RUSTSEC-2026-0349",
+  "RUSTSEC-2026-0049",
+  "RUSTSEC-2026-0098",
+  "RUSTSEC-2026-0099",
+  "RUSTSEC-2026-0104",
+  "RUSTSEC-2026-0382",
 ]
 
 [licenses]
@@ -23,6 +34,7 @@ allow = [
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
   "BSD-3-Clause",
+  "BSL-1.0",
   "ISC",
   "Unicode-3.0",
   "Zlib",

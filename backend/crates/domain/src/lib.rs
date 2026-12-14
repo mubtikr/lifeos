@@ -5,6 +5,7 @@
 pub mod finance;
 pub mod health_habits;
 pub mod identity;
+pub mod notifications;
 pub mod prayer;
 pub mod time_focus;
 
