@@ -5,6 +5,7 @@
 // fake (the accounting of the 422 is asserted in the Testcontainers suite and
 // on the Android device); the widget tree, state machine, Drift draft store
 // and localization are the production ones.
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,9 +22,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeGateway implements OnboardingGateway {
   bool overConstrained = false;
+  bool offline = false;
 
   @override
-  Future<void> putProfile(Map<String, Object?> body) async {}
+  Future<void> putProfile(Map<String, Object?> body) async {
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/api/v1/identity/profile'),
+        type: DioExceptionType.connectionError,
+      );
+    }
+  }
 
   @override
   Future<void> putPillars(List<Map<String, Object?>> pillars) async {
@@ -178,5 +187,91 @@ void main() {
     );
     await _settle(tester);
     await _shot(binding, 'ios_06_done');
+  });
+
+  testWidgets('offline state renders the local-cache banner', (tester) async {
+    final database = LifeOsDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final gateway = _FakeGateway()..offline = true;
+    final container = ProviderContainer(
+      overrides: [
+        onboardingDraftStoreProvider.overrideWith(
+          (ref) async =>
+              OnboardingDraftStore(database, () async => 'device.offline'),
+        ),
+        onboardingGatewayProvider.overrideWithValue(gateway),
+        onboardingCompletionStoreProvider.overrideWith(
+          (ref) async => OnboardingCompletionStore(
+            await SharedPreferences.getInstance(),
+            () async => 'device-user',
+          ),
+        ),
+        onboardingCompleteProvider.overrideWith((ref) async => false),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await _settle(tester);
+    await _tapText(tester, 'Begin Stage 1');
+    await _enter(tester, 0, 'The unlived Tuesday at 41');
+    for (var i = 0; i < 7; i++) {
+      await _enter(tester, i + 1, 'An ordinary Tuesday that honours pillar $i');
+    }
+    await _enter(tester, 8, 'I ship verified code before feeds');
+    await _tapText(tester, 'Continue');
+    for (var i = 0; i < 5; i++) {
+      await _enter(tester, i, ['49', '45', '5', '21', '6'][i]);
+    }
+    for (var i = 0; i < 7; i++) {
+      await _enter(tester, 8 + i, ['12', '0', '0', '6', '0', '0', '0'][i]);
+    }
+    await _tapText(tester, 'Save my reality');
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.byType(OfflineBanner), findsOneWidget);
+    await _shot(binding, 'ios_07_offline');
+  });
+
+  testWidgets('error state renders calm copy with retry', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        onboardingDraftStoreProvider.overrideWith(
+          (ref) async => throw StateError('draft store unavailable'),
+        ),
+        onboardingGatewayProvider.overrideWithValue(_FakeGateway()),
+        onboardingCompleteProvider.overrideWith((ref) async => false),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byType(ErrorStateView), findsOneWidget);
+    await _shot(binding, 'ios_08_error');
   });
 }
