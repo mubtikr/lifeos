@@ -266,27 +266,6 @@ impl NudgeStateStore for PgNudgeStateStore {
         }))
     }
 
-    async fn record_delivery(
-        &self,
-        user_id: Uuid,
-        nudge_type: &str,
-    ) -> Result<(), NotificationError> {
-        sqlx::query(
-            "INSERT INTO notification_nudge_state \
-             (user_id, nudge_type, consecutive_dismissals, cooldown_stage, cooldown_until) \
-             VALUES ($1, $2, 0, 0, NULL) \
-             ON CONFLICT (user_id, nudge_type) DO UPDATE \
-             SET consecutive_dismissals = 0, cooldown_stage = 0, \
-                 cooldown_until = NULL, updated_at = NOW()",
-        )
-        .bind(user_id)
-        .bind(nudge_type)
-        .execute(&self.pool)
-        .await
-        .map_err(|error| NotificationError::Store(error.to_string()))?;
-        Ok(())
-    }
-
     async fn record_dismissal(
         &self,
         user_id: Uuid,

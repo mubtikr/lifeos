@@ -212,23 +212,6 @@ impl NudgeStateStore for FakeNudge {
         Ok(self.states.lock().unwrap().get(nudge_type).copied())
     }
 
-    async fn record_delivery(
-        &self,
-        _user_id: Uuid,
-        nudge_type: &str,
-    ) -> Result<(), super::NotificationError> {
-        let reset = guardrails::engagement_reset();
-        self.states.lock().unwrap().insert(
-            nudge_type.to_owned(),
-            NudgeState {
-                consecutive_dismissals: reset.consecutive_dismissals,
-                cooldown_stage: reset.cooldown_stage,
-                cooldown_until: None,
-            },
-        );
-        Ok(())
-    }
-
     async fn record_dismissal(
         &self,
         _user_id: Uuid,
@@ -505,30 +488,51 @@ async fn two_dismissals_open_the_cooldown_and_suppress_the_next_nudge() {
             },
         )
     };
-    harness
-        .service
-        .handle_event(now, dismissal("evt-d1"))
-        .await
-        .unwrap();
-    harness
-        .service
-        .handle_event(now, dismissal("evt-d2"))
-        .await
-        .unwrap();
+    // Real flow: deliver a nudge, dismiss it, deliver the next, dismiss it.
+    for (nudge_id, dismissal_id) in [("evt-nudge-1", "evt-d1"), ("evt-nudge-2", "evt-d2")] {
+        let outcome = harness
+            .service
+            .handle_event(
+                now,
+                event(
+                    nudge_id,
+                    EventPayload::HabitMissed {
+                        habit_title: "Evening walk".to_owned(),
+                        days: 2,
+                    },
+                ),
+            )
+            .await
+            .unwrap();
+        assert!(matches!(outcome, HandleOutcome::Dispatched { .. }));
+        harness
+            .service
+            .handle_event(now, dismissal(dismissal_id))
+            .await
+            .unwrap();
+    }
     let state = harness
         .nudge
         .get(USER, "habit.missed_consecutive")
         .await
         .unwrap()
         .unwrap();
-    assert!(state.cooldown_until.is_some());
+    assert_eq!(state.consecutive_dismissals, 2);
     assert_eq!(state.cooldown_stage, 0);
+    assert_eq!(
+        state.cooldown_until,
+        Some(now + chrono::Duration::hours(4)),
+        "two consecutive dismissals open the 4h rung"
+    );
 
     let outcome = harness.service.handle_event(now, habit()).await.unwrap();
     assert_eq!(outcome, HandleOutcome::Suppressed);
-    assert!(harness.push.requests().is_empty());
+    assert_eq!(harness.push.requests().len(), 2, "only the two deliveries");
     let rows = harness.store.rows();
-    assert_eq!(rows[0].status, NotificationStatus::SuppressedCooldown);
+    assert_eq!(
+        rows.last().unwrap().status,
+        NotificationStatus::SuppressedCooldown
+    );
 }
 
 #[tokio::test]

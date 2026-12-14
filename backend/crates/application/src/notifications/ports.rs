@@ -217,13 +217,6 @@ pub trait NudgeStateStore: Send + Sync {
         nudge_type: &str,
     ) -> Result<Option<NudgeState>, NotificationError>;
 
-    /// Records a delivered (not dismissed) nudge: the streak resets.
-    async fn record_delivery(
-        &self,
-        user_id: Uuid,
-        nudge_type: &str,
-    ) -> Result<(), NotificationError>;
-
     /// Records one dismissal and returns the advanced cooldown.
     async fn record_dismissal(
         &self,

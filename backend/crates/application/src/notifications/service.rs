@@ -447,11 +447,6 @@ impl NotificationOrchestratorService {
                 Some(now),
             )
             .await?;
-        if record.tier == Tier::Nudge {
-            self.nudge
-                .record_delivery(record.user_id, &record.event_name)
-                .await?;
-        }
         Ok(())
     }
 

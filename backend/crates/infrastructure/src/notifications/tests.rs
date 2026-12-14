@@ -252,7 +252,7 @@ async fn laser_queue_and_digest_queries_return_only_due_rows() {
 }
 
 #[tokio::test]
-async fn nudge_state_ladder_persists_and_resets_on_delivery() {
+async fn nudge_state_ladder_persists_across_deliveries() {
     let (_pg, pool) = start_pg().await;
     let nudge = PgNudgeStateStore::new(pool.clone());
     let user = insert_user(&pool, "nudge@lifeos.test", "Africa/Cairo").await;
@@ -281,17 +281,19 @@ async fn nudge_state_ladder_persists_and_resets_on_delivery() {
     assert_eq!(state.consecutive_dismissals, 2);
     assert_eq!(state.cooldown_until, Some(now + chrono::Duration::hours(4)));
 
-    nudge
-        .record_delivery(user, "habit.missed_consecutive")
+    // Deliveries between dismissals do not reset the streak (the ladder must
+    // still advance on the next consecutive dismissal).
+    let third = nudge
+        .record_dismissal(user, "habit.missed_consecutive", now)
         .await
         .unwrap();
-    let state = nudge
-        .get(user, "habit.missed_consecutive")
+    let fourth = nudge
+        .record_dismissal(user, "habit.missed_consecutive", now)
         .await
-        .unwrap()
         .unwrap();
-    assert_eq!(state.consecutive_dismissals, 0);
-    assert_eq!(state.cooldown_until, None);
+    assert_eq!(third.consecutive_dismissals, 3);
+    assert_eq!(fourth.cooldown_hours, Some(24));
+    assert_eq!(fourth.cooldown_stage, 1);
 }
 
 #[tokio::test]
