@@ -130,7 +130,9 @@ impl NotificationStore for FakeStore {
                 row.new.user_id == user_id
                     && matches!(
                         row.status,
-                        NotificationStatus::DemotedDigest | NotificationStatus::DeferredQuiet
+                        NotificationStatus::DemotedDigest
+                            | NotificationStatus::DeferredQuiet
+                            | NotificationStatus::DigestBatched
                     )
                     && row.deliver_at.is_some_and(|due| due <= now)
             })
@@ -152,6 +154,51 @@ impl NotificationStore for FakeStore {
             })
             .map(|row| Self::record(&row))
             .collect())
+    }
+
+    async fn claim_queued(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> Result<bool, super::NotificationError> {
+        let mut rows = self.rows.lock().unwrap();
+        let Some(row) = rows
+            .iter_mut()
+            .find(|row| row.id == id && row.new.user_id == user_id)
+        else {
+            return Ok(false);
+        };
+        if row.status != NotificationStatus::Queued || row.deliver_at.is_some() {
+            return Ok(false);
+        }
+        row.status = NotificationStatus::Dispatching;
+        Ok(true)
+    }
+
+    async fn claim_due(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<bool, super::NotificationError> {
+        let mut rows = self.rows.lock().unwrap();
+        let Some(row) = rows
+            .iter_mut()
+            .find(|row| row.id == id && row.new.user_id == user_id)
+        else {
+            return Ok(false);
+        };
+        let claimable = matches!(
+            row.status,
+            NotificationStatus::DemotedDigest
+                | NotificationStatus::DeferredQuiet
+                | NotificationStatus::DigestBatched
+        ) && row.deliver_at.is_some_and(|due| due <= now);
+        if !claimable {
+            return Ok(false);
+        }
+        row.status = NotificationStatus::Dispatching;
+        Ok(true)
     }
 
     async fn update_status(
@@ -611,6 +658,37 @@ async fn transactional_review_is_never_demoted_by_the_cap() {
 }
 
 #[tokio::test]
+async fn tier_one_events_are_batched_into_the_evening_digest() {
+    let harness = harness(0, false);
+    let now = at(10, 0); // 12:00 Cairo
+    let outcome = harness
+        .service
+        .handle_event(
+            now,
+            event(
+                "evt-refill",
+                EventPayload::RegimenRefillDue {
+                    regimen_name: "Magnesium".to_owned(),
+                    days_left: 5,
+                },
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(outcome, HandleOutcome::Deferred);
+    assert!(
+        harness.push.requests().is_empty(),
+        "Tier 1 is always batched (Doc 04 §8)"
+    );
+    let rows = harness.store.rows();
+    assert_eq!(rows[0].status, NotificationStatus::DigestBatched);
+    assert_eq!(
+        rows[0].deliver_at,
+        Some(Utc.with_ymd_and_hms(2026, 12, 14, 18, 0, 0).unwrap())
+    );
+}
+
+#[tokio::test]
 async fn due_digest_is_batched_into_one_push() {
     let harness = harness(0, false);
     let now = at(19, 0); // 21:00 Cairo, past the 20:00 digest
@@ -629,6 +707,11 @@ async fn due_digest_is_batched_into_one_push() {
     harness.store.insert(&row).await.unwrap();
     let delivered = harness.service.deliver_due_digest(now, USER).await.unwrap();
     assert_eq!(delivered, 1);
+    assert_eq!(
+        harness.service.deliver_due_digest(now, USER).await.unwrap(),
+        0,
+        "a claimed digest is never delivered twice"
+    );
     let requests = harness.push.requests();
     assert_eq!(requests.len(), 1);
     assert_eq!(requests[0].title, "Evening digest");

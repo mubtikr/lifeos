@@ -176,6 +176,18 @@ impl NotificationOrchestratorService {
                         }
                     })
             }
+            RoutingDecision::Dispatch(Tier::Digest) => {
+                let deliver_at = self.next_evening_digest(now, new.user_id).await?;
+                self.insert_with(new, NotificationStatus::DigestBatched, Some(deliver_at))
+                    .await
+                    .map(|inserted| {
+                        if inserted.is_some() {
+                            HandleOutcome::Deferred
+                        } else {
+                            HandleOutcome::Duplicate
+                        }
+                    })
+            }
             RoutingDecision::Dispatch(tier) => {
                 if tier == Tier::SilentLog {
                     let Some(id) = self
@@ -284,6 +296,9 @@ impl NotificationOrchestratorService {
                     continue;
                 }
             }
+            if !self.store.claim_queued(user_id, row.id).await? {
+                continue;
+            }
             self.push_record(now, &row).await?;
             delivered += 1;
         }
@@ -297,16 +312,22 @@ impl NotificationOrchestratorService {
         user_id: Uuid,
     ) -> Result<usize, NotificationError> {
         let rows = self.store.load_due_digest(user_id, now).await?;
-        if rows.is_empty() {
+        let mut claimed = Vec::new();
+        for row in rows {
+            if self.store.claim_due(user_id, row.id, now).await? {
+                claimed.push(row);
+            }
+        }
+        if claimed.is_empty() {
             return Ok(0);
         }
         let tokens = self.tokens.tokens(user_id).await?;
-        let titles: Vec<String> = rows.iter().map(|row| row.title.clone()).collect();
+        let titles: Vec<String> = claimed.iter().map(|row| row.title.clone()).collect();
         let body = titles.join(" • ");
         for token in &tokens {
             let request = PushRequest {
                 user_id,
-                notification_id: rows[0].id,
+                notification_id: claimed[0].id,
                 tier: Tier::Digest,
                 title: "Evening digest".to_owned(),
                 body: body.clone(),
@@ -315,7 +336,7 @@ impl NotificationOrchestratorService {
             };
             self.push.dispatch(&request).await?;
         }
-        for row in &rows {
+        for row in &claimed {
             self.store
                 .update_status(
                     user_id,
@@ -326,7 +347,7 @@ impl NotificationOrchestratorService {
                 )
                 .await?;
         }
-        Ok(rows.len())
+        Ok(claimed.len())
     }
 
     /// Periodic self-healing tick: due digests and stale Laser queues.

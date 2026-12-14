@@ -16,7 +16,7 @@ CREATE TABLE notifications (
   payload JSONB NOT NULL DEFAULT '{}'::jsonb,
   status TEXT NOT NULL CHECK (status IN (
     'silent_log', 'queued', 'dispatching', 'delivered', 'demoted_digest',
-    'suppressed_cooldown', 'deferred_quiet', 'failed'
+    'digest_batched', 'suppressed_cooldown', 'deferred_quiet', 'failed'
   )),
   deliver_at TIMESTAMPTZ,
   delivered_at TIMESTAMPTZ,

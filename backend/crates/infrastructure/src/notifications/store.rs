@@ -145,7 +145,8 @@ impl NotificationStore for PgNotificationStore {
     ) -> Result<Vec<NotificationRecord>, NotificationError> {
         let rows = sqlx::query_as::<_, NotificationRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {RECORD_COLUMNS} FROM notifications \
-             WHERE user_id = $1 AND status IN ('demoted_digest', 'deferred_quiet') \
+             WHERE user_id = $1 \
+               AND status IN ('demoted_digest', 'deferred_quiet', 'digest_batched') \
                AND deliver_at IS NOT NULL AND deliver_at <= $2 \
              ORDER BY deliver_at, created_at"
         )))
@@ -171,6 +172,40 @@ impl NotificationStore for PgNotificationStore {
         .await
         .map_err(|error| NotificationError::Store(error.to_string()))?;
         rows.into_iter().map(NotificationRecord::try_from).collect()
+    }
+
+    async fn claim_queued(&self, user_id: Uuid, id: Uuid) -> Result<bool, NotificationError> {
+        let result = sqlx::query(
+            "UPDATE notifications SET status = 'dispatching', updated_at = NOW() \
+             WHERE user_id = $1 AND id = $2 AND status = 'queued' AND deliver_at IS NULL",
+        )
+        .bind(user_id)
+        .bind(id)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| NotificationError::Store(error.to_string()))?;
+        Ok(result.rows_affected() == 1)
+    }
+
+    async fn claim_due(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<bool, NotificationError> {
+        let result = sqlx::query(
+            "UPDATE notifications SET status = 'dispatching', updated_at = NOW() \
+             WHERE user_id = $1 AND id = $2 \
+               AND status IN ('demoted_digest', 'deferred_quiet', 'digest_batched') \
+               AND deliver_at IS NOT NULL AND deliver_at <= $3",
+        )
+        .bind(user_id)
+        .bind(id)
+        .bind(now)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| NotificationError::Store(error.to_string()))?;
+        Ok(result.rows_affected() == 1)
     }
 
     async fn update_status(
@@ -203,7 +238,7 @@ impl NotificationStore for PgNotificationStore {
     ) -> Result<Vec<Uuid>, NotificationError> {
         sqlx::query_scalar::<_, Uuid>(
             "SELECT DISTINCT user_id FROM notifications \
-             WHERE status IN ('demoted_digest', 'deferred_quiet') \
+             WHERE status IN ('demoted_digest', 'deferred_quiet', 'digest_batched') \
                AND deliver_at IS NOT NULL AND deliver_at <= $1",
         )
         .bind(now)

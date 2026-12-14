@@ -21,6 +21,8 @@ pub enum NotificationStatus {
     Delivered,
     /// Demoted into the next Evening Digest.
     DemotedDigest,
+    /// A native Tier 1 event batched into the next Evening Digest.
+    DigestBatched,
     /// Suppressed silently because the nudge type is cooling down.
     SuppressedCooldown,
     /// Muted until Sleep Hours end.
@@ -39,6 +41,7 @@ impl NotificationStatus {
             Self::Dispatching => "dispatching",
             Self::Delivered => "delivered",
             Self::DemotedDigest => "demoted_digest",
+            Self::DigestBatched => "digest_batched",
             Self::SuppressedCooldown => "suppressed_cooldown",
             Self::DeferredQuiet => "deferred_quiet",
             Self::Failed => "failed",
@@ -54,6 +57,7 @@ impl NotificationStatus {
             "dispatching" => Self::Dispatching,
             "delivered" => Self::Delivered,
             "demoted_digest" => Self::DemotedDigest,
+            "digest_batched" => Self::DigestBatched,
             "suppressed_cooldown" => Self::SuppressedCooldown,
             "deferred_quiet" => Self::DeferredQuiet,
             "failed" => Self::Failed,
@@ -186,6 +190,19 @@ pub trait NotificationStore: Send + Sync {
         &self,
         user_id: Uuid,
     ) -> Result<Vec<NotificationRecord>, NotificationError>;
+
+    /// Atomically moves one Laser-queued row to `dispatching`; `false` when
+    /// another worker already claimed it.
+    async fn claim_queued(&self, user_id: Uuid, id: Uuid) -> Result<bool, NotificationError>;
+
+    /// Atomically moves one due digest row to `dispatching`; `false` when
+    /// another worker already claimed it.
+    async fn claim_due(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<bool, NotificationError>;
 
     /// Updates one row's lifecycle state (tenanted).
     async fn update_status(
