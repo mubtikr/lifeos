@@ -146,7 +146,9 @@ platform :macos do
   lane :notarize_macos do
     identity = ENV.fetch("MAC_APP_SIGNING_IDENTITY", "Developer ID Application")
     profile = ENV.fetch("MAC_NOTARYTOOL_KEYCHAIN_PROFILE")
-    app_path = File.join(ROOT, "build/macos/lifeos_app.app")
+    # The macOS product is LifeOS.app (PRODUCT_NAME in Runner/Configs/AppInfo.xcconfig),
+    # not the pubspec project name lifeos_app.
+    app_path = File.join(ROOT, "build/macos/LifeOS.app")
     zip_path = File.join(ROOT, "build/macos/LifeOS.zip")
 
     build_app(
