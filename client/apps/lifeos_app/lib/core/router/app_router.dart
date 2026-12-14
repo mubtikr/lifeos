@@ -34,11 +34,14 @@ class AppRouter {
       // While the Keychain read is in flight, stay put instead of flashing the
       // auth screen; the refresh listenable re-runs this once it resolves.
       if (session.isLoading) return null;
-      // Unknown (still loading, or a cache that could not open) counts as
-      // completed so a broken read never traps the user on the intro; the
-      // introduction itself surfaces the calm error state.
+      final settings = _ref.read(appSettingsProvider);
+      // While the preference read is in flight, stay put (the intro's own
+      // loading face is the now-loaded screen). Once it resolves: an error —
+      // i.e. preferences that could not be read — surfaces on the
+      // introduction's calm error state, whose CTA still advances; only a
+      // known-completed first run skips the intro.
       final firstRunComplete =
-          _ref.read(appSettingsProvider).value?.firstRunComplete ?? true;
+          settings.isLoading || (settings.value?.firstRunComplete ?? false);
       final signedIn = session.value?.isSignedIn ?? false;
       final location = state.matchedLocation;
       final onIntroRoute = location == '/intro';

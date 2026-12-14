@@ -139,11 +139,12 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
-  testWidgets('an unreadable cache never traps the user on the introduction', (
+  testWidgets('an unreadable cache surfaces the intro error, never a trap', (
     tester,
   ) async {
-    // First-run state unknown (cache could not open): the router must fall
-    // through to auth instead of showing an intro that can never complete.
+    // Preferences that cannot be read: the introduction renders its calm
+    // error state AND the CTA still advances (state is in memory), so the
+    // user is never stranded on a screen that cannot complete.
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -157,7 +158,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to LifeOS'), findsNothing);
+    expect(find.text('Welcome to LifeOS'), findsOneWidget);
+    expect(find.text('Something went wrong.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
   });
 }
