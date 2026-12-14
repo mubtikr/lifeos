@@ -40,6 +40,7 @@ final class MenubarPopulated extends MenubarState {
     required this.summary,
     required this.laserActive,
     this.elapsedMinutes = 0,
+    this.busy = false,
   });
 
   /// The summary response.
@@ -51,14 +52,19 @@ final class MenubarPopulated extends MenubarState {
   /// Minutes elapsed on the active Laser session.
   final int elapsedMinutes;
 
+  /// True while a Laser toggle request is in flight (disables the CTA).
+  final bool busy;
+
   /// Returns a copy with the Laser state replaced.
   MenubarPopulated copyWith({
     required bool laserActive,
     int? elapsedMinutes,
+    bool? busy,
   }) => MenubarPopulated(
     summary: summary,
     laserActive: laserActive,
     elapsedMinutes: elapsedMinutes ?? this.elapsedMinutes,
+    busy: busy ?? this.busy,
   );
 }
 
@@ -163,7 +169,10 @@ class MenubarController extends _$MenubarController {
   /// A 409 (no active Highlight) refreshes the screen into the Empty face.
   Future<void> toggleLaser() async {
     final current = state.value;
-    if (current is! MenubarPopulated) return;
+    if (current is! MenubarPopulated || current.busy) return;
+    state = AsyncData(
+      current.copyWith(laserActive: current.laserActive, busy: true),
+    );
     final gateway = ref.read(telemetryGatewayProvider);
     try {
       final result = await gateway.toggleLaser();
@@ -174,6 +183,7 @@ class MenubarController extends _$MenubarController {
         elapsedMinutes: active
             ? _elapsedMinutes(startedAt ?? DateTime.now().toUtc())
             : current.elapsedMinutes,
+        busy: false,
       );
       state = AsyncData(updated);
       await _publishPill(

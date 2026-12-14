@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -20,6 +21,7 @@ class _FakeGateway extends TelemetryGateway {
   GatewayFailure? failure;
   bool toggleResult = true;
   DateTime? toggleStartedAt;
+  Completer<LaserToggleResult>? toggleGate;
   int toggleCalls = 0;
 
   @override
@@ -32,6 +34,8 @@ class _FakeGateway extends TelemetryGateway {
   @override
   Future<LaserToggleResult> toggleLaser() async {
     toggleCalls += 1;
+    final gate = toggleGate;
+    if (gate != null) return gate.future;
     return (
       active: toggleResult,
       startedAt: toggleStartedAt ?? DateTime.utc(2026, 12, 14, 12),
@@ -187,6 +191,26 @@ void main() {
       expect(snapshot['laserActive'], true);
     },
   );
+
+  testWidgets('Laser CTA is disabled while a toggle request is in flight', (
+    tester,
+  ) async {
+    final gate = Completer<LaserToggleResult>();
+    final gateway = _FakeGateway(summary: _populatedSummary)..toggleGate = gate;
+    await tester.pumpWidget(_app(gateway, _FakeHost()));
+    await _settle(tester);
+    await tester.tap(find.text('Start Laser'));
+    await tester.pump();
+    final button = tester.widget<LifeOsButton>(find.byType(LifeOsButton));
+    expect(button.onPressed, isNull, reason: 'busy disables the CTA');
+    // A second tap while busy is ignored (no second request).
+    await tester.tap(find.text('Start Laser'), warnIfMissed: false);
+    await tester.pump();
+    expect(gateway.toggleCalls, 1);
+    gate.complete((active: true, startedAt: DateTime.now().toUtc()));
+    await _settle(tester);
+    expect(find.text('Pause Laser'), findsOneWidget);
+  });
 
   testWidgets('offline face shows the pending buffer count and retry', (
     tester,

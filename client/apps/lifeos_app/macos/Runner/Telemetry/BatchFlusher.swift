@@ -21,10 +21,14 @@ final class BatchFlusher: @unchecked Sendable {
   private var token: String?
   private var deviceId: String?
 
-  init(buffer: SessionBuffer, configuration: Configuration = .default) {
+  init(
+    buffer: SessionBuffer,
+    configuration: Configuration = .default,
+    sessionConfiguration: URLSessionConfiguration? = nil
+  ) {
     self.buffer = buffer
     self.configuration = configuration
-    let config = URLSessionConfiguration.default
+    let config = sessionConfiguration ?? URLSessionConfiguration.default
     config.timeoutIntervalForRequest = 15
     config.timeoutIntervalForResource = 30
     self.session = URLSession(configuration: config)
@@ -54,8 +58,14 @@ final class BatchFlusher: @unchecked Sendable {
     while true {
       let blocks = buffer.allBlocks(limit: configuration.maxBatch)
       if blocks.isEmpty { break }
-      let (currentToken, currentDevice) = lock.withLock { (token, deviceId) }
-      guard let currentToken, !currentToken.isEmpty else { break }
+      let pushed = lock.withLock { (token, deviceId) }
+      // Fall back to the Keychain on every flush so the daemon works from app
+      // launch even before the popover engine has pushed a token, and picks
+      // up refreshed access tokens without Dart involvement.
+      guard let currentToken = pushed.0 ?? KeychainSessionReader.accessToken,
+            !currentToken.isEmpty
+      else { break }
+      let currentDevice = pushed.1 ?? KeychainSessionReader.deviceId
 
       var request = URLRequest(url: endpoint)
       request.httpMethod = "POST"

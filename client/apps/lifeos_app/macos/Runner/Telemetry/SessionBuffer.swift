@@ -33,9 +33,10 @@ enum MinuteAggregator {
 
   /// Aggregates samples into 1-minute blocks keyed by
   /// (minute, app, domain, focus class). The `client_event_id` is a stable
-  /// FNV-1a hash of the key, so regenerating or replaying a minute produces
-  /// the same id and the server dedups it (AC1).
-  static func blocks(from samples: [ActivitySample]) -> [TelemetryBlock] {
+  /// FNV-1a hash of the key **including [deviceId]**, so replaying a minute
+  /// on the same Mac dedups (AC1) while a second Mac on the same account
+  /// gets distinct ids and its blocks are never swallowed as duplicates.
+  static func blocks(from samples: [ActivitySample], deviceId: String = "unknown") -> [TelemetryBlock] {
     var counts: [Key: Int] = [:]
     for sample in samples {
       let minute = Int(sample.at.timeIntervalSince1970.rounded(.down)) / 60
@@ -58,7 +59,7 @@ enum MinuteAggregator {
       .map { key in
         let started = Date(timeIntervalSince1970: TimeInterval(key.minute * 60))
         let duration = min((counts[key] ?? 0) * 5, 60)
-        let seed = "\(key.minute)|\(key.app ?? "")|\(key.domain ?? "")|\(key.focusClass)"
+        let seed = "\(deviceId)|\(key.minute)|\(key.app ?? "")|\(key.domain ?? "")|\(key.focusClass)"
         let id = "mac-\(key.minute)-\(String(fnv1a(seed), radix: 16))"
         return TelemetryBlock(
           clientEventId: id,

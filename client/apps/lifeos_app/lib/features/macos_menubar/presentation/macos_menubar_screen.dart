@@ -131,6 +131,7 @@ class MacOsMenubarScreen extends ConsumerWidget {
             highlightTitle: highlight?.title ?? '',
             laserActive: populated.laserActive,
             elapsedMinutes: populated.elapsedMinutes,
+            busy: populated.busy,
             onToggle: controller.toggleLaser,
           ),
           const SizedBox(height: LifeOSTokens.spaceXs),

@@ -43,6 +43,7 @@
 		A10600000000000000000924 /* MacTelemetrySetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000923 /* MacTelemetrySetup.swift */; };
 		A10600000000000000000926 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000925 /* LifeOSTokens.swift */; };
 		A10600000000000000000928 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000927 /* TelemetryTests.swift */; };
+		A10600000000000000000932 /* KeychainSessionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000931 /* KeychainSessionReader.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -110,6 +111,7 @@
 		A10600000000000000000923 /* MacTelemetrySetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacTelemetrySetup.swift; path = "Telemetry/MacTelemetrySetup.swift"; sourceTree = "<group>"; };
 		A10600000000000000000925 /* LifeOSTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LifeOSTokens.swift; path = "../../../../../packages/design-tokens/swift/LifeOSTokens.swift"; sourceTree = "<group>"; };
 		A10600000000000000000927 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
+		A10600000000000000000931 /* KeychainSessionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeychainSessionReader.swift; path = "Telemetry/KeychainSessionReader.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -232,6 +234,7 @@
 				A10600000000000000000921 /* MacTelemetryServiceHost.swift */,
 				A10600000000000000000923 /* MacTelemetrySetup.swift */,
 				A10600000000000000000925 /* LifeOSTokens.swift */,
+				A10600000000000000000931 /* KeychainSessionReader.swift */,
 			);
 			name = Telemetry;
 			sourceTree = "<group>";
@@ -413,6 +416,7 @@
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				A10600000000000000000902 /* MacTelemetryService.g.swift in Sources */,
+				A10600000000000000000932 /* KeychainSessionReader.swift in Sources */,
 				A10600000000000000000904 /* Sanitizer.swift in Sources */,
 				A10600000000000000000906 /* SessionBuffer.swift in Sources */,
 				A10600000000000000000908 /* BatchFlusher.swift in Sources */,

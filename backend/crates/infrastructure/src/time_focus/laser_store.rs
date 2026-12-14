@@ -55,16 +55,15 @@ impl LaserStore for PgTimeFocusStore {
         mode: &str,
         client_event_id: &str,
     ) -> Result<Option<LaserSessionRecord>, TimeFocusError> {
-        // The single-active partial unique index is the invariant; the
-        // NOT EXISTS guard turns a raced start into a clean `None` instead of
-        // a raw unique-violation 500.
+        // Atomic against concurrent starts: the partial unique index
+        // `uq_laser_sessions_user_active` arbitrates the race and the loser
+        // gets `None` (mapped to 409 `laser_already_active`), never a raw
+        // unique-violation 500.
         let sql = format!(
             "INSERT INTO laser_sessions \
              (user_id, highlight_id, started_at, mode, client_event_id, created_at, updated_at) \
-             SELECT $1::uuid, $2, NOW(), $3, $4, NOW(), NOW() \
-             WHERE NOT EXISTS ( \
-               SELECT 1 FROM laser_sessions WHERE user_id = $1::uuid AND ended_at IS NULL \
-             ) \
+             VALUES ($1::uuid, $2, NOW(), $3, $4, NOW(), NOW()) \
+             ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING \
              RETURNING {LASER_COLUMNS}"
         );
         let row = sqlx::query_as::<_, LaserRow>(sqlx::AssertSqlSafe(sql))

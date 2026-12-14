@@ -147,7 +147,8 @@ final class ActivityPoller: @unchecked Sendable {
   /// Queue-confined drain body; callers must already hold `queue`.
   private func drainOnQueue() {
     guard !samples.isEmpty else { return }
-    let blocks = MinuteAggregator.blocks(from: samples)
+    let deviceId = KeychainSessionReader.deviceId ?? "unknown"
+    let blocks = MinuteAggregator.blocks(from: samples, deviceId: deviceId)
     samples.removeAll()
     buffer.append(blocks)
   }
