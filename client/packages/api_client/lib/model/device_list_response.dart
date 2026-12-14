@@ -10,47 +10,39 @@
 
 part of openapi.api;
 
-class PairStartResponse {
-  /// Returns a new [PairStartResponse] instance.
-  PairStartResponse({
-    required this.code,
-    required this.expiresIn,
+class DeviceListResponse {
+  /// Returns a new [DeviceListResponse] instance.
+  DeviceListResponse({
+    this.devices = const [],
   });
 
-  /// Six-digit pairing code.
-  String code;
-
-  /// Code lifetime in seconds.
-  ///
-  /// Minimum value: 0
-  int expiresIn;
+  /// The account's devices, newest seen first.
+  List<DeviceListItem> devices;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PairStartResponse &&
-          other.code == code &&
-          other.expiresIn == expiresIn;
+      other is DeviceListResponse &&
+          _deepEquality.equals(other.devices, devices);
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (code.hashCode) + (expiresIn.hashCode);
+      (devices.hashCode);
 
   @override
-  String toString() => 'PairStartResponse[code=$code, expiresIn=$expiresIn]';
+  String toString() => 'DeviceListResponse[devices=$devices]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-    json[r'code'] = this.code;
-    json[r'expires_in'] = this.expiresIn;
+    json[r'devices'] = this.devices;
     return json;
   }
 
-  /// Returns a new [PairStartResponse] instance and imports its values from
+  /// Returns a new [DeviceListResponse] instance and imports its values from
   /// [value] if it's a [Map], null otherwise.
   // ignore: prefer_constructors_over_static_methods
-  static PairStartResponse? fromJson(dynamic value) {
+  static DeviceListResponse? fromJson(dynamic value) {
     if (value is Map) {
       final json = value.cast<String, dynamic>();
 
@@ -60,29 +52,28 @@ class PairStartResponse {
       assert(() {
         requiredKeys.forEach((key) {
           assert(json.containsKey(key),
-              'Required key "PairStartResponse[$key]" is missing from JSON.');
+              'Required key "DeviceListResponse[$key]" is missing from JSON.');
           assert(json[key] != null,
-              'Required key "PairStartResponse[$key]" has a null value in JSON.');
+              'Required key "DeviceListResponse[$key]" has a null value in JSON.');
         });
         return true;
       }());
 
-      return PairStartResponse(
-        code: mapValueOfType<String>(json, r'code')!,
-        expiresIn: mapValueOfType<int>(json, r'expires_in')!,
+      return DeviceListResponse(
+        devices: DeviceListItem.listFromJson(json[r'devices']),
       );
     }
     return null;
   }
 
-  static List<PairStartResponse> listFromJson(
+  static List<DeviceListResponse> listFromJson(
     dynamic json, {
     bool growable = false,
   }) {
-    final result = <PairStartResponse>[];
+    final result = <DeviceListResponse>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
-        final value = PairStartResponse.fromJson(row);
+        final value = DeviceListResponse.fromJson(row);
         if (value != null) {
           result.add(value);
         }
@@ -91,12 +82,12 @@ class PairStartResponse {
     return result.toList(growable: growable);
   }
 
-  static Map<String, PairStartResponse> mapFromJson(dynamic json) {
-    final map = <String, PairStartResponse>{};
+  static Map<String, DeviceListResponse> mapFromJson(dynamic json) {
+    final map = <String, DeviceListResponse>{};
     if (json is Map && json.isNotEmpty) {
       json = json.cast<String, dynamic>(); // ignore: parameter_assignments
       for (final entry in json.entries) {
-        final value = PairStartResponse.fromJson(entry.value);
+        final value = DeviceListResponse.fromJson(entry.value);
         if (value != null) {
           map[entry.key] = value;
         }
@@ -105,17 +96,17 @@ class PairStartResponse {
     return map;
   }
 
-  // maps a json object with a list of PairStartResponse-objects as value to a dart map
-  static Map<String, List<PairStartResponse>> mapListFromJson(
+  // maps a json object with a list of DeviceListResponse-objects as value to a dart map
+  static Map<String, List<DeviceListResponse>> mapListFromJson(
     dynamic json, {
     bool growable = false,
   }) {
-    final map = <String, List<PairStartResponse>>{};
+    final map = <String, List<DeviceListResponse>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = PairStartResponse.listFromJson(
+        map[entry.key] = DeviceListResponse.listFromJson(
           entry.value,
           growable: growable,
         );
@@ -126,7 +117,6 @@ class PairStartResponse {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'code',
-    'expires_in',
+    'devices',
   };
 }

@@ -157,6 +157,70 @@ class TimeFocusApi {
     return null;
   }
 
+  /// `POST /api/v1/laser/sessions/toggle`: starts a Laser session for today's Highlight, or pauses the active one; emits `laser.state_changed`.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  Future<Response> laserSessionsToggleWithHttpInfo(
+    String idempotencyKey,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/sessions/toggle';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/laser/sessions/toggle`: starts a Laser session for today's Highlight, or pauses the active one; emits `laser.state_changed`.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  Future<LaserToggleResponse?> laserSessionsToggle(
+    String idempotencyKey,
+  ) async {
+    final response = await laserSessionsToggleWithHttpInfo(
+      idempotencyKey,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'LaserToggleResponse',
+      ) as LaserToggleResponse;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/memory-anchors?range=week|month`: the ordered life filmstrip.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -370,6 +434,132 @@ class TimeFocusApi {
         await _decodeBodyBytes(response),
         'AnchorResponse',
       ) as AnchorResponse;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/telemetry/sessions/batch`: flushes buffered 1-minute activity blocks; replayed blocks are counted as duplicates, never inserted.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [TelemetryBatchRequest] telemetryBatchRequest (required):
+  Future<Response> telemetrySessionsBatchWithHttpInfo(
+    TelemetryBatchRequest telemetryBatchRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/telemetry/sessions/batch';
+
+    // ignore: prefer_final_locals
+    Object? postBody = telemetryBatchRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/telemetry/sessions/batch`: flushes buffered 1-minute activity blocks; replayed blocks are counted as duplicates, never inserted.
+  ///
+  /// Parameters:
+  ///
+  /// * [TelemetryBatchRequest] telemetryBatchRequest (required):
+  Future<TelemetryBatchResponse?> telemetrySessionsBatch(
+    TelemetryBatchRequest telemetryBatchRequest,
+  ) async {
+    final response = await telemetrySessionsBatchWithHttpInfo(
+      telemetryBatchRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TelemetryBatchResponse',
+      ) as TelemetryBatchResponse;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/telemetry/sessions/summary?date=YYYY-MM-DD`: today's live focus breakdown plus the active Laser session.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] date:
+  ///   Calendar day (YYYY-MM-DD); defaults to today in the user's timezone
+  Future<Response> telemetrySessionsSummaryWithHttpInfo({
+    String? date,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/telemetry/sessions/summary';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (date != null) {
+      queryParams.addAll(_queryParams('', 'date', date));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/telemetry/sessions/summary?date=YYYY-MM-DD`: today's live focus breakdown plus the active Laser session.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] date:
+  ///   Calendar day (YYYY-MM-DD); defaults to today in the user's timezone
+  Future<TelemetrySummaryResponse?> telemetrySessionsSummary({
+    String? date,
+  }) async {
+    final response = await telemetrySessionsSummaryWithHttpInfo(
+      date: date,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TelemetrySummaryResponse',
+      ) as TelemetrySummaryResponse;
     }
     return null;
   }

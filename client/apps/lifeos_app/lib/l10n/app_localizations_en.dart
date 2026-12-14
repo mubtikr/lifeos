@@ -186,14 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingTitle => 'Pair your Mac';
 
   @override
-  String get pairingSubtitle =>
-      'Scan this code on your Mac, or type the 6 digits into LifeOS for macOS.';
-
-  @override
-  String get pairingHint =>
-      'The code is single-use and works for both devices on the same account.';
-
-  @override
   String get pairingErrorTitle => 'We couldn\'t start pairing.';
 
   @override
@@ -265,7 +257,142 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPairSubtitle =>
-      'Show a QR and 6-digit code to sign in on your Mac.';
+      'Scan the QR code shown on your Mac to sign it in.';
+
+  @override
+  String get macSignInTitle => 'Sign in with your iPhone';
+
+  @override
+  String get macSignInSubtitle =>
+      'Open LifeOS on your phone, tap Pair a Mac, and scan this code.';
+
+  @override
+  String get macSignInNewCode => 'New code';
+
+  @override
+  String get macSignInOffline =>
+      'No connection. The code refreshes automatically when you\'re back online.';
+
+  @override
+  String get macSignInErrorTitle => 'We couldn\'t start pairing.';
+
+  @override
+  String get macSignInErrorMessage => 'Check your connection and try again.';
+
+  @override
+  String macSignInConnected(String deviceName) {
+    return 'Connected to $deviceName';
+  }
+
+  @override
+  String get scannerHint => 'Point your phone at the QR code on your Mac.';
+
+  @override
+  String get scannerStarting => 'Starting camera…';
+
+  @override
+  String get scannerPermissionTitle => 'Camera access is needed';
+
+  @override
+  String get scannerPermissionMessage =>
+      'LifeOS needs camera access to scan the pairing code.';
+
+  @override
+  String get scannerInvalidTitle => 'This code expired or was already used.';
+
+  @override
+  String get scannerInvalidMessage => 'Ask your Mac to show a new code.';
+
+  @override
+  String get scannerWrongServerTitle =>
+      'That code is for a different LifeOS server.';
+
+  @override
+  String get scannerWrongServerMessage =>
+      'Make sure both devices use the same server, then try again.';
+
+  @override
+  String get scannerOffline => 'You\'re offline. Scanning needs a connection.';
+
+  @override
+  String get confirmPairingTitle => 'Sign in this Mac?';
+
+  @override
+  String confirmPairingBody(String deviceName) {
+    return 'This will sign in \'$deviceName\' to your LifeOS account.';
+  }
+
+  @override
+  String confirmPairingAccount(String email) {
+    return 'Account: $email';
+  }
+
+  @override
+  String get confirmPairingWarning =>
+      'Only confirm if this is the Mac in front of you.';
+
+  @override
+  String get confirmPairingConfirm => 'Sign in Mac';
+
+  @override
+  String get confirmPairingCancel => 'Cancel';
+
+  @override
+  String get pairingConnectedTitle => 'Mac connected';
+
+  @override
+  String pairingConnectedBody(String deviceName) {
+    return '$deviceName is now signed in to your LifeOS account.';
+  }
+
+  @override
+  String get pairingFailedMessage =>
+      'Pairing failed. The code may have expired.';
+
+  @override
+  String get devicesTitle => 'Devices';
+
+  @override
+  String get devicesEmptyMessage =>
+      'No devices yet. Pair a Mac to see it here.';
+
+  @override
+  String get devicesErrorTitle => 'We couldn\'t load your devices.';
+
+  @override
+  String get devicesRevoked => 'Signed out';
+
+  @override
+  String get devicesActive => 'Active';
+
+  @override
+  String get devicesRevokeAction => 'Sign out';
+
+  @override
+  String get devicesRevokeTitle => 'Sign out this device?';
+
+  @override
+  String devicesRevokeBody(String deviceName) {
+    return 'This will sign \'$deviceName\' out of your LifeOS account immediately.';
+  }
+
+  @override
+  String devicesRevokedSnack(String deviceName) {
+    return '$deviceName signed out.';
+  }
+
+  @override
+  String get devicesRevokeFailed =>
+      'We couldn\'t sign that device out. Try again.';
+
+  @override
+  String get devicePlatformMac => 'Mac';
+
+  @override
+  String get devicePlatformIos => 'iPhone / iPad';
+
+  @override
+  String get devicePlatformAndroid => 'Android';
 
   @override
   String get onboardingEmptyTitle => 'Let\'s excavate.';
@@ -774,4 +901,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get minuteShort => 'min';
+
+  @override
+  String get macSignInExpired =>
+      'This code expired. Tap New code to show a fresh one.';
+
+  @override
+  String get pairingDone => 'Done';
 }

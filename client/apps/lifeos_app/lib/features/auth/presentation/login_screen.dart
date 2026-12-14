@@ -65,7 +65,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         InvalidCode() => l10n.authInvalidCode,
         RateLimited() => l10n.authRateLimited,
         NetworkFailure() => l10n.authNetwork,
-        UnknownFailure() => l10n.errorMessage,
+        UnknownFailure() || PairingExpired() => l10n.errorMessage,
         // The server's own RFC 7807 reason wins (TASK-007 AC 1); a parsed
         // sign-up rejection never falls back to the sign-in mismatch copy.
         ServerRejected(:final detail) =>

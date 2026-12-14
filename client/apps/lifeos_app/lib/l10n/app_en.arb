@@ -55,8 +55,6 @@
   "resetSendCode": "Send code",
   "resetSubmit": "Save new password",
   "pairingTitle": "Pair your Mac",
-  "pairingSubtitle": "Scan this code on your Mac, or type the 6 digits into LifeOS for macOS.",
-  "pairingHint": "The code is single-use and works for both devices on the same account.",
   "pairingErrorTitle": "We couldn't start pairing.",
   "pairingExpiresIn": "Expires in {seconds}s",
   "@pairingExpiresIn": {
@@ -91,7 +89,87 @@
       }
     }
   },
-  "settingsPairSubtitle": "Show a QR and 6-digit code to sign in on your Mac.",
+  "settingsPairSubtitle": "Scan the QR code shown on your Mac to sign it in.",
+  "macSignInTitle": "Sign in with your iPhone",
+  "macSignInSubtitle": "Open LifeOS on your phone, tap Pair a Mac, and scan this code.",
+  "macSignInNewCode": "New code",
+  "macSignInOffline": "No connection. The code refreshes automatically when you're back online.",
+  "macSignInErrorTitle": "We couldn't start pairing.",
+  "macSignInErrorMessage": "Check your connection and try again.",
+  "macSignInConnected": "Connected to {deviceName}",
+  "@macSignInConnected": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "scannerHint": "Point your phone at the QR code on your Mac.",
+  "scannerStarting": "Starting camera…",
+  "scannerPermissionTitle": "Camera access is needed",
+  "scannerPermissionMessage": "LifeOS needs camera access to scan the pairing code.",
+  "scannerInvalidTitle": "This code expired or was already used.",
+  "scannerInvalidMessage": "Ask your Mac to show a new code.",
+  "scannerWrongServerTitle": "That code is for a different LifeOS server.",
+  "scannerWrongServerMessage": "Make sure both devices use the same server, then try again.",
+  "scannerOffline": "You're offline. Scanning needs a connection.",
+  "confirmPairingTitle": "Sign in this Mac?",
+  "confirmPairingBody": "This will sign in '{deviceName}' to your LifeOS account.",
+  "@confirmPairingBody": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmPairingAccount": "Account: {email}",
+  "@confirmPairingAccount": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmPairingWarning": "Only confirm if this is the Mac in front of you.",
+  "confirmPairingConfirm": "Sign in Mac",
+  "confirmPairingCancel": "Cancel",
+  "pairingConnectedTitle": "Mac connected",
+  "pairingConnectedBody": "{deviceName} is now signed in to your LifeOS account.",
+  "@pairingConnectedBody": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "pairingFailedMessage": "Pairing failed. The code may have expired.",
+  "devicesTitle": "Devices",
+  "devicesEmptyMessage": "No devices yet. Pair a Mac to see it here.",
+  "devicesErrorTitle": "We couldn't load your devices.",
+  "devicesRevoked": "Signed out",
+  "devicesActive": "Active",
+  "devicesRevokeAction": "Sign out",
+  "devicesRevokeTitle": "Sign out this device?",
+  "devicesRevokeBody": "This will sign '{deviceName}' out of your LifeOS account immediately.",
+  "@devicesRevokeBody": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRevokedSnack": "{deviceName} signed out.",
+  "@devicesRevokedSnack": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRevokeFailed": "We couldn't sign that device out. Try again.",
+  "devicePlatformMac": "Mac",
+  "devicePlatformIos": "iPhone / iPad",
+  "devicePlatformAndroid": "Android",
   "onboardingEmptyTitle": "Let's excavate.",
   "onboardingEmptyMessage": "Three quiet stages: your stakes, your reality, your season. You can pause at any point — your answers stay on this device.",
   "onboardingBegin": "Begin Stage 1",
@@ -275,5 +353,7 @@
   "filmstripOffline": "Showing your saved week.",
   "filmstripErrorTitle": "The week didn't load.",
   "filmstripErrorMessage": "Try again in a moment.",
-  "minuteShort": "min"
+  "minuteShort": "min",
+  "macSignInExpired": "This code expired. Tap New code to show a fresh one.",
+  "pairingDone": "Done"
 }

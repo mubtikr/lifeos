@@ -52,12 +52,18 @@ class AuthSession {
             ),
             mOptions: MacOsOptions(
               accessibility: KeychainAccessibility.first_unlock,
+              // Ad-hoc / unsigned macOS builds cannot use the Data Protection
+              // Keychain (it requires a signed keychain-access-group), where
+              // writes block; the login Keychain works for sandboxed builds.
+              usesDataProtectionKeychain: false,
             ),
           );
 
   static const _accessKey = 'lifeos.access_token';
   static const _refreshKey = 'lifeos.refresh_token';
   static const _deviceKey = 'lifeos.device_id';
+  static const _emailKey = 'lifeos.account_email';
+  static const _pairedDeviceKey = 'lifeos.paired_device_id';
 
   final FlutterSecureStorage _storage;
 
@@ -74,6 +80,24 @@ class AuthSession {
     await _storage.write(key: _accessKey, value: tokens.accessToken);
     await _storage.write(key: _refreshKey, value: tokens.refreshToken);
   }
+
+  /// Remembers the account email so the pairing confirm sheet can show which
+  /// account the Mac will be signed in to (TASK-010 Edit 1, anti-phishing).
+  Future<void> saveAccountEmail(String email) async {
+    await _storage.write(key: _emailKey, value: email);
+  }
+
+  /// The last known account email, when this device signed in with one.
+  Future<String?> accountEmail() => _storage.read(key: _emailKey);
+
+  /// Remembers which device id this build itself was paired as (the Mac), so a
+  /// realtime `device.revoked` can be matched to this device.
+  Future<void> savePairedDeviceId(String deviceId) async {
+    await _storage.write(key: _pairedDeviceKey, value: deviceId);
+  }
+
+  /// The device id this build was paired as, when it was paired in.
+  Future<String?> pairedDeviceId() => _storage.read(key: _pairedDeviceKey);
 
   /// Stable device identity, generated once per install.
   Future<String> deviceId() async {
@@ -96,6 +120,7 @@ class AuthSession {
   Future<void> clear() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
+    await _storage.delete(key: _pairedDeviceKey);
   }
 
   /// Reads a generic secret from the Keychain (e.g. the database passphrase).

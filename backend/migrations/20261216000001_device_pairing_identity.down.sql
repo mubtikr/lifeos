@@ -1,0 +1,2 @@
+ALTER TABLE devices DROP COLUMN IF EXISTS revoked_at;
+ALTER TABLE devices DROP COLUMN IF EXISTS device_name;

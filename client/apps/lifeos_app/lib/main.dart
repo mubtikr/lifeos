@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/core/realtime/revocation_watcher.dart';
 import 'package:lifeos_app/core/router/app_router.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
@@ -52,6 +53,8 @@ class LifeOsApp extends ConsumerStatefulWidget {
 class _LifeOsAppState extends ConsumerState<LifeOsApp> {
   @override
   Widget build(BuildContext context) {
+    // TASK-010 Edit 1: remote revocation reaches a paired Mac in real time.
+    ref.watch(revocationWatcherProvider);
     final forced = widget.brightness != null;
     // Golden variants never touch the encrypted cache; production reads the
     // persisted choice (pre-warmed in `main`) and follows the system when the

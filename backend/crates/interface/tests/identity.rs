@@ -158,17 +158,28 @@ struct NoPairing;
 
 #[async_trait]
 impl PairingStore for NoPairing {
-    async fn put_code(
+    async fn put_session(
         &self,
+        _session: &lifeos_application::auth::PairingSession,
         _code_hash: &str,
-        _user_id: Uuid,
         _ttl_secs: u64,
     ) -> Result<bool, AuthError> {
         Ok(true)
     }
 
+    async fn find_session(
+        &self,
+        _session_id: Uuid,
+    ) -> Result<Option<lifeos_application::auth::PairingSession>, AuthError> {
+        Ok(None)
+    }
+
     async fn take_code(&self, _code_hash: &str) -> Result<Option<Uuid>, AuthError> {
         Ok(None)
+    }
+
+    async fn delete_session(&self, _session_id: Uuid) -> Result<(), AuthError> {
+        Ok(())
     }
 }
 

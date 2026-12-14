@@ -1,11 +1,9 @@
 @Tags(['golden'])
 library;
 
-import 'package:api_client/api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/login_screen.dart';
-import 'package:lifeos_app/features/auth/presentation/pairing_sheet.dart';
 import 'package:lifeos_app/features/auth/presentation/reset_password_screen.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,10 +24,6 @@ class _StubAuthController extends AuthController {
   @override
   Future<AuthFailure?> signUp(String email, String password) async =>
       const ServerRejected('password must be 8 to 128 characters');
-
-  @override
-  Future<PairStartResponse?> startPairing() async =>
-      PairStartResponse(code: '482913', expiresIn: 600);
 }
 
 void main() {
@@ -38,7 +32,6 @@ void main() {
   final screens = <String, Widget>{
     'login': const LoginScreen(),
     'reset': const ResetPasswordScreen(),
-    'pairing': const PairingSheet(),
   };
 
   for (final entry in screens.entries) {

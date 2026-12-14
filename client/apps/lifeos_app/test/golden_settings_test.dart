@@ -1,6 +1,7 @@
 @Tags(['golden'])
 library;
 
+import 'package:api_client/api.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
@@ -18,6 +19,27 @@ import 'golden_shared.dart';
 class _StubAuthController extends AuthController {
   @override
   Future<AuthState> build() async => const AuthSignedIn();
+}
+
+class _FakeDeviceGateway implements DeviceGateway {
+  @override
+  Future<List<DeviceListItem>> list() async => [
+    DeviceListItem(
+      deviceId: 'mac-1',
+      deviceName: 'MacBook Pro',
+      platform: 'macos',
+      lastSeenAt: '2026-12-14T18:00:00Z',
+    ),
+    DeviceListItem(
+      deviceId: 'phone-1',
+      deviceName: "Hesham's iPhone",
+      platform: 'ios',
+      lastSeenAt: '2026-12-14T18:05:00Z',
+    ),
+  ];
+
+  @override
+  Future<void> revoke(String deviceId) async {}
 }
 
 class _NoBiometrics extends LocalAuthGate {
@@ -79,6 +101,7 @@ void main() {
               authControllerProvider.overrideWith(_StubAuthController.new),
               lifeOsDatabaseProvider.overrideWith((ref) async => db),
               accountGatewayProvider.overrideWithValue(_FakeGateway()),
+              deviceGatewayProvider.overrideWithValue(_FakeDeviceGateway()),
               localAuthGateProvider.overrideWithValue(_NoBiometrics()),
             ],
           ),

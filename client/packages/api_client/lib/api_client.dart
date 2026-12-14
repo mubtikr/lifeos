@@ -261,6 +261,10 @@ class ApiClient {
           return CreateRecurringRequest.fromJson(value);
         case 'DailyLeverRequest':
           return DailyLeverRequest.fromJson(value);
+        case 'DeviceListItem':
+          return DeviceListItem.fromJson(value);
+        case 'DeviceListResponse':
+          return DeviceListResponse.fromJson(value);
         case 'DeviceRegisterRequest':
           return DeviceRegisterRequest.fromJson(value);
         case 'DeviceResponse':
@@ -281,6 +285,10 @@ class ApiClient {
           return IngestRequest.fromJson(value);
         case 'IngestResponse':
           return IngestResponse.fromJson(value);
+        case 'LaserSessionDto':
+          return LaserSessionDto.fromJson(value);
+        case 'LaserToggleResponse':
+          return LaserToggleResponse.fromJson(value);
         case 'LockHighlightRequest':
           return LockHighlightRequest.fromJson(value);
         case 'LoginRequest':
@@ -291,8 +299,10 @@ class ApiClient {
           return PairConfirmRequest.fromJson(value);
         case 'PairConfirmResponse':
           return PairConfirmResponse.fromJson(value);
-        case 'PairStartResponse':
-          return PairStartResponse.fromJson(value);
+        case 'PairRequestRequest':
+          return PairRequestRequest.fromJson(value);
+        case 'PairRequestResponse':
+          return PairRequestResponse.fromJson(value);
         case 'PhotoUploadRequest':
           return PhotoUploadRequest.fromJson(value);
         case 'PhotoUploadResponse':
@@ -325,6 +335,16 @@ class ApiClient {
           return RegisterRequest.fromJson(value);
         case 'ResetPasswordRequest':
           return ResetPasswordRequest.fromJson(value);
+        case 'RevokeDeviceResponse':
+          return RevokeDeviceResponse.fromJson(value);
+        case 'TelemetryBatchRequest':
+          return TelemetryBatchRequest.fromJson(value);
+        case 'TelemetryBatchResponse':
+          return TelemetryBatchResponse.fromJson(value);
+        case 'TelemetrySessionRequest':
+          return TelemetrySessionRequest.fromJson(value);
+        case 'TelemetrySummaryResponse':
+          return TelemetrySummaryResponse.fromJson(value);
         case 'TokenResponse':
           return TokenResponse.fromJson(value);
         case 'TransactionDto':

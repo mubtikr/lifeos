@@ -7,9 +7,11 @@ import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -170,6 +172,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   List<Widget> _body(AppLocalizations l10n, ThemeData theme) {
     final appearance =
         ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+    final caps = ref.watch(platformCapabilitiesProvider);
     if (!_loaded) {
       return [
         const LoadingShimmer(
@@ -281,16 +284,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           type: MaterialType.transparency,
           child: Column(
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.devices_outlined,
-                  color: LifeOsTheme.secondaryText(theme.brightness),
+              // TASK-010 / Doc 09 v3.8: scanning a Mac QR is mobile-only.
+              if (caps.canScanPairingQr)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.devices_outlined,
+                    color: LifeOsTheme.secondaryText(theme.brightness),
+                  ),
+                  title: Text(l10n.authPairDevice),
+                  subtitle: Text(l10n.settingsPairSubtitle),
+                  onTap: () => context.push('/pair'),
                 ),
-                title: Text(l10n.authPairDevice),
-                subtitle: Text(l10n.settingsPairSubtitle),
-                onTap: () => context.push('/pair'),
-              ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(
@@ -325,6 +330,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ),
+      if (caps.canScanPairingQr) ...[
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        const DevicesCard(),
+      ],
       if (_error != null) ...[
         const SizedBox(height: LifeOSTokens.spaceSm),
         ErrorStateView(

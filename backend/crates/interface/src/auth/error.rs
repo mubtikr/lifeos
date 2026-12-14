@@ -82,6 +82,8 @@ pub fn auth_problem(error: &AuthError, instance: String) -> Response {
             "rate_limited",
         ),
         AuthError::InvalidRequest(_) => (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request"),
+        AuthError::PairingExpired => (StatusCode::GONE, "Gone", "pairing_expired"),
+        AuthError::DeviceNotFound => (StatusCode::NOT_FOUND, "Not Found", "device_not_found"),
         AuthError::Store(_) => return internal_error(instance, error),
     };
     with_challenge(
