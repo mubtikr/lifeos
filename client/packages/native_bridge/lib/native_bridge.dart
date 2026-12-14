@@ -11,3 +11,4 @@ library;
 
 export 'src/generated/biometric_health_service.g.dart';
 export 'src/generated/local_auth_service.g.dart';
+export 'src/generated/mac_telemetry_service.g.dart';

@@ -34,7 +34,7 @@ pub fn time_focus_routes() -> axum::Router<AppState> {
 
 /// Reads the mandatory `X-Device-Id` header (Doc 07 §3.1-3) or answers
 /// 400 RFC 7807 `device_id_required`.
-fn device_id(headers: &HeaderMap, instance: &str) -> Result<uuid::Uuid, Response> {
+pub(crate) fn device_id(headers: &HeaderMap, instance: &str) -> Result<uuid::Uuid, Response> {
     headers
         .get("x-device-id")
         .and_then(|value| value.to_str().ok())
@@ -53,7 +53,7 @@ fn device_id(headers: &HeaderMap, instance: &str) -> Result<uuid::Uuid, Response
 
 /// Reads the mandatory `Idempotency-Key` header (Doc 07 §3.1-3)
 /// or answers 400 RFC 7807 `idempotency_key_required`.
-fn idempotency_key(headers: &HeaderMap, instance: &str) -> Result<String, Response> {
+pub(crate) fn idempotency_key(headers: &HeaderMap, instance: &str) -> Result<String, Response> {
     headers
         .get("idempotency-key")
         .and_then(|value| value.to_str().ok())

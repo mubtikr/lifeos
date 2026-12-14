@@ -2,13 +2,17 @@
 //! `/api/v1/memory-anchors*` (TASK-103A).
 
 use chrono::{DateTime, NaiveDate, Utc};
-use lifeos_application::time_focus::ports::{HighlightRecord, MemoryAnchorRecord};
+use lifeos_application::time_focus::ports::{
+    HighlightRecord, LaserSessionRecord, MemoryAnchorRecord,
+};
 use lifeos_application::time_focus::service::{
     Filmstrip, FilmstripSlot, LockHighlightCommand, PhotoUpload, PhotoUploadCommand,
     UpdateHighlightCommand, UpsertAnchorCommand,
 };
-use lifeos_application::time_focus::TimeFocusError;
-use lifeos_domain::time_focus::{HighlightCategory, HighlightStatus};
+use lifeos_application::time_focus::{SummaryView, TimeFocusError};
+use lifeos_domain::time_focus::{
+    FocusClass, HighlightCategory, HighlightStatus, TelemetryBlockInput,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -314,4 +318,138 @@ fn parse_category(raw: &str) -> Result<HighlightCategory, TimeFocusError> {
             "unknown Highlight category: {raw} (expected urgency, satisfaction or joy)"
         ))
     })
+}
+
+/// One telemetry session block in a flush batch (TASK-106).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct TelemetrySessionRequest {
+    /// Client-generated deduplication key (unique per user + `started_at`).
+    pub client_event_id: String,
+    /// Block start (RFC 3339).
+    pub started_at: DateTime<Utc>,
+    /// Block length in seconds (1–3600).
+    pub duration_sec: i32,
+    /// Frontmost application bundle id.
+    pub app_bundle_id: Option<String>,
+    /// Active browser domain/URL sample; query strings are stripped server-side.
+    pub sanitized_domain: Option<String>,
+    /// `deep_work`, `work_maintenance`, `drift` or `other`.
+    pub focus_class: String,
+}
+
+/// `POST /api/v1/telemetry/sessions/batch` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct TelemetryBatchRequest {
+    /// The buffered 1-minute activity blocks being flushed.
+    pub sessions: Vec<TelemetrySessionRequest>,
+}
+
+impl TelemetryBatchRequest {
+    /// Converts the wire body into validated domain inputs.
+    pub fn into_blocks(self) -> Result<Vec<TelemetryBlockInput>, TimeFocusError> {
+        let mut blocks = Vec::with_capacity(self.sessions.len());
+        for session in self.sessions {
+            let focus_class = FocusClass::parse(&session.focus_class).ok_or_else(|| {
+                TimeFocusError::Validation(format!(
+                    "unknown focus_class: {} (expected deep_work, work_maintenance, drift or other)",
+                    session.focus_class
+                ))
+            })?;
+            blocks.push(TelemetryBlockInput {
+                client_event_id: session.client_event_id,
+                started_at: session.started_at,
+                duration_sec: session.duration_sec,
+                // Device linkage is a follow-up; the mandatory X-Device-Id
+                // header proves provenance without trusting a body UUID.
+                device_id: None,
+                app_bundle_id: session.app_bundle_id,
+                sanitized_domain: session.sanitized_domain,
+                focus_class,
+            });
+        }
+        Ok(blocks)
+    }
+}
+
+/// `POST /api/v1/telemetry/sessions/batch` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TelemetryBatchResponse {
+    /// Blocks newly persisted.
+    pub persisted: u32,
+    /// Blocks already stored (same `client_event_id` + `started_at`).
+    pub duplicates: u32,
+}
+
+/// One stored Laser session.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LaserSessionDto {
+    /// Primary key.
+    pub id: Uuid,
+    /// The Highlight the session serves, when linked.
+    pub highlight_id: Option<Uuid>,
+    /// Session start (RFC 3339).
+    pub started_at: String,
+    /// Session end (RFC 3339); `null` while active.
+    pub ended_at: Option<String>,
+    /// `standard`, `deep_lock` or `research`.
+    pub mode: String,
+}
+
+impl From<LaserSessionRecord> for LaserSessionDto {
+    fn from(record: LaserSessionRecord) -> Self {
+        Self {
+            id: record.id,
+            highlight_id: record.highlight_id,
+            started_at: record.started_at.to_rfc3339(),
+            ended_at: record.ended_at.map(|value| value.to_rfc3339()),
+            mode: record.mode,
+        }
+    }
+}
+
+/// `GET /api/v1/telemetry/sessions/summary` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TelemetrySummaryResponse {
+    /// The resolved calendar day (`YYYY-MM-DD`).
+    pub date: NaiveDate,
+    /// Deep Work seconds.
+    pub deep_work_sec: i64,
+    /// Work Maintenance seconds.
+    pub work_maintenance_sec: i64,
+    /// Drift seconds.
+    pub drift_sec: i64,
+    /// Unclassified seconds.
+    pub other_sec: i64,
+    /// Total tracked seconds.
+    pub total_sec: i64,
+    /// The active Laser session, when one exists.
+    pub laser: Option<LaserSessionDto>,
+    /// Today's locked Highlight, when one exists (popover status + CTA).
+    pub highlight: Option<HighlightDto>,
+}
+
+impl From<SummaryView> for TelemetrySummaryResponse {
+    fn from(view: SummaryView) -> Self {
+        Self {
+            date: view.date,
+            deep_work_sec: view.summary.deep_work_sec,
+            work_maintenance_sec: view.summary.work_maintenance_sec,
+            drift_sec: view.summary.drift_sec,
+            other_sec: view.summary.other_sec,
+            total_sec: view.summary.total_sec,
+            laser: view.laser.map(LaserSessionDto::from),
+            highlight: view.highlight.map(HighlightDto::from),
+        }
+    }
+}
+
+/// `POST /api/v1/laser/sessions/toggle` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LaserToggleResponse {
+    /// True when a session is now active.
+    pub active: bool,
+    /// True when the `Idempotency-Key` had already been applied.
+    pub replayed: bool,
+    /// The session started, paused, or previously written.
+    pub session: LaserSessionDto,
 }

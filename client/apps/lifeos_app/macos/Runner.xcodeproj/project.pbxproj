@@ -29,6 +29,21 @@
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		B30100000000000000000031 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B30100000000000000000030 /* PrivacyInfo.xcprivacy */; };
+		A10600000000000000000902 /* MacTelemetryService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000901 /* MacTelemetryService.g.swift */; };
+		A10600000000000000000904 /* Sanitizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000903 /* Sanitizer.swift */; };
+		A10600000000000000000906 /* SessionBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000905 /* SessionBuffer.swift */; };
+		A10600000000000000000908 /* BatchFlusher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000907 /* BatchFlusher.swift */; };
+		A10600000000000000000910 /* BrowserURLReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000909 /* BrowserURLReader.swift */; };
+		A10600000000000000000912 /* ActivityPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000911 /* ActivityPoller.swift */; };
+		A10600000000000000000914 /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000913 /* StatusItemController.swift */; };
+		A10600000000000000000916 /* PopoverWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000915 /* PopoverWindowController.swift */; };
+		A10600000000000000000918 /* GlobalHotkey.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000917 /* GlobalHotkey.swift */; };
+		A10600000000000000000920 /* LoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000919 /* LoginService.swift */; };
+		A10600000000000000000922 /* MacTelemetryServiceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000921 /* MacTelemetryServiceHost.swift */; };
+		A10600000000000000000924 /* MacTelemetrySetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000923 /* MacTelemetrySetup.swift */; };
+		A10600000000000000000926 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000925 /* LifeOSTokens.swift */; };
+		A10600000000000000000928 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000927 /* TelemetryTests.swift */; };
+		A10600000000000000000932 /* KeychainSessionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000931 /* KeychainSessionReader.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -82,6 +97,21 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		A10600000000000000000901 /* MacTelemetryService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacTelemetryService.g.swift; path = "Telemetry/Generated/MacTelemetryService.g.swift"; sourceTree = "<group>"; };
+		A10600000000000000000903 /* Sanitizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Sanitizer.swift; path = "Telemetry/Sanitizer.swift"; sourceTree = "<group>"; };
+		A10600000000000000000905 /* SessionBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionBuffer.swift; path = "Telemetry/SessionBuffer.swift"; sourceTree = "<group>"; };
+		A10600000000000000000907 /* BatchFlusher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BatchFlusher.swift; path = "Telemetry/BatchFlusher.swift"; sourceTree = "<group>"; };
+		A10600000000000000000909 /* BrowserURLReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BrowserURLReader.swift; path = "Telemetry/BrowserURLReader.swift"; sourceTree = "<group>"; };
+		A10600000000000000000911 /* ActivityPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActivityPoller.swift; path = "Telemetry/ActivityPoller.swift"; sourceTree = "<group>"; };
+		A10600000000000000000913 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StatusItemController.swift; path = "Telemetry/StatusItemController.swift"; sourceTree = "<group>"; };
+		A10600000000000000000915 /* PopoverWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PopoverWindowController.swift; path = "Telemetry/PopoverWindowController.swift"; sourceTree = "<group>"; };
+		A10600000000000000000917 /* GlobalHotkey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GlobalHotkey.swift; path = "Telemetry/GlobalHotkey.swift"; sourceTree = "<group>"; };
+		A10600000000000000000919 /* LoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LoginService.swift; path = "Telemetry/LoginService.swift"; sourceTree = "<group>"; };
+		A10600000000000000000921 /* MacTelemetryServiceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacTelemetryServiceHost.swift; path = "Telemetry/MacTelemetryServiceHost.swift"; sourceTree = "<group>"; };
+		A10600000000000000000923 /* MacTelemetrySetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacTelemetrySetup.swift; path = "Telemetry/MacTelemetrySetup.swift"; sourceTree = "<group>"; };
+		A10600000000000000000925 /* LifeOSTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LifeOSTokens.swift; path = "../../../../../packages/design-tokens/swift/LifeOSTokens.swift"; sourceTree = "<group>"; };
+		A10600000000000000000927 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
+		A10600000000000000000931 /* KeychainSessionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeychainSessionReader.swift; path = "Telemetry/KeychainSessionReader.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -107,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				331C80D7294CF71000263BE5 /* RunnerTests.swift */,
+				A10600000000000000000927 /* TelemetryTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -171,6 +202,7 @@
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
+				A10600000000000000000929 /* Telemetry */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
 				33E51914231749380026EE4D /* Release.entitlements */,
 				33CC11242044D66E0003C045 /* Resources */,
@@ -184,6 +216,27 @@
 			children = (
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A10600000000000000000929 /* Telemetry */ = {
+			isa = PBXGroup;
+			children = (
+				A10600000000000000000901 /* MacTelemetryService.g.swift */,
+				A10600000000000000000903 /* Sanitizer.swift */,
+				A10600000000000000000905 /* SessionBuffer.swift */,
+				A10600000000000000000907 /* BatchFlusher.swift */,
+				A10600000000000000000909 /* BrowserURLReader.swift */,
+				A10600000000000000000911 /* ActivityPoller.swift */,
+				A10600000000000000000913 /* StatusItemController.swift */,
+				A10600000000000000000915 /* PopoverWindowController.swift */,
+				A10600000000000000000917 /* GlobalHotkey.swift */,
+				A10600000000000000000919 /* LoginService.swift */,
+				A10600000000000000000921 /* MacTelemetryServiceHost.swift */,
+				A10600000000000000000923 /* MacTelemetrySetup.swift */,
+				A10600000000000000000925 /* LifeOSTokens.swift */,
+				A10600000000000000000931 /* KeychainSessionReader.swift */,
+			);
+			name = Telemetry;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -351,6 +404,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */,
+				A10600000000000000000928 /* TelemetryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -361,6 +415,20 @@
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
+				A10600000000000000000902 /* MacTelemetryService.g.swift in Sources */,
+				A10600000000000000000932 /* KeychainSessionReader.swift in Sources */,
+				A10600000000000000000904 /* Sanitizer.swift in Sources */,
+				A10600000000000000000906 /* SessionBuffer.swift in Sources */,
+				A10600000000000000000908 /* BatchFlusher.swift in Sources */,
+				A10600000000000000000910 /* BrowserURLReader.swift in Sources */,
+				A10600000000000000000912 /* ActivityPoller.swift in Sources */,
+				A10600000000000000000914 /* StatusItemController.swift in Sources */,
+				A10600000000000000000916 /* PopoverWindowController.swift in Sources */,
+				A10600000000000000000918 /* GlobalHotkey.swift in Sources */,
+				A10600000000000000000920 /* LoginService.swift in Sources */,
+				A10600000000000000000922 /* MacTelemetryServiceHost.swift in Sources */,
+				A10600000000000000000924 /* MacTelemetrySetup.swift in Sources */,
+				A10600000000000000000926 /* LifeOSTokens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -402,7 +470,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/lifeos_app.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/lifeos_app";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LifeOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LifeOS";
 			};
 			name = Debug;
 		};
@@ -416,7 +484,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/lifeos_app.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/lifeos_app";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LifeOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LifeOS";
 			};
 			name = Release;
 		};
@@ -430,7 +498,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/lifeos_app.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/lifeos_app";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LifeOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LifeOS";
 			};
 			name = Profile;
 		};

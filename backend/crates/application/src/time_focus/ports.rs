@@ -149,6 +149,135 @@ pub trait TimeFocusEventPublisher: Send + Sync {
     async fn publish(&self, user_id: Uuid, event: TimeFocusEvent);
 }
 
+/// One validated telemetry block ready for persistence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TelemetryBlockRecord {
+    /// Client-generated deduplication key.
+    pub client_event_id: String,
+    /// Block start.
+    pub started_at: DateTime<Utc>,
+    /// Block length in seconds.
+    pub duration_sec: i32,
+    /// Originating device id, when known.
+    pub device_id: Option<Uuid>,
+    /// Frontmost application bundle id.
+    pub app_bundle_id: Option<String>,
+    /// Browser domain with query params stripped.
+    pub sanitized_domain: Option<String>,
+    /// Focus bucket (`deep_work|work_maintenance|drift|other`).
+    pub focus_class: String,
+}
+
+/// The outcome of one idempotent batch ingest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TelemetryInsertOutcome {
+    /// Blocks newly persisted.
+    pub persisted: u32,
+    /// Blocks already stored (same `client_event_id` + `started_at`).
+    pub duplicates: u32,
+}
+
+/// Aggregated seconds per focus bucket for one user-day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FocusSummary {
+    /// Deep Work seconds.
+    pub deep_work_sec: i64,
+    /// Work Maintenance seconds.
+    pub work_maintenance_sec: i64,
+    /// Drift seconds.
+    pub drift_sec: i64,
+    /// Unclassified seconds.
+    pub other_sec: i64,
+    /// Total tracked seconds.
+    pub total_sec: i64,
+}
+
+/// One stored Laser session (`laser_sessions`, Doc 07 §2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LaserSessionRecord {
+    /// Primary key.
+    pub id: Uuid,
+    /// The Highlight the session serves, when still linked.
+    pub highlight_id: Option<Uuid>,
+    /// Session start.
+    pub started_at: DateTime<Utc>,
+    /// Session end; `None` while active.
+    pub ended_at: Option<DateTime<Utc>>,
+    /// `standard|deep_lock|research`.
+    pub mode: String,
+    /// Deduplication key of the toggle that produced this row.
+    pub client_event_id: Option<String>,
+}
+
+/// Tenanted persistence port for passive telemetry (TASK-106).
+#[async_trait]
+pub trait TelemetryStore: Send + Sync {
+    /// Today's date in the user's stored timezone (`users.timezone`).
+    async fn today_in_user_timezone(&self, user_id: Uuid) -> Result<NaiveDate, TimeFocusError>;
+
+    /// Inserts blocks idempotently on `(user_id, client_event_id, started_at)`.
+    async fn insert_telemetry_blocks(
+        &self,
+        user_id: Uuid,
+        blocks: &[TelemetryBlockRecord],
+    ) -> Result<TelemetryInsertOutcome, TimeFocusError>;
+
+    /// The Highlight locked for `date`, when one exists (popover status).
+    async fn highlight_for_day(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<HighlightRecord>, TimeFocusError>;
+
+    /// Aggregated focus seconds for `date` in the user's timezone.
+    async fn focus_summary(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<FocusSummary, TimeFocusError>;
+
+    /// The user's currently active Laser session, when one exists.
+    async fn active_laser_session(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+}
+
+/// Tenanted persistence port for Laser Mode sessions (TASK-106).
+#[async_trait]
+pub trait LaserStore: Send + Sync {
+    /// The user's currently active Laser session, when one exists.
+    async fn active_laser_session(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+
+    /// The session written with `client_event_id`, for replay detection.
+    async fn find_laser_by_client_event(
+        &self,
+        user_id: Uuid,
+        client_event_id: &str,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+
+    /// Starts a new active session for `highlight_id`; `None` when another
+    /// session is already active (single-active invariant).
+    async fn start_laser(
+        &self,
+        user_id: Uuid,
+        highlight_id: Uuid,
+        mode: &str,
+        client_event_id: &str,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+
+    /// Pauses the active session; `None` when it was already paused.
+    async fn pause_laser(
+        &self,
+        user_id: Uuid,
+        session_id: Uuid,
+        client_event_id: &str,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+}
+
 /// Direct-to-storage presigner for Memory Strip photos (R2/Garage, S3 SigV4).
 pub trait PhotoUploadSigner: Send + Sync {
     /// Signs one HTTP `PUT` for `photo_key`, valid for `expires_in`.

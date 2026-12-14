@@ -40,6 +40,20 @@ impl TimeFocusEventPublisher for TracingTimeFocusEventPublisher {
                     "time/focus domain event"
                 );
             }
+            TimeFocusEvent::LaserStateChanged {
+                session_id,
+                active,
+                mode,
+            } => {
+                tracing::info!(
+                    event = "laser.state_changed",
+                    user_id = %user_id,
+                    session_id = %session_id,
+                    active,
+                    mode,
+                    "time/focus domain event"
+                );
+            }
         }
     }
 }

@@ -17,6 +17,12 @@ pub enum TimeFocusError {
         /// The latest server-side row the client must reconcile against.
         latest: Box<HighlightRecord>,
     },
+    /// A Laser session is already active for this user (409).
+    #[error("a Laser session is already active")]
+    LaserAlreadyActive,
+    /// The user has no locked Highlight to start a Laser session for (409).
+    #[error("no active Highlight is locked for today")]
+    NoActiveHighlight,
     /// This instance has no photo-upload signer configured.
     #[error("{0} is not configured on this instance")]
     Unavailable(&'static str),

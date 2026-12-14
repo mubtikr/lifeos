@@ -46,7 +46,10 @@ use utoipa::OpenApi;
         crate::time_focus::routes::update_highlight,
         crate::time_focus::routes::upsert_anchor,
         crate::time_focus::routes::list_anchors,
-        crate::time_focus::routes::photo_upload
+        crate::time_focus::routes::photo_upload,
+        crate::time_focus::telemetry_routes::ingest_telemetry_batch,
+        crate::time_focus::telemetry_routes::telemetry_summary,
+        crate::time_focus::laser_routes::toggle_laser
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -99,6 +102,12 @@ use utoipa::OpenApi;
         crate::time_focus::dto::FilmstripResponse,
         crate::time_focus::dto::PhotoUploadRequest,
         crate::time_focus::dto::PhotoUploadResponse,
+        crate::time_focus::dto::TelemetrySessionRequest,
+        crate::time_focus::dto::TelemetryBatchRequest,
+        crate::time_focus::dto::TelemetryBatchResponse,
+        crate::time_focus::dto::TelemetrySummaryResponse,
+        crate::time_focus::dto::LaserSessionDto,
+        crate::time_focus::dto::LaserToggleResponse,
         crate::problem::ProblemDetails
     ))
 )]
