@@ -11,6 +11,7 @@ pub mod health_habits;
 pub mod identity;
 pub mod openapi;
 pub mod problem;
+pub mod time_focus;
 pub mod ws;
 
 use std::sync::Arc;
@@ -26,6 +27,7 @@ use lifeos_application::auth::AuthService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
+use lifeos_application::time_focus::TimeFocusService;
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
 use serde::Serialize;
@@ -41,6 +43,7 @@ pub struct AppState {
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
     identity: Option<Arc<IdentityService>>,
+    time_focus: Option<Arc<TimeFocusService>>,
     hub: Arc<ws::WsHub>,
 }
 
@@ -55,6 +58,7 @@ impl AppState {
             finance: None,
             health_habits: None,
             identity: None,
+            time_focus: None,
             hub: Arc::new(ws::WsHub::default()),
         }
     }
@@ -87,6 +91,13 @@ impl AppState {
         self
     }
 
+    /// Attaches the Module 2 time/focus use-case services (TASK-103A).
+    #[must_use]
+    pub fn with_time_focus(mut self, time_focus: Arc<TimeFocusService>) -> Self {
+        self.time_focus = Some(time_focus);
+        self
+    }
+
     /// Returns the auth services when this instance is configured for them.
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {
@@ -109,6 +120,12 @@ impl AppState {
     #[must_use]
     pub fn identity(&self) -> Option<&IdentityService> {
         self.identity.as_deref()
+    }
+
+    /// Returns the Module 2 time/focus services when configured.
+    #[must_use]
+    pub fn time_focus(&self) -> Option<&TimeFocusService> {
+        self.time_focus.as_deref()
     }
 
     /// Returns the WebSocket room hub.
@@ -138,6 +155,7 @@ pub fn router(state: AppState) -> Router {
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())
         .merge(identity::identity_routes())
+        .merge(time_focus::time_focus_routes())
         .merge(ws::routes());
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_document))

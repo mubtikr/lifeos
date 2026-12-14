@@ -124,7 +124,11 @@ mod tests {
     #[test]
     fn inactive_conditions_never_contribute() {
         let knee = condition("Healed knee injury", &[NO_HIGH_IMPACT_RUNNING], false);
-        assert!(evaluate_contraindications(&[knee]).is_empty());
+        let rules = evaluate_contraindications(&[knee]);
+        assert!(
+            rules.is_empty(),
+            "inactive conditions never contribute: {rules:?}"
+        );
     }
 
     #[test]

@@ -34,8 +34,10 @@ part 'api/devices_api.dart';
 part 'api/finance_api.dart';
 part 'api/health_api.dart';
 part 'api/identity_api.dart';
+part 'api/time_focus_api.dart';
 
 part 'model/account_dto.dart';
+part 'model/anchor_response.dart';
 part 'model/biometric_sample_request.dart';
 part 'model/boss_fight_request.dart';
 part 'model/capture_request.dart';
@@ -52,14 +54,22 @@ part 'model/create_recurring_request.dart';
 part 'model/daily_lever_request.dart';
 part 'model/device_register_request.dart';
 part 'model/device_response.dart';
+part 'model/filmstrip_response.dart';
+part 'model/filmstrip_slot_dto.dart';
 part 'model/forgot_password_request.dart';
 part 'model/goal_dto.dart';
+part 'model/highlight_dto.dart';
+part 'model/highlight_response.dart';
 part 'model/ingest_request.dart';
 part 'model/ingest_response.dart';
+part 'model/lock_highlight_request.dart';
 part 'model/login_request.dart';
+part 'model/memory_anchor_dto.dart';
 part 'model/pair_confirm_request.dart';
 part 'model/pair_confirm_response.dart';
 part 'model/pair_start_response.dart';
+part 'model/photo_upload_request.dart';
+part 'model/photo_upload_response.dart';
 part 'model/pillar_dto.dart';
 part 'model/pillar_floor_request.dart';
 part 'model/pillar_vision_request.dart';
@@ -77,6 +87,8 @@ part 'model/reset_password_request.dart';
 part 'model/token_response.dart';
 part 'model/transaction_dto.dart';
 part 'model/update_condition_request.dart';
+part 'model/update_highlight_request.dart';
+part 'model/upsert_anchor_request.dart';
 
 /// An [ApiClient] instance that uses the default values obtained from
 /// the OpenAPI specification file.

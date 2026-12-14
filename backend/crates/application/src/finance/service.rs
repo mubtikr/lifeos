@@ -791,8 +791,7 @@ mod tests {
                 .unwrap()
                 .iter()
                 .find(|account| account.id == new.account_id)
-                .map(|account| account.account_type.clone())
-                .unwrap_or_else(|| "bank".to_owned());
+                .map_or_else(|| "bank".to_owned(), |account| account.account_type.clone());
             let transaction = Transaction {
                 id: Uuid::new_v4(),
                 account_id: new.account_id,
@@ -869,14 +868,13 @@ mod tests {
                 .lock()
                 .unwrap()
                 .iter()
-                .filter(|transaction| {
+                .rfind(|transaction| {
                     transaction.account_id != account_id
                         && transaction.direction == direction
                         && transaction.amount == amount
                         && transaction.created_at >= since
                         && transaction.transfer_pair_id.is_none()
                 })
-                .next_back()
                 .cloned())
         }
 
@@ -909,7 +907,7 @@ mod tests {
             since: DateTime<Utc>,
             exclude: Uuid,
         ) -> Result<i64, FinanceError> {
-            Ok(self
+            let count = self
                 .transactions
                 .lock()
                 .unwrap()
@@ -921,7 +919,8 @@ mod tests {
                         && transaction.currency == currency
                         && transaction.created_at >= since
                 })
-                .count() as i64)
+                .count();
+            Ok(i64::try_from(count).unwrap_or(i64::MAX))
         }
     }
 
@@ -1273,10 +1272,10 @@ mod tests {
         assert_eq!(alerts.len(), 1);
         assert_eq!(alerts[0].hours_until_due, 34);
         let later = now() + Duration::days(10);
-        assert!(svc
-            .recurring_alerts(user(), later)
-            .await
-            .unwrap()
-            .is_empty());
+        let none_due = svc.recurring_alerts(user(), later).await.unwrap();
+        assert!(
+            none_due.is_empty(),
+            "nothing is due in ten days: {none_due:?}"
+        );
     }
 }

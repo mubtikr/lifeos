@@ -41,7 +41,12 @@ use utoipa::OpenApi;
         crate::identity::routes::get_pillars,
         crate::identity::routes::put_pillars,
         crate::identity::routes::get_goals,
-        crate::identity::routes::put_goals
+        crate::identity::routes::put_goals,
+        crate::time_focus::routes::lock_highlight,
+        crate::time_focus::routes::update_highlight,
+        crate::time_focus::routes::upsert_anchor,
+        crate::time_focus::routes::list_anchors,
+        crate::time_focus::routes::photo_upload
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -83,6 +88,17 @@ use utoipa::OpenApi;
         crate::identity::dto::PutGoalsRequest,
         crate::identity::dto::BossFightRequest,
         crate::identity::dto::DailyLeverRequest,
+        crate::time_focus::dto::HighlightDto,
+        crate::time_focus::dto::HighlightResponse,
+        crate::time_focus::dto::LockHighlightRequest,
+        crate::time_focus::dto::UpdateHighlightRequest,
+        crate::time_focus::dto::MemoryAnchorDto,
+        crate::time_focus::dto::AnchorResponse,
+        crate::time_focus::dto::UpsertAnchorRequest,
+        crate::time_focus::dto::FilmstripSlotDto,
+        crate::time_focus::dto::FilmstripResponse,
+        crate::time_focus::dto::PhotoUploadRequest,
+        crate::time_focus::dto::PhotoUploadResponse,
         crate::problem::ProblemDetails
     ))
 )]

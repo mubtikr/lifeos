@@ -524,7 +524,7 @@ async fn a_partial_second_floor_put_is_checked_against_the_union() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "union: {body}");
     assert_problem(&headers, &body, "over_constraint");
     let detail = body["detail"].as_str().unwrap_or_default();
-    assert!(detail.contains("2"), "2-hour deficit expected: {detail}");
+    assert!(detail.contains('2'), "2-hour deficit expected: {detail}");
 }
 
 #[tokio::test]
