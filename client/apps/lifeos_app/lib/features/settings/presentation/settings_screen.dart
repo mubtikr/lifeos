@@ -51,16 +51,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _load() async {
-    final db = await ref.read(lifeOsDatabaseProvider.future);
-    final grace = await db.readPayload(_graceModeKey);
-    final lock = await db.readPayload(_biometricLockKey);
-    final available = await ref
-        .read(localAuthGateProvider)
-        .isBiometricAvailable();
+    var grace = false;
+    var lock = false;
+    var available = false;
+    try {
+      // Bounded: a cache that cannot open (e.g. a platform Keychain that never
+      // answers) must never leave Settings on its shimmer forever. The
+      // appearance/language rows persist independently of the cache.
+      final db = await ref
+          .read(lifeOsDatabaseProvider.future)
+          .timeout(const Duration(seconds: 2));
+      grace = (await db.readPayload(_graceModeKey)) == 'true';
+      lock = (await db.readPayload(_biometricLockKey)) == 'true';
+      available = await ref.read(localAuthGateProvider).isBiometricAvailable();
+    } on Object {
+      // Safe defaults (everything off) keep the screen usable.
+    }
     if (!mounted) return;
     setState(() {
-      _grace = grace == 'true';
-      _biometricLock = lock == 'true';
+      _grace = grace;
+      _biometricLock = lock;
       _biometricAvailable = available;
       _loaded = true;
     });

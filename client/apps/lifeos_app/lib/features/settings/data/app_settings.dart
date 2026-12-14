@@ -1,18 +1,23 @@
-import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 part 'app_settings.g.dart';
 
-/// Encrypted-cache keys for the appearance/language/first-run preferences.
-/// They ride the existing key/value cache (Doc 06 §3.1-14) — no new table.
-/// Cache key for the System / Light / Dark choice.
+/// Preference keys for appearance, language and the first-run flag.
+///
+/// These are non-sensitive UI preferences, so they live in the platform
+/// preference store (NSUserDefaults / SharedPreferences) rather than behind
+/// the Keychain-protected cache: theme and language must be readable before
+/// the first frame on every platform, and a slow or unavailable Keychain must
+/// never block launch (Doc 01 §8-3). Tokens and user data keep their encrypted
+/// Drift/Keychain path (Doc 06 §2.4).
 const themeModeStorageKey = 'settings.theme_mode';
 
-/// Cache key for the System / English / العربية choice.
+/// Preference key for the System / English / العربية choice.
 const localeStorageKey = 'settings.locale';
 
-/// Cache key recording that the introduction screen has been completed.
+/// Preference key recording that the introduction screen has been completed.
 const firstRunStorageKey = 'settings.first_run_complete';
 
 /// Persisted language preference: follow the system, or an explicit override.
@@ -69,42 +74,44 @@ class AppSettingsState {
 ///
 /// Read once before the first frame in `main()` so the stored choices apply
 /// with no flash (TASK-009 context 2); every setter writes the choice to the
-/// encrypted cache and updates the in-memory state immediately so the
-/// `MaterialApp` rebuilds on the spot (AC 3, AC 6).
+/// platform preference store and updates the in-memory state immediately so
+/// the `MaterialApp` rebuilds on the spot (AC 3, AC 6).
 @Riverpod(keepAlive: true)
 class AppSettings extends _$AppSettings {
   @override
   Future<AppSettingsState> build() async {
-    final db = await ref.watch(lifeOsDatabaseProvider.future);
-    final theme = await db.readPayload(themeModeStorageKey);
-    final locale = await db.readPayload(localeStorageKey);
-    final firstRun = await db.readPayload(firstRunStorageKey);
+    final prefs = await SharedPreferences.getInstance();
     return AppSettingsState(
-      themeMode: _parseThemeMode(theme),
-      localePreference: _parseLocalePreference(locale),
-      firstRunComplete: firstRun == 'true',
+      themeMode: _parseThemeMode(prefs.getString(themeModeStorageKey)),
+      localePreference: _parseLocalePreference(
+        prefs.getString(localeStorageKey),
+      ),
+      firstRunComplete: prefs.getBool(firstRunStorageKey) ?? false,
     );
   }
 
   /// Applies and persists the appearance choice.
   Future<void> setThemeMode(ThemeMode mode) async {
     _update((current) => current.copyWith(themeMode: mode));
-    final db = await ref.read(lifeOsDatabaseProvider.future);
-    await db.writePayload(themeModeStorageKey, _themeModeValue(mode));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(themeModeStorageKey, _themeModeValue(mode));
   }
 
   /// Applies and persists the language choice.
   Future<void> setLocalePreference(LocalePreference preference) async {
     _update((current) => current.copyWith(localePreference: preference));
-    final db = await ref.read(lifeOsDatabaseProvider.future);
-    await db.writePayload(localeStorageKey, _localePreferenceValue(preference));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      localeStorageKey,
+      _localePreferenceValue(preference),
+    );
   }
 
   /// Marks the introduction screen as completed (first-run gate).
   Future<void> completeFirstRun() async {
     _update((current) => current.copyWith(firstRunComplete: true));
-    final db = await ref.read(lifeOsDatabaseProvider.future);
-    await db.writePayload(firstRunStorageKey, 'true');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(firstRunStorageKey, true);
   }
 
   void _update(AppSettingsState Function(AppSettingsState current) change) {

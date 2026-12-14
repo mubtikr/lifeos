@@ -11,6 +11,7 @@ import 'package:lifeos_app/features/auth/presentation/widgets/permission_pre_pro
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 
@@ -33,6 +34,7 @@ class _FakeGateway implements AccountGateway {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(loadAppFonts);
 
   final screens = <String, Widget>{

@@ -8,6 +8,7 @@ import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubAuthController extends AuthController {
   @override
@@ -49,6 +50,8 @@ Widget _app(LifeOsDatabase db) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('AC 4 — a fresh install opens the introduction, not auth', (
     tester,
   ) async {
@@ -61,8 +64,9 @@ void main() {
     expect(find.text('Welcome to LifeOS'), findsOneWidget);
     expect(find.text('Welcome back'), findsNothing);
     // Nothing stored yet: the switchers sit on the system defaults.
-    expect(await db.readPayload(themeModeStorageKey), isNull);
-    expect(await db.readPayload(localeStorageKey), isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(themeModeStorageKey), isNull);
+    expect(prefs.getString(localeStorageKey), isNull);
   });
 
   testWidgets(
@@ -78,14 +82,20 @@ void main() {
       // Pick Dark: applies on the spot and persists.
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
-      expect(await db.readPayload(themeModeStorageKey), 'dark');
+      expect(
+        (await SharedPreferences.getInstance()).getString(themeModeStorageKey),
+        'dark',
+      );
       final darkContext = tester.element(find.text('Welcome to LifeOS'));
       expect(Theme.of(darkContext).brightness, Brightness.dark);
 
       // Pick العربية: the whole introduction flips RTL and persists.
       await tester.tap(find.text('العربية'));
       await tester.pumpAndSettle();
-      expect(await db.readPayload(localeStorageKey), 'ar');
+      expect(
+        (await SharedPreferences.getInstance()).getString(localeStorageKey),
+        'ar',
+      );
       final arabicContext = tester.element(find.text('أهلاً بك في LifeOS'));
       expect(Directionality.of(arabicContext), TextDirection.rtl);
 
@@ -96,7 +106,10 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
-      expect(await db.readPayload(firstRunStorageKey), 'true');
+      expect(
+        (await SharedPreferences.getInstance()).getBool(firstRunStorageKey),
+        isTrue,
+      );
       expect(find.text('أهلاً بعودتك'), findsOneWidget);
 
       // Restart with the same cache: no intro, and both choices restored.
@@ -117,7 +130,7 @@ void main() {
   ) async {
     final db = LifeOsDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    await db.writePayload(firstRunStorageKey, 'true');
+    SharedPreferences.setMockInitialValues({firstRunStorageKey: true});
 
     await tester.pumpWidget(_app(db));
     await tester.pumpAndSettle();

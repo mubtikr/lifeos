@@ -9,6 +9,7 @@ import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/first_run_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 
@@ -31,6 +32,7 @@ class _FakeGateway implements AccountGateway {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(loadAppFonts);
 
   for (final variant in goldenVariants) {

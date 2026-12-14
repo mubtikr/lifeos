@@ -12,8 +12,8 @@ part of 'app_settings.dart';
 ///
 /// Read once before the first frame in `main()` so the stored choices apply
 /// with no flash (TASK-009 context 2); every setter writes the choice to the
-/// encrypted cache and updates the in-memory state immediately so the
-/// `MaterialApp` rebuilds on the spot (AC 3, AC 6).
+/// platform preference store and updates the in-memory state immediately so
+/// the `MaterialApp` rebuilds on the spot (AC 3, AC 6).
 
 @ProviderFor(AppSettings)
 final appSettingsProvider = AppSettingsProvider._();
@@ -22,16 +22,16 @@ final appSettingsProvider = AppSettingsProvider._();
 ///
 /// Read once before the first frame in `main()` so the stored choices apply
 /// with no flash (TASK-009 context 2); every setter writes the choice to the
-/// encrypted cache and updates the in-memory state immediately so the
-/// `MaterialApp` rebuilds on the spot (AC 3, AC 6).
+/// platform preference store and updates the in-memory state immediately so
+/// the `MaterialApp` rebuilds on the spot (AC 3, AC 6).
 final class AppSettingsProvider
     extends $AsyncNotifierProvider<AppSettings, AppSettingsState> {
   /// Appearance, language and first-run persistence.
   ///
   /// Read once before the first frame in `main()` so the stored choices apply
   /// with no flash (TASK-009 context 2); every setter writes the choice to the
-  /// encrypted cache and updates the in-memory state immediately so the
-  /// `MaterialApp` rebuilds on the spot (AC 3, AC 6).
+  /// platform preference store and updates the in-memory state immediately so
+  /// the `MaterialApp` rebuilds on the spot (AC 3, AC 6).
   AppSettingsProvider._()
     : super(
         from: null,
@@ -51,14 +51,14 @@ final class AppSettingsProvider
   AppSettings create() => AppSettings();
 }
 
-String _$appSettingsHash() => r'a27fb2d2e6b55f7ac30ae3f5ca7275e8d3d1dbb3';
+String _$appSettingsHash() => r'5004fb9ab35ceff0abc0f286ae706c07ffe7a425';
 
 /// Appearance, language and first-run persistence.
 ///
 /// Read once before the first frame in `main()` so the stored choices apply
 /// with no flash (TASK-009 context 2); every setter writes the choice to the
-/// encrypted cache and updates the in-memory state immediately so the
-/// `MaterialApp` rebuilds on the spot (AC 3, AC 6).
+/// platform preference store and updates the in-memory state immediately so
+/// the `MaterialApp` rebuilds on the spot (AC 3, AC 6).
 
 abstract class _$AppSettings extends $AsyncNotifier<AppSettingsState> {
   FutureOr<AppSettingsState> build();

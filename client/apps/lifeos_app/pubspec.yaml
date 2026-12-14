@@ -30,6 +30,7 @@ dependencies:
   permission_handler: ^13.1.1
   qr_flutter: ^4.1.0
   riverpod_annotation: ^4.0.8
+  shared_preferences: ^2.5.3
   sqlcipher_flutter_libs: ^0.7.0+eol
 
 dev_dependencies:

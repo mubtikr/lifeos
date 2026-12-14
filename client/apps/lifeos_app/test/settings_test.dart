@@ -16,6 +16,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubAuthController extends AuthController {
   @override
@@ -89,6 +90,7 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
     tmp = Directory.systemTemp.createTempSync('lifeos-settings-test');
     PathProviderPlatform.instance = _FakePathProvider(tmp.path);
     db = LifeOsDatabase(NativeDatabase.memory());
@@ -182,7 +184,7 @@ void main() {
     'AC 6 — Appearance and Language switchers apply immediately and persist',
     (tester) async {
       // A completed first run so the router lands on Today, not the intro.
-      await db.writePayload(firstRunStorageKey, 'true');
+      SharedPreferences.setMockInitialValues({firstRunStorageKey: true});
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -213,7 +215,10 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
-      expect(await db.readPayload(themeModeStorageKey), 'dark');
+      expect(
+        (await SharedPreferences.getInstance()).getString(themeModeStorageKey),
+        'dark',
+      );
       expect(
         Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
         Brightness.dark,
@@ -222,7 +227,10 @@ void main() {
       // العربية: full RTL, still on Settings, and persisted.
       await tester.tap(find.text('العربية'));
       await tester.pumpAndSettle();
-      expect(await db.readPayload(localeStorageKey), 'ar');
+      expect(
+        (await SharedPreferences.getInstance()).getString(localeStorageKey),
+        'ar',
+      );
       final arabicContext = tester.element(find.text('المظهر'));
       expect(Directionality.of(arabicContext), TextDirection.rtl);
     },
@@ -231,8 +239,10 @@ void main() {
   testWidgets('a stored theme choice paints the app before navigation', (
     tester,
   ) async {
-    await db.writePayload(firstRunStorageKey, 'true');
-    await db.writePayload(themeModeStorageKey, 'light');
+    SharedPreferences.setMockInitialValues({
+      firstRunStorageKey: true,
+      themeModeStorageKey: 'light',
+    });
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
