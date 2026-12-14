@@ -24,6 +24,7 @@ class AwakeCountdown extends StatefulWidget {
     required this.now,
     required this.format,
     this.tick = true,
+    this.clock,
     this.style,
     super.key,
   });
@@ -40,6 +41,13 @@ class AwakeCountdown extends StatefulWidget {
   /// Whether the widget advances itself once per minute.
   final bool tick;
 
+  /// Source of the advancing moment; defaults to the device wall clock.
+  ///
+  /// Callers presenting another city's anchors must inject that city's clock
+  /// (for example a fixed-offset conversion) so the tick never jumps to the
+  /// device's timezone.
+  final DateTime Function()? clock;
+
   /// Optional text style; tabular figures are applied on top.
   final TextStyle? style;
 
@@ -51,13 +59,15 @@ class _AwakeCountdownState extends State<AwakeCountdown> {
   late DateTime _now = widget.now;
   Timer? _timer;
 
+  DateTime _readClock() => widget.clock?.call() ?? DateTime.now();
+
   @override
   void initState() {
     super.initState();
     if (widget.tick) {
       _timer = Timer.periodic(const Duration(minutes: 1), (_) {
         if (!mounted) return;
-        setState(() => _now = DateTime.now());
+        setState(() => _now = _readClock());
       });
     }
   }
@@ -74,7 +84,7 @@ class _AwakeCountdownState extends State<AwakeCountdown> {
       if (widget.tick) {
         _timer = Timer.periodic(const Duration(minutes: 1), (_) {
           if (!mounted) return;
-          setState(() => _now = DateTime.now());
+          setState(() => _now = _readClock());
         });
       }
     }

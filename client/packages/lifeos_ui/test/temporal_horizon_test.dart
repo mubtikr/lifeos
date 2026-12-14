@@ -121,6 +121,29 @@ void main() {
     // A static countdown must not schedule timers (no pending-timer failure).
   });
 
+  testWidgets('countdown advances on the injected clock, not the device', (
+    tester,
+  ) async {
+    final data = _data();
+    // A city clock one minute later than the reference: the tick must use it.
+    final cityClock = data.sleepAt.subtract(
+      const Duration(hours: 6, minutes: 18),
+    );
+    await tester.pumpWidget(
+      _host(
+        AwakeCountdown(
+          sleepAt: data.sleepAt,
+          now: data.now,
+          format: formatAwakeRemaining,
+          clock: () => cityClock,
+        ),
+      ),
+    );
+    expect(find.text('6h 19m'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('6h 18m'), findsOneWidget);
+  });
+
   testWidgets('countdown ticks once per minute while mounted', (tester) async {
     final data = _data();
     await tester.pumpWidget(

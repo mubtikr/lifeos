@@ -178,6 +178,11 @@ class TemporalHorizonCard extends ConsumerWidget {
                 sleepAt: snapshot.sleepAt,
                 now: reference,
                 tick: live,
+                // The ticker must advance on the city clock, not the device's.
+                clock: () => cityWallClock(
+                  DateTime.now(),
+                  snapshot.city.utcOffsetSeconds,
+                ),
                 format: (remaining) =>
                     l10n.awakeLeft(formatAwakeRemaining(remaining)),
               ),
