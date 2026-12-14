@@ -48,6 +48,8 @@ if [[ -z "$DEVICE" ]]; then
 fi
 
 run() { echo "+ $*"; [[ "$DRY_RUN" -eq 1 ]] || "$@"; }
+# Run inside the Flutter app (the repo root is only a pub workspace — no ios/ there).
+run_in_app() { echo "+ (cd client/apps/lifeos_app && $*)"; [[ "$DRY_RUN" -eq 1 ]] || ( cd "$APP" && "$@" ); }
 
 # ── Stage 1 build: debug, automatic signing (1 year with a paid membership) ──
 if [[ "$DRY_RUN" -eq 0 ]] && ! grep -q "DEVELOPMENT_TEAM" "$APP/ios/Runner.xcodeproj/project.pbxproj"; then
@@ -55,7 +57,7 @@ if [[ "$DRY_RUN" -eq 0 ]] && ! grep -q "DEVELOPMENT_TEAM" "$APP/ios/Runner.xcode
   echo "Signing & Capabilities, pick your team once (Doc 06 §5.2), then rerun this script."
   exit 1
 fi
-run flutter build ios --debug
+run_in_app flutter build ios --debug
 [[ "$DRY_RUN" -eq 1 || -d "$APP_PATH" ]] || {
   echo "missing build output: $APP_PATH"; exit 1; }
 

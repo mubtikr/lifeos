@@ -3,3 +3,7 @@ source "https://rubygems.org"
 # TASK-005 — LifeOS private-first distribution: Private Internal TestFlight
 # (Stage 2, Doc 06 §5.2) and macOS Developer ID + notarization (Doc 06 §5.3-5).
 gem "fastlane", "~> 2.227"
+
+# CFPropertyList 3.0.9 pins ruby < 3.2; 3.0.8 is API-compatible and runs on
+# both Ruby 2.6 (local) and Ruby 3.3 (CI).
+gem "CFPropertyList", "3.0.8"
