@@ -126,8 +126,12 @@ class HeroHighlightCard extends StatelessWidget {
     AppLocalizations l10n,
     HighlightDto highlight,
   ) {
-    final start = DateTime.tryParse(highlight.scheduledStart ?? '');
-    final end = DateTime.tryParse(highlight.scheduledEnd ?? '');
+    // The API sends RFC 3339 with +00:00; the window belongs to the user's
+    // wall clock, never UTC.
+    final start = DateTime.tryParse(
+      highlight.scheduledStart ?? '',
+    )?.toLocal();
+    final end = DateTime.tryParse(highlight.scheduledEnd ?? '')?.toLocal();
     final value = _fraction(start, end);
     return RepaintBoundary(
       child: Column(

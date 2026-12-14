@@ -4,6 +4,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/rituals/application/morning_ritual_controller.dart';
 import 'package:lifeos_app/features/rituals/domain/ritual_slots.dart';
@@ -269,9 +271,13 @@ class _MorningRitualSheetState extends ConsumerState<MorningRitualSheet> {
               label: l10n.ritualLockCta,
               onPressed: locking
                   ? null
-                  : () => unawaited(
-                      ref.read(morningRitualProvider.notifier).lock(),
-                    ),
+                  : () {
+                      // Medium impact on the Highlight lock (Doc 01 §8-10.1).
+                      HapticFeedback.mediumImpact();
+                      unawaited(
+                        ref.read(morningRitualProvider.notifier).lock(),
+                      );
+                    },
             ),
           ),
         ],

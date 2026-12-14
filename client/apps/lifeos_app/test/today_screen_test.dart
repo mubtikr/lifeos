@@ -110,6 +110,36 @@ void main() {
     expect(find.text('2 Finance items to confirm'), findsOneWidget);
   });
 
+  testWidgets('the hero shows the Highlight window in local time', (
+    tester,
+  ) async {
+    tallViewport(tester);
+    final startUtc = DateTime.utc(2026, 12, 12, 16);
+    final endUtc = DateTime.utc(2026, 12, 12, 17, 30);
+    String hhmm(DateTime value) {
+      String two(int n) => n.toString().padLeft(2, '0');
+      return '${two(value.hour)}:${two(value.minute)}';
+    }
+
+    await tester.pumpWidget(
+      _wrap(
+        TodayHomePopulated(
+          highlight: sampleHighlight(
+            scheduledStart: startUtc,
+            scheduledEnd: endUtc,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The API sends +00:00; the card must render the wall-clock window.
+    expect(
+      find.text('${hhmm(startUtc.toLocal())}\u2013${hhmm(endUtc.toLocal())}'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('every state stays within the four-card cap', (tester) async {
     final states = <TodayHomeState>[
       const TodayHomeLoading(),

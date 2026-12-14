@@ -108,6 +108,8 @@ HighlightDto sampleHighlight({
   String category = 'satisfaction',
   String status = 'locked',
   int version = 1,
+  DateTime? scheduledStart,
+  DateTime? scheduledEnd,
 }) {
   final day = date ?? todayDay();
   return HighlightDto(
@@ -117,6 +119,8 @@ HighlightDto sampleHighlight({
     category: category,
     status: status,
     version: version,
+    scheduledStart: scheduledStart?.toIso8601String(),
+    scheduledEnd: scheduledEnd?.toIso8601String(),
     updatedAt: day.toIso8601String(),
   );
 }

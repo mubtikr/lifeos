@@ -61,6 +61,25 @@ void main() {
     expect(cached, isNotNull);
   });
 
+  test('cached week keeps the same civil dates (no UTC shift)', () async {
+    final store = FilmstripCacheStore(cache);
+    final week = sampleWeek();
+    final start = weekStart(DateTime.now());
+
+    await store.writeWeek(start, week);
+    final restored = await store.readWeek(start);
+
+    expect(restored, isNotNull);
+    expect(
+      restored!.slots.map((slot) => dayString(slot.date)),
+      week.slots.map((slot) => dayString(slot.date)),
+    );
+    expect(
+      restored.slots.map((slot) => slot.anchor?.sentence),
+      week.slots.map((slot) => slot.anchor?.sentence),
+    );
+  });
+
   test('an empty week renders the purposeful empty face', () async {
     gateway.week = FilmstripResponse(
       range: 'week',

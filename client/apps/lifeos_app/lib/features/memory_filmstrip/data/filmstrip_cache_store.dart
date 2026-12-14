@@ -31,11 +31,33 @@ class FilmstripCacheStore {
   }
 
   /// Caches the week starting at [start].
+  ///
+  /// The generated `toJson` formats `date.toUtc()`; a UTC+X device would cache
+  /// every slot one day early (a 2026-12-07 local midnight renders as
+  /// 2026-12-06). The payload is rebuilt with civil-day strings so the offline
+  /// week matches the live one (D12).
   Future<void> writeWeek(DateTime start, FilmstripResponse response) =>
       _cache.write(
         'filmstrip.week.${dayString(start)}',
-        jsonEncode(response.toJson()),
+        jsonEncode(_cacheJson(response)),
       );
+
+  Map<String, Object?> _cacheJson(FilmstripResponse response) => {
+    'range': response.range,
+    'from': dayString(response.from),
+    'to': dayString(response.to),
+    'slots': [
+      for (final slot in response.slots)
+        {
+          'date': dayString(slot.date),
+          if (slot.anchor != null)
+            'anchor': {
+              ...slot.anchor!.toJson(),
+              'date': dayString(slot.anchor!.date),
+            },
+        },
+    ],
+  };
 }
 
 /// The typed store bound to the signed-in account.
