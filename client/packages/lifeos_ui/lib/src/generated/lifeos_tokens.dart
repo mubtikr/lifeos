@@ -41,6 +41,8 @@ abstract final class LifeOSTokens {
   static const double radiusCardIos = 16.0;
   static const double radiusCardMacos = 12.0;
   static const double radiusSheet = 24.0;
+  static const String typographyFontFamilyPrimary = 'Inter';
+  static const String typographyFontFamilyArabic = 'IBMPlexSansArabic';
   static const Duration motionStandard = Duration(milliseconds: 220);
   static const Duration motionMax = Duration(milliseconds: 320);
   static const double springResponse = 0.35;

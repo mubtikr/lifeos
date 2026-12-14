@@ -167,13 +167,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               if (_failure != null) ...[
+                // TASK-009 edit 10: no separate Retry control — the inline
+                // message sits next to the primary CTA, which stays enabled
+                // and re-runs the same call (one clear primary action).
                 CalmErrorView(
                   title: _signUp
                       ? l10n.authSignUpErrorTitle
                       : l10n.authErrorTitle,
                   message: _failureCopy(l10n, _failure!),
-                  retryLabel: l10n.retry,
-                  onRetry: _submit,
                 ),
                 const SizedBox(height: LifeOSTokens.spaceSm),
               ],

@@ -182,6 +182,72 @@ abstract class AppLocalizations {
   /// **'Hide password'**
   String get hidePassword;
 
+  /// No description provided for @introTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to LifeOS'**
+  String get introTitle;
+
+  /// No description provided for @introValueProp.
+  ///
+  /// In en, this message translates to:
+  /// **'Make every day visible, calm, and yours.'**
+  String get introValueProp;
+
+  /// No description provided for @introGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get introGetStarted;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get appearanceSystem;
+
+  /// No description provided for @appearanceLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// No description provided for @appearanceDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get languageArabic;
+
   /// No description provided for @authTitle.
   ///
   /// In en, this message translates to:
@@ -203,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @authSignUpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your first-party LifeOS account.'**
+  /// **'Create your LifeOS account.'**
   String get authSignUpSubtitle;
 
   /// No description provided for @authEmail.
@@ -347,7 +413,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetCodeInvalid.
   ///
   /// In en, this message translates to:
-  /// **'The code is exactly 6 digits.'**
+  /// **'Enter exactly 6 digits.'**
   String get resetCodeInvalid;
 
   /// No description provided for @resetSendCode.

@@ -16,10 +16,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get todayGreeting => 'صباح الخير';
 
   @override
-  String get todayHighlight => 'أهم إنجاز اليوم';
+  String get todayHighlight => 'إنجاز اليوم';
 
   @override
-  String get highlightTitle => 'أكمل تدفق المصادقة';
+  String get highlightTitle => 'أكمل مسار تسجيل الدخول';
 
   @override
   String get enterLaserMode => 'ابدأ وضع التركيز';
@@ -40,16 +40,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorMessage => 'تعذّر تحميل هذه الشاشة. حاول مرة أخرى.';
 
   @override
-  String get retry => 'إعادة المحاولة';
+  String get retry => 'أعد المحاولة';
 
   @override
-  String get offlineBanner => 'غير متصل — يتم عرض البيانات المخزّنة';
+  String get offlineBanner => 'غير متصل — تُعرض البيانات المحفوظة';
 
   @override
-  String get showPassword => 'إظهار كلمة المرور';
+  String get showPassword => 'أظهر كلمة المرور';
 
   @override
-  String get hidePassword => 'إخفاء كلمة المرور';
+  String get hidePassword => 'أخفِ كلمة المرور';
+
+  @override
+  String get introTitle => 'أهلاً بك في LifeOS';
+
+  @override
+  String get introValueProp => 'اجعل كل يوم واضحاً وهادئاً ويخصّك وحدك.';
+
+  @override
+  String get introGetStarted => 'ابدأ الآن';
+
+  @override
+  String get appearanceTitle => 'المظهر';
+
+  @override
+  String get appearanceSystem => 'النظام';
+
+  @override
+  String get appearanceLight => 'فاتح';
+
+  @override
+  String get appearanceDark => 'داكن';
+
+  @override
+  String get languageTitle => 'اللغة';
+
+  @override
+  String get languageSystem => 'النظام';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
 
   @override
   String get authTitle => 'أهلاً بعودتك';
@@ -58,10 +91,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authSignUpTitle => 'أنشئ حسابك';
 
   @override
-  String get authSignInSubtitle => 'سجّل الدخول إلى مساحة يومك الهادئة.';
+  String get authSignInSubtitle => 'سجّل الدخول إلى يومك الهادئ.';
 
   @override
-  String get authSignUpSubtitle => 'أنشئ حساب LifeOS الخاص بك.';
+  String get authSignUpSubtitle => 'أنشئ حسابك على LifeOS.';
 
   @override
   String get authEmail => 'البريد الإلكتروني';
@@ -70,16 +103,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authPassword => 'كلمة المرور';
 
   @override
-  String get authLogIn => 'تسجيل الدخول';
+  String get authLogIn => 'سجّل الدخول';
 
   @override
-  String get authSignUp => 'إنشاء حساب';
+  String get authSignUp => 'أنشئ حساباً';
 
   @override
-  String get authHaveAccount => 'لدي حساب بالفعل';
+  String get authHaveAccount => 'لديّ حساب بالفعل';
 
   @override
-  String get authNeedAccount => 'إنشاء حساب جديد';
+  String get authNeedAccount => 'ليس لديك حساب؟ أنشئ حساباً';
 
   @override
   String get authForgotPassword => 'هل نسيت كلمة المرور؟';
@@ -95,7 +128,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authWrongCredentials =>
-      'البريد أو كلمة المرور غير صحيحة. حاول مرة أخرى.';
+      'بيانات الدخول غير صحيحة. تحقق من البريد وكلمة المرور ثم أعد المحاولة.';
 
   @override
   String get authEmailTaken =>
@@ -106,10 +139,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.';
 
   @override
-  String get authRateLimited => 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.';
+  String get authRateLimited =>
+      'محاولات كثيرة خلال وقت قصير. انتظر قليلاً ثم أعد المحاولة.';
 
   @override
-  String get authNetwork => 'يبدو أنك غير متصل. تحقق من اتصالك ثم حاول مجدداً.';
+  String get authNetwork =>
+      'يبدو أنك غير متصل. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.';
 
   @override
   String get authErrorTitle => 'تعذّر تسجيل الدخول.';
@@ -118,7 +153,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authSignUpErrorTitle => 'تعذّر إنشاء الحساب.';
 
   @override
-  String get authSignUpInvalid => 'تحقق من البريد وكلمة المرور ثم حاول مجدداً.';
+  String get authSignUpInvalid =>
+      'تحقق من البريد وكلمة المرور ثم أعد المحاولة.';
 
   @override
   String get resetTitle => 'إعادة تعيين كلمة المرور';
@@ -128,7 +164,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get resetCodeSent =>
-      'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه واختر كلمة مرور جديدة.';
+      'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه، ثم اختر كلمة مرور جديدة.';
 
   @override
   String get resetCode => 'رمز من 6 أرقام';
@@ -137,13 +173,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get resetNewPassword => 'كلمة المرور الجديدة';
 
   @override
-  String get resetCodeInvalid => 'الرمز يتكوّن من 6 أرقام بالضبط.';
+  String get resetCodeInvalid => 'أدخل 6 أرقام بالضبط.';
 
   @override
-  String get resetSendCode => 'إرسال الرمز';
+  String get resetSendCode => 'أرسل الرمز';
 
   @override
-  String get resetSubmit => 'حفظ كلمة المرور الجديدة';
+  String get resetSubmit => 'احفظ كلمة المرور الجديدة';
 
   @override
   String get pairingTitle => 'ربط جهاز Mac';
@@ -154,7 +190,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pairingHint =>
-      'الرمز يُستخدم مرة واحدة ويعمل للجهازين على الحساب نفسه.';
+      'الرمز يُستخدم مرة واحدة ويعمل على الجهازين في الحساب نفسه.';
 
   @override
   String get pairingErrorTitle => 'تعذّر بدء الربط.';
@@ -165,22 +201,22 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get permissionEnable => 'تفعيل';
+  String get permissionEnable => 'فعّل';
 
   @override
   String get permissionNotNow => 'ليس الآن';
 
   @override
-  String get permissionOpenSettings => 'فتح الإعدادات';
+  String get permissionOpenSettings => 'افتح الإعدادات';
 
   @override
   String get settingsTitle => 'الإعدادات';
 
   @override
-  String get settingsGraceTitle => 'وضع التخفيف / المرض';
+  String get settingsGraceTitle => 'وضع الراحة والتعافي';
 
   @override
-  String get settingsGraceSubtitle => 'خفّف القيود ليوم واحد دون فقدان الزخم.';
+  String get settingsGraceSubtitle => 'خفّف القيود ليوم واحد دون أن تفقد زخمك.';
 
   @override
   String get settingsBiometricTitle => 'قفل التطبيق بـ Face ID / Touch ID';
@@ -201,23 +237,23 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get settingsExportError => 'تعذّر تصدير بياناتك. حاول مرة أخرى.';
+  String get settingsExportError => 'تعذّر تصدير بياناتك. أعد المحاولة.';
 
   @override
   String get settingsDeleteTitle => 'حذف الحساب';
 
   @override
-  String get settingsDeleteSubtitle => 'يحذف حسابك وكل سجلاته.';
+  String get settingsDeleteSubtitle => 'يحذف حسابك وكل بياناته نهائياً.';
 
   @override
   String get settingsDeleteBody =>
-      'سيُحذف حسابك وكل بياناتك نهائياً. لا يمكن التراجع عن هذا الإجراء.';
+      'سيُحذف حسابك وكل بياناتك نهائياً، ولا يمكن التراجع عن هذا الإجراء.';
 
   @override
-  String get settingsDeleteConfirm => 'حذف نهائي';
+  String get settingsDeleteConfirm => 'احذف نهائياً';
 
   @override
-  String get settingsDeleteError => 'تعذّر حذف حسابك. حاول مرة أخرى.';
+  String get settingsDeleteError => 'تعذّر حذف حسابك. أعد المحاولة.';
 
   @override
   String get settingsErrorTitle => 'حدث خطأ ما.';

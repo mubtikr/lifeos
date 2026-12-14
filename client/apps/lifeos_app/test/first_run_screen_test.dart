@@ -1,0 +1,150 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/api/lifeos_api.dart';
+import 'package:lifeos_app/core/auth/local_auth_service.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/main.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _StubAuthController extends AuthController {
+  @override
+  Future<AuthState> build() async => const AuthSignedOut();
+}
+
+class _NoBiometrics extends LocalAuthGate {
+  @override
+  Future<bool> isBiometricAvailable() async => false;
+}
+
+class _FakeGateway implements AccountGateway {
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
+  Future<Object?> exportAllData() async => {'ok': true};
+}
+
+/// Simulates an encrypted cache that cannot be read at launch.
+class _BrokenAppSettings extends AppSettings {
+  @override
+  Future<AppSettingsState> build() async =>
+      throw StateError('cache unavailable');
+}
+
+Widget _app(LifeOsDatabase db) {
+  return ProviderScope(
+    overrides: [
+      authControllerProvider.overrideWith(_StubAuthController.new),
+      lifeOsDatabaseProvider.overrideWith((ref) async => db),
+      localAuthGateProvider.overrideWithValue(_NoBiometrics()),
+      accountGatewayProvider.overrideWithValue(_FakeGateway()),
+    ],
+    child: const LifeOsApp(),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('AC 4 — a fresh install opens the introduction, not auth', (
+    tester,
+  ) async {
+    final db = LifeOsDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(_app(db));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to LifeOS'), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
+    // Nothing stored yet: the switchers sit on the system defaults.
+    expect(await db.readPayload(themeModeStorageKey), isNull);
+    expect(await db.readPayload(localeStorageKey), isNull);
+  });
+
+  testWidgets(
+    'AC 3 — Dark and العربية apply immediately, persist, and survive a restart',
+    (tester) async {
+      final db = LifeOsDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      await tester.pumpWidget(_app(db));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome to LifeOS'), findsOneWidget);
+
+      // Pick Dark: applies on the spot and persists.
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(await db.readPayload(themeModeStorageKey), 'dark');
+      final darkContext = tester.element(find.text('Welcome to LifeOS'));
+      expect(Theme.of(darkContext).brightness, Brightness.dark);
+
+      // Pick العربية: the whole introduction flips RTL and persists.
+      await tester.tap(find.text('العربية'));
+      await tester.pumpAndSettle();
+      expect(await db.readPayload(localeStorageKey), 'ar');
+      final arabicContext = tester.element(find.text('أهلاً بك في LifeOS'));
+      expect(Directionality.of(arabicContext), TextDirection.rtl);
+
+      // Get started completes the introduction and lands on auth. The write is
+      // fire-and-forget (the CTA never blocks on disk), so let it land.
+      await tester.tap(find.text('ابدأ الآن'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      expect(await db.readPayload(firstRunStorageKey), 'true');
+      expect(find.text('أهلاً بعودتك'), findsOneWidget);
+
+      // Restart with the same cache: no intro, and both choices restored.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(db));
+      await tester.pumpAndSettle();
+
+      expect(find.text('أهلاً بك في LifeOS'), findsNothing);
+      final restartedContext = tester.element(find.text('أهلاً بعودتك'));
+      expect(Theme.of(restartedContext).brightness, Brightness.dark);
+      expect(Directionality.of(restartedContext), TextDirection.rtl);
+    },
+  );
+
+  testWidgets('AC 4 — a completed first run goes straight to auth', (
+    tester,
+  ) async {
+    final db = LifeOsDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.writePayload(firstRunStorageKey, 'true');
+
+    await tester.pumpWidget(_app(db));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to LifeOS'), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('an unreadable cache never traps the user on the introduction', (
+    tester,
+  ) async {
+    // First-run state unknown (cache could not open): the router must fall
+    // through to auth instead of showing an intro that can never complete.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_StubAuthController.new),
+          appSettingsProvider.overrideWith(_BrokenAppSettings.new),
+          localAuthGateProvider.overrideWithValue(_NoBiometrics()),
+          accountGatewayProvider.overrideWithValue(_FakeGateway()),
+        ],
+        child: const LifeOsApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to LifeOS'), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+}

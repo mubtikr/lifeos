@@ -8,6 +8,8 @@ import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
+import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -156,6 +158,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   List<Widget> _body(AppLocalizations l10n, ThemeData theme) {
+    final appearance =
+        ref.watch(appSettingsProvider).value ?? const AppSettingsState();
     if (!_loaded) {
       return [
         const LoadingShimmer(
@@ -172,6 +176,58 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ];
     }
     return [
+      // Appearance + Language (AC 6): the same choice rows as the
+      // introduction screen, applied and persisted the moment they are tapped.
+      LifeOsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ChoiceRow<ThemeMode>(
+              title: l10n.appearanceTitle,
+              selected: appearance.themeMode,
+              options: [
+                ChoiceOption(
+                  value: ThemeMode.system,
+                  label: l10n.appearanceSystem,
+                ),
+                ChoiceOption(
+                  value: ThemeMode.light,
+                  label: l10n.appearanceLight,
+                ),
+                ChoiceOption(
+                  value: ThemeMode.dark,
+                  label: l10n.appearanceDark,
+                ),
+              ],
+              onSelected: (mode) =>
+                  ref.read(appSettingsProvider.notifier).setThemeMode(mode),
+            ),
+            const SizedBox(height: LifeOSTokens.spaceMd),
+            ChoiceRow<LocalePreference>(
+              title: l10n.languageTitle,
+              selected: appearance.localePreference,
+              options: [
+                ChoiceOption(
+                  value: LocalePreference.system,
+                  label: l10n.languageSystem,
+                ),
+                ChoiceOption(
+                  value: LocalePreference.english,
+                  label: l10n.languageEnglish,
+                ),
+                ChoiceOption(
+                  value: LocalePreference.arabic,
+                  label: l10n.languageArabic,
+                ),
+              ],
+              onSelected: (preference) => ref
+                  .read(appSettingsProvider.notifier)
+                  .setLocalePreference(preference),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: LifeOSTokens.spaceSm),
       LifeOsCard(
         child: Material(
           type: MaterialType.transparency,

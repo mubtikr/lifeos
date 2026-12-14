@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.lifeos.lifeos_app"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android (13.x) requires compiling against API 37+;
+    // Flutter 3.50.1 still defaults to 36, which fails the AAR metadata check.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

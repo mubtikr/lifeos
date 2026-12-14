@@ -26,12 +26,6 @@ class _PairingSheetState extends ConsumerState<PairingSheet> {
     _start = ref.read(authControllerProvider.notifier).startPairing();
   }
 
-  void _retry() {
-    setState(() {
-      _start = ref.read(authControllerProvider.notifier).startPairing();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -58,11 +52,11 @@ class _PairingSheetState extends ConsumerState<PairingSheet> {
               }
               final response = snapshot.data;
               if (response == null) {
+                // Pairing is an auth surface: no separate Retry control
+                // (TASK-009 edit 10) — reopening the sheet re-runs the call.
                 return CalmErrorView(
                   title: l10n.pairingErrorTitle,
                   message: l10n.errorMessage,
-                  retryLabel: l10n.retry,
-                  onRetry: _retry,
                 );
               }
               return Column(

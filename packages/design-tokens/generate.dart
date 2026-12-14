@@ -45,6 +45,13 @@ void main() {
   (tokens['radius'] as Map<String, dynamic>).forEach((name, value) {
     out.writeln('  static const double radius${_className(name)} = ${(value as num).toDouble()};');
   });
+  // Doc 01 §4: the two-family stack (Inter + Arabic counterpart) is a token so
+  // no widget hardcodes a family name (Doc 01 §8-1).
+  (tokens['typography'] as Map<String, dynamic>).forEach((name, value) {
+    out.writeln(
+      "  static const String typography${_className(name)} = '$value';",
+    );
+  });
   final motion = tokens['motion'] as Map<String, dynamic>;
   out
     ..writeln('  static const Duration motionStandard = Duration(milliseconds: ${motion['standardMs']});')

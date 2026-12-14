@@ -53,6 +53,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hidePassword => 'Hide password';
 
   @override
+  String get introTitle => 'Welcome to LifeOS';
+
+  @override
+  String get introValueProp => 'Make every day visible, calm, and yours.';
+
+  @override
+  String get introGetStarted => 'Get started';
+
+  @override
+  String get appearanceTitle => 'Appearance';
+
+  @override
+  String get appearanceSystem => 'System';
+
+  @override
+  String get appearanceLight => 'Light';
+
+  @override
+  String get appearanceDark => 'Dark';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get languageSystem => 'System';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
   String get authTitle => 'Welcome back';
 
   @override
@@ -62,7 +95,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignInSubtitle => 'Sign in to your calm daily cockpit.';
 
   @override
-  String get authSignUpSubtitle => 'Create your first-party LifeOS account.';
+  String get authSignUpSubtitle => 'Create your LifeOS account.';
 
   @override
   String get authEmail => 'Email';
@@ -141,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetNewPassword => 'New password';
 
   @override
-  String get resetCodeInvalid => 'The code is exactly 6 digits.';
+  String get resetCodeInvalid => 'Enter exactly 6 digits.';
 
   @override
   String get resetSendCode => 'Send code';

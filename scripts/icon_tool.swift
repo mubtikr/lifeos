@@ -6,6 +6,8 @@
 //   icon_tool markonly <in.png> <out.png> <size>              // crop top mark region (wordmark removed)
 //   icon_tool round    <in.png> <out.png> <size> [rrgghb]     // circle mask on solid bg
 //   icon_tool padbg    <in.png> <out.png> <size> <rrgghb> [scalePct] // mark centered on solid bg
+//   icon_tool pad      <in.png> <out.png> <size> [scalePct]  // mark centered on a TRANSPARENT canvas
+//   icon_tool tint     <in.png> <out.png> <size> <rrgghb> [scalePct] // mark recolored, alpha kept
 // Output bitmaps are EXACTLY <size>x<size> pixels (no Retina backing).
 import AppKit
 import Foundation
@@ -97,6 +99,30 @@ case "padbg":
     rep.draw(in: NSRect(x: inset, y: inset, width: markSide, height: markSide),
              from: NSRect(x: 0, y: 0, width: CGFloat(rep.pixelsWide), height: CGFloat(rep.pixelsHigh)),
              operation: .sourceOver, fraction: 1.0, respectFlipped: false, hints: nil)
+
+case "pad":
+    // Adaptive-icon FOREGROUND: the mark on a fully transparent canvas,
+    // centered inside the ~50-60% safe zone — never a filled square (Doc 09
+    // v3.7-3). Same geometry as padbg, minus the ground fill.
+    let pct = Double(args.count > 5 ? args[5] : "55")!
+    let markSide = size * CGFloat(pct / 100.0)
+    let inset = (size - markSide) / 2
+    rep.draw(in: NSRect(x: inset, y: inset, width: markSide, height: markSide),
+             from: NSRect(x: 0, y: 0, width: CGFloat(rep.pixelsWide), height: CGFloat(rep.pixelsHigh)),
+             operation: .sourceOver, fraction: 1.0, respectFlipped: false, hints: nil)
+
+case "tint":
+    // Themed-icon MONOCHROME layer: the mark recolored to one solid color with
+    // its original alpha preserved (e.g. pure white), centered like `pad`.
+    let (r, g, b) = argb(args[5])
+    let pct = Double(args.count > 6 ? args[6] : "55")!
+    let markSide = size * CGFloat(pct / 100.0)
+    let inset = (size - markSide) / 2
+    rep.draw(in: NSRect(x: inset, y: inset, width: markSide, height: markSide),
+             from: NSRect(x: 0, y: 0, width: CGFloat(rep.pixelsWide), height: CGFloat(rep.pixelsHigh)),
+             operation: .sourceOver, fraction: 1.0, respectFlipped: false, hints: nil)
+    NSColor(srgbRed: r, green: g, blue: b, alpha: 1).setFill()
+    rect.fill(using: .sourceAtop)
 
 case "center":
     // crop to the alpha bounding box (with padding), re-center on a square canvas
