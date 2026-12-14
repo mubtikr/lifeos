@@ -136,6 +136,16 @@ def consider(title, labels, body, ident):
         return
     m = re.match(r"^([A-Za-z]+)(\([^)]*\))?(!)?:\s*", title)
     if not m:
+        # Queue PRs are titled "[TASK-XXX] — Task Title" (Doc 08 naming), not
+        # conventional commits. Every coding task is a product change: classify
+        # it as feat (minor), unless the task title signals a fix (patch).
+        if re.match(r"^\[TASK-[0-9]{3}[A-Z]?\]", title):
+            if re.match(r"^\[TASK-[0-9]{3}[A-Z]?\] — \[?(fix|bugfix)\b", title, re.IGNORECASE):
+                bump_rank = max(bump_rank, 1)
+                reasons.append(f"#{ident} queue fix-task -> patch")
+            else:
+                bump_rank = max(bump_rank, 2)
+                reasons.append(f"#{ident} queue task -> minor")
         return
     kind = m.group(1).lower()
     if m.group(3):

@@ -175,6 +175,35 @@ printf '%s\n' "$cl" | grep -q '### Features' && printf '%s\n' "$cl" | grep -q 'a
 printf '%s\n' "$cl" | grep -q '### Fixes' && printf '%s\n' "$cl" | grep -q 'a bug (#1)' && pass "case 14b (fixes listed)" || fail "case 14b — fixes missing"
 printf '%s\n' "$cl" | grep -q 'housekeeping (#3)' && pass "case 14c (other listed)" || fail "case 14c — other missing"
 
+
+# ── 11. queue-title classifier: [TASK-XXX] PRs bump like conventional PRs ───
+echo "case 11a: bare [TASK-XXX] — Title -> minor"
+p="$(prs '[{"number":20,"title":"[TASK-104] — iOS Lock Screen Widgets","labels":[],"mergedAt":"2026-12-14T10:00:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
+assert_field "case 11a" "$out" RELEASE yes
+assert_field "case 11a" "$out" BUMP minor
+assert_field "case 11a" "$out" VERSION 1.2.0
+
+echo "case 11b: [TASK-XXX] — Fix … -> patch"
+p="$(prs '[{"number":21,"title":"[TASK-007] — Fix Sign-up flow: mode-aware auth errors","labels":[],"mergedAt":"2026-12-14T10:00:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
+assert_field "case 11b" "$out" RELEASE yes
+assert_field "case 11b" "$out" BUMP patch
+assert_field "case 11b" "$out" VERSION 1.1.2
+
+echo "case 11c: chore/docs titles still produce no release"
+p="$(prs '[{"number":22,"title":"chore: unblock CI gates","labels":[],"mergedAt":"2026-12-14T10:00:00Z"},{"number":23,"title":"docs: record merge-gating policy","labels":[],"mergedAt":"2026-12-14T10:05:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
+assert_field "case 11c" "$out" RELEASE no
+assert_field "case 11c" "$out" VERSION ""
+
+echo "case 11d: mixed queue batch -> highest rank wins"
+p="$(prs '[{"number":24,"title":"chore: readme tweak","labels":[],"mergedAt":"2026-12-14T10:00:00Z"},{"number":25,"title":"[TASK-110] — Knowledge acquisition engine","labels":[],"mergedAt":"2026-12-14T10:05:00Z"},{"number":26,"title":"[TASK-011] — Fix release classifier","labels":[],"mergedAt":"2026-12-14T10:10:00Z"}]')"
+out="$(run_compute --prs "$p" --since "2026-12-14T09:00:00Z" --last-tag v1.1.1)"
+assert_field "case 11d" "$out" RELEASE yes
+assert_field "case 11d" "$out" BUMP minor
+assert_field "case 11d" "$out" VERSION 1.2.0
+
 if [[ "$failures" -gt 0 ]]; then
   echo "FAILED: $failures test(s)"
   exit 1
