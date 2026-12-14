@@ -4,6 +4,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/rituals/application/evening_ritual_controller.dart';
 import 'package:lifeos_app/features/rituals/presentation/widgets/anchor_slider.dart';
@@ -325,7 +327,13 @@ class _EveningRitualSheetState extends ConsumerState<EveningRitualSheet> {
           Expanded(
             child: LifeOsButton(
               label: l10n.eveningCloseCta,
-              onPressed: busy ? null : () => unawaited(notifier.submit()),
+              onPressed: busy
+                  ? null
+                  : () {
+                      // Medium impact on the day close (Doc 01 §8-10.1).
+                      HapticFeedback.mediumImpact();
+                      unawaited(notifier.submit());
+                    },
             ),
           ),
         ],

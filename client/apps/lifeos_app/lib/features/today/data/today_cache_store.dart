@@ -43,16 +43,24 @@ class TodayCacheStore {
       TriageItem.tryList(await _cache.read('today.triage'));
 
   /// Caches pending triage rows.
-  Future<void> writeTriage(List<TriageItem> items) =>
-      _cache.write('today.triage', jsonEncode(items.map((i) => i.toJson())));
+  Future<void> writeTriage(List<TriageItem> items) => _cache.write(
+    'today.triage',
+    jsonEncode([
+      for (final item in items) item.toJson(),
+    ]),
+  );
 
   /// The next scheduled blocks (empty until calendar/ClickUp sync lands).
   Future<List<NextUpItem>> readNextUp() async =>
       NextUpItem.tryList(await _cache.read('today.nextup'));
 
   /// Caches the next scheduled blocks.
-  Future<void> writeNextUp(List<NextUpItem> items) =>
-      _cache.write('today.nextup', jsonEncode(items.map((i) => i.toJson())));
+  Future<void> writeNextUp(List<NextUpItem> items) => _cache.write(
+    'today.nextup',
+    jsonEncode([
+      for (final item in items) item.toJson(),
+    ]),
+  );
 
   /// True when a ritual write for [day] is waiting to reach the server.
   Future<bool> readPendingSync(DateTime day) async =>
