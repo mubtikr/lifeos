@@ -90,6 +90,56 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
+  testWidgets(
+    'Windows shell is a desktop variant: rail, no bottom bar (Doc 09 v3.9)',
+    (tester) async {
+      final db = LifeOsDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        _app(
+          db: db,
+          home: const TodayNavShell(),
+          platform: TargetPlatform.windows,
+          extraOverrides: [
+            todayHomeProvider.overrideWith(
+              () => FakeTodayHome(samplePopulatedDay()),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Windows Settings hides mobile/Apple-only pairing surfaces and bounds width',
+    (tester) async {
+      final db = LifeOsDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        _app(
+          db: db,
+          home: const SettingsScreen(),
+          platform: TargetPlatform.windows,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Pair a Mac'), findsNothing);
+      expect(find.byType(DevicesCard), findsNothing);
+      final box = tester.widget<ConstrainedBox>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is ConstrainedBox && widget.constraints.maxWidth == 720,
+        ),
+      );
+      expect(box.constraints.maxWidth, 720);
+    },
+  );
+
   testWidgets('mobile shell keeps the bottom navigation bar', (tester) async {
     final db = LifeOsDatabase(NativeDatabase.memory());
     addTearDown(db.close);

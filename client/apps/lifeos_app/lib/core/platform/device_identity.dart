@@ -25,19 +25,28 @@ class IoDeviceIdentity implements DeviceIdentity {
     } on Object {
       host = '';
     }
-    return normalizeDeviceName(host, isMac: Platform.isMacOS);
+    return normalizeDeviceName(
+      host,
+      isMac: Platform.isMacOS,
+      isDesktop: Platform.isWindows,
+    );
   }
 }
 
 /// Turns a host name into a clean display name: strips the Bonjour `.local`
 /// suffix macOS advertises and falls back to a calm platform label.
-String normalizeDeviceName(String host, {required bool isMac}) {
+String normalizeDeviceName(
+  String host, {
+  required bool isMac,
+  bool isDesktop = false,
+}) {
   var name = host.trim();
   if (name.toLowerCase().endsWith('.local')) {
     name = name.substring(0, name.length - 6).trim();
   }
   if (name.isEmpty || name.toLowerCase() == 'localhost') {
-    return isMac ? 'My Mac' : 'My Phone';
+    if (isMac) return 'My Mac';
+    return isDesktop ? 'My PC' : 'My Phone';
   }
   return name;
 }

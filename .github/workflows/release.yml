@@ -1,0 +1,409 @@
+name: Release
+
+# TASK-011 / Doc 09 v3.9 — release & versioning pipeline.
+#
+# main is branch-protected (Doc 09 v3.4 merge gating): every push to main is a
+# merged PR. Each push is evaluated for a phase-based SemVer release:
+#   fix:  -> patch     feat: -> minor     phase-complete label -> (N+1).0.0
+# The release commit (pubspec.yaml synced to the tag) lives on the vX.Y.Z tag
+# only; artifacts build from the tag tree and are attached to one GitHub
+# Release. The iOS build goes to private Internal TestFlight (internal testers
+# only) and is never a public artifact.
+#
+# Secrets are referenced by NAME only — values live in GitHub Actions secrets.
+# Never commit key files, certificates or passwords.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+env:
+  CARGO_TERM_COLOR: always
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  # ── 1. Phase-based SemVer from merged PRs since the last v* tag ───────────
+  version:
+    name: Compute next version (phase-based SemVer)
+    if: ${{ !contains(github.event.head_commit.message, '[skip release]') }}
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.compute.outputs.release }}
+      version: ${{ steps.compute.outputs.version }}
+      tag: ${{ steps.compute.outputs.tag }}
+      last_tag: ${{ steps.compute.outputs.last_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect merged PRs since the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+          last_tag="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1 || true)"
+          if [ -n "$last_tag" ]; then
+            since="$(git log -1 --format=%cI "$last_tag")"
+          else
+            since=""
+          fi
+          gh pr list --state merged --base main --limit 200 \
+            --json number,title,body,labels,mergedAt > release-meta/prs.json
+          printf '%s' "$since" > release-meta/since
+          printf '%s' "${last_tag:-none}" > release-meta/last_tag
+          echo "last_tag=${last_tag:-none} since=${since:-<beginning>}"
+
+      - name: Compute next version
+        id: compute
+        run: |
+          set -euo pipefail
+          out="$(bash scripts/release/compute_version.sh --repo . \
+            --prs release-meta/prs.json \
+            --since "$(cat release-meta/since)" \
+            --last-tag "$(cat release-meta/last_tag)")"
+          printf '%s\n' "$out"
+          while IFS='=' read -r key value; do
+            case "$key" in
+              RELEASE|VERSION|TAG|LAST_TAG)
+                echo "${key,,}=${value}" >> "$GITHUB_OUTPUT"
+                ;;
+            esac
+          done <<< "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-meta
+          path: release-meta/
+          retention-days: 1
+
+  # ── 2. Sync pubspec version and create the release tag (AC6) ─────────────
+  tag:
+    name: Sync pubspec + tag the release
+    needs: version
+    if: ${{ needs.version.outputs.release == 'yes' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync pubspec.yaml version and tag vX.Y.Z
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.version.outputs.version }}"
+          TAG="${{ needs.version.outputs.tag }}"
+          BUILD="${{ github.run_number }}"
+          bash scripts/release/sync_pubspec_version.sh "$VERSION" "$BUILD" client/apps/lifeos_app/pubspec.yaml
+          if ! grep -q "^version: ${VERSION}+${BUILD}$" client/apps/lifeos_app/pubspec.yaml; then
+            echo "::error::pubspec.yaml version does not match the release tag ${TAG}"
+            exit 1
+          fi
+          git config user.name "lifeos-release[bot]"
+          git config user.email "lifeos-release[bot]@users.noreply.github.com"
+          git add client/apps/lifeos_app/pubspec.yaml
+          git commit -m "chore(release): ${TAG} [skip release]"
+          git tag "${TAG}"
+          # main is branch-protected: the release commit rides on the tag only.
+          git push origin "refs/tags/${TAG}"
+
+  # ── 3. Artifact matrix ────────────────────────────────────────────────────
+  android:
+    name: Android APK + AAB
+    needs: [version, tag]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Bootstrap Dart workspace
+        run: flutter pub get
+
+      - name: Write Android release signing config (secret names only)
+        working-directory: client/apps/lifeos_app/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LIFEOS_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LIFEOS_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LIFEOS_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LIFEOS_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::LIFEOS_ANDROID_KEYSTORE_BASE64 is not configured — building a debug-signed release APK until the keystore secrets are added."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > app/release.keystore
+          cat > key.properties <<EOF
+          storeFile=app/release.keystore
+          storePassword=${KEYSTORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASSWORD}
+          EOF
+
+      - name: Build release APK and AAB
+        working-directory: client/apps/lifeos_app
+        run: |
+          set -euo pipefail
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - name: Collect APK + AAB
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp client/apps/lifeos_app/build/app/outputs/flutter-apk/app-release.apk dist/LifeOS-android.apk
+          cp client/apps/lifeos_app/build/app/outputs/bundle/release/app-release.aab dist/LifeOS-android.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-artifacts
+          path: |
+            dist/LifeOS-android.apk
+            dist/LifeOS-android.aab
+
+  macos:
+    name: macOS DMG (code-signed + notarized)
+    needs: [version, tag]
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Bootstrap Dart workspace
+        run: flutter pub get
+
+      - name: Prepare Developer ID signing identity (secret names only)
+        id: signing
+        env:
+          MAC_CERTIFICATES_P12: ${{ secrets.MAC_CERTIFICATES_P12 }}
+          MAC_CERTIFICATES_PASSWORD: ${{ secrets.MAC_CERTIFICATES_PASSWORD }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MAC_CERTIFICATES_P12:-}" ] || [ -z "${APP_STORE_CONNECT_API_KEY_ID:-}" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::macOS Developer ID / notarytool secrets are not configured — building an unsigned DMG (add MAC_CERTIFICATES_P12, MAC_CERTIFICATES_PASSWORD and the App Store Connect API key secrets to sign + notarize)."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/lifeos-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -t 3600 -u "$KEYCHAIN"
+          printf '%s' "$MAC_CERTIFICATES_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" \
+            -P "$MAC_CERTIFICATES_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          rm -f "$RUNNER_TEMP/cert.p12"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure notarytool keychain profile
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+          MAC_NOTARYTOOL_KEYCHAIN_PROFILE: ${{ secrets.MAC_NOTARYTOOL_KEYCHAIN_PROFILE }}
+        run: |
+          set -euo pipefail
+          KEY_FILE="$RUNNER_TEMP/asc-notary.p8"
+          printf '%s' "$APP_STORE_CONNECT_API_KEY_JSON" > "$KEY_FILE"
+          PROFILE="${MAC_NOTARYTOOL_KEYCHAIN_PROFILE:-lifeos-notary}"
+          xcrun notarytool store-credentials "$PROFILE" \
+            --key "$KEY_FILE" \
+            --key-id "$APP_STORE_CONNECT_API_KEY_ID" \
+            --issuer "$APP_STORE_CONNECT_ISSUER_ID"
+          rm -f "$KEY_FILE"
+          echo "NOTARY_PROFILE=$PROFILE" >> "$GITHUB_ENV"
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.signing.outputs.signed == 'true'
+        with:
+          ruby-version: "3.3"
+          working-directory: fastlane
+          bundler-cache: true
+
+      - name: Build, sign, notarize and package DMG (signed path)
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          MAC_APP_SIGNING_IDENTITY: ${{ secrets.MAC_APP_SIGNING_IDENTITY }}
+          MAC_NOTARYTOOL_KEYCHAIN_PROFILE: ${{ env.NOTARY_PROFILE }}
+        run: |
+          set -euo pipefail
+          (cd client/apps/lifeos_app && flutter build macos --config-only)
+          (cd fastlane && bundle exec fastlane macos package_dmg)
+          mkdir -p dist
+          cp build/macos/LifeOS.dmg dist/LifeOS-macos.dmg
+
+      - name: Build and package DMG (unsigned fallback)
+        if: steps.signing.outputs.signed != 'true'
+        run: |
+          set -euo pipefail
+          (cd client/apps/lifeos_app && flutter build macos --release)
+          bash scripts/release/make_dmg.sh \
+            client/apps/lifeos_app/build/macos/Build/Products/Release/LifeOS.app \
+            dist/LifeOS-macos.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-artifacts
+          path: dist/LifeOS-macos.dmg
+
+  windows:
+    name: Windows x64 zip (analyze, test, release build)
+    needs: [version, tag]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Bootstrap Dart workspace
+        run: flutter pub get
+      - name: Gate — analyze (Windows target)
+        run: dart run melos run analyze
+      - name: Gate — tests (Windows target)
+        run: dart run melos run test
+      - name: Build Windows release exe
+        run: |
+          set -euo pipefail
+          cd client/apps/lifeos_app
+          flutter build windows --release
+      - name: Package exe bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path client/apps/lifeos_app/build/windows/x64/runner/Release/* -DestinationPath dist/LifeOS-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: dist/LifeOS-windows-x64.zip
+
+  ios:
+    name: iOS private Internal TestFlight
+    needs: [version, tag]
+    runs-on: macos-latest
+    timeout-minutes: 60
+    outputs:
+      uploaded: ${{ steps.upload.outputs.uploaded }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Bootstrap Dart workspace
+        run: flutter pub get
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          working-directory: fastlane
+          bundler-cache: true
+
+      - name: Upload private Internal TestFlight build (internal testers only)
+        id: upload
+        env:
+          HAS_ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID != '' }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+        run: |
+          set -euo pipefail
+          if [ "${HAS_ASC_KEY:-false}" != "true" ]; then
+            echo "uploaded=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::App Store Connect API key secrets are not configured — skipping the private TestFlight upload (the lane is already wired for when the secrets are added)."
+            exit 0
+          fi
+          (cd client/apps/lifeos_app && flutter build ios --config-only)
+          (cd fastlane && bundle exec fastlane ios internal_testflight)
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+      # No IPA artifact is uploaded — the build is TestFlight-only (AC3).
+
+  # ── 4. Publish the GitHub Release with artifacts + changelog ─────────────
+  publish:
+    name: Publish GitHub Release
+    needs: [version, tag, android, macos, windows, ios]
+    if: ${{ needs.version.outputs.release == 'yes' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Compose release notes
+        env:
+          IOS_UPLOADED: ${{ needs.ios.outputs.uploaded }}
+        run: |
+          set -euo pipefail
+          if [ "${IOS_UPLOADED}" = "true" ]; then
+            ios_status="private Internal TestFlight build uploaded (internal testers only — not a public artifact)"
+          else
+            ios_status="TestFlight upload skipped (App Store Connect API key secrets not configured)"
+          fi
+          bash scripts/release/generate_changelog.sh \
+            --prs dist/prs.json \
+            --since "$(cat dist/since)" \
+            --tag "${{ needs.version.outputs.tag }}" \
+            --last-tag "$(cat dist/last_tag)" \
+            --ios-status "$ios_status" > release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release vX.Y.Z with APK + AAB + DMG + EXE zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ls -la dist
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            --title "LifeOS $TAG" \
+            --notes-file release-notes.md \
+            --latest \
+            dist/LifeOS-android.apk \
+            dist/LifeOS-android.aab \
+            dist/LifeOS-macos.dmg \
+            dist/LifeOS-windows-x64.zip

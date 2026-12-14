@@ -11,6 +11,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///   states, multi-column layouts.
 /// - iOS/Android are **mobile**: camera QR scanning ("Pair a Mac"), touch
 ///   gestures, haptics, edge-swipe back.
+/// - Windows is a **desktop target** (Doc 09 v3.9): it gets the shared core
+///   in a desktop layout (rail navigation, bounded content columns) while
+///   every Apple-only feature (pairing QR, menu-bar companion, keyboard
+///   shortcuts) and every mobile-only feature (camera scan, haptics,
+///   edge-swipe) stays hidden.
 class PlatformCapabilities {
   /// Creates the matrix for [platform].
   const PlatformCapabilities({required this.platform});
@@ -20,6 +25,12 @@ class PlatformCapabilities {
 
   /// True on the macOS desktop companion.
   bool get isMacCompanion => platform == TargetPlatform.macOS;
+
+  /// True on the Windows desktop target (shared core, no Apple-only features).
+  bool get isWindowsDesktop => platform == TargetPlatform.windows;
+
+  /// True on desktop-class layouts (macOS companion + Windows desktop).
+  bool get isDesktop => isMacCompanion || isWindowsDesktop;
 
   /// True on the phone form factors (iOS / Android).
   bool get isMobile =>
@@ -40,6 +51,7 @@ class PlatformCapabilities {
   /// The backend `platform` value for device registration / pairing.
   String get registrationPlatform => switch (platform) {
     TargetPlatform.macOS => 'macos',
+    TargetPlatform.windows => 'windows',
     TargetPlatform.iOS => 'ios',
     TargetPlatform.android => 'android',
     _ => 'ios',

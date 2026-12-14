@@ -43,4 +43,36 @@ void main() {
     expect(caps.canScanPairingQr, isTrue);
     expect(caps.registrationPlatform, 'android');
   });
+
+  test(
+    'Windows is a desktop target: shared core only, no Apple-only or '
+    'mobile-only affordances (Doc 09 v3.8/v3.9)',
+    () {
+      const caps = PlatformCapabilities(platform: TargetPlatform.windows);
+      expect(caps.isMacCompanion, isFalse);
+      expect(caps.isWindowsDesktop, isTrue);
+      expect(caps.isDesktop, isTrue);
+      expect(caps.isMobile, isFalse);
+      expect(caps.canDisplayPairingQr, isFalse);
+      expect(caps.canScanPairingQr, isFalse);
+      expect(caps.canUseKeyboardShortcuts, isFalse);
+      expect(caps.canUseTouchHaptics, isFalse);
+      expect(caps.registrationPlatform, 'windows');
+    },
+  );
+
+  test('Windows falls back to a calm desktop device label, not "My Phone"', () {
+    expect(
+      normalizeDeviceName('localhost', isMac: false, isDesktop: true),
+      'My PC',
+    );
+    expect(
+      normalizeDeviceName('', isMac: false, isDesktop: true),
+      'My PC',
+    );
+    expect(
+      normalizeDeviceName('STUDIO-PC', isMac: false, isDesktop: true),
+      'STUDIO-PC',
+    );
+  });
 }
