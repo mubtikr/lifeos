@@ -7,6 +7,9 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
+use lifeos_application::connectors::calendar::{
+    CalendarOAuth, CalendarPorts, CalendarProvider, CalendarRegistrationRepository, CalendarService,
+};
 use lifeos_application::connectors::{
     ConnectorClock, ConnectorPorts, ConnectorRateLimiter, ConnectorRegistrationRepository,
     ConnectorService, TokenVault,
@@ -21,6 +24,11 @@ use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
 };
+use lifeos_infrastructure::connectors::calendar::{
+    GoogleCalendarConfig, GoogleCalendarDeps, GoogleCalendarProvider, GoogleOAuthConfig,
+    HttpGoogleOAuth, PgCalendarProposalRepository, PgCalendarRegistrationRepository,
+};
+use lifeos_infrastructure::connectors::vault::GOOGLE_CALENDAR_NAME_PREFIX;
 use lifeos_infrastructure::connectors::{
     spawn_connector_sync_runtime, AesGcmVault, ClickUpAdapterFactory, ClickUpConfig,
     ClickUpWebhookCodec, ConnectorSettings, InMemoryRateLimiter, PgConnectorRegistrationRepository,
@@ -81,6 +89,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let connector_settings = ConnectorSettings::from_env()?;
     let (connectors, connector_registrations) =
         build_connector_service(pool.clone(), &redis_client, &connector_settings);
+    let calendar = build_calendar_service(pool.clone(), &connector_settings);
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
     let identity = build_identity_service(pool.clone());
@@ -121,6 +130,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_hub(hub)
     .with_auth(Arc::new(auth))
     .with_connectors(connectors)
+    .with_calendar(Arc::new(calendar))
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
     .with_identity(Arc::new(identity))
@@ -200,6 +210,42 @@ fn build_connector_service(
         clock,
     }));
     (service, registrations)
+}
+
+/// Builds the TASK-205B two-way calendar service: Google OAuth2 client,
+/// provider adapter (freebusy/events), the Google-scoped AES-256-GCM vault,
+/// the `mcp_servers` registration repository and the `calendar_proposals`
+/// repository. Missing `GOOGLE_OAUTH_CLIENT_ID/SECRET` only disables the
+/// connect flow (authorize-url returns 400); status/busy stay available.
+fn build_calendar_service(pool: sqlx::PgPool, settings: &ConnectorSettings) -> CalendarService {
+    let clock: Arc<dyn ConnectorClock> = Arc::new(SystemClock);
+    let oauth: Arc<dyn CalendarOAuth> = Arc::new(HttpGoogleOAuth::new(
+        GoogleOAuthConfig::from_env(),
+        Arc::clone(&clock),
+    ));
+    let registrations: Arc<dyn CalendarRegistrationRepository> =
+        Arc::new(PgCalendarRegistrationRepository::new(pool.clone()));
+    let vault: Arc<dyn TokenVault> = Arc::new(
+        AesGcmVault::new(pool.clone(), settings.vault_key)
+            .with_name_prefix(GOOGLE_CALENDAR_NAME_PREFIX),
+    );
+    let provider: Arc<dyn CalendarProvider> = Arc::new(GoogleCalendarProvider::new(
+        GoogleCalendarConfig::from_env(),
+        GoogleCalendarDeps {
+            vault: Arc::clone(&vault),
+            registrations: Arc::clone(&registrations),
+            oauth: Arc::clone(&oauth),
+            clock: Arc::clone(&clock),
+        },
+    ));
+    CalendarService::new(CalendarPorts {
+        provider,
+        oauth,
+        registrations,
+        proposals: Arc::new(PgCalendarProposalRepository::new(pool)),
+        vault,
+        clock,
+    })
 }
 
 /// Builds the TASK-203A finance service: SQLx repos, tracing event publisher

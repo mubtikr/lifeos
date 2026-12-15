@@ -1,0 +1,843 @@
+//! Calendar sync use-case service (TASK-205B; Doc 02 §2.4):
+//! - Google Calendar OAuth connect/status through the vaulted credentials,
+//! - read-through freebusy + event window for the Horizon timeline,
+//! - idempotent write of approved `calendar_proposals` with the deterministic
+//!   `lifeos_event_id = lifeos:<proposal_id>` tag,
+//! - **Ownership Guardrail** on every update/delete/cleanup path: external
+//!   events without `lifeos_event_id` are refused (mapped to HTTP 403).
+
+use std::sync::Arc;
+
+use crate::connectors::ports::ConnectorClock;
+use chrono::{DateTime, Duration, Utc};
+use lifeos_domain::connectors::calendar::{
+    ensure_owned, BusyInterval, CalendarEvent, EventPatch, LifeOsEventId, NewCalendarEvent,
+    OwnershipViolation,
+};
+use uuid::Uuid;
+
+use super::error::CalendarServiceError;
+use super::ports::{
+    CalendarOAuth, CalendarProposalRepository, CalendarProvider, CalendarRegistrationRepository,
+};
+use crate::connectors::ports::{ConnectorCredentials, TokenVault};
+
+/// How far back the automated cleanup looks for expired blocks.
+pub const CLEANUP_LOOKBACK_DAYS: i64 = 30;
+
+/// All ports the calendar service depends on (Doc 06 §2.2).
+pub struct CalendarPorts {
+    /// Provider adapter (Google Calendar API v3).
+    pub provider: Arc<dyn CalendarProvider>,
+    /// Google OAuth2 authorization-code/refresh client.
+    pub oauth: Arc<dyn CalendarOAuth>,
+    /// `mcp_servers` Google registration persistence.
+    pub registrations: Arc<dyn CalendarRegistrationRepository>,
+    /// `calendar_proposals` persistence.
+    pub proposals: Arc<dyn CalendarProposalRepository>,
+    /// AES-256-GCM credential vault.
+    pub vault: Arc<dyn TokenVault>,
+    /// Injected clock.
+    pub clock: Arc<dyn ConnectorClock>,
+}
+
+/// Authorization URL plus the state nonce bound to the authenticated user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthorizationUrl {
+    /// Google consent URL the client opens.
+    pub url: String,
+    /// CSRF state token that must be echoed back to the callback.
+    pub state: String,
+}
+
+/// Connection status of the user's Google Calendar registration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoogleCalendarStatus {
+    /// Whether encrypted credentials are stored for this user.
+    pub connected: bool,
+}
+
+/// Read-through Horizon window: busy blocks plus provider events.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CalendarWindow {
+    /// Busy blocks from `freebusy.query`.
+    pub busy: Vec<BusyInterval>,
+    /// Events in the window (owned and external).
+    pub events: Vec<CalendarEvent>,
+}
+
+/// Outcome of one approved proposal written to the calendar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduledEvent {
+    /// The created (or idempotently reused) provider event.
+    pub event: CalendarEvent,
+    /// Source proposal id.
+    pub proposal_id: Uuid,
+}
+
+/// Outcome counts of one automated cleanup run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CleanupSummary {
+    /// Expired LifeOS-owned events deleted.
+    pub deleted: u64,
+}
+
+/// Calendar write/read use-case service.
+pub struct CalendarService {
+    ports: CalendarPorts,
+}
+
+impl CalendarService {
+    /// Builds the service from its ports.
+    #[must_use]
+    pub fn new(ports: CalendarPorts) -> Self {
+        Self { ports }
+    }
+
+    /// Builds the Google consent URL with a state nonce bound to `user_id`.
+    pub fn authorization_url(
+        &self,
+        user_id: Uuid,
+    ) -> Result<AuthorizationUrl, CalendarServiceError> {
+        let state = format!("{user_id}:{}", Uuid::new_v4());
+        let url = self.ports.oauth.authorization_url(user_id, &state)?;
+        Ok(AuthorizationUrl { url, state })
+    }
+
+    /// Completes the OAuth code exchange: validates the state binding, stores
+    /// the encrypted credentials on the user's Google registration, and reports
+    /// the connected status.
+    pub async fn complete_oauth(
+        &self,
+        user_id: Uuid,
+        code: &str,
+        state: &str,
+    ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
+        let code = code.trim();
+        if code.is_empty() {
+            return Err(CalendarServiceError::Validation(
+                "authorization code must not be empty".to_owned(),
+            ));
+        }
+        let expected_prefix = format!("{user_id}:");
+        if !state.trim().starts_with(&expected_prefix)
+            || state.trim().len() <= expected_prefix.len()
+        {
+            return Err(CalendarServiceError::Validation(
+                "oauth state does not match the authenticated user".to_owned(),
+            ));
+        }
+        let tokens = self.ports.oauth.exchange_code(code).await?;
+        let connector_id = self.ports.registrations.ensure(user_id).await?;
+        let credentials = ConnectorCredentials {
+            workspace_tag: "google_calendar".to_owned(),
+            pillar_key: "time_focus".to_owned(),
+            api_token: tokens.access_token,
+            refresh_token: tokens.refresh_token,
+            expires_at_unix: Some(tokens.expires_at_unix),
+            webhook_secret: String::new(),
+            team_id: "primary".to_owned(),
+            list_ids: Vec::new(),
+            webhook_endpoint: None,
+            oauth_client_id: None,
+            oauth_client_secret: None,
+        };
+        self.ports
+            .vault
+            .store(user_id, connector_id, &credentials)
+            .await?;
+        Ok(GoogleCalendarStatus { connected: true })
+    }
+
+    /// Reports whether the user has stored, non-empty Google credentials.
+    pub async fn status(
+        &self,
+        user_id: Uuid,
+    ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
+        let Some(connector_id) = self.ports.registrations.find(user_id).await? else {
+            return Ok(GoogleCalendarStatus { connected: false });
+        };
+        let credentials = self.ports.vault.load(user_id, connector_id).await?;
+        let connected = credentials
+            .is_some_and(|stored| !stored.api_token.is_empty() || stored.refresh_token.is_some());
+        Ok(GoogleCalendarStatus { connected })
+    }
+
+    /// Read-through Horizon window: busy blocks plus provider events inside
+    /// `[start, end)`.
+    pub async fn window(
+        &self,
+        user_id: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<CalendarWindow, CalendarServiceError> {
+        validate_range(start, end)?;
+        let busy = self
+            .ports
+            .provider
+            .freebusy_query(user_id, start, end)
+            .await?;
+        let events = self.ports.provider.list_events(user_id, start, end).await?;
+        Ok(CalendarWindow { busy, events })
+    }
+
+    /// Writes one approved proposal to the calendar. The `lifeos_event_id` is
+    /// deterministic (`lifeos:<proposal_id>`), so retries return the existing
+    /// event instead of inserting a duplicate (Doc 06 §2.3-5).
+    pub async fn schedule_proposal(
+        &self,
+        user_id: Uuid,
+        proposal_id: Uuid,
+    ) -> Result<ScheduledEvent, CalendarServiceError> {
+        let proposal = self
+            .ports
+            .proposals
+            .find(user_id, proposal_id)
+            .await?
+            .ok_or_else(|| {
+                CalendarServiceError::NotFound("calendar proposal not found".to_owned())
+            })?;
+        if proposal.status != "approved" {
+            return Err(CalendarServiceError::Validation(
+                "only approved calendar proposals can be written to the calendar".to_owned(),
+            ));
+        }
+        if let (Some(external_id), Some(_)) =
+            (&proposal.external_event_id, &proposal.lifeos_event_id)
+        {
+            let event = self.ports.provider.get_event(user_id, external_id).await?;
+            return Ok(ScheduledEvent { event, proposal_id });
+        }
+        let lifeos_event_id = proposal.lifeos_event_id.map_or_else(
+            || LifeOsEventId::from_proposal(proposal.id),
+            LifeOsEventId::from_uuid,
+        );
+        let draft = NewCalendarEvent {
+            lifeos_event_id,
+            title: proposal.title.clone(),
+            start: proposal.proposed_start,
+            end: proposal.proposed_end,
+            notes: proposal.rationale.clone(),
+            location: None,
+            all_day: false,
+        };
+        draft.validate()?;
+        let event = self.ports.provider.insert_event(user_id, &draft).await?;
+        if let Some(provider_event_id) = &event.provider_event_id {
+            self.ports
+                .proposals
+                .stamp_external_event(
+                    user_id,
+                    proposal_id,
+                    provider_event_id,
+                    lifeos_event_id.as_uuid(),
+                )
+                .await?;
+        }
+        Ok(ScheduledEvent { event, proposal_id })
+    }
+
+    /// Updates a LifeOS-owned event. External events are refused by the
+    /// Ownership Guardrail before any provider mutation is sent.
+    pub async fn update_owned_event(
+        &self,
+        user_id: Uuid,
+        event_id: &str,
+        patch: &EventPatch,
+    ) -> Result<CalendarEvent, CalendarServiceError> {
+        if patch.is_empty() {
+            return Err(CalendarServiceError::Validation(
+                "at least one field must be patched".to_owned(),
+            ));
+        }
+        if let (Some(start), Some(end)) = (patch.start, patch.end) {
+            validate_range(start, end)?;
+        }
+        let current = self.ports.provider.get_event(user_id, event_id).await?;
+        ensure_owned(&current)?;
+        let patched = self
+            .ports
+            .provider
+            .patch_event(user_id, event_id, patch)
+            .await?;
+        patched.validate()?;
+        Ok(patched)
+    }
+
+    /// Deletes a LifeOS-owned event. External events are refused by the
+    /// Ownership Guardrail before any provider mutation is sent.
+    pub async fn delete_owned_event(
+        &self,
+        user_id: Uuid,
+        event_id: &str,
+    ) -> Result<(), CalendarServiceError> {
+        let current = self.ports.provider.get_event(user_id, event_id).await?;
+        ensure_owned(&current)?;
+        self.ports.provider.delete_event(user_id, event_id).await?;
+        Ok(())
+    }
+
+    /// Automated cleanup of blocks that ended before `cutoff`.
+    ///
+    /// The cleanup attempts a delete on every expired block; the Ownership
+    /// Guardrail rejects any external event without `lifeos_event_id`. When
+    /// at least one such refusal happens the call fails with
+    /// [`CalendarServiceError::Guardrail`] (HTTP 403 at the edge) — TASK-205B
+    /// acceptance criterion 1.
+    pub async fn cleanup_expired_blocks(
+        &self,
+        user_id: Uuid,
+        cutoff: DateTime<Utc>,
+    ) -> Result<CleanupSummary, CalendarServiceError> {
+        let lookback = cutoff - Duration::days(CLEANUP_LOOKBACK_DAYS);
+        let events = self
+            .ports
+            .provider
+            .list_events(user_id, lookback, cutoff)
+            .await?;
+        let mut deleted = 0_u64;
+        let mut refusal: Option<OwnershipViolation> = None;
+        for event in &events {
+            if event.end > cutoff {
+                continue;
+            }
+            match ensure_owned(event) {
+                Ok(()) => {
+                    if let Some(provider_event_id) = &event.provider_event_id {
+                        self.ports
+                            .provider
+                            .delete_event(user_id, provider_event_id)
+                            .await?;
+                        deleted += 1;
+                    }
+                }
+                Err(violation) => {
+                    if refusal.is_none() {
+                        refusal = Some(violation);
+                    }
+                }
+            }
+        }
+        if let Some(violation) = refusal {
+            return Err(CalendarServiceError::Guardrail(violation));
+        }
+        Ok(CleanupSummary { deleted })
+    }
+}
+
+fn validate_range(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<(), CalendarServiceError> {
+    if end <= start {
+        return Err(CalendarServiceError::Validation(
+            "end_iso must be after start_iso".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use std::sync::Mutex;
+
+    use async_trait::async_trait;
+    use chrono::TimeZone;
+    use lifeos_domain::connectors::{AuthError, NetError};
+
+    use super::*;
+    use crate::connectors::calendar::ports::{CalendarProposal, OAuthTokenSet};
+
+    #[derive(Default)]
+    struct FakeProvider {
+        events: Mutex<Vec<CalendarEvent>>,
+        inserted: Mutex<Vec<NewCalendarEvent>>,
+        patched: Mutex<Vec<(String, EventPatch)>>,
+        deleted: Mutex<Vec<String>>,
+        busy: Mutex<Vec<BusyInterval>>,
+    }
+
+    impl FakeProvider {
+        fn with_events(events: Vec<CalendarEvent>) -> Self {
+            Self {
+                events: Mutex::new(events),
+                ..Self::default()
+            }
+        }
+    }
+
+    #[async_trait]
+    impl CalendarProvider for FakeProvider {
+        async fn list_events(
+            &self,
+            _user_id: Uuid,
+            start: DateTime<Utc>,
+            end: DateTime<Utc>,
+        ) -> Result<Vec<CalendarEvent>, CalendarServiceError> {
+            Ok(self
+                .events
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|event| event.end > start && event.start < end)
+                .cloned()
+                .collect())
+        }
+
+        async fn get_event(
+            &self,
+            _user_id: Uuid,
+            event_id: &str,
+        ) -> Result<CalendarEvent, CalendarServiceError> {
+            self.events
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|event| event.provider_event_id.as_deref() == Some(event_id))
+                .cloned()
+                .ok_or_else(|| CalendarServiceError::NotFound("event not found".to_owned()))
+        }
+
+        async fn freebusy_query(
+            &self,
+            _user_id: Uuid,
+            _start: DateTime<Utc>,
+            _end: DateTime<Utc>,
+        ) -> Result<Vec<BusyInterval>, CalendarServiceError> {
+            Ok(self.busy.lock().unwrap().clone())
+        }
+
+        async fn insert_event(
+            &self,
+            _user_id: Uuid,
+            draft: &NewCalendarEvent,
+        ) -> Result<CalendarEvent, CalendarServiceError> {
+            self.inserted.lock().unwrap().push(draft.clone());
+            let event = CalendarEvent {
+                provider_event_id: Some(format!("google-{}", self.inserted.lock().unwrap().len())),
+                calendar_id: Some("primary".to_owned()),
+                lifeos_event_id: Some(draft.lifeos_event_id),
+                title: draft.title.clone(),
+                start: draft.start,
+                end: draft.end,
+                notes: draft.notes.clone(),
+                location: draft.location.clone(),
+                all_day: draft.all_day,
+            };
+            self.events.lock().unwrap().push(event.clone());
+            Ok(event)
+        }
+
+        async fn patch_event(
+            &self,
+            _user_id: Uuid,
+            event_id: &str,
+            patch: &EventPatch,
+        ) -> Result<CalendarEvent, CalendarServiceError> {
+            self.patched
+                .lock()
+                .unwrap()
+                .push((event_id.to_owned(), patch.clone()));
+            let mut events = self.events.lock().unwrap();
+            let event = events
+                .iter_mut()
+                .find(|event| event.provider_event_id.as_deref() == Some(event_id))
+                .ok_or_else(|| CalendarServiceError::NotFound("event not found".to_owned()))?;
+            if let Some(title) = &patch.title {
+                event.title.clone_from(title);
+            }
+            if let Some(start) = patch.start {
+                event.start = start;
+            }
+            if let Some(end) = patch.end {
+                event.end = end;
+            }
+            if let Some(notes) = &patch.notes {
+                event.notes = Some(notes.clone());
+            }
+            Ok(event.clone())
+        }
+
+        async fn delete_event(
+            &self,
+            _user_id: Uuid,
+            event_id: &str,
+        ) -> Result<(), CalendarServiceError> {
+            self.deleted.lock().unwrap().push(event_id.to_owned());
+            Ok(())
+        }
+    }
+
+    struct FakeOAuth {
+        exchanged: Mutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl CalendarOAuth for FakeOAuth {
+        fn authorization_url(
+            &self,
+            _user_id: Uuid,
+            state: &str,
+        ) -> Result<String, CalendarServiceError> {
+            Ok(format!(
+                "https://accounts.google.test/o/oauth2/auth?state={state}"
+            ))
+        }
+
+        async fn exchange_code(&self, code: &str) -> Result<OAuthTokenSet, CalendarServiceError> {
+            self.exchanged.lock().unwrap().push(code.to_owned());
+            Ok(OAuthTokenSet {
+                access_token: "access-token".to_owned(),
+                refresh_token: Some("refresh-token".to_owned()),
+                expires_at_unix: 1_900_000_000,
+            })
+        }
+
+        async fn refresh(
+            &self,
+            _credentials: &ConnectorCredentials,
+            _now: DateTime<Utc>,
+        ) -> Result<OAuthTokenSet, CalendarServiceError> {
+            Err(CalendarServiceError::Net(NetError::Timeout))
+        }
+    }
+
+    struct FakeRegistrations;
+
+    #[async_trait]
+    impl CalendarRegistrationRepository for FakeRegistrations {
+        async fn ensure(&self, _user_id: Uuid) -> Result<Uuid, CalendarServiceError> {
+            Ok(Uuid::from_u128(42))
+        }
+
+        async fn find(&self, _user_id: Uuid) -> Result<Option<Uuid>, CalendarServiceError> {
+            Ok(None)
+        }
+    }
+
+    #[derive(Default)]
+    struct FakeProposals {
+        proposals: Mutex<Vec<CalendarProposal>>,
+        stamps: Mutex<Vec<(Uuid, Uuid, String, Uuid)>>,
+    }
+
+    #[async_trait]
+    impl CalendarProposalRepository for FakeProposals {
+        async fn find(
+            &self,
+            user_id: Uuid,
+            proposal_id: Uuid,
+        ) -> Result<Option<CalendarProposal>, CalendarServiceError> {
+            Ok(self
+                .proposals
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|proposal| proposal.id == proposal_id && proposal.user_id == user_id)
+                .cloned())
+        }
+
+        async fn stamp_external_event(
+            &self,
+            user_id: Uuid,
+            proposal_id: Uuid,
+            external_event_id: &str,
+            lifeos_event_id: Uuid,
+        ) -> Result<(), CalendarServiceError> {
+            self.stamps.lock().unwrap().push((
+                user_id,
+                proposal_id,
+                external_event_id.to_owned(),
+                lifeos_event_id,
+            ));
+            for proposal in self.proposals.lock().unwrap().iter_mut() {
+                if proposal.id == proposal_id && proposal.user_id == user_id {
+                    proposal.external_event_id = Some(external_event_id.to_owned());
+                    proposal.lifeos_event_id = Some(lifeos_event_id);
+                }
+            }
+            Ok(())
+        }
+    }
+
+    #[derive(Default)]
+    struct FakeVault {
+        stored: Mutex<Vec<ConnectorCredentials>>,
+    }
+
+    #[async_trait]
+    impl TokenVault for FakeVault {
+        async fn store(
+            &self,
+            _user_id: Uuid,
+            _connector_id: Uuid,
+            credentials: &ConnectorCredentials,
+        ) -> Result<(), AuthError> {
+            self.stored.lock().unwrap().push(credentials.clone());
+            Ok(())
+        }
+
+        async fn load(
+            &self,
+            _user_id: Uuid,
+            _connector_id: Uuid,
+        ) -> Result<Option<ConnectorCredentials>, AuthError> {
+            Ok(None)
+        }
+
+        async fn delete(&self, _user_id: Uuid, _connector_id: Uuid) -> Result<(), AuthError> {
+            Ok(())
+        }
+    }
+
+    struct FixedClock(DateTime<Utc>);
+
+    impl ConnectorClock for FixedClock {
+        fn now(&self) -> DateTime<Utc> {
+            self.0
+        }
+    }
+
+    fn at(hour: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 15, hour, 0, 0).unwrap()
+    }
+
+    fn owned_event(id: &str, start_hour: u32) -> CalendarEvent {
+        CalendarEvent {
+            provider_event_id: Some(id.to_owned()),
+            calendar_id: Some("primary".to_owned()),
+            lifeos_event_id: Some(LifeOsEventId::from_uuid(Uuid::from_u128(7))),
+            title: "LifeOS block".to_owned(),
+            start: at(start_hour),
+            end: at(start_hour + 1),
+            notes: None,
+            location: None,
+            all_day: false,
+        }
+    }
+
+    fn external_event(id: &str, start_hour: u32) -> CalendarEvent {
+        let mut event = owned_event(id, start_hour);
+        event.lifeos_event_id = None;
+        event
+    }
+
+    fn service(
+        provider: Arc<FakeProvider>,
+        proposals: Arc<FakeProposals>,
+    ) -> (CalendarService, Arc<FakeOAuth>, Arc<FakeVault>) {
+        let oauth = Arc::new(FakeOAuth {
+            exchanged: Mutex::new(Vec::new()),
+        });
+        let vault = Arc::new(FakeVault::default());
+        let service = CalendarService::new(CalendarPorts {
+            provider,
+            oauth: oauth.clone(),
+            registrations: Arc::new(FakeRegistrations),
+            proposals,
+            vault: vault.clone(),
+            clock: Arc::new(FixedClock(at(12))),
+        });
+        (service, oauth, vault)
+    }
+
+    #[tokio::test]
+    async fn automated_cleanup_of_external_event_is_rejected() {
+        let provider = Arc::new(FakeProvider::with_events(vec![external_event(
+            "coworker-meeting",
+            9,
+        )]));
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let error = service
+            .cleanup_expired_blocks(Uuid::from_u128(1), at(12))
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CalendarServiceError::Guardrail(_)));
+        assert_eq!(error_code(&error), "guardrail_not_owner");
+        assert!(provider.deleted.lock().unwrap().is_empty());
+    }
+
+    fn error_code(error: &CalendarServiceError) -> &'static str {
+        match error {
+            CalendarServiceError::Guardrail(violation) => violation.code(),
+            _ => "not_guardrail",
+        }
+    }
+
+    #[tokio::test]
+    async fn automated_cleanup_deletes_only_expired_owned_events() {
+        let provider = Arc::new(FakeProvider::with_events(vec![
+            owned_event("owned-stale", 8),
+            owned_event("owned-fresh", 11),
+        ]));
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let summary = service
+            .cleanup_expired_blocks(Uuid::from_u128(1), at(10))
+            .await
+            .unwrap();
+        assert_eq!(summary.deleted, 1);
+        assert_eq!(provider.deleted.lock().unwrap().as_slice(), ["owned-stale"]);
+    }
+
+    #[tokio::test]
+    async fn update_and_delete_reject_external_event() {
+        let provider = Arc::new(FakeProvider::with_events(vec![external_event(
+            "coworker-meeting",
+            9,
+        )]));
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _, _) = service(Arc::clone(&provider), proposals);
+
+        let patch = EventPatch {
+            title: Some("Hijacked".to_owned()),
+            ..EventPatch::default()
+        };
+        let update_error = service
+            .update_owned_event(Uuid::from_u128(1), "coworker-meeting", &patch)
+            .await
+            .unwrap_err();
+        assert!(matches!(update_error, CalendarServiceError::Guardrail(_)));
+
+        let delete_error = service
+            .delete_owned_event(Uuid::from_u128(1), "coworker-meeting")
+            .await
+            .unwrap_err();
+        assert!(matches!(delete_error, CalendarServiceError::Guardrail(_)));
+
+        assert!(provider.patched.lock().unwrap().is_empty());
+        assert!(provider.deleted.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn update_and_delete_allow_owned_event() {
+        let provider = Arc::new(FakeProvider::with_events(vec![owned_event("owned-1", 9)]));
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _, _) = service(Arc::clone(&provider), proposals);
+
+        let patch = EventPatch {
+            title: Some("Renamed".to_owned()),
+            ..EventPatch::default()
+        };
+        let updated = service
+            .update_owned_event(Uuid::from_u128(1), "owned-1", &patch)
+            .await
+            .unwrap();
+        assert_eq!(updated.title, "Renamed");
+
+        service
+            .delete_owned_event(Uuid::from_u128(1), "owned-1")
+            .await
+            .unwrap();
+        assert_eq!(provider.deleted.lock().unwrap().as_slice(), ["owned-1"]);
+    }
+
+    #[tokio::test]
+    async fn approved_proposal_is_written_once_and_stamped() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let proposal_id = Uuid::from_u128(0xabc);
+        let user_id = Uuid::from_u128(1);
+        proposals.proposals.lock().unwrap().push(CalendarProposal {
+            id: proposal_id,
+            user_id,
+            source_module: "time_focus".to_owned(),
+            title: "Car oil change".to_owned(),
+            proposed_start: at(14),
+            proposed_end: at(15),
+            rationale: Some("post-Asr free gap".to_owned()),
+            status: "approved".to_owned(),
+            external_event_id: None,
+            lifeos_event_id: None,
+        });
+        let (service, _, _) = service(Arc::clone(&provider), Arc::clone(&proposals));
+
+        let first = service
+            .schedule_proposal(user_id, proposal_id)
+            .await
+            .unwrap();
+        assert_eq!(
+            first.event.lifeos_event_id,
+            Some(LifeOsEventId::from_proposal(proposal_id))
+        );
+        assert_eq!(provider.inserted.lock().unwrap().len(), 1);
+        let draft = provider.inserted.lock().unwrap()[0].clone();
+        assert_eq!(draft.lifeos_event_id.as_uuid(), proposal_id);
+        assert_eq!(
+            proposals.stamps.lock().unwrap()[0].3,
+            proposal_id,
+            "stamped lifeos_event_id must be the deterministic proposal UUID"
+        );
+
+        let second = service
+            .schedule_proposal(user_id, proposal_id)
+            .await
+            .unwrap();
+        assert_eq!(
+            second.event.provider_event_id,
+            first.event.provider_event_id
+        );
+        assert_eq!(provider.inserted.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn pending_proposal_is_not_written() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let proposal_id = Uuid::from_u128(0xdef);
+        let user_id = Uuid::from_u128(1);
+        proposals.proposals.lock().unwrap().push(CalendarProposal {
+            id: proposal_id,
+            user_id,
+            source_module: "time_focus".to_owned(),
+            title: "Pending".to_owned(),
+            proposed_start: at(14),
+            proposed_end: at(15),
+            rationale: None,
+            status: "pending".to_owned(),
+            external_event_id: None,
+            lifeos_event_id: None,
+        });
+        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let error = service
+            .schedule_proposal(user_id, proposal_id)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CalendarServiceError::Validation(_)));
+        assert!(provider.inserted.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn complete_oauth_rejects_mismatched_state_and_stores_tokens() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, oauth, vault) = service(provider, proposals);
+        let user_id = Uuid::from_u128(9);
+
+        let error = service
+            .complete_oauth(user_id, "auth-code", "other-user:nonce")
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CalendarServiceError::Validation(_)));
+        assert!(oauth.exchanged.lock().unwrap().is_empty());
+
+        let status = service
+            .complete_oauth(user_id, "auth-code", &format!("{user_id}:nonce"))
+            .await
+            .unwrap();
+        assert!(status.connected);
+        assert_eq!(oauth.exchanged.lock().unwrap().as_slice(), ["auth-code"]);
+        assert_eq!(vault.stored.lock().unwrap()[0].api_token, "access-token");
+    }
+
+    #[tokio::test]
+    async fn authorization_url_binds_state_to_user() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _, _) = service(provider, proposals);
+        let user_id = Uuid::from_u128(5);
+        let auth = service.authorization_url(user_id).unwrap();
+        assert!(auth.url.contains(&auth.state));
+        assert!(auth.state.starts_with(&format!("{user_id}:")));
+    }
+}

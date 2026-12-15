@@ -1,6 +1,7 @@
 //! Connector SDK use-case ports and service (Doc 03 External Integrations
 //! §1–2; TASK-205A).
 
+pub mod calendar;
 pub mod error;
 pub mod ports;
 pub mod service;

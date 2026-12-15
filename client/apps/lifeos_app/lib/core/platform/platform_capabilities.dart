@@ -48,6 +48,12 @@ class PlatformCapabilities {
   /// Mobile only: touch gestures, haptics, edge-swipe back.
   bool get canUseTouchHaptics => isMobile;
 
+  /// iOS only: the Apple EventKit calendar bridge (Pigeon
+  /// `CalendarWriteService`, TASK-205B) ships in the iOS Runner host. The
+  /// macOS EventKit host is a recorded follow-up, so the CTA stays hidden
+  /// there until it registers a host (Doc 09 v3.8 platform gating).
+  bool get canUseAppleCalendar => platform == TargetPlatform.iOS;
+
   /// The backend `platform` value for device registration / pairing.
   String get registrationPlatform => switch (platform) {
     TargetPlatform.macOS => 'macos',

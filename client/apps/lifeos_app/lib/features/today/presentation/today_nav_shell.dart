@@ -1,13 +1,14 @@
 /// The four-tab navigation shell + Quick-Capture FAB (TASK-103B, D1;
 /// Doc 01 §5-9..13).
 ///
-/// Today is fully built; Horizon and Pulse are reserved faces; Future Self
+/// Today and Horizon are built; Pulse is a reserved face; Future Self
 /// hosts the Weekly Memory Filmstrip (D12). The shell is a plain IndexedStack —
 /// go_router deep links arrive with the modules that need them.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
+import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/presentation/filmstrip_view.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
@@ -41,7 +42,9 @@ class _TodayNavShellState extends ConsumerState<TodayNavShell> {
       index: _index,
       children: [
         const TodayScreen(),
-        TabPlaceholder(title: l10n.tabHorizon),
+        // Built only when visited: Horizon fetches on build, and an unseen
+        // tab must not fire a request (or shimmer) at app launch.
+        if (_index == 1) const HorizonScreen() else const SizedBox.shrink(),
         TabPlaceholder(title: l10n.tabPulse),
         // Built only when visited: the filmstrip fetches on build, and an
         // unseen tab should not fire a request at app launch.

@@ -1741,6 +1741,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get pairingDone;
+
+  /// No description provided for @horizonTabEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Horizon is empty'**
+  String get horizonTabEmptyTitle;
+
+  /// No description provided for @horizonTabEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Calendar or allow calendar access to see busy blocks, prayer anchors and your Highlight on one timeline.'**
+  String get horizonTabEmptyMessage;
+
+  /// No description provided for @horizonConnectCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a calendar'**
+  String get horizonConnectCta;
+
+  /// No description provided for @horizonConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a calendar'**
+  String get horizonConnectTitle;
+
+  /// No description provided for @horizonGoogleConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Calendar'**
+  String get horizonGoogleConnect;
+
+  /// No description provided for @horizonGoogleConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar connected'**
+  String get horizonGoogleConnected;
+
+  /// No description provided for @horizonGoogleNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar not connected'**
+  String get horizonGoogleNotConnected;
+
+  /// No description provided for @horizonGoogleConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t start the Google connection. Try again.'**
+  String get horizonGoogleConnectFailed;
+
+  /// No description provided for @horizonAppleAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Apple Calendar'**
+  String get horizonAppleAllow;
+
+  /// No description provided for @horizonAppleAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Calendar allowed'**
+  String get horizonAppleAllowed;
+
+  /// No description provided for @horizonAppleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Calendar is available on iPhone and Mac.'**
+  String get horizonAppleUnavailable;
+
+  /// No description provided for @horizonAppleDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access is denied. Allow it in Settings to sync events.'**
+  String get horizonAppleDenied;
+
+  /// No description provided for @horizonTabErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizon couldn\'t load'**
+  String get horizonTabErrorTitle;
+
+  /// No description provided for @horizonTabErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach your calendars just now. Your cached plan is safe.'**
+  String get horizonTabErrorMessage;
+
+  /// No description provided for @horizonTimelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s timeline'**
+  String get horizonTimelineTitle;
+
+  /// No description provided for @horizonTimelineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No blocks on the timeline yet.'**
+  String get horizonTimelineEmpty;
+
+  /// No description provided for @horizonPrayerAnchors.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer anchors'**
+  String get horizonPrayerAnchors;
+
+  /// No description provided for @horizonHighlightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Highlight'**
+  String get horizonHighlightTitle;
+
+  /// No description provided for @horizonNoHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'No Highlight locked yet.'**
+  String get horizonNoHighlight;
+
+  /// No description provided for @horizonBusyBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy blocks'**
+  String get horizonBusyBlocks;
+
+  /// No description provided for @horizonNoBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'No busy blocks in this window.'**
+  String get horizonNoBusy;
+
+  /// No description provided for @horizonWorkQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get horizonWorkQueue;
+
+  /// No description provided for @horizonPrivateQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get horizonPrivateQueue;
+
+  /// No description provided for @horizonQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No ClickUp tasks in this queue.'**
+  String get horizonQueueEmpty;
+
+  /// No description provided for @horizonClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get horizonClose;
+
+  /// No description provided for @horizonBusyBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get horizonBusyBlock;
+
+  /// No description provided for @horizonOwnedEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS block'**
+  String get horizonOwnedEvent;
+
+  /// No description provided for @horizonExternalEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'External'**
+  String get horizonExternalEvent;
+
+  /// No description provided for @horizonConnectedPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get horizonConnectedPill;
+
+  /// No description provided for @horizonNotConnectedPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get horizonNotConnectedPill;
+
+  /// No description provided for @horizonPrayerUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your city on Today to add prayer anchors.'**
+  String get horizonPrayerUnset;
 }
 
 class _AppLocalizationsDelegate

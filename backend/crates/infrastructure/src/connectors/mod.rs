@@ -2,6 +2,7 @@
 //! client, and the apalis sync workers (TASK-205A; Doc 03 §1–2).
 
 pub mod apalis_jobs;
+pub mod calendar;
 pub mod clickup;
 pub mod config;
 pub mod cursor_store;
