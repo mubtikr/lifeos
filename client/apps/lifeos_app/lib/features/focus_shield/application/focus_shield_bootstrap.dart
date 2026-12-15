@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/core/router/app_router.dart';
 import 'package:lifeos_app/features/focus_shield/application/focus_shield_controller.dart';
@@ -24,22 +25,31 @@ final focusShieldBootstrapProvider = Provider<void>((ref) {
   final host = ref.read(focusShieldHostProvider);
   final supported = ref.read(focusShieldSupportedProvider);
 
+  Future<void> drainAndOpen() async {
+    try {
+      if (!await drainOpensBypassFlow(host)) return;
+      final router = ref.read(appRouterProvider);
+      if (router.state.matchedLocation != BypassFlowScreen.routePath) {
+        unawaited(router.push(BypassFlowScreen.routePath));
+      }
+    } on Object {
+      // A missing router/host never crashes startup (calm failure).
+    }
+  }
+
   // Deferred: a provider may not modify another provider's state while it is
   // still building (Riverpod's initialization rule).
   unawaited(Future<void>.microtask(controller.initialize));
 
   if (supported) {
-    unawaited(() async {
-      try {
-        if (!await drainOpensBypassFlow(host)) return;
-        final router = ref.read(appRouterProvider);
-        if (router.state.matchedLocation != BypassFlowScreen.routePath) {
-          unawaited(router.push(BypassFlowScreen.routePath));
-        }
-      } on Object {
-        // A missing router/host never crashes startup (calm failure).
-      }
-    }());
+    unawaited(drainAndOpen());
+    // During Laser the app is normally backgrounded: the shield action writes
+    // a pending bypass request while backgrounded, so drain again whenever
+    // the app resumes — not only on cold start.
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(drainAndOpen()),
+    );
+    ref.onDispose(lifecycle.dispose);
   }
 
   ref.listen(laserLiveActivityProvider, (previous, next) {

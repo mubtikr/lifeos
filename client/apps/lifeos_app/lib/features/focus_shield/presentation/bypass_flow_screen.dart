@@ -116,6 +116,9 @@ class BypassFlowScreen extends ConsumerWidget {
   }
 }
 
+/// Card shimmer height derived from tokens (Doc 01 §8-1: no magic numbers).
+const double _cardShimmerHeight = LifeOSTokens.spaceXl + LifeOSTokens.spaceMd;
+
 class _LoadingView extends StatelessWidget {
   const _LoadingView({required this.strings});
 
@@ -129,9 +132,9 @@ class _LoadingView extends StatelessWidget {
       children: [
         const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget),
         const SizedBox(height: LifeOSTokens.spaceXs),
-        const LoadingShimmer(height: 72),
+        const LoadingShimmer(height: _cardShimmerHeight),
         const SizedBox(height: LifeOSTokens.spaceXs),
-        const LoadingShimmer(height: 72),
+        const LoadingShimmer(height: _cardShimmerHeight),
         const SizedBox(height: LifeOSTokens.spaceSm),
         Text(
           strings.loadingMessage,

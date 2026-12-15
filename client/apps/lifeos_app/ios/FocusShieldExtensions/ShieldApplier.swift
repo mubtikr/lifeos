@@ -112,11 +112,66 @@ enum FocusShieldActivity {
   }
 }
 
+/// Pure plan for the DeviceActivity schedule that wakes the shield back up
+/// when an Emergency pass expires.
+///
+/// Apple enforces a 15-minute minimum `DeviceActivitySchedule` interval
+/// (`DeviceActivityCenter.MonitoringError.intervalTooShort`), so a 5-minute
+/// pass cannot be scheduled directly. The plan therefore uses a 15-minute
+/// one-shot interval whose `warningTime` is `interval - passDuration`: the
+/// system delivers `intervalWillEndWarning(for:)` exactly when the pass
+/// expires (10 minutes before the 15-minute interval ends), and the monitor
+/// extension re-applies the shield there.
+struct EmergencyPassSchedule: Equatable, Sendable {
+  /// The shortest interval `DeviceActivityCenter` accepts.
+  static let minimumInterval: TimeInterval = 15 * 60
+
+  /// The actual one-shot DeviceActivity interval (>= 15 minutes).
+  let interval: TimeInterval
+
+  /// How long before `intervalEnd` the warning callback fires. Zero means
+  /// the pass is long enough to rely on `intervalDidEnd` instead.
+  let warningLead: TimeInterval
+
+  init(passDuration seconds: TimeInterval) {
+    let clamped = max(seconds, 1)
+    interval = max(clamped, Self.minimumInterval)
+    warningLead = max(0, interval - clamped)
+  }
+
+  /// Builds the `DeviceActivitySchedule` starting at `start`.
+  func schedule(
+    startingAt start: Date,
+    calendar: Calendar = .current
+  ) -> DeviceActivitySchedule {
+    let end = start.addingTimeInterval(interval)
+    var warning: DateComponents?
+    if warningLead > 0 {
+      let wholeSeconds = Int(warningLead.rounded())
+      warning = DateComponents(
+        minute: wholeSeconds / 60,
+        second: wholeSeconds % 60
+      )
+    }
+    return DeviceActivitySchedule(
+      intervalStart: calendar.dateComponents(
+        [.hour, .minute, .second],
+        from: start
+      ),
+      intervalEnd: calendar.dateComponents(
+        [.hour, .minute, .second],
+        from: end
+      ),
+      repeats: false,
+      warningTime: warning
+    )
+  }
+}
+
 /// Schedules the shield auto-reapply after the emergency pass expires.
 protocol EmergencyPassScheduling {
-  /// Starts a one-shot DeviceActivity interval that ends `seconds` after
-  /// `start`; the DeviceActivityMonitor extension re-applies the shield when
-  /// the interval ends.
+  /// Starts the one-shot DeviceActivity interval whose `intervalDidEnd` /
+  /// `intervalWillEndWarning` re-applies the shield at the pass expiry.
   func scheduleReapply(after seconds: TimeInterval, startingAt start: Date) throws
 
   /// Stops any pending reapply interval (Laser session ended).
@@ -128,13 +183,8 @@ struct DeviceActivityEmergencyScheduler: EmergencyPassScheduling {
   private let center = DeviceActivityCenter()
 
   func scheduleReapply(after seconds: TimeInterval, startingAt start: Date) throws {
-    let end = start.addingTimeInterval(seconds)
-    let calendar = Calendar.current
-    let schedule = DeviceActivitySchedule(
-      intervalStart: calendar.dateComponents([.hour, .minute, .second], from: start),
-      intervalEnd: calendar.dateComponents([.hour, .minute, .second], from: end),
-      repeats: false
-    )
+    let schedule = EmergencyPassSchedule(passDuration: seconds)
+      .schedule(startingAt: start)
     center.stopMonitoring([FocusShieldActivity.emergencyPass])
     try center.startMonitoring(FocusShieldActivity.emergencyPass, during: schedule)
   }

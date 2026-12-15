@@ -1,3 +1,4 @@
+import DeviceActivity
 import FamilyControls
 import Foundation
 import ManagedSettings
@@ -143,6 +144,55 @@ struct ShieldStateStoreTests {
     #expect(copy.title == "Stay with your Highlight")
     #expect(copy.remainingText == nil)
     #expect(copy.subtitle == "Does opening this move you toward your 3-Year Vision?")
+  }
+
+  @Test func emergencyPassScheduleMeetsTheFifteenMinuteMinimumAndWarnsAtExpiry()
+  {
+    let plan = EmergencyPassSchedule(passDuration: 300)
+    #expect(plan.interval == 900)
+    #expect(plan.warningLead == 600)
+
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let start = LifeOSWidgetDate.parse("2026-12-15T08:14:00.000Z")!
+    let schedule = plan.schedule(startingAt: start, calendar: calendar)
+    #expect(schedule.repeats == false)
+    #expect(schedule.intervalStart.hour == 8)
+    #expect(schedule.intervalStart.minute == 14)
+    #expect(schedule.intervalStart.second == 0)
+    #expect(schedule.intervalEnd.hour == 8)
+    #expect(schedule.intervalEnd.minute == 29)
+    #expect(schedule.intervalEnd.second == 0)
+    // Warning 10 minutes before the 15-minute end == 5 minutes after start.
+    #expect(schedule.warningTime?.minute == 10)
+    #expect(schedule.warningTime?.second == 0)
+  }
+
+  @Test func longEmergencyPassReliesOnIntervalEndWithoutWarning() {
+    let plan = EmergencyPassSchedule(passDuration: 20 * 60)
+    #expect(plan.interval == 20 * 60)
+    #expect(plan.warningLead == 0)
+    let schedule = plan.schedule(
+      startingAt: LifeOSWidgetDate.parse("2026-12-15T08:14:00.000Z")!
+    )
+    #expect(schedule.warningTime == nil)
+  }
+
+  @Test func productionSchedulerNeverAsksForAnIntervallessThanFifteenMinutes() {
+    let scheduler = DeviceActivityEmergencyScheduler()
+    do {
+      try scheduler.scheduleReapply(
+        after: 300,
+        startingAt: Date(timeIntervalSince1970: 1_800_000_000)
+      )
+    } catch let error as DeviceActivityCenter.MonitoringError {
+      // Hosts without Screen Time authorization reject with `.unauthorized`;
+      // the 15-minute schedule floor must never surface `.intervalTooShort`.
+      #expect(error != .intervalTooShort)
+    } catch {
+      // Any other host-side refusal is outside the scheduler's control.
+    }
+    scheduler.stop()
   }
 
   @Test func reapplyOnExpiryShieldsAgainWhenLaserStillActive() {

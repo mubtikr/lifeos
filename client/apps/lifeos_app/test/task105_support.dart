@@ -30,6 +30,9 @@ class FakeFocusShieldHost implements FocusShieldHost {
   /// Number of `presentShieldSelectionPicker` calls.
   int pickerCalls = 0;
 
+  /// Number of `drainPendingBypassRequests` calls.
+  int drainCalls = 0;
+
   /// Result served by `requestAuthorization`.
   bool authorized = true;
 
@@ -82,6 +85,7 @@ class FakeFocusShieldHost implements FocusShieldHost {
 
   @override
   Future<List<String>> drainPendingBypassRequests() async {
+    drainCalls += 1;
     final result = List<String>.from(pendingBypassRequests);
     pendingBypassRequests.clear();
     return result;

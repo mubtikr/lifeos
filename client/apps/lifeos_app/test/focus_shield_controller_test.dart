@@ -1,3 +1,5 @@
+import 'dart:ui' show AppLifecycleState;
+
 import 'package:api_client/api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -260,6 +262,32 @@ void main() {
         container.read(focusShieldControllerProvider),
         isA<FocusShieldIdle>(),
       );
+    },
+  );
+
+  test(
+    'bootstrap drains pending bypass requests again on app resume',
+    () async {
+      final host = FakeFocusShieldHost();
+      final container = ProviderContainer(
+        overrides: [
+          focusShieldHostProvider.overrideWithValue(host),
+          focusShieldSupportedProvider.overrideWithValue(true),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(focusShieldBootstrapProvider);
+      await pumpEventQueue();
+      expect(host.drainCalls, 1);
+
+      TestWidgetsFlutterBinding.instance
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(host.drainCalls, 2);
     },
   );
 
