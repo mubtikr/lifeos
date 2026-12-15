@@ -1,19 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
+import 'package:lifeos_app/features/today/data/native_widget_host.dart';
+import 'package:lifeos_app/features/today/data/time_focus_gateway_provider.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
+import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'task103b_support.dart';
+import 'task104_support.dart';
 
-Widget _wrap(TodayHomeState state) => ProviderScope(
+Widget _wrap(
+  TodayHomeState state, {
+  List<Override> overrides = const [],
+}) => ProviderScope(
   overrides: [
     todayHomeProvider.overrideWith(() => FakeTodayHome(state)),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
+    ...overrides,
   ],
   child: MaterialApp(
     theme: LifeOsTheme.build(Brightness.dark),
@@ -157,5 +166,70 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(_topLevelCards(tester), lessThanOrEqualTo(4));
     }
+  });
+
+  testWidgets('tapping Enter Laser Mode invokes the laser controller', (
+    tester,
+  ) async {
+    tallViewport(tester);
+    final gateway = FakeLaserGateway();
+    final host = FakeWidgetHost();
+    await tester.pumpWidget(
+      _wrap(
+        samplePopulatedDay(),
+        overrides: [
+          timeFocusGatewayProvider.overrideWithValue(gateway),
+          nativeWidgetHostProvider.overrideWithValue(host),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter Laser Mode'));
+    await tester.pumpAndSettle();
+    expect(gateway.toggleCalls, hasLength(1));
+    expect(host.starts, hasLength(1));
+    expect(host.starts.single.title, 'Ship the Today Home');
+  });
+
+  testWidgets('quick capture laser action invokes the laser controller', (
+    tester,
+  ) async {
+    final gateway = FakeLaserGateway();
+    final host = FakeWidgetHost();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          todayHomeProvider.overrideWith(
+            () => FakeTodayHome(samplePopulatedDay()),
+          ),
+          prayerHorizonProvider.overrideWith(FixedHorizon.new),
+          timeFocusGatewayProvider.overrideWithValue(gateway),
+          nativeWidgetHostProvider.overrideWithValue(host),
+        ],
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) {
+                // In the app shell Today Home keeps this provider resolved.
+                ref.watch(todayHomeProvider);
+                return const QuickCaptureSheet();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start laser session'));
+    await tester.pumpAndSettle();
+    expect(gateway.toggleCalls, hasLength(1));
+    expect(host.starts, hasLength(1));
   });
 }
