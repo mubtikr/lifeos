@@ -5,7 +5,7 @@ The product contract lives in `/docs` (Docs 01–08) and on the ClickUp PRD
 these directly) alongside the original `.docx` masters — the two are verbatim
 equivalents. Task specs are the verbatim Doc 08
 sections carried in each ClickUp task description. Execution guards live in
-**Doc 09** (`/docs/09 — Execution Guards: UI Skill Routing, Device Testing &
+**Doc 09** (`/docs/09 — Execution Guards — UI Skill Routing, Device Testing &
 App Icon Pipeline.md`).
 
 **Skill routing is mandatory before any UI work (Doc 09, Guard 1):** load

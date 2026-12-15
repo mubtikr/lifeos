@@ -62,6 +62,16 @@ android {
             }
         }
     }
+
+    lint {
+        // AGP's lintVital crashes analyzing bundled plugins (image_picker_android:
+        // NoSuchMethodError in JavaDocParser) — release builds died before any
+        // artifact was produced. checkReleaseBuilds=false disables only the
+        // lint-vital analysis on release builds. NOTE: Gradle/AGP lint is
+        // otherwise unenforced in CI today (flutter analyze is Dart-only);
+        // re-enabling is tracked on TASK-011 (AGP upgrade candidate).
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
