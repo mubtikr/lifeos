@@ -118,24 +118,26 @@ pub fn parse_delta_page(value: &Value) -> Result<(Vec<ExternalTaskDelta>, bool),
     Ok((deltas, last_page))
 }
 
-/// Maps the inbound webhook body `{ "task": { … } }` (or `{ "tasks": [ … ] }`)
-/// to task deltas.
-pub fn decode_webhook_tasks(body: &[u8]) -> Result<Vec<ExternalTaskDelta>, NetError> {
+/// Decodes a ClickUp task webhook body into the affected platform task ids.
+///
+/// Real ClickUp task webhooks carry `{ "event", "task_id", "webhook_id",
+/// "history_items": [...] }` — never a full task object — so the service
+/// fetches each task snapshot through `GET /task/{id}`. `taskDeleted` events
+/// have no snapshot to fetch and decode to an empty list.
+pub fn decode_webhook_task_ids(body: &[u8]) -> Result<Vec<String>, NetError> {
     let payload: Value = serde_json::from_slice(body)
         .map_err(|error| NetError::InvalidResponse(format!("webhook body is not JSON: {error}")))?;
-    if let Some(task) = payload.get("task") {
-        return Ok(vec![parse_task(task)?]);
+    let event = payload.get("event").and_then(Value::as_str).unwrap_or("");
+    if event == "taskDeleted" {
+        return Ok(Vec::new());
     }
-    if let Some(tasks) = payload.get("tasks").and_then(Value::as_array) {
-        let mut deltas = Vec::with_capacity(tasks.len());
-        for task in tasks {
-            deltas.push(parse_task(task)?);
-        }
-        return Ok(deltas);
-    }
-    Err(NetError::InvalidResponse(
-        "webhook body carries no task".to_owned(),
-    ))
+    let task_id = payload
+        .get("task_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| NetError::InvalidResponse("webhook body carries no task_id".to_owned()))?;
+    Ok(vec![task_id.to_owned()])
 }
 
 #[cfg(test)]
@@ -215,33 +217,31 @@ mod tests {
             Err(NetError::InvalidResponse(_))
         ));
         assert!(matches!(
-            decode_webhook_tasks(b"not json"),
+            decode_webhook_task_ids(b"not json"),
             Err(NetError::InvalidResponse(_))
         ));
         assert!(matches!(
-            decode_webhook_tasks(&serde_json::to_vec(&json!({"event": "x"})).unwrap()),
+            decode_webhook_task_ids(&serde_json::to_vec(&json!({"event": "x"})).unwrap()),
             Err(NetError::InvalidResponse(_))
         ));
     }
 
     #[test]
-    fn webhook_body_accepts_single_task_and_task_arrays() {
-        let single = serde_json::to_vec(&json!({
+    fn webhook_body_decodes_clickup_task_ids() {
+        let updated = serde_json::to_vec(&json!({
             "event": "taskUpdated",
-            "task": {"id": "t1", "name": "One", "status": {"status": "complete"}}
+            "webhook_id": "hook-1",
+            "task_id": "t1",
+            "history_items": [{"field": "status", "before": "open", "after": "complete"}]
         }))
         .unwrap();
-        let deltas = decode_webhook_tasks(&single).unwrap();
-        assert_eq!(deltas.len(), 1);
-        assert_eq!(deltas[0].status, ExternalTaskStatus::Complete);
+        assert_eq!(decode_webhook_task_ids(&updated).unwrap(), vec!["t1"]);
 
-        let multi = serde_json::to_vec(&json!({
-            "tasks": [
-                {"id": "t1", "name": "One"},
-                {"id": "t2", "name": "Two"}
-            ]
+        let deleted = serde_json::to_vec(&json!({
+            "event": "taskDeleted",
+            "task_id": "t2"
         }))
         .unwrap();
-        assert_eq!(decode_webhook_tasks(&multi).unwrap().len(), 2);
+        assert!(decode_webhook_task_ids(&deleted).unwrap().is_empty());
     }
 }

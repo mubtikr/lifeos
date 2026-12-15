@@ -36,6 +36,11 @@ pub trait ConnectorAdapter: Send + Sync {
 
     /// Pushes task mutations (status, focus intervals) back to the platform.
     async fn push_mutations(&self, mutations: MutationList) -> Result<Ack, NetError>;
+
+    /// Fetches one current task snapshot by platform id. Supporting capability
+    /// for thin webhook payloads (ClickUp sends only `task_id` +
+    /// `history_items`), resolved through the same authenticated HTTP layer.
+    async fn fetch_task(&self, external_id: &str) -> Result<ExternalTaskDelta, NetError>;
 }
 
 /// Builds the adapter bound to one registered workspace.
@@ -334,8 +339,11 @@ pub trait ConnectorWebhookCodec: Send + Sync {
     /// Verifies `signature` over the raw `body` using the registration secret.
     fn verify(&self, secret: &str, signature: &str, body: &[u8]) -> bool;
 
-    /// Decodes a platform-shaped webhook body into task deltas.
-    fn decode_tasks(&self, body: &[u8]) -> Result<Vec<ExternalTaskDelta>, NetError>;
+    /// Decodes a platform-shaped webhook body into the platform task ids it
+    /// affects; the service fetches each task snapshot through the adapter
+    /// before mapping it (ClickUp task webhooks carry `task_id` +
+    /// `history_items`, never a full task object).
+    fn decode_task_ids(&self, body: &[u8]) -> Result<Vec<String>, NetError>;
 }
 
 /// Time source injected into the connector service.

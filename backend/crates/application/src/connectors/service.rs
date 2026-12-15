@@ -322,7 +322,15 @@ impl ConnectorService {
         {
             return Err(ConnectorServiceError::InvalidSignature);
         }
-        let deltas = self.ports.webhooks.decode_tasks(body)?;
+        let task_ids = self.ports.webhooks.decode_task_ids(body)?;
+        if task_ids.is_empty() {
+            return Ok(SyncSummary::default());
+        }
+        let adapter = self.ports.adapters.adapter_for(owner, connector_id).await?;
+        let mut deltas = Vec::with_capacity(task_ids.len());
+        for external_id in task_ids {
+            deltas.push(adapter.fetch_task(&external_id).await?);
+        }
         self.ingest_deltas(owner, connector_id, &credentials, deltas)
             .await
     }
@@ -866,6 +874,16 @@ mod tests {
                 rejected: Vec::new(),
             })
         }
+
+        async fn fetch_task(&self, external_id: &str) -> Result<ExternalTaskDelta, NetError> {
+            self.deltas
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|delta| delta.external_id == external_id)
+                .cloned()
+                .ok_or_else(|| NetError::Status { status: 404 })
+        }
     }
 
     #[derive(Default)]
@@ -943,7 +961,7 @@ mod tests {
 
     #[derive(Default)]
     struct FakeWebhookCodec {
-        deltas: Mutex<Vec<ExternalTaskDelta>>,
+        task_ids: Mutex<Vec<String>>,
     }
 
     impl ConnectorWebhookCodec for FakeWebhookCodec {
@@ -951,8 +969,8 @@ mod tests {
             signature == "valid-signature"
         }
 
-        fn decode_tasks(&self, _body: &[u8]) -> Result<Vec<ExternalTaskDelta>, NetError> {
-            Ok(self.deltas.lock().unwrap().clone())
+        fn decode_task_ids(&self, _body: &[u8]) -> Result<Vec<String>, NetError> {
+            Ok(self.task_ids.lock().unwrap().clone())
         }
     }
 
@@ -1138,6 +1156,12 @@ mod tests {
                         _mutations: MutationList,
                     ) -> Result<Ack, NetError> {
                         unreachable!("no push during registration")
+                    }
+                    async fn fetch_task(
+                        &self,
+                        _external_id: &str,
+                    ) -> Result<ExternalTaskDelta, NetError> {
+                        unreachable!("no fetch during registration")
                     }
                 }
                 Ok(Arc::new(RejectingAdapter))
@@ -1400,11 +1424,19 @@ mod tests {
     async fn webhook_ingest_requires_valid_signature_and_uses_registration_owner() {
         let fixture = fixture();
         let work = register(&fixture.service, USER_A, "career_income", PillarKey::Career).await;
-        fixture.webhooks.deltas.lock().unwrap().push(delta(
-            "hook-task",
-            "From webhook",
-            ExternalTaskStatus::Open,
-        ));
+        fixture
+            .factory
+            .adapter(work.connector_id)
+            .deltas
+            .lock()
+            .unwrap()
+            .push(delta("hook-task", "From webhook", ExternalTaskStatus::Open));
+        fixture
+            .webhooks
+            .task_ids
+            .lock()
+            .unwrap()
+            .push("hook-task".to_owned());
 
         let rejected = fixture
             .service

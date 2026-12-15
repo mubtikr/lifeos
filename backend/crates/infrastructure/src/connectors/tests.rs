@@ -17,7 +17,7 @@ use async_trait::async_trait;
 use axum::{
     extract::{Path, Query, State},
     response::IntoResponse,
-    routing::{get, post, put},
+    routing::{get, post},
     Json, Router,
 };
 use chrono::{DateTime, Utc};
@@ -137,6 +137,8 @@ struct StubState {
     fail: AtomicBool,
     /// Whether the OAuth token response includes `expires_in`.
     oauth_include_expires: AtomicBool,
+    /// Single-task snapshots served by `GET /task/{id}` (webhook resolution).
+    task_details: Mutex<HashMap<String, Value>>,
 }
 
 impl StubState {
@@ -158,7 +160,10 @@ fn stub_router(state: Arc<StubState>) -> Router {
     Router::new()
         .route("/api/v2/list/{list_id}/task", get(stub_list_tasks))
         .route("/api/v2/team/{team_id}/webhook", post(stub_create_webhook))
-        .route("/api/v2/task/{task_id}", put(stub_update_task))
+        .route(
+            "/api/v2/task/{task_id}",
+            get(stub_get_task).put(stub_update_task),
+        )
         .route("/api/v2/task/{task_id}/time", post(stub_log_time))
         .route("/api/v2/oauth/token", post(stub_oauth_token))
         .with_state(state)
@@ -210,6 +215,21 @@ async fn stub_create_webhook(
     Json(
         json!({ "id": "hook-123", "webhook": { "id": "hook-123", "secret": "clickup-webhook-secret" } }),
     )
+}
+
+async fn stub_get_task(
+    State(state): State<Arc<StubState>>,
+    Path(task_id): Path<String>,
+) -> axum::response::Response {
+    state.record("GET", &format!("/api/v2/task/{task_id}"), "", None);
+    match state.task_details.lock().unwrap().get(&task_id).cloned() {
+        Some(task) => Json(task).into_response(),
+        None => (
+            axum::http::StatusCode::NOT_FOUND,
+            Json(json!({ "err": "task not found" })),
+        )
+            .into_response(),
+    }
 }
 
 async fn stub_update_task(
@@ -538,6 +558,11 @@ async fn clickup_client_maps_deltas_webhooks_and_mutations() {
         vec![sample_task("t1", "First", "complete")],
         vec![sample_task("t2", "Second", "in progress")],
     ];
+    state
+        .task_details
+        .lock()
+        .unwrap()
+        .insert("t1".to_owned(), sample_task("t1", "First", "complete"));
     let base_url = start_stub(state.clone()).await;
     let connector = clickup_connector(
         credentials("career_income", "career", "team-work"),
@@ -639,17 +664,22 @@ async fn clickup_client_maps_deltas_webhooks_and_mutations() {
         Err(NetError::Timeout)
     );
 
-    // Webhook decoding maps the ClickUp payload shape.
+    // Real ClickUp webhook payload: task_id + history_items only; the
+    // service resolves the task snapshot through GET /task/{id}.
     let codec = ClickUpWebhookCodec;
     let body = serde_json::to_vec(&json!({
         "event": "taskUpdated",
-        "task": sample_task("t9", "From hook", "complete")
+        "webhook_id": "hook-123",
+        "task_id": "t1",
+        "history_items": [{"field": "status", "before": "open", "after": "complete"}]
     }))
     .unwrap();
-    let deltas =
-        lifeos_application::connectors::ConnectorWebhookCodec::decode_tasks(&codec, &body).unwrap();
-    assert_eq!(deltas.len(), 1);
-    assert_eq!(deltas[0].status, ExternalTaskStatus::Complete);
+    let ids = lifeos_application::connectors::ConnectorWebhookCodec::decode_task_ids(&codec, &body)
+        .unwrap();
+    assert_eq!(ids, vec!["t1".to_owned()]);
+    let fetched = connector.fetch_task("t1").await.unwrap();
+    assert_eq!(fetched.external_id, "t1");
+    assert_eq!(fetched.status, ExternalTaskStatus::Complete);
 }
 
 #[tokio::test]

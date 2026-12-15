@@ -6,7 +6,7 @@
 //! returned at registration time.
 
 use lifeos_application::connectors::ConnectorWebhookCodec;
-use lifeos_domain::connectors::{ExternalTaskDelta, NetError};
+use lifeos_domain::connectors::NetError;
 use sha2::{Digest, Sha256};
 
 use super::mapping;
@@ -27,8 +27,8 @@ impl ConnectorWebhookCodec for ClickUpWebhookCodec {
         constant_time_eq(&expected, &provided)
     }
 
-    fn decode_tasks(&self, body: &[u8]) -> Result<Vec<ExternalTaskDelta>, NetError> {
-        mapping::decode_webhook_tasks(body)
+    fn decode_task_ids(&self, body: &[u8]) -> Result<Vec<String>, NetError> {
+        mapping::decode_webhook_task_ids(body)
     }
 }
 

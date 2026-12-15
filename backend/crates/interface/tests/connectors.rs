@@ -104,6 +104,7 @@ struct RecordedRequest {
 #[derive(Default)]
 struct StubState {
     teams: Mutex<HashMap<String, Vec<Vec<Value>>>>,
+    task_details: Mutex<HashMap<String, Value>>,
     requests: Mutex<Vec<RecordedRequest>>,
 }
 
@@ -125,7 +126,10 @@ fn stub_router(state: Arc<StubState>) -> Router {
     Router::new()
         .route("/api/v2/list/{list_id}/task", get(stub_list_tasks))
         .route("/api/v2/team/{team_id}/webhook", post(stub_create_webhook))
-        .route("/api/v2/task/{task_id}", put(stub_update_task))
+        .route(
+            "/api/v2/task/{task_id}",
+            get(stub_get_task).put(stub_update_task),
+        )
         .route("/api/v2/task/{task_id}/time", post(stub_log_time))
         .route("/api/v2/oauth/token", post(stub_oauth_token))
         .with_state(state)
@@ -163,6 +167,21 @@ async fn stub_create_webhook(
     Json(
         json!({ "id": "hook-123", "webhook": { "id": "hook-123", "secret": "clickup-webhook-secret" } }),
     )
+}
+
+async fn stub_get_task(
+    State(state): State<Arc<StubState>>,
+    Path(task_id): Path<String>,
+) -> impl IntoResponse {
+    state.record("GET", &format!("/api/v2/task/{task_id}"), None);
+    match state.task_details.lock().unwrap().get(&task_id).cloned() {
+        Some(task) => Json(task).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "err": "task not found" })),
+        )
+            .into_response(),
+    }
 }
 
 async fn stub_update_task(
@@ -383,6 +402,15 @@ async fn setup() -> Harness {
             "list-business_mission".to_owned(),
             vec![vec![sample_task("private-task", "Design venture", "open")]],
         );
+        let mut details = stub.task_details.lock().unwrap();
+        details.insert(
+            "work-task".to_owned(),
+            sample_task("work-task", "Ship invoice", "open"),
+        );
+        details.insert(
+            "private-task".to_owned(),
+            sample_task("private-task", "Design venture", "open"),
+        );
     }
     let base_url = start_stub(stub.clone()).await;
 
@@ -529,7 +557,9 @@ async fn two_workspaces_ingest_in_isolated_workspace_tags_and_pillars() {
     assert_eq!(credentials.webhook_secret, "clickup-webhook-secret");
     let webhook_body = serde_json::to_vec(&json!({
         "event": "taskUpdated",
-        "task": sample_task("private-task", "Design venture", "open")
+        "webhook_id": "hook-123",
+        "task_id": "private-task",
+        "history_items": [{"field": "status", "before": "open", "after": "open"}]
     }))
     .unwrap();
     let signature = hmac_sha256_hex(&credentials.webhook_secret, &webhook_body);

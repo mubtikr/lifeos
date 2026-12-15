@@ -13,8 +13,8 @@ use lifeos_application::connectors::{
     ConnectorServiceError, TokenVault,
 };
 use lifeos_domain::connectors::{
-    Ack, AuthError, BudgetDecision, DeltaSet, HookId, Mutation, MutationList, NetError,
-    OAuthSession, RejectedMutation, SyncCursor, WebhookEndpoint,
+    Ack, AuthError, BudgetDecision, DeltaSet, ExternalTaskDelta, HookId, Mutation, MutationList,
+    NetError, OAuthSession, RejectedMutation, SyncCursor, WebhookEndpoint,
 };
 use reqwest::Method;
 use serde_json::{json, Value};
@@ -546,5 +546,12 @@ impl ConnectorAdapter for ClickUpConnector {
             }
         }
         Ok(ack)
+    }
+
+    async fn fetch_task(&self, external_id: &str) -> Result<ExternalTaskDelta, NetError> {
+        let response = self
+            .call_json(Method::GET, &format!("/task/{external_id}"), None)
+            .await?;
+        mapping::parse_task(&response)
     }
 }
