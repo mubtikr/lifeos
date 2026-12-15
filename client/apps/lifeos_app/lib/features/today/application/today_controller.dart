@@ -5,6 +5,8 @@
 /// switch keep every one of the five mandatory faces explicit (Doc 01 §8-3).
 library;
 
+import 'dart:async';
+
 import 'package:api_client/api.dart';
 import 'package:lifeos_app/features/today/application/pending_triage_controller.dart';
 import 'package:lifeos_app/features/today/data/today_cache_store.dart';
@@ -98,47 +100,68 @@ final class TodayHomeError extends TodayHomeState {
 /// Builds Today Home's face from the cache.
 @Riverpod(keepAlive: true)
 class TodayHome extends _$TodayHome {
+  /// Upper bound on the cache read before Today falls back to the calm error
+  /// face instead of shimmering forever (TASK-012 AC3, Doc 01 §8-3).
+  static const loadGuard = Duration(seconds: 5);
+
   @override
-  Future<TodayHomeState> build() async {
-    try {
-      final store = await ref.watch(todayCacheStoreProvider.future);
-      final triage = await ref.watch(pendingTriageProvider.future);
-      final now = DateTime.now();
-      final highlight = await store.readHighlight(now);
-      final nextUp = await store.readNextUp();
-      final pills = await store.readPills();
-      final pending = await store.readPendingSync(now);
-      if (highlight == null) {
-        if (pending) {
-          return TodayHomeOffline(
-            triage: triage,
-            nextUp: nextUp,
-            pills: pills,
-          );
-        }
-        return TodayHomeEmpty(
-          triage: triage,
-          nextUp: nextUp,
-          pills: pills,
-        );
-      }
+  Future<TodayHomeState> build() {
+    final result = Completer<TodayHomeState>();
+    final timer = Timer(loadGuard, () {
+      if (!result.isCompleted) result.complete(const TodayHomeError());
+    });
+    ref.onDispose(timer.cancel);
+    unawaited(
+      _load().then(
+        (state) {
+          timer.cancel();
+          if (!result.isCompleted) result.complete(state);
+        },
+        onError: (Object _) {
+          timer.cancel();
+          if (!result.isCompleted) result.complete(const TodayHomeError());
+        },
+      ),
+    );
+    return result.future;
+  }
+
+  Future<TodayHomeState> _load() async {
+    final store = await ref.watch(todayCacheStoreProvider.future);
+    final triage = await ref.watch(pendingTriageProvider.future);
+    final now = DateTime.now();
+    final highlight = await store.readHighlight(now);
+    final nextUp = await store.readNextUp();
+    final pills = await store.readPills();
+    final pending = await store.readPendingSync(now);
+    if (highlight == null) {
       if (pending) {
         return TodayHomeOffline(
-          highlight: highlight,
           triage: triage,
           nextUp: nextUp,
           pills: pills,
         );
       }
-      return TodayHomePopulated(
+      return TodayHomeEmpty(
+        triage: triage,
+        nextUp: nextUp,
+        pills: pills,
+      );
+    }
+    if (pending) {
+      return TodayHomeOffline(
         highlight: highlight,
         triage: triage,
         nextUp: nextUp,
         pills: pills,
       );
-    } on Object {
-      return const TodayHomeError();
     }
+    return TodayHomePopulated(
+      highlight: highlight,
+      triage: triage,
+      nextUp: nextUp,
+      pills: pills,
+    );
   }
 
   /// Re-reads the cache after a ritual write or a retry tap.

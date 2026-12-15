@@ -13,6 +13,7 @@ import 'dart:typed_data';
 
 import 'package:api_client/api.dart';
 import 'package:dio/dio.dart';
+import 'package:lifeos_app/core/api/dio_client.dart';
 
 /// A typed gateway failure: controllers map these to calm states and never
 /// throw into the widget tree (Doc 06 §3.2).
@@ -190,7 +191,7 @@ class TimeFocusGateway {
     String contentType,
   ) async {
     return _guard(() async {
-      await Dio().put<void>(
+      await Dio(lifeosRequestOptions(baseUrl: uploadUrl)).put<void>(
         uploadUrl,
         data: Stream<Uint8List>.value(bytes),
         options: Options(
