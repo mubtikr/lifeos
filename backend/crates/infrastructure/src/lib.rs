@@ -8,6 +8,7 @@ use redis::Client;
 use sqlx::PgPool;
 
 pub mod auth;
+pub mod connectors;
 pub mod db;
 pub mod finance;
 pub mod health_habits;

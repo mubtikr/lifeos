@@ -5,6 +5,7 @@
 pub mod account;
 pub mod api_json;
 pub mod auth;
+pub mod connectors;
 pub mod device;
 pub mod finance;
 pub mod health_habits;
@@ -24,6 +25,7 @@ use axum::{
     Json, Router,
 };
 use lifeos_application::auth::AuthService;
+use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
@@ -40,6 +42,7 @@ pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
     auth: Option<Arc<AuthService>>,
+    connectors: Option<Arc<ConnectorService>>,
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
     identity: Option<Arc<IdentityService>>,
@@ -57,6 +60,7 @@ impl AppState {
             database: Some(database),
             valkey: Some(valkey),
             auth: None,
+            connectors: None,
             finance: None,
             health_habits: None,
             identity: None,
@@ -71,6 +75,13 @@ impl AppState {
     #[must_use]
     pub fn with_auth(mut self, auth: Arc<AuthService>) -> Self {
         self.auth = Some(auth);
+        self
+    }
+
+    /// Attaches the connector SDK services (TASK-205A).
+    #[must_use]
+    pub fn with_connectors(mut self, connectors: Arc<ConnectorService>) -> Self {
+        self.connectors = Some(connectors);
         self
     }
 
@@ -120,6 +131,12 @@ impl AppState {
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {
         self.auth.as_deref()
+    }
+
+    /// Returns the connector SDK services when configured.
+    #[must_use]
+    pub fn connectors(&self) -> Option<&ConnectorService> {
+        self.connectors.as_deref()
     }
 
     /// Returns the finance services when this instance is configured for them.
@@ -181,6 +198,7 @@ struct HealthBody {
 pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
         .merge(account::routes())
+        .merge(connectors::connectors_routes())
         .merge(device::routes())
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())
