@@ -7,9 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/domain/horizon_timeline.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
+import 'package:lifeos_app/features/horizon/presentation/widgets/calendar_connect_sheet.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
@@ -136,6 +138,42 @@ Widget _scene({
   );
 }
 
+Widget _connectSheetScene({
+  required GoldenVariant variant,
+  required HorizonState state,
+  required DateTime now,
+}) {
+  final themed = goldenApp(
+    variant: variant,
+    overrides: [
+      horizonControllerProvider.overrideWith(
+        () => _FakeHorizonController(state),
+      ),
+    ],
+    home: Builder(
+      builder: (context) => Scaffold(
+        body: SafeArea(
+          child: Align(
+            alignment: AlignmentDirectional.bottomCenter,
+            child: Material(
+              color: calendarConnectSheetBackground(
+                Theme.of(context).brightness,
+              ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(LifeOSTokens.radiusSheet),
+                ),
+              ),
+              child: const CalendarConnectSheet(),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return themed;
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -176,6 +214,11 @@ void main() {
       now: day,
       populatedPrayer: false,
     ),
+    'horizon_tab_connect_sheet': (variant) => _connectSheetScene(
+      variant: variant,
+      state: const HorizonEmpty(),
+      now: day,
+    ),
   };
 
   for (final scene in scenes.entries) {
@@ -189,7 +232,9 @@ void main() {
           await tester.pumpAndSettle();
         }
         await expectLater(
-          find.byType(HorizonScreen),
+          scene.key == 'horizon_tab_connect_sheet'
+              ? find.byType(CalendarConnectSheet)
+              : find.byType(HorizonScreen),
           matchesGoldenFile('goldens/${scene.key}_${variant.name}.png'),
         );
       });

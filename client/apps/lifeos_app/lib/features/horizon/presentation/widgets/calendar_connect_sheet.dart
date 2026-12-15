@@ -13,12 +13,20 @@ import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Theme-aware sheet surface: Warm Paper Light in light mode, Obsidian Dark
+/// in dark mode (Doc 01 §3-A, §8-15 contrast in both themes).
+Color calendarConnectSheetBackground(Brightness brightness) =>
+    brightness == Brightness.dark
+    ? LifeOSTokens.surfacesSurfaceDark
+    : LifeOSTokens.surfacesSurfaceLight;
+
 /// Opens the connect-calendar sheet from the Empty state CTA.
 Future<void> showCalendarConnectSheet(BuildContext context) {
+  final brightness = Theme.of(context).brightness;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: LifeOSTokens.surfacesSurfaceDark,
+    backgroundColor: calendarConnectSheetBackground(brightness),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(LifeOSTokens.radiusSheet),

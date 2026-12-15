@@ -30,6 +30,23 @@ import 'package:material_ui/material_ui.dart';
 
 GlobalKey _rootKey = GlobalKey();
 
+/// Renders the connect sheet on its real theme-aware sheet surface
+/// (Warm Paper Light in light mode, Obsidian Dark in dark mode).
+class _ConnectSheetSurface extends StatelessWidget {
+  const _ConnectSheetSurface();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: calendarConnectSheetBackground(Theme.of(context).brightness),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(LifeOSTokens.radiusSheet),
+      ),
+    ),
+    child: const CalendarConnectSheet(),
+  );
+}
+
 class _FixedHorizon extends HorizonController {
   _FixedHorizon(this.value);
   final HorizonState value;
@@ -248,11 +265,39 @@ void main() {
         body: SafeArea(
           child: Align(
             alignment: AlignmentDirectional.bottomCenter,
-            child: CalendarConnectSheet(),
+            child: _ConnectSheetSurface(),
           ),
         ),
       ),
       overrides: _horizon(const HorizonEmpty()),
+    );
+    await _render(
+      tester,
+      name: 'horizon_tab-09-connect-sheet_light_en',
+      home: const Scaffold(
+        body: SafeArea(
+          child: Align(
+            alignment: AlignmentDirectional.bottomCenter,
+            child: _ConnectSheetSurface(),
+          ),
+        ),
+      ),
+      overrides: _horizon(const HorizonEmpty()),
+      brightness: Brightness.light,
+    );
+    await _render(
+      tester,
+      name: 'horizon_tab-10-connect-sheet_dark_rtl_ar',
+      home: const Scaffold(
+        body: SafeArea(
+          child: Align(
+            alignment: AlignmentDirectional.bottomCenter,
+            child: _ConnectSheetSurface(),
+          ),
+        ),
+      ),
+      overrides: _horizon(const HorizonEmpty()),
+      locale: const Locale('ar'),
     );
   });
 }
