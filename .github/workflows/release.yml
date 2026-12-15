@@ -304,6 +304,10 @@ jobs:
           # runners don't ship one where the Dart VM can find it. Pin the
           # official DLL and put it on PATH for the test process.
           Invoke-WebRequest 'https://www.sqlite.org/2025/sqlite-dll-win-x64-3490100.zip' -OutFile $env:RUNNER_TEMP/sqlite.zip
+          $hash = (Get-FileHash $env:RUNNER_TEMP/sqlite.zip -Algorithm SHA256).Hash
+          if ($hash -ne 'D1A03A99293BE4309F193036A1B62E2B3F9776D2D846626DFEA311B01158D227') {
+            throw "sqlite3 DLL zip hash mismatch: $hash (supply-chain guard, Doc 07 §5.4)"
+          }
           Expand-Archive $env:RUNNER_TEMP/sqlite.zip -DestinationPath $env:RUNNER_TEMP/sqlite -Force
           "$env:RUNNER_TEMP/sqlite" | Out-File -FilePath $env:GITHUB_PATH -Append
 
