@@ -98,7 +98,12 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    tmp.deleteSync(recursive: true);
+    try {
+      tmp.deleteSync(recursive: true);
+    } on FileSystemException catch (_) {
+      // Windows keeps a handle on the temp dir briefly after the test body;
+      // CI temp dirs are disposable, so a failed delete must not fail the suite.
+    }
   });
 
   testWidgets('grace mode persists to the encrypted cache', (tester) async {
