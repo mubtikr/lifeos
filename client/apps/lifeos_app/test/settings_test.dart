@@ -59,10 +59,7 @@ class _FakePathProvider extends PathProviderPlatform
   Future<String?> getApplicationDocumentsPath() async => root;
 }
 
-Widget _harness({
-  required LifeOsDatabase db,
-  required AccountGateway gateway,
-}) {
+Widget _harness({required LifeOsDatabase db, required AccountGateway gateway}) {
   return ProviderScope(
     overrides: [
       authControllerProvider.overrideWith(_StubAuthController.new),
@@ -107,9 +104,7 @@ void main() {
   });
 
   testWidgets('grace mode persists to the encrypted cache', (tester) async {
-    await tester.pumpWidget(
-      _harness(db: db, gateway: _RecordingGateway()),
-    );
+    await tester.pumpWidget(_harness(db: db, gateway: _RecordingGateway()));
     await tester.pumpAndSettle();
 
     expect(await db.readPayload('settings.grace_mode'), isNull);
@@ -177,9 +172,7 @@ void main() {
   testWidgets('settings renders the Grace switch with token styling', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _harness(db: db, gateway: _RecordingGateway()),
-    );
+    await tester.pumpWidget(_harness(db: db, gateway: _RecordingGateway()));
     await tester.pumpAndSettle();
     expect(find.byType(SwitchListTile), findsOneWidget);
     expect(find.text('Delete account'), findsWidgets);
