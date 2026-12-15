@@ -143,6 +143,25 @@ jobs:
       - name: Gate 1 — xcodebuild strict concurrency, zero warnings
         run: bash client/apps/lifeos_app/ios/LifeOSWidgets/verify_strict_concurrency.sh
 
+  # Gate 1 (Swift) — TASK-105: Focus Shield extensions strict concurrency, zero warnings
+  ios-focus-shield:
+    name: iOS — Focus Shield extensions strict-concurrency build (zero warnings)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve workspace and generate Flutter xcconfig
+        run: |
+          flutter pub get
+          (cd client/apps/lifeos_app && flutter pub get)
+      - name: Gate 1 — xcodebuild strict concurrency, zero warnings
+        run: bash client/apps/lifeos_app/ios/FocusShieldExtensions/verify_build.sh
+
   # Gate 4 — OpenAPI + Pigeon drift (activates when the first contract lands)
   contracts:
     name: Contract drift — OpenAPI + Pigeon

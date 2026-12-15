@@ -39,6 +39,33 @@
 		A31000000000000000000041 /* HighlightSnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */; };
 		A31000000000000000000042 /* LaserWidgetStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000F2 /* LaserWidgetStateTests.swift */; };
 		A31000000000000000000051 /* LifeOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000F /* LifeOSWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3200000000000000000D001 /* FocusShieldService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F001 /* FocusShieldService.g.swift */; };
+		A3200000000000000000D002 /* FocusShieldSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F002 /* FocusShieldSetup.swift */; };
+		A3200000000000000000D003 /* FocusShieldServiceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F003 /* FocusShieldServiceHost.swift */; };
+		A3200000000000000000D004 /* ShieldStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F004 /* ShieldStateStore.swift */; };
+		A3200000000000000000D005 /* ShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F005 /* ShieldApplier.swift */; };
+		A3200000000000000000D006 /* ShieldConfigurationBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F006 /* ShieldConfigurationBuilder.swift */; };
+		A3200000000000000000D007 /* ShieldSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F007 /* ShieldSurfaceView.swift */; };
+		A3200000000000000000D008 /* ShieldSelectionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F008 /* ShieldSelectionPicker.swift */; };
+		A3200000000000000000D009 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000E /* LifeOSTokens.swift */; };
+		A3200000000000000000D00A /* ShieldStateStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F030 /* ShieldStateStoreTests.swift */; };
+		A3200000000000000000D00B /* FocusShieldHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F031 /* FocusShieldHostTests.swift */; };
+		A3200000000000000000D101 /* ShieldConfigurationExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F009 /* ShieldConfigurationExtension.swift */; };
+		A3200000000000000000D106 /* ShieldConfigurationBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F006 /* ShieldConfigurationBuilder.swift */; };
+		A3200000000000000000D107 /* ShieldSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F007 /* ShieldSurfaceView.swift */; };
+		A3200000000000000000D108 /* HighlightSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000004 /* HighlightSnapshotStore.swift */; };
+		A3200000000000000000D109 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000E /* LifeOSTokens.swift */; };
+		A3200000000000000000D110 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F00E /* PrivacyInfo.xcprivacy */; };
+		A3200000000000000000D201 /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F00A /* ShieldActionExtension.swift */; };
+		A3200000000000000000D202 /* ShieldStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F004 /* ShieldStateStore.swift */; };
+		A3200000000000000000D210 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F011 /* PrivacyInfo.xcprivacy */; };
+		A3200000000000000000D301 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F00B /* DeviceActivityMonitorExtension.swift */; };
+		A3200000000000000000D302 /* ShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F005 /* ShieldApplier.swift */; };
+		A3200000000000000000D303 /* ShieldStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F004 /* ShieldStateStore.swift */; };
+		A3200000000000000000D310 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F014 /* PrivacyInfo.xcprivacy */; };
+		A3200000000000000000D401 /* ShieldConfiguration.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F020 /* ShieldConfiguration.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3200000000000000000D402 /* ShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F021 /* ShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3200000000000000000D403 /* DeviceActivityMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F022 /* DeviceActivityMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +83,27 @@
 			remoteGlobalIDString = A31000000000000000000081;
 			remoteInfo = LifeOSWidgets;
 		};
+		A3200000000000000000E001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A3200000000000000000B001;
+			remoteInfo = ShieldConfigurationExtension;
+		};
+		A3200000000000000000E011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A3200000000000000000B002;
+			remoteInfo = ShieldActionExtension;
+		};
+		A3200000000000000000E021 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A3200000000000000000B003;
+			remoteInfo = DeviceActivityMonitorExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -66,6 +114,9 @@
 			dstSubfolderSpec = 13;
 			files = (
 				A31000000000000000000051 /* LifeOSWidgets.appex in Embed Foundation Extensions */,
+				A3200000000000000000D401 /* ShieldConfiguration.appex in Embed Foundation Extensions */,
+				A3200000000000000000D402 /* ShieldAction.appex in Embed Foundation Extensions */,
+				A3200000000000000000D403 /* DeviceActivityMonitor.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -123,6 +174,31 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A3200000000000000000F001 /* FocusShieldService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/FocusShieldService.g.swift"; sourceTree = "<group>"; };
+		A3200000000000000000F002 /* FocusShieldSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShieldSetup.swift; sourceTree = "<group>"; };
+		A3200000000000000000F003 /* FocusShieldServiceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShieldServiceHost.swift; sourceTree = "<group>"; };
+		A3200000000000000000F004 /* ShieldStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateStore.swift; sourceTree = "<group>"; };
+		A3200000000000000000F005 /* ShieldApplier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldApplier.swift; sourceTree = "<group>"; };
+		A3200000000000000000F006 /* ShieldConfigurationBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationBuilder.swift; sourceTree = "<group>"; };
+		A3200000000000000000F007 /* ShieldSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldSurfaceView.swift; sourceTree = "<group>"; };
+		A3200000000000000000F008 /* ShieldSelectionPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldSelectionPicker.swift; sourceTree = "<group>"; };
+		A3200000000000000000F009 /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
+		A3200000000000000000F00A /* ShieldActionExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
+		A3200000000000000000F00B /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
+		A3200000000000000000F00C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ShieldConfiguration/Info.plist"; sourceTree = "<group>"; };
+		A3200000000000000000F00D /* ShieldConfiguration.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShieldConfiguration/ShieldConfiguration.entitlements"; sourceTree = "<group>"; };
+		A3200000000000000000F00E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "ShieldConfiguration/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		A3200000000000000000F00F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ShieldAction/Info.plist"; sourceTree = "<group>"; };
+		A3200000000000000000F010 /* ShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShieldAction/ShieldAction.entitlements"; sourceTree = "<group>"; };
+		A3200000000000000000F011 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "ShieldAction/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		A3200000000000000000F012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "DeviceActivityMonitor/Info.plist"; sourceTree = "<group>"; };
+		A3200000000000000000F013 /* DeviceActivityMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "DeviceActivityMonitor/DeviceActivityMonitor.entitlements"; sourceTree = "<group>"; };
+		A3200000000000000000F014 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "DeviceActivityMonitor/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		A3200000000000000000F020 /* ShieldConfiguration.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfiguration.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3200000000000000000F021 /* ShieldAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3200000000000000000F022 /* DeviceActivityMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeviceActivityMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3200000000000000000F030 /* ShieldStateStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateStoreTests.swift; sourceTree = "<group>"; };
+		A3200000000000000000F031 /* FocusShieldHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShieldHostTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -141,6 +217,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A3200000000000000000C011 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -150,6 +247,8 @@
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 				A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */,
 				A310000000000000000000F2 /* LaserWidgetStateTests.swift */,
+				A3200000000000000000F030 /* ShieldStateStoreTests.swift */,
+				A3200000000000000000F031 /* FocusShieldHostTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -193,6 +292,7 @@
 				9740EEB11CF90186004384FC /* Flutter */,
 				A30100000000000000000020 /* HealthBridge */,
 				A310000000000000000000A0 /* LifeOSWidgets */,
+				A3200000000000000000F000 /* FocusShieldExtensions */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -205,6 +305,9 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				A3100000000000000000000F /* LifeOSWidgets.appex */,
+				A3200000000000000000F020 /* ShieldConfiguration.appex */,
+				A3200000000000000000F021 /* ShieldAction.appex */,
+				A3200000000000000000F022 /* DeviceActivityMonitor.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -236,6 +339,33 @@
 				A30100000000000000000004 /* HealthBridgeSetup.swift */,
 			);
 			path = HealthBridge;
+			sourceTree = "<group>";
+		};
+		A3200000000000000000F000 /* FocusShieldExtensions */ = {
+			isa = PBXGroup;
+			children = (
+				A3200000000000000000F001 /* FocusShieldService.g.swift */,
+				A3200000000000000000F002 /* FocusShieldSetup.swift */,
+				A3200000000000000000F003 /* FocusShieldServiceHost.swift */,
+				A3200000000000000000F004 /* ShieldStateStore.swift */,
+				A3200000000000000000F005 /* ShieldApplier.swift */,
+				A3200000000000000000F006 /* ShieldConfigurationBuilder.swift */,
+				A3200000000000000000F007 /* ShieldSurfaceView.swift */,
+				A3200000000000000000F008 /* ShieldSelectionPicker.swift */,
+				A3200000000000000000F009 /* ShieldConfigurationExtension.swift */,
+				A3200000000000000000F00A /* ShieldActionExtension.swift */,
+				A3200000000000000000F00B /* DeviceActivityMonitorExtension.swift */,
+				A3200000000000000000F00C /* Info.plist */,
+				A3200000000000000000F00D /* ShieldConfiguration.entitlements */,
+				A3200000000000000000F00E /* PrivacyInfo.xcprivacy */,
+				A3200000000000000000F00F /* Info.plist */,
+				A3200000000000000000F010 /* ShieldAction.entitlements */,
+				A3200000000000000000F011 /* PrivacyInfo.xcprivacy */,
+				A3200000000000000000F012 /* Info.plist */,
+				A3200000000000000000F013 /* DeviceActivityMonitor.entitlements */,
+				A3200000000000000000F014 /* PrivacyInfo.xcprivacy */,
+			);
+			path = FocusShieldExtensions;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -291,6 +421,9 @@
 			);
 			dependencies = (
 				A31000000000000000000062 /* PBXTargetDependency */,
+				A3200000000000000000E002 /* PBXTargetDependency */,
+				A3200000000000000000E012 /* PBXTargetDependency */,
+				A3200000000000000000E022 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -299,6 +432,57 @@
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A3200000000000000000B001 /* ShieldConfigurationExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3200000000000000000B011 /* Build configuration list for PBXNativeTarget "ShieldConfigurationExtension" */;
+			buildPhases = (
+				A3200000000000000000C001 /* Sources */,
+				A3200000000000000000C011 /* Frameworks */,
+				A3200000000000000000C021 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShieldConfigurationExtension;
+			productName = ShieldConfigurationExtension;
+			productReference = A3200000000000000000F020 /* ShieldConfiguration.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A3200000000000000000B002 /* ShieldActionExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3200000000000000000B021 /* Build configuration list for PBXNativeTarget "ShieldActionExtension" */;
+			buildPhases = (
+				A3200000000000000000C002 /* Sources */,
+				A3200000000000000000C012 /* Frameworks */,
+				A3200000000000000000C022 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShieldActionExtension;
+			productName = ShieldActionExtension;
+			productReference = A3200000000000000000F021 /* ShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A3200000000000000000B003 /* DeviceActivityMonitorExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3200000000000000000B031 /* Build configuration list for PBXNativeTarget "DeviceActivityMonitorExtension" */;
+			buildPhases = (
+				A3200000000000000000C003 /* Sources */,
+				A3200000000000000000C013 /* Frameworks */,
+				A3200000000000000000C023 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeviceActivityMonitorExtension;
+			productName = DeviceActivityMonitorExtension;
+			productReference = A3200000000000000000F022 /* DeviceActivityMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -311,6 +495,15 @@
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
 					A31000000000000000000081 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					A3200000000000000000B001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					A3200000000000000000B002 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					A3200000000000000000B003 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 					331C8080294A63A400263BE5 = {
@@ -342,6 +535,9 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				A31000000000000000000081 /* LifeOSWidgets */,
+				A3200000000000000000B001 /* ShieldConfigurationExtension */,
+				A3200000000000000000B002 /* ShieldActionExtension */,
+				A3200000000000000000B003 /* DeviceActivityMonitorExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -370,6 +566,30 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				A30100000000000000000031 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C021 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3200000000000000000D110 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C022 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3200000000000000000D210 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C023 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3200000000000000000D310 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -433,6 +653,8 @@
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				A31000000000000000000041 /* HighlightSnapshotStoreTests.swift in Sources */,
 				A31000000000000000000042 /* LaserWidgetStateTests.swift in Sources */,
+				A3200000000000000000D00A /* ShieldStateStoreTests.swift in Sources */,
+				A3200000000000000000D00B /* FocusShieldHostTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -453,6 +675,46 @@
 				A31000000000000000000024 /* WidgetLiveActivityHost.swift in Sources */,
 				A31000000000000000000025 /* LifeOSWidgetSetup.swift in Sources */,
 				A31000000000000000000026 /* WidgetLiveActivityService.g.swift in Sources */,
+				A3200000000000000000D001 /* FocusShieldService.g.swift in Sources */,
+				A3200000000000000000D002 /* FocusShieldSetup.swift in Sources */,
+				A3200000000000000000D003 /* FocusShieldServiceHost.swift in Sources */,
+				A3200000000000000000D004 /* ShieldStateStore.swift in Sources */,
+				A3200000000000000000D005 /* ShieldApplier.swift in Sources */,
+				A3200000000000000000D006 /* ShieldConfigurationBuilder.swift in Sources */,
+				A3200000000000000000D007 /* ShieldSurfaceView.swift in Sources */,
+				A3200000000000000000D008 /* ShieldSelectionPicker.swift in Sources */,
+				A3200000000000000000D009 /* LifeOSTokens.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3200000000000000000D101 /* ShieldConfigurationExtension.swift in Sources */,
+				A3200000000000000000D106 /* ShieldConfigurationBuilder.swift in Sources */,
+				A3200000000000000000D107 /* ShieldSurfaceView.swift in Sources */,
+				A3200000000000000000D108 /* HighlightSnapshotStore.swift in Sources */,
+				A3200000000000000000D109 /* LifeOSTokens.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3200000000000000000D201 /* ShieldActionExtension.swift in Sources */,
+				A3200000000000000000D202 /* ShieldStateStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3200000000000000000C003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3200000000000000000D301 /* DeviceActivityMonitorExtension.swift in Sources */,
+				A3200000000000000000D302 /* ShieldApplier.swift in Sources */,
+				A3200000000000000000D303 /* ShieldStateStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -468,6 +730,21 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		A3200000000000000000E002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A3200000000000000000B001 /* ShieldConfigurationExtension */;
+			targetProxy = A3200000000000000000E001 /* PBXContainerItemProxy */;
+		};
+		A3200000000000000000E012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A3200000000000000000B002 /* ShieldActionExtension */;
+			targetProxy = A3200000000000000000E011 /* PBXContainerItemProxy */;
+		};
+		A3200000000000000000E022 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A3200000000000000000B003 /* DeviceActivityMonitorExtension */;
+			targetProxy = A3200000000000000000E021 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -860,6 +1137,285 @@
 			};
 			name = Release;
 		};
+		A3200000000000000000B012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/ShieldConfiguration/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.ShieldConfiguration;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A3200000000000000000B013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/ShieldConfiguration/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.ShieldConfiguration;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A3200000000000000000B014 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/ShieldConfiguration/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.ShieldConfiguration;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Profile;
+		};
+		A3200000000000000000B022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldAction/ShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/ShieldAction/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.ShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A3200000000000000000B023 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldAction/ShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/ShieldAction/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.ShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A3200000000000000000B024 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldAction/ShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/ShieldAction/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.ShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Profile;
+		};
+		A3200000000000000000B032 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/DeviceActivityMonitor/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.DeviceActivityMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A3200000000000000000B033 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/DeviceActivityMonitor/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.DeviceActivityMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A3200000000000000000B034 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusShieldExtensions/DeviceActivityMonitor/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lifeos.lifeosApp.DeviceActivityMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -899,6 +1455,36 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3200000000000000000B011 /* Build configuration list for PBXNativeTarget "ShieldConfigurationExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A3200000000000000000B012 /* Debug */,
+				A3200000000000000000B013 /* Release */,
+				A3200000000000000000B014 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3200000000000000000B021 /* Build configuration list for PBXNativeTarget "ShieldActionExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A3200000000000000000B022 /* Debug */,
+				A3200000000000000000B023 /* Release */,
+				A3200000000000000000B024 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3200000000000000000B031 /* Build configuration list for PBXNativeTarget "DeviceActivityMonitorExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A3200000000000000000B032 /* Debug */,
+				A3200000000000000000B033 /* Release */,
+				A3200000000000000000B034 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

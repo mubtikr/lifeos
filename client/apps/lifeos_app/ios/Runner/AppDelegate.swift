@@ -18,5 +18,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LifeOSWidgets") {
       LifeOSWidgetSetup.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FocusShield") {
+      FocusShieldSetup.register(messenger: registrar.messenger())
+    }
   }
 }
