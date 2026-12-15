@@ -30,7 +30,7 @@ DevicesApi devicesApi(Ref ref) => DevicesApi(buildContractClient());
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {
   final session = ref.watch(authSessionProvider);
-  final client = Dio(BaseOptions(baseUrl: lifeosApiBaseUrl));
+  final client = Dio(lifeosRequestOptions(baseUrl: lifeosApiBaseUrl));
   client.interceptors.add(
     JwtRefreshInterceptor(
       session: session,
