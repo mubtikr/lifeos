@@ -106,7 +106,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       final data = await ref.read(accountGatewayProvider).exportAllData();
       final dir = await getApplicationDocumentsDirectory();
-      final stamp = DateTime.now().toUtc().toIso8601String();
+      // Windows forbids ':' in filenames — the ISO timestamp (with colons)
+      // crashed the export on Windows builds (Doc 09 v3.8 platform rule).
+      final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(
+        ':',
+        '-',
+      );
       final file = File('${dir.path}/lifeos-export-$stamp.json');
       await file.writeAsString(
         const JsonEncoder.withIndent('  ').convert(data),
@@ -207,10 +212,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: ThemeMode.light,
                   label: l10n.appearanceLight,
                 ),
-                ChoiceOption(
-                  value: ThemeMode.dark,
-                  label: l10n.appearanceDark,
-                ),
+                ChoiceOption(value: ThemeMode.dark, label: l10n.appearanceDark),
               ],
               onSelected: (mode) =>
                   ref.read(appSettingsProvider.notifier).setThemeMode(mode),
