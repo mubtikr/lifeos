@@ -3,7 +3,7 @@ description: LifeOS — unified iOS, macOS, Windows, and Android client (Impelle
 publish_to: none
 # Pre-1.0 while Doc 05 phase 0 is in progress (task TASK-011 / Doc 09 v3.9 §1);
 # the release workflow synchronizes this line to X.Y.Z+<run> at each vX.Y.Z tag.
-version: 0.0.0+1
+version: 0.9.0+15
 
 environment:
   sdk: ^3.14.0
