@@ -7,6 +7,10 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
+use lifeos_application::connectors::{
+    ConnectorClock, ConnectorPorts, ConnectorRateLimiter, ConnectorRegistrationRepository,
+    ConnectorService, TokenVault,
+};
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
@@ -14,6 +18,11 @@ use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusSe
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
+};
+use lifeos_infrastructure::connectors::{
+    spawn_connector_sync_runtime, AesGcmVault, ClickUpAdapterFactory, ClickUpConfig,
+    ClickUpWebhookCodec, ConnectorSettings, InMemoryRateLimiter, PgConnectorRegistrationRepository,
+    PgExternalTaskRepository, SystemClock, TracingConnectorEventPublisher, ValkeySyncCursorStore,
 };
 use lifeos_infrastructure::finance::{
     PgAccountRepository, PgRecurringScheduleRepository, PgTransactionRepository,
@@ -61,8 +70,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .max_connections(10)
         .acquire_timeout(Duration::from_secs(5))
         .connect_lazy(&database_url)?;
-    let redis_client = redis::Client::open(valkey_url)?;
+    let redis_client = redis::Client::open(valkey_url.clone())?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
+    let connector_settings = ConnectorSettings::from_env()?;
+    let (connectors, connector_registrations) =
+        build_connector_service(pool.clone(), &redis_client, &connector_settings);
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
     let identity = build_identity_service(pool.clone());
@@ -74,11 +86,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         time_focus_store,
         Arc::new(TracingTimeFocusEventPublisher),
     ));
+    if let Err(error) = spawn_connector_sync_runtime(
+        connector_settings,
+        &valkey_url,
+        Arc::clone(&connectors),
+        connector_registrations,
+    )
+    .await
+    {
+        tracing::warn!(
+            %error,
+            "connector sync runtime unavailable; background delta sync disabled"
+        );
+    }
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
     )
     .with_auth(Arc::new(auth))
+    .with_connectors(connectors)
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
     .with_identity(Arc::new(identity))
@@ -121,6 +147,43 @@ fn build_auth_service(
         limiter,
         pairing,
     )
+}
+
+/// Builds the TASK-205A connector SDK service: encrypted vault, SQLx repos,
+/// per-workspace ClickUp adapters, the Valkey cursor store, and the
+/// `task.synced` publisher, plus the registration repository for the apalis
+/// sync scheduler.
+fn build_connector_service(
+    pool: sqlx::PgPool,
+    redis_client: &redis::Client,
+    settings: &ConnectorSettings,
+) -> (
+    Arc<ConnectorService>,
+    Arc<dyn ConnectorRegistrationRepository>,
+) {
+    let vault: Arc<dyn TokenVault> = Arc::new(AesGcmVault::new(pool.clone(), settings.vault_key));
+    let registrations: Arc<dyn ConnectorRegistrationRepository> =
+        Arc::new(PgConnectorRegistrationRepository::new(pool.clone()));
+    let clock: Arc<dyn ConnectorClock> = Arc::new(SystemClock);
+    let limiter: Arc<dyn ConnectorRateLimiter> =
+        Arc::new(InMemoryRateLimiter::per_minute(settings.rate_limit_per_min));
+    let adapters = ClickUpAdapterFactory::new(
+        Arc::clone(&vault),
+        limiter,
+        Arc::clone(&clock),
+        ClickUpConfig::new(settings.clickup_base_url.clone()),
+    );
+    let service = Arc::new(ConnectorService::new(ConnectorPorts {
+        registrations: Arc::clone(&registrations),
+        vault,
+        tasks: Arc::new(PgExternalTaskRepository::new(pool)),
+        adapters: Arc::new(adapters),
+        events: Arc::new(TracingConnectorEventPublisher),
+        cursors: Arc::new(ValkeySyncCursorStore::new(redis_client.clone())),
+        webhooks: Arc::new(ClickUpWebhookCodec),
+        clock,
+    }));
+    (service, registrations)
 }
 
 /// Builds the TASK-203A finance service: SQLx repos, tracing event publisher
