@@ -207,7 +207,9 @@ async fn stub_create_webhook(
         "",
         Some(body),
     );
-    Json(json!({ "id": "hook-123", "secret": "clickup-webhook-secret" }))
+    Json(
+        json!({ "id": "hook-123", "webhook": { "id": "hook-123", "secret": "clickup-webhook-secret" } }),
+    )
 }
 
 async fn stub_update_task(

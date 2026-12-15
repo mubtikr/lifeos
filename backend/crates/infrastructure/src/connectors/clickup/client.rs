@@ -453,14 +453,23 @@ impl ConnectorAdapter for ClickUpConnector {
         let hook = response
             .get("id")
             .and_then(Value::as_str)
+            .or_else(|| {
+                response
+                    .get("webhook")
+                    .and_then(|webhook| webhook.get("id"))
+                    .and_then(Value::as_str)
+            })
             .and_then(HookId::parse)
             .ok_or_else(|| NetError::InvalidResponse("ClickUp webhook id is missing".to_owned()))?;
-        // ClickUp returns the per-webhook signing secret on creation; persist
-        // it into the encrypted credentials so inbound `X-Signature` headers
-        // verify against the platform secret rather than a local placeholder.
+        // ClickUp returns the per-webhook signing secret on creation nested at
+        // `webhook.secret` (older payloads put it at the top level); persist it
+        // into the encrypted credentials so inbound `X-Signature` headers verify
+        // against the platform secret rather than a local placeholder.
         if let Some(secret) = response
-            .get("secret")
+            .get("webhook")
+            .and_then(|webhook| webhook.get("secret"))
             .and_then(Value::as_str)
+            .or_else(|| response.get("secret").and_then(Value::as_str))
             .map(str::trim)
             .filter(|secret| !secret.is_empty())
         {
