@@ -1,0 +1,39 @@
+{
+  "type": "banque_misr",
+  "institution": "Banque Misr",
+  "display_name_en": "Banque Misr",
+  "display_name_ar": "بنك مصر",
+  "sender_ids": [
+    "BanqueMisr",
+    "BMisr"
+  ],
+  "trigger_keywords_en": [
+    "debited",
+    "credited",
+    "card",
+    "available balance"
+  ],
+  "trigger_keywords_ar": [
+    "تم خصم",
+    "تم ايداع",
+    "بطاقتك",
+    "الرصيد المتاح"
+  ],
+  "currencies": [
+    "EGP",
+    "USD"
+  ],
+  "automation": {
+    "trigger": "message_received",
+    "run_immediately": true,
+    "filter_by_sender": true
+  },
+  "intent": {
+    "name": "CaptureBankSmsIntent",
+    "parameters": {
+      "rawText": "Shortcut Input (Message content)",
+      "sender": "Shortcut Input (Sender)",
+      "timestamp": "Optional — omit for a stable sender+text key; wire the message date when available"
+    }
+  }
+}

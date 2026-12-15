@@ -1,0 +1,39 @@
+{
+  "type": "nbe",
+  "institution": "National Bank of Egypt",
+  "display_name_en": "NBE",
+  "display_name_ar": "البنك الأهلي المصري",
+  "sender_ids": [
+    "NBE",
+    "NBEgypt"
+  ],
+  "trigger_keywords_en": [
+    "debited",
+    "credited",
+    "account",
+    "balance"
+  ],
+  "trigger_keywords_ar": [
+    "تم سحب",
+    "تم خصم",
+    "البنك الاهلي المصري",
+    "حسابكم"
+  ],
+  "currencies": [
+    "EGP",
+    "USD"
+  ],
+  "automation": {
+    "trigger": "message_received",
+    "run_immediately": true,
+    "filter_by_sender": true
+  },
+  "intent": {
+    "name": "CaptureBankSmsIntent",
+    "parameters": {
+      "rawText": "Shortcut Input (Message content)",
+      "sender": "Shortcut Input (Sender)",
+      "timestamp": "Optional — omit for a stable sender+text key; wire the message date when available"
+    }
+  }
+}
