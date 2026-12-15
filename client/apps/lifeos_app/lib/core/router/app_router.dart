@@ -8,6 +8,7 @@ import 'package:lifeos_app/features/auth/presentation/login_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/mac_pairing_signin_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/reset_password_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/scanner_screen.dart';
+import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
@@ -129,6 +130,12 @@ class AppRouter {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      // TASK-105: Laser Mode bypass channels (Doc 02 §2.3), opened by the
+      // ShieldAction extension's pending bypass request.
+      GoRoute(
+        path: BypassFlowScreen.routePath,
+        builder: (context, state) => const BypassFlowScreen(),
       ),
     ],
   );
