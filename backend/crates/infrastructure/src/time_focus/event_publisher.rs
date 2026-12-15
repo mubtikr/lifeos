@@ -44,6 +44,7 @@ impl TimeFocusEventPublisher for TracingTimeFocusEventPublisher {
                 session_id,
                 active,
                 mode,
+                pause_kind,
             } => {
                 tracing::info!(
                     event = "laser.state_changed",
@@ -51,6 +52,7 @@ impl TimeFocusEventPublisher for TracingTimeFocusEventPublisher {
                     session_id = %session_id,
                     active,
                     mode,
+                    pause_kind = pause_kind.map(lifeos_domain::time_focus::PauseKind::as_str),
                     "time/focus domain event"
                 );
             }

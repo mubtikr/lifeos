@@ -127,6 +127,14 @@ impl AppState {
         self
     }
 
+    /// Reuses a shared WebSocket room hub so the laser sync publisher and the
+    /// `/api/v1/ws` handler fan out through the same registry (TASK-107).
+    #[must_use]
+    pub fn with_hub(mut self, hub: Arc<ws::WsHub>) -> Self {
+        self.hub = hub;
+        self
+    }
+
     /// Returns the auth services when this instance is configured for them.
     #[must_use]
     pub fn auth(&self) -> Option<&AuthService> {

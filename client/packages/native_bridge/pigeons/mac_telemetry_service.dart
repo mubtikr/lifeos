@@ -48,4 +48,8 @@ abstract class MacTelemetryService {
   /// Brings the main app window to the front (Empty-state CTA).
   @async
   void showMainWindow();
+
+  /// Closes the frontmost browser tab (TASK-107 Drift Interceptor action).
+  @async
+  bool closeFrontmostBrowserTab();
 }

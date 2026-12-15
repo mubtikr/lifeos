@@ -13,6 +13,10 @@ final class MacTelemetryServiceHost: NSObject, MacTelemetryService, @unchecked S
   private let poller: ActivityPoller?
   private let statusItem: StatusItemController
   private let popover: PopoverWindowController
+  private let driftDetector = DriftDetector()
+  private let driftBanner = DriftBannerWindowController()
+  private let laserWatcher = LaserSyncWatcher()
+  private var bannerVisible = false
   private var hotkey: GlobalHotkey?
 
   override init() {
@@ -41,8 +45,72 @@ final class MacTelemetryServiceHost: NSObject, MacTelemetryService, @unchecked S
       guard let self else { return }
       MacTelemetryServiceSetup.setUp(binaryMessenger: messenger, api: self)
     }
+    // TASK-107: drift detection feeds the floating Drift Interceptor banner.
+    poller?.onBlocks = { [weak self] blocks in
+      self?.handle(blocks: blocks)
+    }
+    // TASK-107: iPhone-initiated Laser transitions reflect on the Mac <2s.
+    laserWatcher.onSignal = { [weak self] signal in
+      self?.applyLaserSync(signal)
+    }
+    if let token = KeychainSessionReader.accessToken, !token.isEmpty {
+      laserWatcher.start(token: token)
+    }
     // The menu-bar daemon is resident: sampling starts with the app.
     poller?.start()
+  }
+
+  private func handle(blocks: [TelemetryBlock]) {
+    var fired: DriftTrigger?
+    for block in blocks {
+      let at =
+        ISO8601DateFormatter.lifeosFractional.date(from: block.startedAt)
+        ?? ISO8601DateFormatter.lifeosPlain.date(from: block.startedAt)
+        ?? Date()
+      if let trigger = driftDetector.record(
+        focusClass: block.focusClass,
+        domain: block.sanitizedDomain,
+        durationSec: block.durationSec,
+        at: at
+      ) {
+        fired = trigger
+      }
+    }
+    if let trigger = fired {
+      presentDriftBanner(trigger)
+    } else if blocks.contains(where: { $0.focusClass != "drift" }) {
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.bannerVisible else { return }
+        self.bannerVisible = false
+        self.driftBanner.hide()
+      }
+    }
+  }
+
+  private func presentDriftBanner(_ trigger: DriftTrigger) {
+    guard trigger.strictImmediate
+      || trigger.minutes >= DriftDetector.thresholdMinutes
+    else { return }
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      self.bannerVisible = true
+      self.driftBanner.show()
+    }
+  }
+
+  private func applyLaserSync(_ signal: LaserSyncSignal) {
+    driftDetector.setLaser(active: signal.active, mode: signal.mode)
+    if signal.active {
+      driftDetector.reset()
+    }
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      self.statusItem.applyLaserSync(active: signal.active)
+      if signal.active, self.bannerVisible {
+        self.bannerVisible = false
+        self.driftBanner.hide()
+      }
+    }
   }
 
   // MARK: - MacTelemetryService
@@ -78,6 +146,11 @@ final class MacTelemetryServiceHost: NSObject, MacTelemetryService, @unchecked S
 
   func updateSessionToken(token: String, deviceId: String) async throws {
     flusher?.updateToken(token: token, deviceId: deviceId)
+    laserWatcher.start(token: token)
+  }
+
+  func closeFrontmostBrowserTab() async throws -> Bool {
+    BrowserTabCloser.closeFrontmostTab()
   }
 
   func updateStatusSnapshot(statusJson: String) async throws {
@@ -95,4 +168,20 @@ final class MacTelemetryServiceHost: NSObject, MacTelemetryService, @unchecked S
       }
     }
   }
+}
+
+extension ISO8601DateFormatter {
+  /// Server timestamps may carry fractional seconds.
+  static let lifeosFractional: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter
+  }()
+
+  /// Plain `YYYY-MM-DDTHH:MM:SSZ` timestamps.
+  static let lifeosPlain: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    return formatter
+  }()
 }

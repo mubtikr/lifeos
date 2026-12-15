@@ -60,7 +60,13 @@ use utoipa::OpenApi;
         crate::time_focus::routes::photo_upload,
         crate::time_focus::telemetry_routes::ingest_telemetry_batch,
         crate::time_focus::telemetry_routes::telemetry_summary,
-        crate::time_focus::laser_routes::toggle_laser
+        crate::time_focus::laser_routes::toggle_laser,
+        crate::time_focus::laser_routes::start_laser,
+        crate::time_focus::laser_routes::complete_laser,
+        crate::time_focus::laser_routes::prayer_pause_laser,
+        crate::time_focus::laser_routes::get_prayer_auto_pause,
+        crate::time_focus::laser_routes::put_prayer_auto_pause,
+        crate::time_focus::laser_routes::drift_context
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -134,6 +140,9 @@ use utoipa::OpenApi;
         crate::time_focus::dto::TelemetrySummaryResponse,
         crate::time_focus::dto::LaserSessionDto,
         crate::time_focus::dto::LaserToggleResponse,
+        crate::time_focus::dto::LaserStartRequest,
+        crate::time_focus::dto::PrayerAutoPauseSettingsDto,
+        crate::time_focus::dto::DriftContextDto,
         crate::problem::ProblemDetails
     ))
 )]

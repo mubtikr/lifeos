@@ -23,6 +23,7 @@ pub(super) struct LaserRow {
     pub(super) ended_at: Option<chrono::DateTime<Utc>>,
     pub(super) mode: String,
     pub(super) client_event_id: Option<String>,
+    pub(super) pause_kind: Option<String>,
 }
 
 impl From<LaserRow> for LaserSessionRecord {
@@ -34,12 +35,16 @@ impl From<LaserRow> for LaserSessionRecord {
             ended_at: row.ended_at,
             mode: row.mode,
             client_event_id: row.client_event_id,
+            pause_kind: row
+                .pause_kind
+                .as_deref()
+                .and_then(lifeos_domain::time_focus::PauseKind::parse),
         }
     }
 }
 
 pub(super) const LASER_COLUMNS: &str =
-    "id, highlight_id, started_at, ended_at, mode, client_event_id";
+    "id, highlight_id, started_at, ended_at, mode, client_event_id, pause_kind";
 
 #[async_trait]
 impl TelemetryStore for PgTimeFocusStore {

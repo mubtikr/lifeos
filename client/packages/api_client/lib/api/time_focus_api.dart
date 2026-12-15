@@ -157,6 +157,286 @@ class TimeFocusApi {
     return null;
   }
 
+  /// `POST /api/v1/laser/complete`: ends the active Laser session cleanly and pushes `laser.sync` (`active: false`) to paired devices.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  Future<Response> laserCompleteWithHttpInfo(
+    String idempotencyKey,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/complete';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/laser/complete`: ends the active Laser session cleanly and pushes `laser.sync` (`active: false`) to paired devices.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  Future<LaserToggleResponse?> laserComplete(
+    String idempotencyKey,
+  ) async {
+    final response = await laserCompleteWithHttpInfo(
+      idempotencyKey,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'LaserToggleResponse',
+      ) as LaserToggleResponse;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/laser/drift-context`: today's Highlight + Anti-Vision excerpt the macOS Drift Interceptor banner renders (TASK-107).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> laserDriftContextWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/drift-context';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/laser/drift-context`: today's Highlight + Anti-Vision excerpt the macOS Drift Interceptor banner renders (TASK-107).
+  Future<DriftContextDto?> laserDriftContext() async {
+    final response = await laserDriftContextWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DriftContextDto',
+      ) as DriftContextDto;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/laser/settings/prayer-auto-pause`: current opt-in value.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> laserPrayerAutoPauseGetWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/settings/prayer-auto-pause';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/laser/settings/prayer-auto-pause`: current opt-in value.
+  Future<PrayerAutoPauseSettingsDto?> laserPrayerAutoPauseGet() async {
+    final response = await laserPrayerAutoPauseGetWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'PrayerAutoPauseSettingsDto',
+      ) as PrayerAutoPauseSettingsDto;
+    }
+    return null;
+  }
+
+  /// `PUT /api/v1/laser/settings/prayer-auto-pause`: opt in/out of Prayer Auto-Pause.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [PrayerAutoPauseSettingsDto] prayerAutoPauseSettingsDto (required):
+  Future<Response> laserPrayerAutoPausePutWithHttpInfo(
+    PrayerAutoPauseSettingsDto prayerAutoPauseSettingsDto,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/settings/prayer-auto-pause';
+
+    // ignore: prefer_final_locals
+    Object? postBody = prayerAutoPauseSettingsDto;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PUT /api/v1/laser/settings/prayer-auto-pause`: opt in/out of Prayer Auto-Pause.
+  ///
+  /// Parameters:
+  ///
+  /// * [PrayerAutoPauseSettingsDto] prayerAutoPauseSettingsDto (required):
+  Future<PrayerAutoPauseSettingsDto?> laserPrayerAutoPausePut(
+    PrayerAutoPauseSettingsDto prayerAutoPauseSettingsDto,
+  ) async {
+    final response = await laserPrayerAutoPausePutWithHttpInfo(
+      prayerAutoPauseSettingsDto,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'PrayerAutoPauseSettingsDto',
+      ) as PrayerAutoPauseSettingsDto;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/laser/prayer-pause`: clean Adhan pause (no bypass penalty) when Prayer Auto-Pause is enabled (TASK-107 AC2).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  Future<Response> laserPrayerPauseWithHttpInfo(
+    String idempotencyKey,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/prayer-pause';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/laser/prayer-pause`: clean Adhan pause (no bypass penalty) when Prayer Auto-Pause is enabled (TASK-107 AC2).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  Future<LaserToggleResponse?> laserPrayerPause(
+    String idempotencyKey,
+  ) async {
+    final response = await laserPrayerPauseWithHttpInfo(
+      idempotencyKey,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'LaserToggleResponse',
+      ) as LaserToggleResponse;
+    }
+    return null;
+  }
+
   /// `POST /api/v1/laser/sessions/toggle`: starts a Laser session for today's Highlight, or pauses the active one; emits `laser.state_changed`.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -204,6 +484,77 @@ class TimeFocusApi {
   ) async {
     final response = await laserSessionsToggleWithHttpInfo(
       idempotencyKey,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'LaserToggleResponse',
+      ) as LaserToggleResponse;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/laser/start`: starts a Laser session for today's Highlight and pushes `laser.sync` to every paired device (TASK-107 AC1).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  ///
+  /// * [LaserStartRequest] laserStartRequest (required):
+  Future<Response> laserStartWithHttpInfo(
+    String idempotencyKey,
+    LaserStartRequest laserStartRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/laser/start';
+
+    // ignore: prefer_final_locals
+    Object? postBody = laserStartRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/laser/start`: starts a Laser session for today's Highlight and pushes `laser.sync` to every paired device (TASK-107 AC1).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Mandatory deduplication key (Doc 07 §3.1-3)
+  ///
+  /// * [LaserStartRequest] laserStartRequest (required):
+  Future<LaserToggleResponse?> laserStart(
+    String idempotencyKey,
+    LaserStartRequest laserStartRequest,
+  ) async {
+    final response = await laserStartWithHttpInfo(
+      idempotencyKey,
+      laserStartRequest,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));

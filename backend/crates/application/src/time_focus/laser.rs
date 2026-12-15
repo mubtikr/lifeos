@@ -1,24 +1,31 @@
-//! Laser Mode use case (TASK-106): one 1-click toggle that starts a Laser
-//! session for today's Highlight or pauses the active one, emitting
-//! `laser.state_changed` (Doc 07 §3.3).
+//! Laser Mode use case (TASK-106, extended by TASK-107): one 1-click toggle
+//! plus explicit start/complete/prayer-pause verbs. Every transition emits
+//! `laser.state_changed` (Doc 07 §3.3), which the sync publisher fans out as
+//! a `laser.sync` WS envelope + APNs silent push (Doc 02 §2.2).
 
 use std::sync::Arc;
 
-use lifeos_domain::time_focus::{next_action, HighlightStatus, LaserAction, LaserMode};
+use lifeos_domain::time_focus::{next_action, HighlightStatus, LaserAction, LaserMode, PauseKind};
 use uuid::Uuid;
 
 use super::error::TimeFocusError;
 use super::event::TimeFocusEvent;
-use super::ports::{LaserSessionRecord, LaserStore, TimeFocusEventPublisher, TimeFocusStore};
+use super::ports::{
+    DriftContext, LaserSessionRecord, LaserStore, LaserSyncStore, TimeFocusEventPublisher,
+    TimeFocusStore,
+};
 
-/// The outcome of one Laser toggle.
+/// Adhan auto-pause window (Doc 02 §6.2: "paused for up to 20 minutes").
+pub const PRAYER_AUTO_PAUSE_MAX_MINUTES: i64 = 20;
+
+/// The outcome of one Laser transition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaserToggleView {
     /// True when a session is now active.
     pub active: bool,
     /// True when this `Idempotency-Key` had already been applied.
     pub replayed: bool,
-    /// The session started, paused, or previously written.
+    /// The session started, paused, completed, or previously written.
     pub session: LaserSessionRecord,
 }
 
@@ -27,6 +34,7 @@ pub struct LaserService {
     store: Arc<dyn LaserStore>,
     time_focus: Arc<dyn TimeFocusStore>,
     events: Arc<dyn TimeFocusEventPublisher>,
+    sync_store: Option<Arc<dyn LaserSyncStore>>,
 }
 
 impl LaserService {
@@ -41,7 +49,15 @@ impl LaserService {
             store,
             time_focus,
             events,
+            sync_store: None,
         }
+    }
+
+    /// Attaches the settings/drift/push-token store (TASK-107).
+    #[must_use]
+    pub fn with_sync_store(mut self, sync_store: Arc<dyn LaserSyncStore>) -> Self {
+        self.sync_store = Some(sync_store);
+        self
     }
 
     /// Toggles Laser Mode for today's Highlight. A replayed `Idempotency-Key`
@@ -52,71 +68,215 @@ impl LaserService {
         idempotency_key: &str,
     ) -> Result<LaserToggleView, TimeFocusError> {
         let key = required_key(idempotency_key)?;
-        if let Some(existing) = self.store.find_laser_by_client_event(user_id, key).await? {
-            let active = existing.ended_at.is_none();
-            return Ok(LaserToggleView {
-                active,
-                replayed: true,
-                session: existing,
-            });
+        if let Some(replay) = self.replay(user_id, key).await? {
+            return Ok(replay);
         }
         let active = self.store.active_laser_session(user_id).await?;
         match next_action(active.is_some()) {
             LaserAction::Pause => {
                 let Some(current) = active else {
-                    return Err(TimeFocusError::NotFound("active Laser session"));
+                    return Err(TimeFocusError::NoActiveLaserSession);
                 };
-                let Some(paused) = self.store.pause_laser(user_id, current.id, key).await? else {
-                    return Err(TimeFocusError::NotFound("active Laser session"));
-                };
-                self.events
-                    .publish(
-                        user_id,
-                        TimeFocusEvent::LaserStateChanged {
-                            session_id: paused.id,
-                            active: false,
-                            mode: paused.mode.clone(),
-                        },
-                    )
-                    .await;
+                let paused = self
+                    .pause_session(user_id, current.id, key, PauseKind::User)
+                    .await?;
                 Ok(LaserToggleView {
                     active: false,
                     replayed: false,
                     session: paused,
                 })
             }
-            LaserAction::Start => {
-                let today = self.time_focus.today_in_user_timezone(user_id).await?;
-                let highlight = self
-                    .time_focus
-                    .find_highlight(user_id, today)
-                    .await?
-                    .filter(|record| record.status == HighlightStatus::Locked)
-                    .ok_or(TimeFocusError::NoActiveHighlight)?;
-                let Some(session) = self
-                    .store
-                    .start_laser(user_id, highlight.id, LaserMode::Standard.as_str(), key)
-                    .await?
-                else {
-                    return Err(TimeFocusError::LaserAlreadyActive);
-                };
-                self.events
-                    .publish(
-                        user_id,
-                        TimeFocusEvent::LaserStateChanged {
-                            session_id: session.id,
-                            active: true,
-                            mode: session.mode.clone(),
-                        },
-                    )
-                    .await;
-                Ok(LaserToggleView {
-                    active: true,
-                    replayed: false,
-                    session,
-                })
-            }
+            LaserAction::Start => self.start_session(user_id, key, LaserMode::Standard).await,
         }
+    }
+
+    /// `POST /api/v1/laser/start`: explicitly starts a session for today's
+    /// locked Highlight in `mode`. Replays return the stored row; an active
+    /// session is a 409 `laser_already_active`.
+    pub async fn start(
+        &self,
+        user_id: Uuid,
+        idempotency_key: &str,
+        mode: LaserMode,
+    ) -> Result<LaserToggleView, TimeFocusError> {
+        let key = required_key(idempotency_key)?;
+        if let Some(replay) = self.replay(user_id, key).await? {
+            return Ok(replay);
+        }
+        self.start_session(user_id, key, mode).await
+    }
+
+    /// `POST /api/v1/laser/complete`: ends the active session cleanly
+    /// (`active: false`, no pause provenance, no bypass penalty).
+    pub async fn complete(
+        &self,
+        user_id: Uuid,
+        idempotency_key: &str,
+    ) -> Result<LaserToggleView, TimeFocusError> {
+        let key = required_key(idempotency_key)?;
+        if let Some(replay) = self.replay(user_id, key).await? {
+            return Ok(replay);
+        }
+        let current = self
+            .store
+            .active_laser_session(user_id)
+            .await?
+            .ok_or(TimeFocusError::NoActiveLaserSession)?;
+        let completed = self
+            .store
+            .complete_laser(user_id, current.id, key)
+            .await?
+            .ok_or(TimeFocusError::NoActiveLaserSession)?;
+        self.emit_transition(user_id, &completed, false, None).await;
+        Ok(LaserToggleView {
+            active: false,
+            replayed: false,
+            session: completed,
+        })
+    }
+
+    /// `POST /api/v1/laser/prayer-pause`: clean Adhan pause with no bypass
+    /// penalty, only when the user opted into Prayer Auto-Pause.
+    pub async fn prayer_pause(
+        &self,
+        user_id: Uuid,
+        idempotency_key: &str,
+    ) -> Result<LaserToggleView, TimeFocusError> {
+        let key = required_key(idempotency_key)?;
+        if let Some(replay) = self.replay(user_id, key).await? {
+            return Ok(replay);
+        }
+        if !self.prayer_auto_pause_enabled(user_id).await? {
+            return Err(TimeFocusError::PrayerAutoPauseDisabled);
+        }
+        let current = self
+            .store
+            .active_laser_session(user_id)
+            .await?
+            .ok_or(TimeFocusError::NoActiveLaserSession)?;
+        let paused = self
+            .pause_session(user_id, current.id, key, PauseKind::Prayer)
+            .await?;
+        Ok(LaserToggleView {
+            active: false,
+            replayed: false,
+            session: paused,
+        })
+    }
+
+    /// Whether the user enabled Prayer Auto-Pause (default `false`).
+    pub async fn prayer_auto_pause_enabled(&self, user_id: Uuid) -> Result<bool, TimeFocusError> {
+        let store = self
+            .sync_store
+            .as_ref()
+            .ok_or(TimeFocusError::Unavailable("laser sync settings"))?;
+        store.prayer_auto_pause_enabled(user_id).await
+    }
+
+    /// Upserts the opt-in Prayer Auto-Pause rule.
+    pub async fn set_prayer_auto_pause(
+        &self,
+        user_id: Uuid,
+        enabled: bool,
+    ) -> Result<bool, TimeFocusError> {
+        let store = self
+            .sync_store
+            .as_ref()
+            .ok_or(TimeFocusError::Unavailable("laser sync settings"))?;
+        store.set_prayer_auto_pause(user_id, enabled).await
+    }
+
+    /// Today's Highlight + Anti-Vision excerpt for the macOS drift banner.
+    pub async fn drift_context(&self, user_id: Uuid) -> Result<DriftContext, TimeFocusError> {
+        let store = self
+            .sync_store
+            .as_ref()
+            .ok_or(TimeFocusError::Unavailable("laser sync settings"))?;
+        let today = self.time_focus.today_in_user_timezone(user_id).await?;
+        store.drift_context(user_id, today).await
+    }
+
+    async fn replay(
+        &self,
+        user_id: Uuid,
+        key: &str,
+    ) -> Result<Option<LaserToggleView>, TimeFocusError> {
+        let Some(existing) = self.store.find_laser_by_client_event(user_id, key).await? else {
+            return Ok(None);
+        };
+        let active = existing.ended_at.is_none();
+        Ok(Some(LaserToggleView {
+            active,
+            replayed: true,
+            session: existing,
+        }))
+    }
+
+    async fn start_session(
+        &self,
+        user_id: Uuid,
+        key: &str,
+        mode: LaserMode,
+    ) -> Result<LaserToggleView, TimeFocusError> {
+        let today = self.time_focus.today_in_user_timezone(user_id).await?;
+        let highlight = self
+            .time_focus
+            .find_highlight(user_id, today)
+            .await?
+            .filter(|record| record.status == HighlightStatus::Locked)
+            .ok_or(TimeFocusError::NoActiveHighlight)?;
+        let Some(session) = self
+            .store
+            .start_laser(user_id, highlight.id, mode.as_str(), key)
+            .await?
+        else {
+            return Err(TimeFocusError::LaserAlreadyActive);
+        };
+        self.emit_transition(user_id, &session, true, None).await;
+        Ok(LaserToggleView {
+            active: true,
+            replayed: false,
+            session,
+        })
+    }
+
+    async fn pause_session(
+        &self,
+        user_id: Uuid,
+        session_id: Uuid,
+        key: &str,
+        kind: PauseKind,
+    ) -> Result<LaserSessionRecord, TimeFocusError> {
+        let Some(paused) = self
+            .store
+            .pause_laser(user_id, session_id, key, kind)
+            .await?
+        else {
+            return Err(TimeFocusError::NoActiveLaserSession);
+        };
+        self.emit_transition(user_id, &paused, false, Some(kind))
+            .await;
+        Ok(paused)
+    }
+
+    async fn emit_transition(
+        &self,
+        user_id: Uuid,
+        session: &LaserSessionRecord,
+        active: bool,
+        pause_kind: Option<PauseKind>,
+    ) {
+        self.events
+            .publish(
+                user_id,
+                TimeFocusEvent::LaserStateChanged {
+                    session_id: session.id,
+                    active,
+                    mode: session.mode.clone(),
+                    pause_kind,
+                },
+            )
+            .await;
     }
 }
 
@@ -205,6 +365,7 @@ mod tests {
                 ended_at: None,
                 mode: mode.to_owned(),
                 client_event_id: Some(client_event_id.to_owned()),
+                pause_kind: None,
             };
             self.sessions
                 .lock()
@@ -222,6 +383,7 @@ mod tests {
             user_id: Uuid,
             session_id: Uuid,
             client_event_id: &str,
+            pause_kind: PauseKind,
         ) -> Result<Option<LaserSessionRecord>, TimeFocusError> {
             let mut sessions = self.sessions.lock().unwrap();
             let Some(record) = sessions.get_mut(&session_id) else {
@@ -232,6 +394,7 @@ mod tests {
             }
             let paused = LaserSessionRecord {
                 ended_at: Some(Utc::now()),
+                pause_kind: Some(pause_kind),
                 ..record.clone()
             };
             *record = paused.clone();
@@ -240,6 +403,32 @@ mod tests {
                 .unwrap()
                 .insert((user_id, client_event_id.to_owned()), session_id);
             Ok(Some(paused))
+        }
+
+        async fn complete_laser(
+            &self,
+            user_id: Uuid,
+            session_id: Uuid,
+            client_event_id: &str,
+        ) -> Result<Option<LaserSessionRecord>, TimeFocusError> {
+            let mut sessions = self.sessions.lock().unwrap();
+            let Some(record) = sessions.get_mut(&session_id) else {
+                return Ok(None);
+            };
+            if record.ended_at.is_some() {
+                return Ok(None);
+            }
+            let completed = LaserSessionRecord {
+                ended_at: Some(Utc::now()),
+                pause_kind: None,
+                ..record.clone()
+            };
+            *record = completed.clone();
+            self.keys
+                .lock()
+                .unwrap()
+                .insert((user_id, client_event_id.to_owned()), session_id);
+            Ok(Some(completed))
         }
     }
 
@@ -323,6 +512,53 @@ mod tests {
     }
 
     #[derive(Default)]
+    struct FakeSyncStore {
+        prayer_enabled: Mutex<bool>,
+        tokens: Mutex<Vec<String>>,
+        excerpt: Mutex<Option<String>>,
+    }
+
+    #[async_trait]
+    impl LaserSyncStore for FakeSyncStore {
+        async fn prayer_auto_pause_enabled(&self, _user_id: Uuid) -> Result<bool, TimeFocusError> {
+            Ok(*self.prayer_enabled.lock().unwrap())
+        }
+
+        async fn set_prayer_auto_pause(
+            &self,
+            _user_id: Uuid,
+            enabled: bool,
+        ) -> Result<bool, TimeFocusError> {
+            *self.prayer_enabled.lock().unwrap() = enabled;
+            Ok(enabled)
+        }
+
+        async fn drift_context(
+            &self,
+            _user_id: Uuid,
+            _today: NaiveDate,
+        ) -> Result<DriftContext, TimeFocusError> {
+            Ok(DriftContext {
+                highlight_title: Some("Ship the banner".to_owned()),
+                highlight_incomplete: true,
+                anti_vision_excerpt: self.excerpt.lock().unwrap().clone(),
+            })
+        }
+
+        async fn apns_tokens(&self, _user_id: Uuid) -> Result<Vec<String>, TimeFocusError> {
+            Ok(self.tokens.lock().unwrap().clone())
+        }
+
+        async fn prayer_pauses_due(
+            &self,
+            _now: chrono::DateTime<Utc>,
+            _max_pause_minutes: i64,
+        ) -> Result<Vec<super::super::ports::DuePrayerPause>, TimeFocusError> {
+            Ok(vec![])
+        }
+    }
+
+    #[derive(Default)]
     struct RecordingPublisher {
         events: Mutex<Vec<(Uuid, TimeFocusEvent)>>,
     }
@@ -363,6 +599,23 @@ mod tests {
         (service, events, today)
     }
 
+    fn service_with_sync(
+        highlight: Option<HighlightRecord>,
+        prayer_enabled: bool,
+    ) -> (LaserService, Arc<RecordingPublisher>, Arc<FakeSyncStore>) {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let events = Arc::new(RecordingPublisher::default());
+        let sync = Arc::new(FakeSyncStore::default());
+        *sync.prayer_enabled.lock().unwrap() = prayer_enabled;
+        let service = LaserService::new(
+            Arc::new(FakeLaserStore::default()),
+            Arc::new(FakeTimeFocusStore { today, highlight }),
+            events.clone(),
+        )
+        .with_sync_store(sync.clone());
+        (service, events, sync)
+    }
+
     #[tokio::test]
     async fn toggle_starts_then_pauses_and_emits_state_changed_once_per_transition() {
         let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
@@ -373,22 +626,32 @@ mod tests {
         assert!(started.active);
         assert!(!started.replayed);
         assert!(started.session.ended_at.is_none());
+        assert_eq!(started.session.pause_kind, None);
 
         let paused = service.toggle(user, "key-pause").await.unwrap();
         assert!(!paused.active);
         assert!(!paused.replayed);
         assert_eq!(paused.session.id, started.session.id);
         assert!(paused.session.ended_at.is_some());
+        assert_eq!(paused.session.pause_kind, Some(PauseKind::User));
 
         let recorded = events.events.lock().unwrap();
         assert_eq!(recorded.len(), 2, "one event per transition");
         assert!(matches!(
             recorded[0].1,
-            TimeFocusEvent::LaserStateChanged { active: true, .. }
+            TimeFocusEvent::LaserStateChanged {
+                active: true,
+                pause_kind: None,
+                ..
+            }
         ));
         assert!(matches!(
             recorded[1].1,
-            TimeFocusEvent::LaserStateChanged { active: false, .. }
+            TimeFocusEvent::LaserStateChanged {
+                active: false,
+                pause_kind: Some(PauseKind::User),
+                ..
+            }
         ));
     }
 
@@ -413,5 +676,125 @@ mod tests {
         let error = service.toggle(user, "key-start").await.unwrap_err();
         assert!(matches!(error, TimeFocusError::NoActiveHighlight));
         assert!(events.events.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn start_and_complete_emit_active_transitions_with_requested_mode() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let (service, events, _) = service(Some(locked_highlight(today)));
+        let user = Uuid::new_v4();
+
+        let started = service
+            .start(user, "verb-start", LaserMode::DeepLock)
+            .await
+            .unwrap();
+        assert!(started.active);
+        assert_eq!(started.session.mode, "deep_lock");
+        let conflict = service
+            .start(user, "verb-start-2", LaserMode::Standard)
+            .await
+            .unwrap_err();
+        assert!(matches!(conflict, TimeFocusError::LaserAlreadyActive));
+
+        let completed = service.complete(user, "verb-complete").await.unwrap();
+        assert!(!completed.active);
+        assert!(completed.session.ended_at.is_some());
+        assert_eq!(completed.session.pause_kind, None);
+        let none_left = service.complete(user, "verb-complete-2").await.unwrap_err();
+        assert!(matches!(none_left, TimeFocusError::NoActiveLaserSession));
+        assert!(
+            service
+                .start(user, "verb-start", LaserMode::Standard)
+                .await
+                .unwrap()
+                .replayed
+        );
+
+        let recorded = events.events.lock().unwrap();
+        assert_eq!(recorded.len(), 2);
+        assert!(matches!(
+            recorded[1].1,
+            TimeFocusEvent::LaserStateChanged {
+                active: false,
+                pause_kind: None,
+                ..
+            }
+        ));
+    }
+
+    #[tokio::test]
+    async fn prayer_pause_requires_enabled_rule() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let (service, events, _) = service_with_sync(Some(locked_highlight(today)), false);
+        let user = Uuid::new_v4();
+        service
+            .start(user, "start-1", LaserMode::Standard)
+            .await
+            .unwrap();
+        let error = service.prayer_pause(user, "prayer-1").await.unwrap_err();
+        assert!(matches!(error, TimeFocusError::PrayerAutoPauseDisabled));
+        assert_eq!(
+            events.events.lock().unwrap().len(),
+            1,
+            "only the start transition was emitted"
+        );
+    }
+
+    #[tokio::test]
+    async fn prayer_pause_ends_session_with_prayer_kind_and_no_bypass_entry() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let (service, events, _) = service_with_sync(Some(locked_highlight(today)), true);
+        let user = Uuid::new_v4();
+        let started = service
+            .start(user, "start-1", LaserMode::Standard)
+            .await
+            .unwrap();
+
+        let paused = service.prayer_pause(user, "prayer-pause-1").await.unwrap();
+        assert!(!paused.active);
+        assert_eq!(paused.session.id, started.session.id);
+        assert_eq!(paused.session.pause_kind, Some(PauseKind::Prayer));
+        assert!(paused.session.ended_at.is_some());
+        let replay = service.prayer_pause(user, "prayer-pause-1").await.unwrap();
+        assert!(replay.replayed);
+
+        let recorded = events.events.lock().unwrap();
+        assert_eq!(recorded.len(), 2);
+        assert!(matches!(
+            recorded[1].1,
+            TimeFocusEvent::LaserStateChanged {
+                active: false,
+                pause_kind: Some(PauseKind::Prayer),
+                ..
+            }
+        ));
+    }
+
+    #[tokio::test]
+    async fn settings_toggle_and_drift_context_round_trip() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let (service, _, sync) = service_with_sync(Some(locked_highlight(today)), false);
+        let user = Uuid::new_v4();
+        assert!(!service.prayer_auto_pause_enabled(user).await.unwrap());
+        assert!(service.set_prayer_auto_pause(user, true).await.unwrap());
+        assert!(service.prayer_auto_pause_enabled(user).await.unwrap());
+        *sync.excerpt.lock().unwrap() = Some("Doomed Tuesday".to_owned());
+        let context = service.drift_context(user).await.unwrap();
+        assert_eq!(context.highlight_title.as_deref(), Some("Ship the banner"));
+        assert!(context.highlight_incomplete);
+        assert_eq!(
+            context.anti_vision_excerpt.as_deref(),
+            Some("Doomed Tuesday")
+        );
+    }
+
+    #[tokio::test]
+    async fn settings_require_the_sync_store() {
+        let (service, _, _) = service(None);
+        let error = service
+            .prayer_auto_pause_enabled(Uuid::new_v4())
+            .await
+            .unwrap_err();
+        assert!(matches!(error, TimeFocusError::Unavailable(_)));
     }
 }

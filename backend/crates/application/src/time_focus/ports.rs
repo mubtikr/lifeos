@@ -5,12 +5,12 @@
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::time_focus::{
-    HighlightCategory, HighlightDraft, HighlightStatus, MemoryAnchorDraft,
+    HighlightCategory, HighlightDraft, HighlightStatus, MemoryAnchorDraft, PauseKind,
 };
 use uuid::Uuid;
 
 use super::error::TimeFocusError;
-use super::event::TimeFocusEvent;
+use super::event::{LaserSyncEnvelope, TimeFocusEvent};
 
 /// One stored Daily Highlight (`daily_highlights`, Doc 07 §2).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,6 +207,19 @@ pub struct LaserSessionRecord {
     pub mode: String,
     /// Deduplication key of the toggle that produced this row.
     pub client_event_id: Option<String>,
+    /// Provenance of the pause (`user|prayer|system`); `None` while active.
+    pub pause_kind: Option<PauseKind>,
+}
+
+/// Context the macOS Drift Interceptor banner renders (TASK-107).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DriftContext {
+    /// Today's Highlight title, when one exists.
+    pub highlight_title: Option<String>,
+    /// True only while today's Highlight is locked and not completed.
+    pub highlight_incomplete: bool,
+    /// Sanitized excerpt (≤280 chars) of the Anti-Vision narrative.
+    pub anti_vision_excerpt: Option<String>,
 }
 
 /// Tenanted persistence port for passive telemetry (TASK-106).
@@ -269,13 +282,76 @@ pub trait LaserStore: Send + Sync {
         client_event_id: &str,
     ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
 
-    /// Pauses the active session; `None` when it was already paused.
+    /// Pauses the active session with a pause provenance; `None` when it was
+    /// already paused.
     async fn pause_laser(
         &self,
         user_id: Uuid,
         session_id: Uuid,
         client_event_id: &str,
+        pause_kind: PauseKind,
     ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+
+    /// Completes (ends) the active session with no pause provenance.
+    async fn complete_laser(
+        &self,
+        user_id: Uuid,
+        session_id: Uuid,
+        client_event_id: &str,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+}
+
+/// Fan-out port for `laser.sync` envelopes to paired user devices (TASK-107).
+#[async_trait]
+pub trait LaserSyncBroadcaster: Send + Sync {
+    /// Publishes one envelope to every live socket of `user_id`.
+    async fn broadcast(&self, user_id: Uuid, envelope: &LaserSyncEnvelope);
+}
+
+/// Tenanted settings, drift context and push-token port for Laser sync
+/// (TASK-107).
+#[async_trait]
+pub trait LaserSyncStore: Send + Sync {
+    /// Whether `prayer_auto_pause` is enabled for the user (default `false`).
+    async fn prayer_auto_pause_enabled(&self, user_id: Uuid) -> Result<bool, TimeFocusError>;
+
+    /// Upserts the `prayer_auto_pause` rule and returns the stored value.
+    async fn set_prayer_auto_pause(
+        &self,
+        user_id: Uuid,
+        enabled: bool,
+    ) -> Result<bool, TimeFocusError>;
+
+    /// Today's Highlight + Anti-Vision excerpt for the drift banner.
+    async fn drift_context(
+        &self,
+        user_id: Uuid,
+        today: NaiveDate,
+    ) -> Result<DriftContext, TimeFocusError>;
+
+    /// APNs tokens of the user's push-capable devices.
+    async fn apns_tokens(&self, user_id: Uuid) -> Result<Vec<String>, TimeFocusError>;
+
+    /// Prayer-paused sessions whose 20-minute resume window has elapsed and
+    /// that have no later session (candidates for auto-resume).
+    async fn prayer_pauses_due(
+        &self,
+        now: DateTime<Utc>,
+        max_pause_minutes: i64,
+    ) -> Result<Vec<DuePrayerPause>, TimeFocusError>;
+}
+
+/// One prayer-paused session eligible for auto-resume (TASK-107).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DuePrayerPause {
+    /// Owner of the paused session.
+    pub user_id: Uuid,
+    /// The paused `laser_sessions` row.
+    pub session_id: Uuid,
+    /// The Highlight the resumed session continues serving.
+    pub highlight_id: Option<Uuid>,
+    /// `standard|deep_lock|research`.
+    pub mode: String,
 }
 
 /// Direct-to-storage presigner for Memory Strip photos (R2/Garage, S3 SigV4).

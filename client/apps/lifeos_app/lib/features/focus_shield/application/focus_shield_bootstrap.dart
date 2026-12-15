@@ -2,10 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/core/realtime/lifeos_realtime.dart';
 import 'package:lifeos_app/core/router/app_router.dart';
+import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/focus_shield/application/focus_shield_controller.dart';
+import 'package:lifeos_app/features/focus_shield/application/laser_sync_controller.dart';
+import 'package:lifeos_app/features/focus_shield/application/prayer_auto_pause_controller.dart';
 import 'package:lifeos_app/features/focus_shield/data/native_focus_shield_host.dart';
+import 'package:lifeos_app/features/focus_shield/domain/laser_sync_event.dart';
 import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
+import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
 
 /// Drains the pending bypass requests recorded by the ShieldAction extension
@@ -17,9 +24,12 @@ Future<bool> drainOpensBypassFlow(FocusShieldHost host) async =>
 /// side-effect pattern as `revocationWatcherProvider`).
 ///
 /// * requests FamilyControls authorization once;
-/// * mirrors Laser Mode start/stop to the native shield (AC1);
+/// * mirrors local Laser Mode start/stop to the native shield (AC1);
 /// * drains the shield action's pending bypass requests and opens the bypass
-///   flow so the mandatory reason category is chosen (AC2).
+///   flow so the mandatory reason category is chosen (AC2);
+/// * subscribes to server-originated `laser.sync` envelopes so a Mac-initiated
+///   start/pause/completion converges the iOS shield (TASK-107 AC1);
+/// * schedules the clean Adhan Prayer Auto-Pause (TASK-107 AC2).
 final focusShieldBootstrapProvider = Provider<void>((ref) {
   final controller = ref.read(focusShieldControllerProvider.notifier);
   final host = ref.read(focusShieldHostProvider);
@@ -59,5 +69,75 @@ final focusShieldBootstrapProvider = Provider<void>((ref) {
     } else if (previous is LaserLiveActive) {
       unawaited(controller.stopShield());
     }
+  });
+
+  // --- TASK-107: cross-device laser.sync subscription ---
+  StreamSubscription<Map<String, dynamic>>? laserSub;
+  void stopLaserSync() {
+    laserSub?.cancel();
+    laserSub = null;
+  }
+
+  ref.onDispose(stopLaserSync);
+  ref.listen(authControllerProvider, (previous, next) {
+    final signedIn = next.value?.isSignedIn ?? false;
+    if (!signedIn) {
+      stopLaserSync();
+      return;
+    }
+    if (laserSub != null) return;
+    final session = ref.read(authSessionProvider);
+    unawaited(() async {
+      try {
+        final tokens = await session.read();
+        if (tokens == null) return;
+        final sync = ref.read(laserSyncControllerProvider.notifier)
+          ..markConnected();
+        laserSub = ref
+            .read(userRealtimeEventsProvider)
+            .envelopes(tokens.accessToken)
+            .listen(
+              (envelope) {
+                final event = LaserSyncEvent.tryParse(envelope);
+                if (event != null) {
+                  unawaited(sync.handleRemoteEvent(event));
+                }
+              },
+              onError: (Object _) => sync.markOffline(),
+            );
+      } on Object {
+        // No Keychain (test hosts / locked store): no realtime subscription.
+      }
+    }());
+  }, fireImmediately: true);
+
+  // --- TASK-107: Prayer Auto-Pause at Adhan ---
+  Timer? prayerTimer;
+  void schedulePrayerAutoPause() {
+    prayerTimer?.cancel();
+    final state = ref.read(prayerHorizonProvider).value;
+    if (state is! PrayerHorizonPopulated) return;
+    final now = DateTime.now();
+    final adhan = nextAdhan(state.snapshot, now);
+    if (adhan == null) return;
+    final delay = adhan.difference(now);
+    if (delay.isNegative) return;
+    prayerTimer = Timer(delay, () {
+      unawaited(
+        ref.read(prayerAutoPauseControllerProvider).onAdhan().then((_) {
+          if (ref.mounted) schedulePrayerAutoPause();
+        }),
+      );
+    });
+  }
+
+  ref.listen(prayerHorizonProvider, (_, _) => schedulePrayerAutoPause());
+  unawaited(
+    Future<void>.microtask(() {
+      if (ref.mounted) schedulePrayerAutoPause();
+    }),
+  );
+  ref.onDispose(() {
+    prayerTimer?.cancel();
   });
 });

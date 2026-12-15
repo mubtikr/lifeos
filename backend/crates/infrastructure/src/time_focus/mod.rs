@@ -2,13 +2,18 @@
 
 pub mod event_publisher;
 pub mod laser_store;
+pub mod prayer_resume;
 pub mod presign;
 pub mod store;
+pub mod sync_publisher;
+pub mod sync_store;
 pub mod telemetry_store;
 
 pub use event_publisher::TracingTimeFocusEventPublisher;
+pub use prayer_resume::{resume_prayer_pauses, spawn_prayer_resume_runtime};
 pub use presign::{PhotoSignerConfig, S3PhotoUploadSigner};
 pub use store::PgTimeFocusStore;
+pub use sync_publisher::SyncTimeFocusEventPublisher;
 
 #[cfg(test)]
 mod tests {
@@ -524,16 +529,122 @@ mod tests {
             .unwrap()
             .is_none());
         let paused = store
-            .pause_laser(user, started.id, "laser-2")
+            .pause_laser(
+                user,
+                started.id,
+                "laser-2",
+                lifeos_domain::time_focus::PauseKind::User,
+            )
             .await
             .unwrap()
             .expect("active session pauses");
         assert!(paused.ended_at.is_some());
+        assert_eq!(
+            paused.pause_kind,
+            Some(lifeos_domain::time_focus::PauseKind::User)
+        );
         assert!(store
-            .pause_laser(user, started.id, "laser-3")
+            .pause_laser(
+                user,
+                started.id,
+                "laser-3",
+                lifeos_domain::time_focus::PauseKind::User,
+            )
             .await
             .unwrap()
             .is_none());
+    }
+
+    #[tokio::test]
+    async fn prayer_pause_resume_and_settings_are_tenanted() {
+        use chrono::Duration;
+        use lifeos_application::time_focus::ports::LaserSyncStore;
+        use lifeos_application::time_focus::PRAYER_AUTO_PAUSE_MAX_MINUTES;
+
+        let (_container, pool) = start_pg().await;
+        let user = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        seed_user(&pool, user).await;
+        seed_user(&pool, other).await;
+        let store = PgTimeFocusStore::new(pool.clone());
+        let highlight = store
+            .lock_highlight(
+                user,
+                date(2026, 12, 14),
+                "hl-1",
+                &highlight("Ship the banner"),
+            )
+            .await
+            .unwrap();
+        assert!(!store.prayer_auto_pause_enabled(user).await.unwrap());
+        assert!(store.set_prayer_auto_pause(user, true).await.unwrap());
+        assert!(store.prayer_auto_pause_enabled(user).await.unwrap());
+        assert!(!store.set_prayer_auto_pause(user, false).await.unwrap());
+        assert!(!store.prayer_auto_pause_enabled(user).await.unwrap());
+        assert!(!store.prayer_auto_pause_enabled(other).await.unwrap());
+
+        // Drift context reads today's Highlight + Anti-Vision, tenanted.
+        sqlx::query(
+            "INSERT INTO identity_profiles (user_id, anti_vision_narrative) VALUES ($1, $2)",
+        )
+        .bind(user)
+        .bind("A doomed Tuesday ".repeat(40))
+        .execute(&pool)
+        .await
+        .unwrap();
+        let context = store.drift_context(user, date(2026, 12, 14)).await.unwrap();
+        assert_eq!(context.highlight_title.as_deref(), Some("Ship the banner"));
+        assert!(context.highlight_incomplete);
+        let excerpt = context.anti_vision_excerpt.unwrap();
+        assert!(excerpt.chars().count() <= 280);
+        let foreign = store
+            .drift_context(other, date(2026, 12, 14))
+            .await
+            .unwrap();
+        assert_eq!(foreign.highlight_title, None);
+        assert_eq!(foreign.anti_vision_excerpt, None);
+
+        // Prayer pause is recorded with kind + no bypass entry, then due.
+        let started = store
+            .start_laser(user, highlight.id, "standard", "laser-p1")
+            .await
+            .unwrap()
+            .expect("starts");
+        let paused = store
+            .pause_laser(
+                user,
+                started.id,
+                "laser-p2",
+                lifeos_domain::time_focus::PauseKind::Prayer,
+            )
+            .await
+            .unwrap()
+            .expect("pauses");
+        assert_eq!(
+            paused.pause_kind,
+            Some(lifeos_domain::time_focus::PauseKind::Prayer)
+        );
+        let bypass: serde_json::Value =
+            sqlx::query_scalar("SELECT bypass_logs FROM laser_sessions WHERE id = $1")
+                .bind(started.id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(bypass, serde_json::json!([]));
+        let due_now = store
+            .prayer_pauses_due(Utc::now(), PRAYER_AUTO_PAUSE_MAX_MINUTES)
+            .await
+            .unwrap();
+        assert!(!due_now.iter().any(|row| row.session_id == started.id));
+        let due_later = store
+            .prayer_pauses_due(
+                Utc::now() + Duration::minutes(PRAYER_AUTO_PAUSE_MAX_MINUTES + 1),
+                PRAYER_AUTO_PAUSE_MAX_MINUTES,
+            )
+            .await
+            .unwrap();
+        assert!(due_later.iter().any(|row| row.session_id == started.id));
+        assert!(due_later.iter().all(|row| row.user_id == user));
     }
 
     #[tokio::test]
