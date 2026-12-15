@@ -89,6 +89,11 @@
 		A3300000000000000000D036 /* FinanceKeychainReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F035 /* FinanceKeychainReaderTests.swift */; };
 		A3300000000000000000D037 /* FinanceReviewNotifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F036 /* FinanceReviewNotifierTests.swift */; };
 		A3300000000000000000D038 /* FinanceCaptureTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F037 /* FinanceCaptureTransportTests.swift */; };
+		A3400000000000000000D001 /* CalendarWriteService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3400000000000000000F001 /* CalendarWriteService.g.swift */; };
+		A3400000000000000000D002 /* CalendarBridgeSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3400000000000000000F002 /* CalendarBridgeSetup.swift */; };
+		A3400000000000000000D003 /* CalendarWriteServiceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3400000000000000000F003 /* CalendarWriteServiceHost.swift */; };
+		A3400000000000000000D004 /* CalendarMappingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3400000000000000000F004 /* CalendarMappingStore.swift */; };
+		A3400000000000000000D031 /* CalendarBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3400000000000000000F031 /* CalendarBridgeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -246,6 +251,11 @@
 		A3300000000000000000F035 /* FinanceKeychainReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceKeychainReaderTests.swift; sourceTree = "<group>"; };
 		A3300000000000000000F036 /* FinanceReviewNotifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceReviewNotifierTests.swift; sourceTree = "<group>"; };
 		A3300000000000000000F037 /* FinanceCaptureTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureTransportTests.swift; sourceTree = "<group>"; };
+		A3400000000000000000F001 /* CalendarWriteService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/CalendarWriteService.g.swift"; sourceTree = "<group>"; };
+		A3400000000000000000F002 /* CalendarBridgeSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarBridgeSetup.swift"; sourceTree = "<group>"; };
+		A3400000000000000000F003 /* CalendarWriteServiceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarWriteServiceHost.swift"; sourceTree = "<group>"; };
+		A3400000000000000000F004 /* CalendarMappingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarMappingStore.swift"; sourceTree = "<group>"; };
+		A3400000000000000000F031 /* CalendarBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBridgeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -346,6 +356,7 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				A30100000000000000000020 /* HealthBridge */,
+				A34000000000000000000F00 /* CalendarBridge */,
 				A310000000000000000000A0 /* LifeOSWidgets */,
 				A33000000000000000000F00 /* FinanceIntents */,
 				A3200000000000000000F000 /* FocusShieldExtensions */,
@@ -453,6 +464,18 @@
 				A3300000000000000000F015 /* README.md */,
 			);
 			path = Templates;
+			sourceTree = "<group>";
+		};
+		A34000000000000000000F00 /* CalendarBridge */ = {
+			isa = PBXGroup;
+			children = (
+				A3400000000000000000F001 /* CalendarWriteService.g.swift */,
+				A3400000000000000000F002 /* CalendarBridgeSetup.swift */,
+				A3400000000000000000F003 /* CalendarWriteServiceHost.swift */,
+				A3400000000000000000F004 /* CalendarMappingStore.swift */,
+				A3400000000000000000F031 /* CalendarBridgeTests.swift */,
+			);
+			path = CalendarBridge;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -755,6 +778,7 @@
 				A3300000000000000000D036 /* FinanceKeychainReaderTests.swift in Sources */,
 				A3300000000000000000D037 /* FinanceReviewNotifierTests.swift in Sources */,
 				A3300000000000000000D038 /* FinanceCaptureTransportTests.swift in Sources */,
+				A3400000000000000000D031 /* CalendarBridgeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -785,6 +809,10 @@
 				A3300000000000000000D008 /* FinanceKeychainReader.swift in Sources */,
 				A3300000000000000000D009 /* FinanceReviewNotifier.swift in Sources */,
 				A3300000000000000000D00A /* FinanceCaptureRuntime.swift in Sources */,
+				A3400000000000000000D001 /* CalendarWriteService.g.swift in Sources */,
+				A3400000000000000000D002 /* CalendarBridgeSetup.swift in Sources */,
+				A3400000000000000000D003 /* CalendarWriteServiceHost.swift in Sources */,
+				A3400000000000000000D004 /* CalendarMappingStore.swift in Sources */,
 				A3200000000000000000D001 /* FocusShieldService.g.swift in Sources */,
 				A3200000000000000000D002 /* FocusShieldSetup.swift in Sources */,
 				A3200000000000000000D003 /* FocusShieldServiceHost.swift in Sources */,

@@ -20,6 +20,11 @@ void main() {
     );
     final allowed = <String>{
       _normalize('${clientRoot.path}/packages/lifeos_ui/lib/src/generated'),
+      // Pigeon-generated native bindings (CI Gate 4 checks them byte-for-byte
+      // and Gate 6 greps with --exclude-dir=generated). Pigeon 30 emits a
+      // machine-generated NaN double-hash constant in its data-class hash
+      // helper — never an authored colour (TASK-205B).
+      _normalize('${clientRoot.path}/packages/native_bridge/lib/src/generated'),
     };
     final offenders = <String>[];
 

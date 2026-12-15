@@ -122,7 +122,7 @@ impl CircuitBreaker {
         }
     }
 
-    fn before_request(&self) -> Result<(), NetError> {
+    pub(crate) fn before_request(&self) -> Result<(), NetError> {
         let mut state = self
             .state
             .lock()
@@ -141,7 +141,7 @@ impl CircuitBreaker {
         Ok(())
     }
 
-    fn on_success(&self) {
+    pub(crate) fn on_success(&self) {
         let mut state = self
             .state
             .lock()
@@ -150,7 +150,7 @@ impl CircuitBreaker {
         state.open_until = None;
     }
 
-    fn on_failure(&self) {
+    pub(crate) fn on_failure(&self) {
         let mut state = self
             .state
             .lock()

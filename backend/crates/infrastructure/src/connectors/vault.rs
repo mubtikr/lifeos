@@ -15,21 +15,41 @@ use uuid::Uuid;
 
 const NONCE_LEN: usize = 12;
 
+/// Default `mcp_servers.name` prefix owned by the ClickUp connector.
+pub const CLICKUP_NAME_PREFIX: &str = "clickup:%";
+/// `mcp_servers.name` prefix owned by the Google Calendar connector.
+pub const GOOGLE_CALENDAR_NAME_PREFIX: &str = "google-calendar:%";
+
 /// AES-256-GCM vault persisting encrypted credentials in `mcp_servers`.
+///
+/// The vault only reads/writes registrations whose `name` matches its
+/// connector prefix, so connectors sharing the `mcp_servers` table cannot
+/// overwrite each other's encrypted blobs (TASK-205B; Doc 06 §2.2 reuse).
 pub struct AesGcmVault {
     cipher: Aes256Gcm,
     pool: PgPool,
+    name_prefix: String,
 }
 
 impl AesGcmVault {
-    /// Builds the vault from a 32-byte master key.
+    /// Builds the vault from a 32-byte master key (ClickUp registrations by
+    /// default; override with [`Self::with_name_prefix`] for other connectors).
     #[must_use]
     pub fn new(pool: PgPool, key_bytes: [u8; 32]) -> Self {
         let key = Key::<Aes256Gcm>::from(key_bytes);
         Self {
             cipher: Aes256Gcm::new(&key),
             pool,
+            name_prefix: CLICKUP_NAME_PREFIX.to_owned(),
         }
+    }
+
+    /// Scopes this vault to registrations matching another `mcp_servers.name`
+    /// prefix (e.g. [`GOOGLE_CALENDAR_NAME_PREFIX`]).
+    #[must_use]
+    pub fn with_name_prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.name_prefix = prefix.into();
+        self
     }
 
     fn encrypt(&self, credentials: &ConnectorCredentials) -> Result<Vec<u8>, AuthError> {
@@ -74,11 +94,12 @@ impl TokenVault for AesGcmVault {
         let blob = self.encrypt(credentials)?;
         let result = sqlx::query(
             "UPDATE mcp_servers SET auth_encrypted = $3, updated_at = NOW() \
-             WHERE user_id = $1 AND id = $2 AND name LIKE 'clickup:%'",
+             WHERE user_id = $1 AND id = $2 AND name LIKE $4",
         )
         .bind(user_id)
         .bind(connector_id)
         .bind(&blob)
+        .bind(&self.name_prefix)
         .execute(&self.pool)
         .await
         .map_err(|error| AuthError::Store(error.to_string()))?;
@@ -97,10 +118,11 @@ impl TokenVault for AesGcmVault {
     ) -> Result<Option<ConnectorCredentials>, AuthError> {
         let row: Option<(Option<Vec<u8>>,)> = sqlx::query_as(
             "SELECT auth_encrypted FROM mcp_servers \
-             WHERE user_id = $1 AND id = $2 AND name LIKE 'clickup:%'",
+             WHERE user_id = $1 AND id = $2 AND name LIKE $3",
         )
         .bind(user_id)
         .bind(connector_id)
+        .bind(&self.name_prefix)
         .fetch_optional(&self.pool)
         .await
         .map_err(|error| AuthError::Store(error.to_string()))?;
@@ -113,10 +135,11 @@ impl TokenVault for AesGcmVault {
     async fn delete(&self, user_id: Uuid, connector_id: Uuid) -> Result<(), AuthError> {
         sqlx::query(
             "UPDATE mcp_servers SET auth_encrypted = NULL, updated_at = NOW() \
-             WHERE user_id = $1 AND id = $2 AND name LIKE 'clickup:%'",
+             WHERE user_id = $1 AND id = $2 AND name LIKE $3",
         )
         .bind(user_id)
         .bind(connector_id)
+        .bind(&self.name_prefix)
         .execute(&self.pool)
         .await
         .map_err(|error| AuthError::Store(error.to_string()))?;
@@ -153,6 +176,7 @@ mod tests {
         let vault = AesGcmVault {
             cipher: Aes256Gcm::new(&key),
             pool: PgPool::connect_lazy("postgres://unused").unwrap(),
+            name_prefix: CLICKUP_NAME_PREFIX.to_owned(),
         };
         let blob = vault.encrypt(&credentials()).unwrap();
         assert_ne!(

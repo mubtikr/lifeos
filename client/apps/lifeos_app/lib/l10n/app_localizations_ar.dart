@@ -893,4 +893,102 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pairingDone => 'تم';
+
+  @override
+  String get horizonTabEmptyTitle => 'أفقك فارغ';
+
+  @override
+  String get horizonTabEmptyMessage =>
+      'اربط تقويم Google أو اسمح بالوصول إلى التقويم لعرض المواعيد المشغولة ومراسل الصلاة ومهمة اليوم على خط زمني واحد.';
+
+  @override
+  String get horizonConnectCta => 'اربط تقويمًا';
+
+  @override
+  String get horizonConnectTitle => 'اربط تقويمًا';
+
+  @override
+  String get horizonGoogleConnect => 'اربط تقويم Google';
+
+  @override
+  String get horizonGoogleConnected => 'تم ربط تقويم Google';
+
+  @override
+  String get horizonGoogleNotConnected => 'تقويم Google غير مربوط';
+
+  @override
+  String get horizonGoogleConnectFailed =>
+      'تعذّر بدء الربط مع Google. حاول مرة أخرى.';
+
+  @override
+  String get horizonAppleAllow => 'السماح لتقويم Apple';
+
+  @override
+  String get horizonAppleAllowed => 'تم السماح لتقويم Apple';
+
+  @override
+  String get horizonAppleUnavailable => 'تقويم Apple متاح على iPhone وMac.';
+
+  @override
+  String get horizonAppleDenied =>
+      'الوصول إلى التقويم مرفوض. اسمح به من الإعدادات لمزامنة الأحداث.';
+
+  @override
+  String get horizonTabErrorTitle => 'لم يتم تحميل الأفق';
+
+  @override
+  String get horizonTabErrorMessage =>
+      'تعذّر الوصول إلى تقويماتك الآن. خطتك المحفوظة بأمان.';
+
+  @override
+  String get horizonTimelineTitle => 'خط اليوم الزمني';
+
+  @override
+  String get horizonTimelineEmpty => 'لا توجد كتل على الخط الزمني بعد.';
+
+  @override
+  String get horizonPrayerAnchors => 'مراسل الصلاة';
+
+  @override
+  String get horizonHighlightTitle => 'مهمة اليوم';
+
+  @override
+  String get horizonNoHighlight => 'لم تُقفل مهمة اليوم بعد.';
+
+  @override
+  String get horizonBusyBlocks => 'المواعيد المشغولة';
+
+  @override
+  String get horizonNoBusy => 'لا مواعيد مشغولة في هذه الفترة.';
+
+  @override
+  String get horizonWorkQueue => 'العمل';
+
+  @override
+  String get horizonPrivateQueue => 'الخاص';
+
+  @override
+  String get horizonQueueEmpty => 'لا توجد مهام ClickUp في هذا الطابور.';
+
+  @override
+  String get horizonClose => 'إغلاق';
+
+  @override
+  String get horizonBusyBlock => 'مشغول';
+
+  @override
+  String get horizonOwnedEvent => 'كتلة LifeOS';
+
+  @override
+  String get horizonExternalEvent => 'خارجي';
+
+  @override
+  String get horizonConnectedPill => 'متزامن';
+
+  @override
+  String get horizonNotConnectedPill => 'غير متصل';
+
+  @override
+  String get horizonPrayerUnset =>
+      'اختر مدينتك في «اليوم» لإضافة مراسل الصلاة.';
 }

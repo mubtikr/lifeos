@@ -30,6 +30,8 @@ USAGE_KEYS = [
   "NSLocationWhenInUseUsageDescription",
   "NSPhotoLibraryUsageDescription",
   "NSFaceIDUsageDescription",
+  "NSCalendarsFullAccessUsageDescription",
+  "NSCalendarsWriteOnlyAccessUsageDescription",
 ].freeze
 
 def check(condition, message)

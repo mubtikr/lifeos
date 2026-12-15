@@ -1,0 +1,199 @@
+//! Calendar HTTP DTOs (TASK-205B; Doc 07 §3.1).
+
+use chrono::{DateTime, Utc};
+use lifeos_application::connectors::calendar::{
+    AuthorizationUrl, CalendarWindow, GoogleCalendarStatus, ScheduledEvent,
+};
+use lifeos_domain::connectors::calendar::{BusyInterval, CalendarEvent, CalendarEventKind};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+/// `POST /api/v1/connectors/google-calendar/callback` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct OAuthCallbackRequest {
+    /// Authorization code returned by Google.
+    pub code: String,
+    /// State nonce issued by the authorize-url endpoint (binds to the user).
+    pub state: String,
+}
+
+/// Consent URL plus the state nonce.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AuthorizeUrlResponse {
+    /// Google consent URL to open in the client.
+    pub url: String,
+    /// CSRF state token to echo back on the callback.
+    pub state: String,
+}
+
+impl From<AuthorizationUrl> for AuthorizeUrlResponse {
+    fn from(source: AuthorizationUrl) -> Self {
+        Self {
+            url: source.url,
+            state: source.state,
+        }
+    }
+}
+
+/// Google Calendar connection status.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct GoogleCalendarStatusResponse {
+    /// Whether encrypted credentials are stored for this user.
+    pub connected: bool,
+}
+
+impl From<GoogleCalendarStatus> for GoogleCalendarStatusResponse {
+    fn from(source: GoogleCalendarStatus) -> Self {
+        Self {
+            connected: source.connected,
+        }
+    }
+}
+
+/// One calendar event (owned or external).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalendarEventDto {
+    /// Provider-native event id.
+    pub provider_event_id: Option<String>,
+    /// Calendar id (`primary` for Google).
+    pub calendar_id: Option<String>,
+    /// Ownership tag (`lifeos:<uuid>`), absent on external events.
+    pub lifeos_event_id: Option<String>,
+    /// Event title.
+    pub title: String,
+    /// Start instant (UTC).
+    pub start: DateTime<Utc>,
+    /// End instant (UTC).
+    pub end: DateTime<Utc>,
+    /// Optional notes.
+    pub notes: Option<String>,
+    /// Optional location.
+    pub location: Option<String>,
+    /// All-day flag.
+    pub all_day: bool,
+    /// True when LifeOS created the event (carries `lifeos_event_id`).
+    pub is_owned: bool,
+}
+
+impl From<CalendarEvent> for CalendarEventDto {
+    fn from(event: CalendarEvent) -> Self {
+        let is_owned = event.kind() == CalendarEventKind::LifeOsOwned;
+        Self {
+            provider_event_id: event.provider_event_id,
+            calendar_id: event.calendar_id,
+            lifeos_event_id: event.lifeos_event_id.map(|id| id.tag()),
+            title: event.title,
+            start: event.start,
+            end: event.end,
+            notes: event.notes,
+            location: event.location,
+            all_day: event.all_day,
+            is_owned,
+        }
+    }
+}
+
+/// One busy block reported by `freebusy.query`.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BusyIntervalDto {
+    /// Block start (UTC).
+    pub start: DateTime<Utc>,
+    /// Block end (UTC).
+    pub end: DateTime<Utc>,
+    /// Calendar that owns the block.
+    pub calendar_id: Option<String>,
+}
+
+impl From<BusyInterval> for BusyIntervalDto {
+    fn from(interval: BusyInterval) -> Self {
+        Self {
+            start: interval.start,
+            end: interval.end,
+            calendar_id: interval.calendar_id,
+        }
+    }
+}
+
+/// Horizon window: busy blocks plus events in the requested range.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalendarWindowResponse {
+    /// Events in the window.
+    pub events: Vec<CalendarEventDto>,
+    /// Busy blocks in the window.
+    pub busy: Vec<BusyIntervalDto>,
+}
+
+impl From<CalendarWindow> for CalendarWindowResponse {
+    fn from(window: CalendarWindow) -> Self {
+        Self {
+            events: window
+                .events
+                .into_iter()
+                .map(CalendarEventDto::from)
+                .collect(),
+            busy: window.busy.into_iter().map(BusyIntervalDto::from).collect(),
+        }
+    }
+}
+
+/// `PATCH /api/v1/calendar/events/{event_id}` body (partial update).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PatchCalendarEventRequest {
+    /// New title, when changing it.
+    pub title: Option<String>,
+    /// New start instant (RFC3339), when changing it.
+    pub start: Option<DateTime<Utc>>,
+    /// New end instant (RFC3339), when changing it.
+    pub end: Option<DateTime<Utc>>,
+    /// New notes, when changing them.
+    pub notes: Option<String>,
+    /// New location, when changing it.
+    pub location: Option<String>,
+}
+
+/// `POST /api/v1/calendar/events` body: write one approved proposal.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ScheduleProposalRequest {
+    /// Approved `calendar_proposals` id.
+    pub proposal_id: Uuid,
+}
+
+/// Result of writing an approved proposal.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ScheduledEventResponse {
+    /// The created (or idempotently reused) event.
+    pub event: CalendarEventDto,
+    /// Source proposal id.
+    pub proposal_id: Uuid,
+}
+
+impl From<ScheduledEvent> for ScheduledEventResponse {
+    fn from(scheduled: ScheduledEvent) -> Self {
+        Self {
+            event: CalendarEventDto::from(scheduled.event),
+            proposal_id: scheduled.proposal_id,
+        }
+    }
+}
+
+/// `POST /api/v1/calendar/cleanup` body.
+#[derive(Debug, Deserialize, ToSchema, Default)]
+pub struct CleanupRequest {
+    /// Blocks ending before this RFC3339 instant are expired (defaults to now).
+    pub cutoff_iso: Option<String>,
+}
+
+/// Outcome of one automated cleanup run.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CleanupSummaryResponse {
+    /// Expired LifeOS-owned events deleted.
+    pub deleted: u64,
+}
+
+/// Result of deleting a LifeOS-owned event.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeleteEventResponse {
+    /// Always true on a successful delete.
+    pub deleted: bool,
+}

@@ -908,4 +908,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingDone => 'Done';
+
+  @override
+  String get horizonTabEmptyTitle => 'Your Horizon is empty';
+
+  @override
+  String get horizonTabEmptyMessage =>
+      'Connect Google Calendar or allow calendar access to see busy blocks, prayer anchors and your Highlight on one timeline.';
+
+  @override
+  String get horizonConnectCta => 'Connect a calendar';
+
+  @override
+  String get horizonConnectTitle => 'Connect a calendar';
+
+  @override
+  String get horizonGoogleConnect => 'Connect Google Calendar';
+
+  @override
+  String get horizonGoogleConnected => 'Google Calendar connected';
+
+  @override
+  String get horizonGoogleNotConnected => 'Google Calendar not connected';
+
+  @override
+  String get horizonGoogleConnectFailed =>
+      'We couldn\'t start the Google connection. Try again.';
+
+  @override
+  String get horizonAppleAllow => 'Allow Apple Calendar';
+
+  @override
+  String get horizonAppleAllowed => 'Apple Calendar allowed';
+
+  @override
+  String get horizonAppleUnavailable =>
+      'Apple Calendar is available on iPhone and Mac.';
+
+  @override
+  String get horizonAppleDenied =>
+      'Calendar access is denied. Allow it in Settings to sync events.';
+
+  @override
+  String get horizonTabErrorTitle => 'Horizon couldn\'t load';
+
+  @override
+  String get horizonTabErrorMessage =>
+      'We couldn\'t reach your calendars just now. Your cached plan is safe.';
+
+  @override
+  String get horizonTimelineTitle => 'Today\'s timeline';
+
+  @override
+  String get horizonTimelineEmpty => 'No blocks on the timeline yet.';
+
+  @override
+  String get horizonPrayerAnchors => 'Prayer anchors';
+
+  @override
+  String get horizonHighlightTitle => 'Today\'s Highlight';
+
+  @override
+  String get horizonNoHighlight => 'No Highlight locked yet.';
+
+  @override
+  String get horizonBusyBlocks => 'Busy blocks';
+
+  @override
+  String get horizonNoBusy => 'No busy blocks in this window.';
+
+  @override
+  String get horizonWorkQueue => 'Work';
+
+  @override
+  String get horizonPrivateQueue => 'Private';
+
+  @override
+  String get horizonQueueEmpty => 'No ClickUp tasks in this queue.';
+
+  @override
+  String get horizonClose => 'Close';
+
+  @override
+  String get horizonBusyBlock => 'Busy';
+
+  @override
+  String get horizonOwnedEvent => 'LifeOS block';
+
+  @override
+  String get horizonExternalEvent => 'External';
+
+  @override
+  String get horizonConnectedPill => 'Synced';
+
+  @override
+  String get horizonNotConnectedPill => 'Not connected';
+
+  @override
+  String get horizonPrayerUnset =>
+      'Choose your city on Today to add prayer anchors.';
 }

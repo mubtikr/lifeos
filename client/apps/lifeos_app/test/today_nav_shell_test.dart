@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
+import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
@@ -11,10 +13,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'task103b_support.dart';
 
+class _FakeHorizon extends HorizonController {
+  @override
+  Future<HorizonState> build() async => const HorizonEmpty();
+}
+
 Widget _wrap() => ProviderScope(
   overrides: [
     todayHomeProvider.overrideWith(() => FakeTodayHome(samplePopulatedDay())),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
+    horizonControllerProvider.overrideWith(_FakeHorizon.new),
     filmstripProvider.overrideWith(() => FakeFilmstrip(const FilmstripEmpty())),
   ],
   child: MaterialApp(
@@ -43,10 +51,20 @@ void main() {
     expect(find.byType(LifeOsButton), findsOneWidget);
   });
 
-  testWidgets('reserved tabs show the calm placeholder', (tester) async {
+  testWidgets('Horizon hosts its screen while Pulse keeps the placeholder', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Horizon'));
+    await tester.pumpAndSettle();
+    // TASK-205B: the Horizon tab now renders the calendar timeline screen.
+    expect(find.byType(HorizonScreen), findsOneWidget);
+    expect(
+      find.text('This space is reserved — its module ships in a later task.'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Pulse'));
     await tester.pumpAndSettle();
     expect(
       find.text('This space is reserved — its module ships in a later task.'),

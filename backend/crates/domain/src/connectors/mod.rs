@@ -4,6 +4,7 @@
 //! Pure zero-IO Rust: no database, HTTP, or framework imports (Doc 06 §2.2).
 
 pub mod budget;
+pub mod calendar;
 pub mod cursor;
 pub mod errors;
 pub mod mutations;

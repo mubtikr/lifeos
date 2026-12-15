@@ -25,6 +25,7 @@ use axum::{
     Json, Router,
 };
 use lifeos_application::auth::AuthService;
+use lifeos_application::connectors::calendar::CalendarService;
 use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
@@ -43,6 +44,7 @@ pub struct AppState {
     valkey: Option<Arc<dyn DependencyProbe>>,
     auth: Option<Arc<AuthService>>,
     connectors: Option<Arc<ConnectorService>>,
+    calendar: Option<Arc<CalendarService>>,
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
     identity: Option<Arc<IdentityService>>,
@@ -61,6 +63,7 @@ impl AppState {
             valkey: Some(valkey),
             auth: None,
             connectors: None,
+            calendar: None,
             finance: None,
             health_habits: None,
             identity: None,
@@ -82,6 +85,13 @@ impl AppState {
     #[must_use]
     pub fn with_connectors(mut self, connectors: Arc<ConnectorService>) -> Self {
         self.connectors = Some(connectors);
+        self
+    }
+
+    /// Attaches the two-way calendar sync service (TASK-205B).
+    #[must_use]
+    pub fn with_calendar(mut self, calendar: Arc<CalendarService>) -> Self {
+        self.calendar = Some(calendar);
         self
     }
 
@@ -147,6 +157,12 @@ impl AppState {
         self.connectors.as_deref()
     }
 
+    /// Returns the calendar sync service when configured.
+    #[must_use]
+    pub fn calendar(&self) -> Option<&CalendarService> {
+        self.calendar.as_deref()
+    }
+
     /// Returns the finance services when this instance is configured for them.
     #[must_use]
     pub fn finance(&self) -> Option<&FinanceService> {
@@ -207,6 +223,7 @@ pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
         .merge(account::routes())
         .merge(connectors::connectors_routes())
+        .merge(connectors::calendar::calendar_routes())
         .merge(device::routes())
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())
