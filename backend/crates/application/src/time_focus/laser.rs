@@ -186,6 +186,39 @@ impl LaserService {
         store.set_prayer_auto_pause(user_id, enabled).await
     }
 
+    /// Stores the prayer coordinates the background Adhan job computes from
+    /// (review fix: Prayer Auto-Pause must work while the phone is locked).
+    pub async fn set_prayer_location(
+        &self,
+        user_id: Uuid,
+        latitude: f64,
+        longitude: f64,
+        utc_offset_seconds: i32,
+    ) -> Result<(), TimeFocusError> {
+        if !latitude.is_finite() || !(-90.0..=90.0).contains(&latitude) {
+            return Err(TimeFocusError::Validation(
+                "latitude must be in [-90, 90]".to_owned(),
+            ));
+        }
+        if !longitude.is_finite() || !(-180.0..=180.0).contains(&longitude) {
+            return Err(TimeFocusError::Validation(
+                "longitude must be in [-180, 180]".to_owned(),
+            ));
+        }
+        if !(-93_600..=93_600).contains(&utc_offset_seconds) {
+            return Err(TimeFocusError::Validation(
+                "utc_offset_seconds must be in [-93600, 93600]".to_owned(),
+            ));
+        }
+        let store = self
+            .sync_store
+            .as_ref()
+            .ok_or(TimeFocusError::Unavailable("laser sync settings"))?;
+        store
+            .set_prayer_location(user_id, latitude, longitude, utc_offset_seconds)
+            .await
+    }
+
     /// Today's Highlight + Anti-Vision excerpt for the macOS drift banner.
     pub async fn drift_context(&self, user_id: Uuid) -> Result<DriftContext, TimeFocusError> {
         let store = self
@@ -556,6 +589,22 @@ mod tests {
         ) -> Result<Vec<super::super::ports::DuePrayerPause>, TimeFocusError> {
             Ok(vec![])
         }
+
+        async fn set_prayer_location(
+            &self,
+            _user_id: Uuid,
+            _latitude: f64,
+            _longitude: f64,
+            _utc_offset_seconds: i32,
+        ) -> Result<(), TimeFocusError> {
+            Ok(())
+        }
+
+        async fn prayer_pause_candidates(
+            &self,
+        ) -> Result<Vec<super::super::ports::PrayerPauseCandidate>, TimeFocusError> {
+            Ok(vec![])
+        }
     }
 
     #[derive(Default)]
@@ -796,5 +845,31 @@ mod tests {
             .await
             .unwrap_err();
         assert!(matches!(error, TimeFocusError::Unavailable(_)));
+    }
+
+    #[tokio::test]
+    async fn prayer_location_validates_coordinates() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let (service, _, _) = service_with_sync(Some(locked_highlight(today)), false);
+        let user = Uuid::new_v4();
+        service
+            .set_prayer_location(user, 30.0444, 31.2357, 7200)
+            .await
+            .unwrap();
+        let bad_lat = service
+            .set_prayer_location(user, 120.0, 31.0, 7200)
+            .await
+            .unwrap_err();
+        assert!(matches!(bad_lat, TimeFocusError::Validation(_)));
+        let bad_lon = service
+            .set_prayer_location(user, 30.0, 200.0, 7200)
+            .await
+            .unwrap_err();
+        assert!(matches!(bad_lon, TimeFocusError::Validation(_)));
+        let bad_offset = service
+            .set_prayer_location(user, 30.0, 31.0, 200_000)
+            .await
+            .unwrap_err();
+        assert!(matches!(bad_offset, TimeFocusError::Validation(_)));
     }
 }

@@ -88,6 +88,8 @@ part 'model/pillar_dto.dart';
 part 'model/pillar_floor_request.dart';
 part 'model/pillar_vision_request.dart';
 part 'model/prayer_auto_pause_settings_dto.dart';
+part 'model/prayer_location_request.dart';
+part 'model/prayer_location_response.dart';
 part 'model/problem_details.dart';
 part 'model/profile_dto.dart';
 part 'model/put_goals_request.dart';

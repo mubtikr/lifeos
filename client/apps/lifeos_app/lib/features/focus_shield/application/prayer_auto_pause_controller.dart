@@ -2,7 +2,10 @@
 ///
 /// At Adhan, when the user opted into Prayer Auto-Pause and a Laser session
 /// is active, the timer pauses cleanly through `POST /api/v1/laser/prayer-pause`
-/// (no bypass penalty). The server resumes it after up to 20 minutes and the
+/// (no bypass penalty). This foreground path is a fast-path only: the
+/// backend Adhan job (`auto_pause_at_adhan`) uses the synced prayer location
+/// to perform the same clean pause while the app is backgrounded or locked
+/// (TASK-107 review fix). The server resumes after up to 20 minutes and the
 /// resulting `laser.sync` event reaches every paired device.
 library;
 

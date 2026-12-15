@@ -6,7 +6,9 @@
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
-use lifeos_application::time_focus::ports::{DriftContext, DuePrayerPause, LaserSyncStore};
+use lifeos_application::time_focus::ports::{
+    DriftContext, DuePrayerPause, LaserSyncStore, PrayerPauseCandidate,
+};
 use lifeos_application::time_focus::TimeFocusError;
 use lifeos_domain::time_focus::HighlightStatus;
 use uuid::Uuid;
@@ -19,6 +21,18 @@ struct DuePrayerRow {
     id: Uuid,
     highlight_id: Option<Uuid>,
     mode: String,
+}
+
+#[derive(sqlx::FromRow)]
+struct PrayerPauseCandidateRow {
+    user_id: Uuid,
+    latitude: f64,
+    longitude: f64,
+    utc_offset_seconds: i32,
+    timezone: String,
+    session_id: Uuid,
+    mode: String,
+    last_prayer_pause_at: Option<DateTime<Utc>>,
 }
 
 /// `calendar_auto_rules.rule_type` value for Prayer Auto-Pause.
@@ -127,10 +141,23 @@ impl LaserSyncStore for PgTimeFocusStore {
         max_pause_minutes: i64,
     ) -> Result<Vec<DuePrayerPause>, TimeFocusError> {
         let minutes = i32::try_from(max_pause_minutes).unwrap_or(20);
+        // Review fix: only resume when today's Highlight is still locked in
+        // the user's timezone and Prayer Auto-Pause is still enabled.
         let rows = sqlx::query_as::<_, DuePrayerRow>(
             "SELECT s.user_id, s.id, s.highlight_id, s.mode FROM laser_sessions s \
+             JOIN daily_highlights h \
+               ON h.id = s.highlight_id AND h.user_id = s.user_id \
+             JOIN users u ON u.id = s.user_id \
              WHERE s.pause_kind = 'prayer' AND s.ended_at IS NOT NULL \
                AND s.ended_at + make_interval(mins => $2::int) <= $1 \
+               AND h.status = 'locked' \
+               AND h.date = ($1 AT TIME ZONE u.timezone)::date \
+               AND EXISTS ( \
+                   SELECT 1 FROM calendar_auto_rules r \
+                   WHERE r.user_id = s.user_id \
+                     AND r.rule_type = 'prayer_auto_pause' \
+                     AND r.enabled \
+               ) \
                AND NOT EXISTS ( \
                    SELECT 1 FROM laser_sessions newer \
                    WHERE newer.user_id = s.user_id \
@@ -151,6 +178,78 @@ impl LaserSyncStore for PgTimeFocusStore {
                 session_id: row.id,
                 highlight_id: row.highlight_id,
                 mode: row.mode,
+            })
+            .collect())
+    }
+
+    async fn set_prayer_location(
+        &self,
+        user_id: Uuid,
+        latitude: f64,
+        longitude: f64,
+        utc_offset_seconds: i32,
+    ) -> Result<(), TimeFocusError> {
+        sqlx::query(
+            "WITH updated AS ( \
+                 UPDATE calendar_auto_rules \
+                 SET latitude = $2, longitude = $3, utc_offset_seconds = $4, \
+                     updated_at = NOW() \
+                 WHERE id = ( \
+                     SELECT id FROM calendar_auto_rules \
+                     WHERE user_id = $1::uuid AND rule_type = $5 \
+                     ORDER BY updated_at DESC LIMIT 1 \
+                 ) \
+                 RETURNING id \
+             ) \
+             INSERT INTO calendar_auto_rules \
+                 (user_id, rule_type, enabled, buffer_minutes, \
+                  latitude, longitude, utc_offset_seconds) \
+             SELECT $1::uuid, $5, FALSE, 0, $2, $3, $4 \
+             WHERE NOT EXISTS (SELECT 1 FROM updated)",
+        )
+        .bind(user_id)
+        .bind(latitude)
+        .bind(longitude)
+        .bind(utc_offset_seconds)
+        .bind(PRAYER_AUTO_PAUSE_RULE)
+        .execute(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        Ok(())
+    }
+
+    async fn prayer_pause_candidates(&self) -> Result<Vec<PrayerPauseCandidate>, TimeFocusError> {
+        let rows = sqlx::query_as::<_, PrayerPauseCandidateRow>(
+            "SELECT s.user_id, r.latitude, r.longitude, r.utc_offset_seconds, \
+                    u.timezone, s.id AS session_id, s.mode, \
+                    (SELECT MAX(p.ended_at) FROM laser_sessions p \
+                     WHERE p.user_id = s.user_id AND p.pause_kind = 'prayer') \
+                        AS last_prayer_pause_at \
+             FROM laser_sessions s \
+             JOIN users u ON u.id = s.user_id \
+             JOIN calendar_auto_rules r \
+               ON r.user_id = s.user_id \
+              AND r.rule_type = $1 AND r.enabled \
+             WHERE s.ended_at IS NULL \
+               AND r.latitude IS NOT NULL \
+               AND r.longitude IS NOT NULL \
+               AND r.utc_offset_seconds IS NOT NULL",
+        )
+        .bind(PRAYER_AUTO_PAUSE_RULE)
+        .fetch_all(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        Ok(rows
+            .into_iter()
+            .map(|row| PrayerPauseCandidate {
+                user_id: row.user_id,
+                latitude: row.latitude,
+                longitude: row.longitude,
+                utc_offset_seconds: row.utc_offset_seconds,
+                timezone: row.timezone,
+                session_id: row.session_id,
+                mode: row.mode,
+                last_prayer_pause_at: row.last_prayer_pause_at,
             })
             .collect())
     }

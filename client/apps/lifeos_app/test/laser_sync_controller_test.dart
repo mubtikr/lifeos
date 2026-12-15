@@ -50,6 +50,13 @@ class _FakeLaserSyncGateway implements LaserSyncGateway {
   }
 
   @override
+  Future<void> setPrayerAutoPauseLocation({
+    required double latitude,
+    required double longitude,
+    required int utcOffsetSeconds,
+  }) async {}
+
+  @override
   Future<DriftContext> fetchDriftContext() async => const DriftContext(
     highlightIncomplete: true,
     highlightTitle: 'Ship the banner',

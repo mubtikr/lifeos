@@ -152,9 +152,38 @@ struct LaserSyncWatcherTests {
   }
 }
 
+struct DriftContextGateTests {
+  @Test func allows_banner_only_while_highlight_is_incomplete() {
+    let incomplete = DriftContextPayload(
+      highlightTitle: "Ship the banner",
+      highlightIncomplete: true,
+      antiVisionExcerpt: "A doomed Tuesday"
+    )
+    let completed = DriftContextPayload(
+      highlightTitle: "Done",
+      highlightIncomplete: false,
+      antiVisionExcerpt: "A doomed Tuesday"
+    )
+    #expect(DriftContextPayload.allowsBanner(incomplete))
+    #expect(!DriftContextPayload.allowsBanner(completed))
+    #expect(!DriftContextPayload.allowsBanner(nil))
+  }
+
+  @Test func parses_drift_context_json() throws {
+    let json = #"{"highlight_title":"Ship the banner","highlight_incomplete":true,"anti_vision_excerpt":"A doomed Tuesday"}"#
+    let payload = DriftContextPayload.from(jsonData: Data(json.utf8))
+    #expect(payload?.highlightIncomplete == true)
+    #expect(payload?.antiVisionExcerpt == "A doomed Tuesday")
+    #expect(DriftContextPayload.from(jsonData: Data("not json".utf8)) == nil)
+  }
+}
+
 struct DriftBannerWindowTests {
-  @Test func banner_geometry_matches_dart_width_and_tokens() {
-    #expect(DriftBannerWindowController.panelSize.width == 360)
+  @Test func banner_geometry_comes_from_tokens() {
+    #expect(LifeOSTokens.driftBannerWidth == 360)
+    #expect(LifeOSTokens.driftBannerHeight == 384)
+    #expect(DriftBannerWindowController.panelSize.width == LifeOSTokens.driftBannerWidth)
+    #expect(DriftBannerWindowController.panelSize.height == LifeOSTokens.driftBannerHeight)
     #expect(LifeOSTokens.radiusSheet == 24)
   }
 }

@@ -15,14 +15,18 @@ String _hex(String value) => '0x${value.replaceFirst('#', '').toUpperCase()}';
 
 void main() {
   final script = File.fromUri(Platform.script).parent;
-  final tokens =
-      jsonDecode(File('${script.path}/tokens.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final tokens = jsonDecode(
+    File('${script.path}/tokens.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final out = StringBuffer(_header)
     ..writeln('import SwiftUI')
     ..writeln()
-    ..writeln('/// Doc 01 §3 "Obsidian Sanctuary + Dawn Gold" design tokens for the')
-    ..writeln('/// native SwiftUI surfaces: WidgetKit, Dynamic Island Live Activity and')
+    ..writeln(
+      '/// Doc 01 §3 "Obsidian Sanctuary + Dawn Gold" design tokens for the',
+    )
+    ..writeln(
+      '/// native SwiftUI surfaces: WidgetKit, Dynamic Island Live Activity and',
+    )
     ..writeln('/// the Focus Shield extension (Doc 01 §7, Doc 07 §1.7).')
     ..writeln('enum LifeOSTokens {');
 
@@ -65,6 +69,20 @@ void main() {
       '${(value as num).toDouble()}',
     );
   });
+  final drift = tokens['driftBanner'] as Map<String, dynamic>;
+  out
+    ..writeln(
+      '    static let driftBannerWidth: CGFloat = '
+      '${(drift['width'] as num).toDouble()}',
+    )
+    ..writeln(
+      '    static let driftBannerHeight: CGFloat = '
+      '${(drift['height'] as num).toDouble()}',
+    )
+    ..writeln(
+      '    static let driftBannerBorderAlpha: Double = '
+      '${(drift['borderAlpha'] as num).toDouble()}',
+    );
   final motion = tokens['motion'] as Map<String, dynamic>;
   out
     ..writeln(
@@ -86,7 +104,9 @@ void main() {
     ..writeln('}')
     ..writeln()
     ..writeln('extension Color {')
-    ..writeln('    /// Token hex initializer (0xRRGGBB, Doc 01 §8-1: tokens only).')
+    ..writeln(
+      '    /// Token hex initializer (0xRRGGBB, Doc 01 §8-1: tokens only).',
+    )
     ..writeln('    init(hex: UInt32) {')
     ..writeln('        self.init(')
     ..writeln('            red: Double((hex >> 16) & 0xFF) / 255,')
@@ -96,9 +116,7 @@ void main() {
     ..writeln('    }')
     ..writeln('}');
 
-  final target = File(
-    '${script.path}/swift/LifeOSTokens.swift',
-  );
+  final target = File('${script.path}/swift/LifeOSTokens.swift');
   target.parent.createSync(recursive: true);
   target.writeAsStringSync(out.toString());
   stdout.writeln('Wrote ${target.path}');

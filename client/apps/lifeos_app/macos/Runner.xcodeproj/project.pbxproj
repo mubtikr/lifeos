@@ -44,6 +44,7 @@
 		A10600000000000000000926 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000925 /* LifeOSTokens.swift */; };
 		A10600000000000000000928 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000927 /* TelemetryTests.swift */; };
 		A10600000000000000000932 /* KeychainSessionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000931 /* KeychainSessionReader.swift */; };
+		A10600000000000000000938 /* DriftContextClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000937 /* DriftContextClient.swift */; };
 		A10600000000000000000933 /* DriftDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000934 /* DriftDetector.swift */; };
 		A10600000000000000000935 /* BrowserTabCloser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000936 /* BrowserTabCloser.swift */; };
 		A10600000000000000000939 /* LaserSyncWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000940 /* LaserSyncWatcher.swift */; };
@@ -117,6 +118,7 @@
 		A10600000000000000000925 /* LifeOSTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LifeOSTokens.swift; path = "../../../../../packages/design-tokens/swift/LifeOSTokens.swift"; sourceTree = "<group>"; };
 		A10600000000000000000927 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
 		A10600000000000000000931 /* KeychainSessionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeychainSessionReader.swift; path = "Telemetry/KeychainSessionReader.swift"; sourceTree = "<group>"; };
+		A10600000000000000000937 /* DriftContextClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DriftContextClient.swift; path = "Telemetry/DriftContextClient.swift"; sourceTree = "<group>"; };
 		A10600000000000000000934 /* DriftDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DriftDetector.swift; path = "Telemetry/DriftDetector.swift"; sourceTree = "<group>"; };
 		A10600000000000000000936 /* BrowserTabCloser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BrowserTabCloser.swift; path = "Telemetry/BrowserTabCloser.swift"; sourceTree = "<group>"; };
 		A10600000000000000000940 /* LaserSyncWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LaserSyncWatcher.swift; path = "Telemetry/LaserSyncWatcher.swift"; sourceTree = "<group>"; };
@@ -246,6 +248,7 @@
 				A10600000000000000000923 /* MacTelemetrySetup.swift */,
 				A10600000000000000000925 /* LifeOSTokens.swift */,
 				A10600000000000000000931 /* KeychainSessionReader.swift */,
+				A10600000000000000000937 /* DriftContextClient.swift */,
 				A10600000000000000000934 /* DriftDetector.swift */,
 				A10600000000000000000936 /* BrowserTabCloser.swift */,
 				A10600000000000000000940 /* LaserSyncWatcher.swift */,
@@ -453,6 +456,7 @@
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				A10600000000000000000902 /* MacTelemetryService.g.swift in Sources */,
 				A10600000000000000000932 /* KeychainSessionReader.swift in Sources */,
+				A10600000000000000000938 /* DriftContextClient.swift in Sources */,
 				A10600000000000000000933 /* DriftDetector.swift in Sources */,
 				A10600000000000000000935 /* BrowserTabCloser.swift in Sources */,
 				A10600000000000000000939 /* LaserSyncWatcher.swift in Sources */,

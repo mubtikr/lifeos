@@ -482,6 +482,25 @@ pub struct PrayerAutoPauseSettingsDto {
     pub enabled: bool,
 }
 
+/// `PUT /api/v1/laser/settings/prayer-auto-pause/location` body (TASK-107
+/// review fix: lets the server Adhan job run while phones are locked).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PrayerLocationRequest {
+    /// Latitude in decimal degrees (`[-90, 90]`).
+    pub latitude: f64,
+    /// Longitude in decimal degrees (`[-180, 180]`).
+    pub longitude: f64,
+    /// Fixed civil UTC offset in seconds (Egypt = 7200).
+    pub utc_offset_seconds: i32,
+}
+
+/// `PUT /api/v1/laser/settings/prayer-auto-pause/location` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerLocationResponse {
+    /// True once the coordinates are stored on the rule.
+    pub stored: bool,
+}
+
 /// `GET /api/v1/laser/drift-context` response (macOS Drift Interceptor).
 #[derive(Debug, Serialize, ToSchema)]
 pub struct DriftContextDto {

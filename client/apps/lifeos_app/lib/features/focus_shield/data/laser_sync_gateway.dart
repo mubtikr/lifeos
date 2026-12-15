@@ -59,6 +59,14 @@ abstract class LaserSyncGateway {
   /// `PUT /api/v1/laser/settings/prayer-auto-pause`.
   Future<bool> setPrayerAutoPause(bool enabled);
 
+  /// `PUT /api/v1/laser/settings/prayer-auto-pause/location` — lets the
+  /// server Adhan job pause even while the phone is locked (review fix).
+  Future<void> setPrayerAutoPauseLocation({
+    required double latitude,
+    required double longitude,
+    required int utcOffsetSeconds,
+  });
+
   /// `GET /api/v1/laser/drift-context`.
   Future<DriftContext> fetchDriftContext();
 }
@@ -119,6 +127,24 @@ class DioLaserSyncGateway implements LaserSyncGateway {
       final data = response.data;
       if (data is! Map) throw const GatewayUnknown();
       return data['enabled'] == true;
+    });
+  }
+
+  @override
+  Future<void> setPrayerAutoPauseLocation({
+    required double latitude,
+    required double longitude,
+    required int utcOffsetSeconds,
+  }) {
+    return _guard(() async {
+      await _dio.put<Object>(
+        '$_base/laser/settings/prayer-auto-pause/location',
+        data: <String, Object?>{
+          'latitude': latitude,
+          'longitude': longitude,
+          'utc_offset_seconds': utcOffsetSeconds,
+        },
+      );
     });
   }
 

@@ -339,6 +339,41 @@ pub trait LaserSyncStore: Send + Sync {
         now: DateTime<Utc>,
         max_pause_minutes: i64,
     ) -> Result<Vec<DuePrayerPause>, TimeFocusError>;
+
+    /// Stores the user's prayer coordinates on the `prayer_auto_pause` rule
+    /// so the background Adhan job can run without a foreground client.
+    async fn set_prayer_location(
+        &self,
+        user_id: Uuid,
+        latitude: f64,
+        longitude: f64,
+        utc_offset_seconds: i32,
+    ) -> Result<(), TimeFocusError>;
+
+    /// Every active Laser session of a user with an enabled
+    /// `prayer_auto_pause` rule and stored prayer coordinates.
+    async fn prayer_pause_candidates(&self) -> Result<Vec<PrayerPauseCandidate>, TimeFocusError>;
+}
+
+/// One active Laser session eligible for the background Adhan check.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PrayerPauseCandidate {
+    /// Tenant owning the session and rule.
+    pub user_id: Uuid,
+    /// Prayer latitude in decimal degrees.
+    pub latitude: f64,
+    /// Prayer longitude in decimal degrees.
+    pub longitude: f64,
+    /// Fixed civil UTC offset in seconds.
+    pub utc_offset_seconds: i32,
+    /// `users.timezone` (IANA name) for the local calendar day.
+    pub timezone: String,
+    /// The active `laser_sessions` row.
+    pub session_id: Uuid,
+    /// `standard|deep_lock|research`.
+    pub mode: String,
+    /// Most recent prayer pause end, for once-per-Adhan deduplication.
+    pub last_prayer_pause_at: Option<DateTime<Utc>>,
 }
 
 /// One prayer-paused session eligible for auto-resume (TASK-107).

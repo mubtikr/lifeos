@@ -2653,6 +2653,72 @@
         ]
       }
     },
+    "/api/v1/laser/settings/prayer-auto-pause/location": {
+      "put": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`PUT /api/v1/laser/settings/prayer-auto-pause/location`: stores the\nprayer coordinates the background Adhan job computes from.",
+        "operationId": "laser_prayer_auto_pause_location_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrayerLocationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrayerLocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/laser/start": {
       "post": {
         "tags": [
@@ -4561,6 +4627,45 @@
           "enabled": {
             "type": "boolean",
             "description": "Whether Adhan auto-pauses an active Laser session cleanly."
+          }
+        }
+      },
+      "PrayerLocationRequest": {
+        "type": "object",
+        "description": "`PUT /api/v1/laser/settings/prayer-auto-pause/location` body (TASK-107\nreview fix: lets the server Adhan job run while phones are locked).",
+        "required": [
+          "latitude",
+          "longitude",
+          "utc_offset_seconds"
+        ],
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Latitude in decimal degrees (`[-90, 90]`)."
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Longitude in decimal degrees (`[-180, 180]`)."
+          },
+          "utc_offset_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Fixed civil UTC offset in seconds (Egypt = 7200)."
+          }
+        }
+      },
+      "PrayerLocationResponse": {
+        "type": "object",
+        "description": "`PUT /api/v1/laser/settings/prayer-auto-pause/location` response.",
+        "required": [
+          "stored"
+        ],
+        "properties": {
+          "stored": {
+            "type": "boolean",
+            "description": "True once the coordinates are stored on the rule."
           }
         }
       },

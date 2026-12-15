@@ -5,13 +5,13 @@
 use axum::extract::{OriginalUri, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::Json;
 
 use crate::auth::AuthUser;
 use crate::time_focus::dto::{
     DriftContextDto, LaserSessionDto, LaserStartRequest, LaserToggleResponse,
-    PrayerAutoPauseSettingsDto,
+    PrayerAutoPauseSettingsDto, PrayerLocationRequest, PrayerLocationResponse,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
 use crate::time_focus::routes::idempotency_key;
@@ -27,6 +27,10 @@ pub fn laser_routes() -> axum::Router<AppState> {
         .route(
             "/laser/settings/prayer-auto-pause",
             get(get_prayer_auto_pause).put(put_prayer_auto_pause),
+        )
+        .route(
+            "/laser/settings/prayer-auto-pause/location",
+            put(put_prayer_location),
         )
         .route("/laser/drift-context", get(drift_context))
 }
@@ -268,6 +272,50 @@ pub async fn put_prayer_auto_pause(
         Ok(enabled) => {
             (StatusCode::OK, Json(PrayerAutoPauseSettingsDto { enabled })).into_response()
         }
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `PUT /api/v1/laser/settings/prayer-auto-pause/location`: stores the
+/// prayer coordinates the background Adhan job computes from.
+#[utoipa::path(
+    put,
+    tag = "Time & Focus",
+    operation_id = "laser_prayer_auto_pause_location_put",
+    path = "/api/v1/laser/settings/prayer-auto-pause/location",
+    security(("bearer" = [])),
+    request_body = PrayerLocationRequest,
+    responses(
+        (status = 200, body = PrayerLocationResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn put_prayer_location(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Json(request): Json<PrayerLocationRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    match laser
+        .set_prayer_location(
+            user.user_id,
+            request.latitude,
+            request.longitude,
+            request.utc_offset_seconds,
+        )
+        .await
+    {
+        Ok(()) => (
+            StatusCode::OK,
+            Json(PrayerLocationResponse { stored: true }),
+        )
+            .into_response(),
         Err(error) => time_focus_problem(&error, instance),
     }
 }

@@ -36,9 +36,6 @@ enum DriftBannerPhase {
   error,
 }
 
-/// Banner width (macOS floating surface; 8pt grid).
-const double driftBannerWidth = 360;
-
 /// Obsidian shimmer skeleton height derived from tokens.
 const double _quoteShimmerHeight = LifeOSTokens.spaceXl + LifeOSTokens.spaceSm;
 
@@ -85,7 +82,7 @@ class DriftBannerView extends StatelessWidget {
       container: true,
       label: strings.driftBannerSemanticsLabel(strings.driftBannerTitle),
       child: Container(
-        width: driftBannerWidth,
+        width: LifeOSTokens.driftBannerWidth,
         decoration: BoxDecoration(
           color: elevated,
           borderRadius: BorderRadius.circular(LifeOSTokens.radiusSheet),
@@ -230,6 +227,7 @@ Future<bool> _defaultCloseTab() async {
 class _DriftBannerScreenState extends ConsumerState<DriftBannerScreen> {
   DriftBannerPhase _phase = DriftBannerPhase.loading;
   DriftContext? _context;
+  bool _hidden = false;
 
   @override
   void initState() {
@@ -238,7 +236,10 @@ class _DriftBannerScreenState extends ConsumerState<DriftBannerScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _phase = DriftBannerPhase.loading);
+    setState(() {
+      _phase = DriftBannerPhase.loading;
+      _hidden = false;
+    });
     try {
       final context = await ref
           .read(laserSyncGatewayProvider)
@@ -246,6 +247,9 @@ class _DriftBannerScreenState extends ConsumerState<DriftBannerScreen> {
       if (!mounted) return;
       setState(() {
         _context = context;
+        // Doc 01 §6B: the banner exists only while today's Highlight is
+        // incomplete (locked); a completed or absent Highlight hides it.
+        _hidden = !context.highlightIncomplete;
         _phase = context.antiVisionExcerpt == null
             ? DriftBannerPhase.empty
             : DriftBannerPhase.populated;
@@ -253,8 +257,10 @@ class _DriftBannerScreenState extends ConsumerState<DriftBannerScreen> {
     } on GatewayNetwork {
       if (!mounted) return;
       setState(() {
+        // No cached context yet: a calm Error face with 1-tap Retry, never
+        // the misleading "no Anti-Vision" Empty face (Doc 01 §8-3).
         _phase = _context == null
-            ? DriftBannerPhase.empty
+            ? DriftBannerPhase.error
             : DriftBannerPhase.offline;
       });
     } on GatewayFailure {
@@ -276,6 +282,7 @@ class _DriftBannerScreenState extends ConsumerState<DriftBannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_hidden) return const SizedBox.shrink();
     return ColoredBox(
       color: Colors.transparent,
       child: DriftBannerView(

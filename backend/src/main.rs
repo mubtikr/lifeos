@@ -37,8 +37,8 @@ use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPubli
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
 use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
 use lifeos_infrastructure::time_focus::{
-    spawn_prayer_resume_runtime, PgTimeFocusStore, S3PhotoUploadSigner,
-    SyncTimeFocusEventPublisher, TracingTimeFocusEventPublisher,
+    spawn_prayer_auto_pause_runtime, spawn_prayer_resume_runtime, PgTimeFocusStore,
+    S3PhotoUploadSigner, SyncTimeFocusEventPublisher, TracingTimeFocusEventPublisher,
 };
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::time_focus::HubLaserSyncBroadcaster;
@@ -91,6 +91,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let laser_events: Arc<dyn lifeos_application::time_focus::TimeFocusEventPublisher> = Arc::new(
         build_laser_sync_publisher(Arc::clone(&hub), Arc::clone(&time_focus_store)),
     );
+    spawn_prayer_auto_pause_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
     spawn_prayer_resume_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
     let laser = Arc::new(
         LaserService::new(

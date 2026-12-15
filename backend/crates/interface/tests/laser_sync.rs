@@ -34,7 +34,7 @@ use lifeos_infrastructure::auth::{
     Argon2Hasher, Ed25519Issuer, PgAuthStore, RedisPairingStore, RedisRateLimiter,
 };
 use lifeos_infrastructure::time_focus::{
-    resume_prayer_pauses, PgTimeFocusStore, SyncTimeFocusEventPublisher,
+    auto_pause_at_adhan, resume_prayer_pauses, PgTimeFocusStore, SyncTimeFocusEventPublisher,
     TracingTimeFocusEventPublisher,
 };
 use lifeos_interface::time_focus::HubLaserSyncBroadcaster;
@@ -727,4 +727,119 @@ async fn drift_context_returns_highlight_and_sanitized_anti_vision_excerpt() {
     assert_eq!(status, StatusCode::OK);
     assert!(foreign["highlight_title"].is_null());
     assert!(foreign["anti_vision_excerpt"].is_null());
+}
+
+#[tokio::test]
+async fn prayer_auto_pause_fires_server_side_at_adhan_without_client() {
+    use chrono::TimeZone;
+    use chrono::Utc;
+    use lifeos_domain::prayer::{CalculationMethod, Coordinates, PrayerSchedule, UtcOffsetSeconds};
+
+    let h = fixture().await;
+    let token = register(&h.app, "prayer-server@example.com").await;
+    lock_highlight(&h.app, &token, "hl-server").await;
+    let (status, _) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/prayer-auto-pause",
+            &token,
+            json!({"enabled": true}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, stored) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/prayer-auto-pause/location",
+            &token,
+            json!({"latitude": 30.0444, "longitude": 31.2357, "utc_offset_seconds": 7200}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{stored}");
+    assert_eq!(stored["stored"], true);
+    let (status, bad) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/prayer-auto-pause/location",
+            &token,
+            json!({"latitude": 120.0, "longitude": 31.2357, "utc_offset_seconds": 7200}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{bad}");
+
+    let (status, started) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/start",
+            &token,
+            "server-adhan-start",
+            json!({"mode": "standard"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+
+    // Compute today's real Fajr Adhan for Cairo with the same domain engine.
+    let cairo = chrono_tz::Africa::Cairo;
+    let local_date = Utc::now().with_timezone(&cairo).date_naive();
+    let coordinates = Coordinates::new(30.0444, 31.2357).unwrap();
+    let offset = UtcOffsetSeconds::new(7200).unwrap();
+    let times = PrayerSchedule::for_date(local_date)
+        .times(coordinates, local_date, offset, CalculationMethod::Egyptian)
+        .unwrap();
+    let midnight_utc = Utc.from_utc_datetime(&local_date.and_hms_opt(0, 0, 0).unwrap())
+        - ChronoDuration::seconds(7200);
+    let adhan_utc = midnight_utc + ChronoDuration::minutes(i64::from(times.fajr));
+
+    // Ten minutes before Adhan nothing happens.
+    let early = auto_pause_at_adhan(
+        &h.laser_store,
+        &h.events,
+        adhan_utc - ChronoDuration::minutes(10),
+    )
+    .await
+    .unwrap();
+    assert_eq!(early, 0);
+    // The server job pauses cleanly at Adhan with no client connected.
+    let paused = auto_pause_at_adhan(
+        &h.laser_store,
+        &h.events,
+        adhan_utc + ChronoDuration::seconds(5),
+    )
+    .await
+    .unwrap();
+    assert_eq!(paused, 1);
+    let (pause_kind, bypass): (Option<String>, Value) = sqlx::query_as(
+        "SELECT pause_kind, bypass_logs FROM laser_sessions \
+         WHERE user_id = (SELECT id FROM users WHERE email = $1) \
+         ORDER BY started_at DESC LIMIT 1",
+    )
+    .bind("prayer-server@example.com")
+    .fetch_one(&h.pool)
+    .await
+    .unwrap();
+    assert_eq!(pause_kind.as_deref(), Some("prayer"));
+    assert_eq!(bypass, json!([]));
+    // A second tick inside the same Adhan window never double-pauses.
+    let again = auto_pause_at_adhan(
+        &h.laser_store,
+        &h.events,
+        adhan_utc + ChronoDuration::seconds(30),
+    )
+    .await
+    .unwrap();
+    assert_eq!(again, 0);
+
+    // The auto-resume still works afterwards for the locked Highlight.
+    let resumed = resume_prayer_pauses(
+        &h.laser_store,
+        &h.events,
+        Utc::now() + ChronoDuration::minutes(PRAYER_AUTO_PAUSE_MAX_MINUTES + 1),
+    )
+    .await
+    .unwrap();
+    assert_eq!(resumed, 1);
 }

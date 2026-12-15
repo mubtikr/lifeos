@@ -42,6 +42,9 @@ enum LifeOSTokens {
     static let radiusCardIos: CGFloat = 16.0
     static let radiusCardMacos: CGFloat = 12.0
     static let radiusSheet: CGFloat = 24.0
+    static let driftBannerWidth: CGFloat = 360.0
+    static let driftBannerHeight: CGFloat = 384.0
+    static let driftBannerBorderAlpha: Double = 0.35
     static let motionStandardMs: Double = 220
     static let motionMaxMs: Double = 320
     static let springResponse: Double = 0.35

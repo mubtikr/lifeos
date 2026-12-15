@@ -15,6 +15,7 @@ final class MacTelemetryServiceHost: NSObject, MacTelemetryService, @unchecked S
   private let popover: PopoverWindowController
   private let driftDetector = DriftDetector()
   private let driftBanner = DriftBannerWindowController()
+  private let driftClient = DriftContextClient()
   private let laserWatcher = LaserSyncWatcher()
   private var bannerVisible = false
   private var hotkey: GlobalHotkey?
@@ -91,10 +92,21 @@ final class MacTelemetryServiceHost: NSObject, MacTelemetryService, @unchecked S
     guard trigger.strictImmediate
       || trigger.minutes >= DriftDetector.thresholdMinutes
     else { return }
-    DispatchQueue.main.async { [weak self] in
+    // Doc 01 §6B: show only while today's Highlight is incomplete — the
+    // server context is authoritative for completed/absent Highlights.
+    Task { [weak self] in
       guard let self else { return }
-      self.bannerVisible = true
-      self.driftBanner.show()
+      let context: DriftContextPayload?
+      if let token = KeychainSessionReader.accessToken {
+        context = await self.driftClient.fetchContext(token: token)
+      } else {
+        context = nil
+      }
+      guard DriftContextPayload.allowsBanner(context) else { return }
+      DispatchQueue.main.async {
+        self.bannerVisible = true
+        self.driftBanner.show()
+      }
     }
   }
 

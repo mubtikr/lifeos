@@ -2,6 +2,7 @@
 
 pub mod event_publisher;
 pub mod laser_store;
+pub mod prayer_auto_pause;
 pub mod prayer_resume;
 pub mod presign;
 pub mod store;
@@ -10,6 +11,7 @@ pub mod sync_store;
 pub mod telemetry_store;
 
 pub use event_publisher::TracingTimeFocusEventPublisher;
+pub use prayer_auto_pause::{auto_pause_at_adhan, spawn_prayer_auto_pause_runtime};
 pub use prayer_resume::{resume_prayer_pauses, spawn_prayer_resume_runtime};
 pub use presign::{PhotoSignerConfig, S3PhotoUploadSigner};
 pub use store::PgTimeFocusStore;
@@ -567,13 +569,11 @@ mod tests {
         seed_user(&pool, user).await;
         seed_user(&pool, other).await;
         let store = PgTimeFocusStore::new(pool.clone());
+        let today_cairo = Utc::now()
+            .with_timezone(&chrono_tz::Africa::Cairo)
+            .date_naive();
         let highlight = store
-            .lock_highlight(
-                user,
-                date(2026, 12, 14),
-                "hl-1",
-                &highlight("Ship the banner"),
-            )
+            .lock_highlight(user, today_cairo, "hl-1", &highlight("Ship the banner"))
             .await
             .unwrap();
         assert!(!store.prayer_auto_pause_enabled(user).await.unwrap());
@@ -582,6 +582,7 @@ mod tests {
         assert!(!store.set_prayer_auto_pause(user, false).await.unwrap());
         assert!(!store.prayer_auto_pause_enabled(user).await.unwrap());
         assert!(!store.prayer_auto_pause_enabled(other).await.unwrap());
+        assert!(store.set_prayer_auto_pause(user, true).await.unwrap());
 
         // Drift context reads today's Highlight + Anti-Vision, tenanted.
         sqlx::query(
@@ -592,15 +593,12 @@ mod tests {
         .execute(&pool)
         .await
         .unwrap();
-        let context = store.drift_context(user, date(2026, 12, 14)).await.unwrap();
+        let context = store.drift_context(user, today_cairo).await.unwrap();
         assert_eq!(context.highlight_title.as_deref(), Some("Ship the banner"));
         assert!(context.highlight_incomplete);
         let excerpt = context.anti_vision_excerpt.unwrap();
         assert!(excerpt.chars().count() <= 280);
-        let foreign = store
-            .drift_context(other, date(2026, 12, 14))
-            .await
-            .unwrap();
+        let foreign = store.drift_context(other, today_cairo).await.unwrap();
         assert_eq!(foreign.highlight_title, None);
         assert_eq!(foreign.anti_vision_excerpt, None);
 
@@ -645,6 +643,95 @@ mod tests {
             .unwrap();
         assert!(due_later.iter().any(|row| row.session_id == started.id));
         assert!(due_later.iter().all(|row| row.user_id == user));
+
+        // Server-side Adhan scheduler needs the stored location + active rule.
+        store
+            .set_prayer_location(user, 30.0444, 31.2357, 7200)
+            .await
+            .unwrap();
+        assert!(!store
+            .prayer_pause_candidates()
+            .await
+            .unwrap()
+            .iter()
+            .any(|row| row.user_id == user));
+        store
+            .start_laser(user, highlight.id, "standard", "laser-p3")
+            .await
+            .unwrap()
+            .expect("new active session");
+        let candidates = store.prayer_pause_candidates().await.unwrap();
+        let mine = candidates
+            .iter()
+            .find(|row| row.user_id == user)
+            .expect("candidate with enabled rule + location");
+        assert!((mine.latitude - 30.0444).abs() < 1e-9);
+        assert_eq!(mine.utc_offset_seconds, 7200);
+        assert!(mine.last_prayer_pause_at.is_some());
+    }
+
+    #[tokio::test]
+    async fn prayer_resume_requires_locked_highlight_and_enabled_rule() {
+        use chrono::Duration;
+        use lifeos_application::time_focus::ports::LaserSyncStore;
+        use lifeos_application::time_focus::PRAYER_AUTO_PAUSE_MAX_MINUTES;
+
+        let (_container, pool) = start_pg().await;
+        let user = Uuid::new_v4();
+        seed_user(&pool, user).await;
+        let store = PgTimeFocusStore::new(pool.clone());
+        let today_cairo = Utc::now()
+            .with_timezone(&chrono_tz::Africa::Cairo)
+            .date_naive();
+        let highlight = store
+            .lock_highlight(user, today_cairo, "hl-1", &highlight("Ship the banner"))
+            .await
+            .unwrap();
+        assert!(store.set_prayer_auto_pause(user, true).await.unwrap());
+        let started = store
+            .start_laser(user, highlight.id, "standard", "laser-r1")
+            .await
+            .unwrap()
+            .expect("starts");
+        store
+            .pause_laser(
+                user,
+                started.id,
+                "laser-r2",
+                lifeos_domain::time_focus::PauseKind::Prayer,
+            )
+            .await
+            .unwrap()
+            .expect("pauses");
+        let due_at = Utc::now() + Duration::minutes(PRAYER_AUTO_PAUSE_MAX_MINUTES + 1);
+
+        // Still locked + enabled: due.
+        let due = store
+            .prayer_pauses_due(due_at, PRAYER_AUTO_PAUSE_MAX_MINUTES)
+            .await
+            .unwrap();
+        assert!(due.iter().any(|row| row.session_id == started.id));
+
+        // Rule disabled: never auto-resumes.
+        assert!(!store.set_prayer_auto_pause(user, false).await.unwrap());
+        let due = store
+            .prayer_pauses_due(due_at, PRAYER_AUTO_PAUSE_MAX_MINUTES)
+            .await
+            .unwrap();
+        assert!(!due.iter().any(|row| row.session_id == started.id));
+        assert!(store.set_prayer_auto_pause(user, true).await.unwrap());
+
+        // Highlight completed meanwhile: never auto-resumes.
+        sqlx::query("UPDATE daily_highlights SET status = 'completed' WHERE id = $1")
+            .bind(highlight.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let due = store
+            .prayer_pauses_due(due_at, PRAYER_AUTO_PAUSE_MAX_MINUTES)
+            .await
+            .unwrap();
+        assert!(!due.iter().any(|row| row.session_id == started.id));
     }
 
     #[tokio::test]

@@ -331,6 +331,10 @@ class ApiClient {
           return PillarVisionRequest.fromJson(value);
         case 'PrayerAutoPauseSettingsDto':
           return PrayerAutoPauseSettingsDto.fromJson(value);
+        case 'PrayerLocationRequest':
+          return PrayerLocationRequest.fromJson(value);
+        case 'PrayerLocationResponse':
+          return PrayerLocationResponse.fromJson(value);
         case 'ProblemDetails':
           return ProblemDetails.fromJson(value);
         case 'ProfileDto':

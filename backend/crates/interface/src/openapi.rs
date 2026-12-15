@@ -66,6 +66,7 @@ use utoipa::OpenApi;
         crate::time_focus::laser_routes::prayer_pause_laser,
         crate::time_focus::laser_routes::get_prayer_auto_pause,
         crate::time_focus::laser_routes::put_prayer_auto_pause,
+        crate::time_focus::laser_routes::put_prayer_location,
         crate::time_focus::laser_routes::drift_context
     ),
     modifiers(&AddBearerScheme),
@@ -142,6 +143,8 @@ use utoipa::OpenApi;
         crate::time_focus::dto::LaserToggleResponse,
         crate::time_focus::dto::LaserStartRequest,
         crate::time_focus::dto::PrayerAutoPauseSettingsDto,
+        crate::time_focus::dto::PrayerLocationRequest,
+        crate::time_focus::dto::PrayerLocationResponse,
         crate::time_focus::dto::DriftContextDto,
         crate::problem::ProblemDetails
     ))

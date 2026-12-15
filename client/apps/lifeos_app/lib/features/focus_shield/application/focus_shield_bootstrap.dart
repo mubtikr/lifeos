@@ -9,6 +9,7 @@ import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/focus_shield/application/focus_shield_controller.dart';
 import 'package:lifeos_app/features/focus_shield/application/laser_sync_controller.dart';
 import 'package:lifeos_app/features/focus_shield/application/prayer_auto_pause_controller.dart';
+import 'package:lifeos_app/features/focus_shield/data/laser_sync_gateway.dart';
 import 'package:lifeos_app/features/focus_shield/data/native_focus_shield_host.dart';
 import 'package:lifeos_app/features/focus_shield/domain/laser_sync_event.dart';
 import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
@@ -111,12 +112,31 @@ final focusShieldBootstrapProvider = Provider<void>((ref) {
     }());
   }, fireImmediately: true);
 
-  // --- TASK-107: Prayer Auto-Pause at Adhan ---
+  // --- TASK-107: Prayer Auto-Pause at Adhan (foreground fast path; the
+  // server Adhan job is authoritative while the app is backgrounded) ---
   Timer? prayerTimer;
+  String? syncedPrayerCity;
   void schedulePrayerAutoPause() {
     prayerTimer?.cancel();
     final state = ref.read(prayerHorizonProvider).value;
     if (state is! PrayerHorizonPopulated) return;
+    final city = state.snapshot.city;
+    if (syncedPrayerCity != city.id) {
+      syncedPrayerCity = city.id;
+      unawaited(
+        ref
+            .read(laserSyncGatewayProvider)
+            .setPrayerAutoPauseLocation(
+              latitude: city.latitude,
+              longitude: city.longitude,
+              utcOffsetSeconds: city.utcOffsetSeconds,
+            )
+            .catchError((Object _) {
+              // Offline/city sync failure is calm; retried on next horizon.
+              syncedPrayerCity = null;
+            }),
+      );
+    }
     final now = DateTime.now();
     final adhan = nextAdhan(state.snapshot, now);
     if (adhan == null) return;

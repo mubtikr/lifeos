@@ -17,8 +17,8 @@ final class DriftBannerPanel: NSPanel {
 final class DriftBannerWindowController: NSObject {
   /// Panel dimensions follow the Dart banner width (360pt) + token padding.
   static let panelSize = NSSize(
-    width: 360,
-    height: 384
+    width: LifeOSTokens.driftBannerWidth,
+    height: LifeOSTokens.driftBannerHeight
   )
 
   private var panel: DriftBannerPanel?
@@ -97,7 +97,7 @@ final class DriftBannerWindowController: NSObject {
     effect.layer?.borderWidth = 1
     effect.layer?.borderColor = NSColor(
       LifeOSTokens.surfacesBorderSubtleLight
-    ).withAlphaComponent(0.35).cgColor
+    ).withAlphaComponent(LifeOSTokens.driftBannerBorderAlpha).cgColor
 
     controller.view.frame = effect.bounds
     controller.view.autoresizingMask = [.width, .height]
