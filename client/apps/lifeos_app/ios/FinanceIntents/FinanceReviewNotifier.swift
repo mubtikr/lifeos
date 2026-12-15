@@ -141,11 +141,23 @@ final class FinanceReviewNotifier: FinanceReviewNotifying, @unchecked Sendable {
     }
   }
 
+  /// Requests authorization only when the user has not been asked yet; an
+  /// already-decided permission returns immediately without a prompt.
+  func ensureAuthorization() async {
+    let settings = await center.notificationSettings()
+    guard settings.authorizationStatus == .notDetermined else { return }
+    _ = await requestAuthorization()
+  }
+
   func notifyReview(
     transaction: FinanceCaptureResponse.Transaction,
     idempotencyKey: String
   ) async {
-    delegateBox.install()
+    // A Personal Automation AppIntent runs without a Dart consumer, so the
+    // notifier is self-sufficient: it registers the Confirm/Edit category and
+    // requests authorization when still undetermined before posting.
+    registerReviewCategory()
+    await ensureAuthorization()
     let content = UNMutableNotificationContent()
     content.title = FinanceReviewCopy.reviewTitle
     content.body = FinanceReviewCopy.summary(for: transaction)

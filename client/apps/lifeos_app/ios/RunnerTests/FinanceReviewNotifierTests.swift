@@ -49,6 +49,24 @@ struct FinanceReviewNotifierTests {
     )
   }
 
+  @Test func mergedCategoriesAccumulateInsteadOfReplacing() {
+    let first = UNNotificationCategory(identifier: "lifeos.tests.other", actions: [], intentIdentifiers: [], options: [])
+    _ = FinanceReviewNotifier.mergedCategories(adding: first)
+    let merged = FinanceReviewNotifier.mergedCategories(adding: FinanceReviewNotifier.reviewCategory())
+    #expect(merged.contains(first))
+    #expect(merged.contains(FinanceReviewNotifier.reviewCategory()))
+  }
+
+  @Test func appLaunchBootstrapRegistersCategoryAndRequestsAuthorization() async throws {
+    let notifier = RecordingReviewNotifier()
+    FinanceIntentsSetup.bootstrap(notifier: notifier)
+    #expect(notifier.categoryRegistered)
+    for _ in 0..<20 where !notifier.authorizationRequested {
+      try await Task.sleep(nanoseconds: 10_000_000)
+    }
+    #expect(notifier.authorizationRequested)
+  }
+
   @Test func reviewCopyIsCalmAndBilingual() {
     let transaction = makeCaptureResponse(id: "tx-1", triageStatus: "pending_review").transaction
     #expect(FinanceReviewCopy.summary(for: transaction) == "mohamed@instapay · 3200.00 EGP")

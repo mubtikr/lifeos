@@ -24,5 +24,6 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FinanceIntents") {
       FinanceIntentsSetup.register(messenger: registrar.messenger())
     }
+    FinanceIntentsSetup.bootstrap()
   }
 }
