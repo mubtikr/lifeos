@@ -76,7 +76,7 @@ Every release is published at **[github.com/mubtikr/lifeos/releases/latest](http
 | Windows | `LifeOS-windows-x64.zip` | Extract and run `lifeos_app.exe` — unsigned in v1 |
 | iOS | Private Internal TestFlight (internal testers only) | Not a public artifact (Doc 06 §5.2) |
 
-Versions follow the phase-based SemVer rule in [Doc 09 Addendum v3.9](docs/09%20%E2%80%94%20Execution%20Guards%3A%20UI%20Skill%20Routing%2C%20Device%20Testing%20%26%20App%20Icon%20Pipeline.md#addendum-v39--release--versioning-policy-binding): `fix:` → patch, `feat:` → minor, and a `phase-complete` label → `(N+1).0.0` for Doc 05 phase N (phase 0 → 1.0.0, phase 1 → 2.0.0, …); pre-1.0 while phase 0 is open.
+Versions follow the phase-based SemVer rule in [Doc 09 Addendum v3.9](docs/09%20%E2%80%94%20Execution%20Guards%20%E2%80%94%20UI%20Skill%20Routing%2C%20Device%20Testing%20%26%20App%20Icon%20Pipeline.md#addendum-v39--release--versioning-policy-binding): `fix:` → patch, `feat:` → minor, and a `phase-complete` label → `(N+1).0.0` for Doc 05 phase N (phase 0 → 1.0.0, phase 1 → 2.0.0, …); pre-1.0 while phase 0 is open.
 
 ## Documentation index
 
@@ -90,7 +90,7 @@ Versions follow the phase-based SemVer rule in [Doc 09 Addendum v3.9](docs/09%20
 | [Doc 06](docs/06%20%E2%80%94%20Engineering%20Constitution%2C%20Best-Practice%20Rules%20%26%20Private%20iOS%20Distribution%20Guide.md) | Engineering constitution, CI gates, private iOS distribution |
 | [Doc 07](docs/07%20%E2%80%94%20Spec-Kit%20Contracts%2C%20API%20%26%20Schema%20Baseline%2C%20Test%20Fixtures%20%26%20PR%20Reviewer%20Rubric.md) | Contracts, schema baseline, fixtures, PR reviewer rubric |
 | [Doc 08](docs/08%20%E2%80%94%20ClickUp%20Board%20Setup%20%26%20Full%20Agent-Ready%20Task%20Specifications%20(All%2041%20Tasks).md) | Task specifications & global non-negotiable rules |
-| [Doc 09](docs/09%20%E2%80%94%20Execution%20Guards%3A%20UI%20Skill%20Routing%2C%20Device%20Testing%20%26%20App%20Icon%20Pipeline.md) | Execution guards, release & versioning policy (v3.9) |
+| [Doc 09](docs/09%20%E2%80%94%20Execution%20Guards%20%E2%80%94%20UI%20Skill%20Routing%2C%20Device%20Testing%20%26%20App%20Icon%20Pipeline.md) | Execution guards, release & versioning policy (v3.9) |
 | [Deploy runbook](deploy/README.md) | Coolify v4 deployment, env contract, backups |
 
 ## License
