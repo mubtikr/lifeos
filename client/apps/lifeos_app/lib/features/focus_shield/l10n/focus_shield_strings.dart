@@ -212,4 +212,62 @@ class FocusShieldStrings {
 
   /// Screen-reader label for the channel option cards.
   String channelSemanticsLabel(String title, String body) => '$title. $body';
+
+  // --- TASK-107: Drift Interceptor Banner + prayer pause copy ---
+
+  /// Drift banner header.
+  String get driftBannerTitle => _t('Drift detected', 'تم رصد تشتت');
+
+  /// Attribution under the Anti-Vision quote.
+  String get antiVisionAttribution => _t('Your Anti-Vision', 'رؤيتك المضادة');
+
+  /// Highlight line inside the banner.
+  String driftHighlightLine(String title) =>
+      _t('Highlight: $title', 'مهمة اليوم: $title');
+
+  /// Primary banner CTA (closes the tab and resumes the Highlight).
+  String get closeTabAndResume =>
+      _t('Close Tab & Resume Highlight', 'أغلق التبويب واستأنف مهمة اليوم');
+
+  /// Resume-only CTA (used by the Empty and Offline faces).
+  String get resumeHighlight => _t('Resume Highlight', 'استأنف مهمة اليوم');
+
+  /// Empty face title when no Anti-Vision narrative exists.
+  String get driftEmptyTitle => _t(
+    "Your Anti-Vision isn't captured yet",
+    'لم تُلتقط رؤيتك المضادة بعد',
+  );
+
+  /// Empty face guidance.
+  String get driftEmptyMessage => _t(
+    'Add it in onboarding so drift interrupts remind you what matters.',
+    'أضفها في مرحلة الإعداد لتذكّرك مقاطعات التشتت بما يهم.',
+  );
+
+  /// Offline/Cached face banner.
+  String get driftOfflineBanner => _t(
+    'Showing your last synced focus context.',
+    'يُعرض آخر سياق تركيز تمت مزامنته.',
+  );
+
+  /// Error face title.
+  String get driftErrorTitle =>
+      _t("Couldn't load your focus context", 'تعذّر تحميل سياق تركيزك');
+
+  /// Error face guidance (calm, human-readable).
+  String get driftErrorMessage => _t(
+    'Check your connection and try again.',
+    'تحقق من اتصالك ثم حاول مرة أخرى.',
+  );
+
+  /// Retry action on the Error face.
+  String get driftRetry => _t('Retry', 'إعادة المحاولة');
+
+  /// Screen-reader label for the drift banner card.
+  String driftBannerSemanticsLabel(String title) =>
+      _t('$title banner', 'لافتة $title');
+
+  /// Prayer auto-pause acknowledgement (used by tests + callers).
+  String get prayerPausedLabel =>
+      _t('Paused for prayer', 'متوقف مؤقتًا للصلاة');
 }

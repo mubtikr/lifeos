@@ -43,6 +43,9 @@ abstract final class LifeOSTokens {
   static const double radiusSheet = 24.0;
   static const String typographyFontFamilyPrimary = 'Inter';
   static const String typographyFontFamilyArabic = 'IBMPlexSansArabic';
+  static const double driftBannerWidth = 360.0;
+  static const double driftBannerHeight = 384.0;
+  static const double driftBannerBorderAlpha = 0.35;
   static const Duration motionStandard = Duration(milliseconds: 220);
   static const Duration motionMax = Duration(milliseconds: 320);
   static const double springResponse = 0.35;

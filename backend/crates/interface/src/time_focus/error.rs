@@ -50,6 +50,14 @@ pub fn time_focus_problem(error: &TimeFocusError, instance: String) -> Response 
         TimeFocusError::LaserAlreadyActive => {
             (StatusCode::CONFLICT, "Conflict", "laser_already_active")
         }
+        TimeFocusError::NoActiveLaserSession => {
+            (StatusCode::CONFLICT, "Conflict", "no_active_laser_session")
+        }
+        TimeFocusError::PrayerAutoPauseDisabled => (
+            StatusCode::CONFLICT,
+            "Conflict",
+            "prayer_auto_pause_disabled",
+        ),
         TimeFocusError::Unavailable(_) => (
             StatusCode::SERVICE_UNAVAILABLE,
             "Service Unavailable",

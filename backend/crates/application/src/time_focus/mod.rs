@@ -1,6 +1,7 @@
 //! Module 2 time/focus use cases: Daily Highlights, Evening Memory Anchors,
 //! the life filmstrip and Memory Strip photo uploads (TASK-103A), passive
-//! telemetry ingest/summary and Laser Mode (TASK-106).
+//! telemetry ingest/summary and Laser Mode (TASK-106), cross-device Laser
+//! sync + prayer auto-pause (TASK-107).
 
 pub mod error;
 pub mod event;
@@ -10,11 +11,12 @@ pub mod service;
 pub mod telemetry;
 
 pub use error::TimeFocusError;
-pub use event::TimeFocusEvent;
-pub use laser::{LaserService, LaserToggleView};
+pub use event::{LaserSyncEnvelope, TimeFocusEvent};
+pub use laser::{LaserService, LaserToggleView, PRAYER_AUTO_PAUSE_MAX_MINUTES};
 pub use ports::{
-    FocusSummary, HighlightRecord, HighlightUpdate, LaserSessionRecord, LaserStore,
-    MemoryAnchorRecord, PhotoUploadSigner, SignedUpload, TelemetryBlockRecord,
+    DriftContext, DuePrayerPause, FocusSummary, HighlightRecord, HighlightUpdate,
+    LaserSessionRecord, LaserStore, LaserSyncBroadcaster, LaserSyncStore, MemoryAnchorRecord,
+    PhotoUploadSigner, PrayerPauseCandidate, SignedUpload, TelemetryBlockRecord,
     TelemetryInsertOutcome, TelemetryStore, TimeFocusEventPublisher, TimeFocusStore,
 };
 pub use service::{

@@ -14,6 +14,8 @@ use lifeos_application::connectors::{
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::HealthHabitsService;
 use lifeos_application::identity::IdentityService;
+use lifeos_application::notifications::PushDispatcher;
+use lifeos_application::time_focus::LaserSyncBroadcaster;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
@@ -33,10 +35,14 @@ use lifeos_infrastructure::health_habits::{
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
+use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
 use lifeos_infrastructure::time_focus::{
-    PgTimeFocusStore, S3PhotoUploadSigner, TracingTimeFocusEventPublisher,
+    spawn_prayer_auto_pause_runtime, spawn_prayer_resume_runtime, PgTimeFocusStore,
+    S3PhotoUploadSigner, SyncTimeFocusEventPublisher, TracingTimeFocusEventPublisher,
 };
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
+use lifeos_interface::time_focus::HubLaserSyncBroadcaster;
+use lifeos_interface::ws::WsHub;
 use lifeos_interface::{router, AppState};
 use sqlx::postgres::PgPoolOptions;
 use tokio::signal;
@@ -81,11 +87,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
     let time_focus = build_time_focus_service(time_focus_store.clone());
     let telemetry = Arc::new(TelemetryService::new(time_focus_store.clone()));
-    let laser = Arc::new(LaserService::new(
-        time_focus_store.clone(),
-        time_focus_store,
-        Arc::new(TracingTimeFocusEventPublisher),
-    ));
+    let hub = Arc::new(WsHub::default());
+    let laser_events: Arc<dyn lifeos_application::time_focus::TimeFocusEventPublisher> = Arc::new(
+        build_laser_sync_publisher(Arc::clone(&hub), Arc::clone(&time_focus_store)),
+    );
+    spawn_prayer_auto_pause_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
+    spawn_prayer_resume_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
+    let laser = Arc::new(
+        LaserService::new(
+            time_focus_store.clone(),
+            time_focus_store.clone(),
+            laser_events,
+        )
+        .with_sync_store(time_focus_store),
+    );
     if let Err(error) = spawn_connector_sync_runtime(
         connector_settings,
         &valkey_url,
@@ -103,6 +118,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
     )
+    .with_hub(hub)
     .with_auth(Arc::new(auth))
     .with_connectors(connectors)
     .with_finance(Arc::new(finance))
@@ -290,6 +306,33 @@ fn build_time_focus_service(store: Arc<PgTimeFocusStore>) -> TimeFocusService {
             service
         }
     }
+}
+
+/// Builds the TASK-107 cross-device Laser sync publisher: WS hub broadcast
+/// plus APNs silent push (a2 when configured, logging fallback otherwise).
+fn build_laser_sync_publisher(
+    hub: Arc<WsHub>,
+    store: Arc<PgTimeFocusStore>,
+) -> SyncTimeFocusEventPublisher {
+    let broadcaster: Arc<dyn LaserSyncBroadcaster> = Arc::new(HubLaserSyncBroadcaster::new(hub));
+    let pushes: Arc<dyn PushDispatcher> = match PushConfig::from_env() {
+        Ok(Some(config)) => match A2PushDispatcher::from_config(&config) {
+            Ok(dispatcher) => Arc::new(dispatcher),
+            Err(error) => {
+                tracing::warn!(%error, "APNs setup failed; laser.sync pushes are logged only");
+                Arc::new(LoggingPushDispatcher)
+            }
+        },
+        Ok(None) => {
+            tracing::info!("APNS_* not set; laser.sync silent pushes are logged only");
+            Arc::new(LoggingPushDispatcher)
+        }
+        Err(error) => {
+            tracing::warn!(%error, "invalid APNs config; laser.sync pushes are logged only");
+            Arc::new(LoggingPushDispatcher)
+        }
+    };
+    SyncTimeFocusEventPublisher::new(broadcaster, pushes, store)
 }
 
 /// Builds the Module 1 identity service (TASK-101) over the shared pool.

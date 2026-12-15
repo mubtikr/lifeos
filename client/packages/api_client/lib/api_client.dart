@@ -231,6 +231,8 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AccountDto':
           return AccountDto.fromJson(value);
+        case 'AckDto':
+          return AckDto.fromJson(value);
         case 'AnchorResponse':
           return AnchorResponse.fromJson(value);
         case 'BiometricSampleRequest':
@@ -261,6 +263,8 @@ class ApiClient {
           return CreateRecurringRequest.fromJson(value);
         case 'DailyLeverRequest':
           return DailyLeverRequest.fromJson(value);
+        case 'DeleteWorkspaceResponse':
+          return DeleteWorkspaceResponse.fromJson(value);
         case 'DeviceListItem':
           return DeviceListItem.fromJson(value);
         case 'DeviceListResponse':
@@ -269,10 +273,18 @@ class ApiClient {
           return DeviceRegisterRequest.fromJson(value);
         case 'DeviceResponse':
           return DeviceResponse.fromJson(value);
+        case 'DriftContextDto':
+          return DriftContextDto.fromJson(value);
+        case 'ExternalTaskDto':
+          return ExternalTaskDto.fromJson(value);
+        case 'ExternalTaskListResponse':
+          return ExternalTaskListResponse.fromJson(value);
         case 'FilmstripResponse':
           return FilmstripResponse.fromJson(value);
         case 'FilmstripSlotDto':
           return FilmstripSlotDto.fromJson(value);
+        case 'FocusTimeRequest':
+          return FocusTimeRequest.fromJson(value);
         case 'ForgotPasswordRequest':
           return ForgotPasswordRequest.fromJson(value);
         case 'GoalDto':
@@ -287,6 +299,8 @@ class ApiClient {
           return IngestResponse.fromJson(value);
         case 'LaserSessionDto':
           return LaserSessionDto.fromJson(value);
+        case 'LaserStartRequest':
+          return LaserStartRequest.fromJson(value);
         case 'LaserToggleResponse':
           return LaserToggleResponse.fromJson(value);
         case 'LockHighlightRequest':
@@ -315,6 +329,12 @@ class ApiClient {
           return PillarFloorRequest.fromJson(value);
         case 'PillarVisionRequest':
           return PillarVisionRequest.fromJson(value);
+        case 'PrayerAutoPauseSettingsDto':
+          return PrayerAutoPauseSettingsDto.fromJson(value);
+        case 'PrayerLocationRequest':
+          return PrayerLocationRequest.fromJson(value);
+        case 'PrayerLocationResponse':
+          return PrayerLocationResponse.fromJson(value);
         case 'ProblemDetails':
           return ProblemDetails.fromJson(value);
         case 'ProfileDto':
@@ -335,10 +355,16 @@ class ApiClient {
           return RefreshRequest.fromJson(value);
         case 'RegisterRequest':
           return RegisterRequest.fromJson(value);
+        case 'RegisterWorkspaceRequest':
+          return RegisterWorkspaceRequest.fromJson(value);
+        case 'RejectedMutationDto':
+          return RejectedMutationDto.fromJson(value);
         case 'ResetPasswordRequest':
           return ResetPasswordRequest.fromJson(value);
         case 'RevokeDeviceResponse':
           return RevokeDeviceResponse.fromJson(value);
+        case 'SyncSummaryDto':
+          return SyncSummaryDto.fromJson(value);
         case 'TelemetryBatchRequest':
           return TelemetryBatchRequest.fromJson(value);
         case 'TelemetryBatchResponse':
@@ -357,6 +383,10 @@ class ApiClient {
           return UpdateHighlightRequest.fromJson(value);
         case 'UpsertAnchorRequest':
           return UpsertAnchorRequest.fromJson(value);
+        case 'WorkspaceDto':
+          return WorkspaceDto.fromJson(value);
+        case 'WorkspaceListResponse':
+          return WorkspaceListResponse.fromJson(value);
         default:
           dynamic match;
           if (value is List &&

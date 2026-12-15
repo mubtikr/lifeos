@@ -23,6 +23,12 @@ pub enum TimeFocusError {
     /// The user has no locked Highlight to start a Laser session for (409).
     #[error("no active Highlight is locked for today")]
     NoActiveHighlight,
+    /// There is no active Laser session to pause or complete (409).
+    #[error("no active Laser session")]
+    NoActiveLaserSession,
+    /// Prayer Auto-Pause is disabled in the user's settings (409).
+    #[error("Prayer Auto-Pause is not enabled")]
+    PrayerAutoPauseDisabled,
     /// This instance has no photo-upload signer configured.
     #[error("{0} is not configured on this instance")]
     Unavailable(&'static str),

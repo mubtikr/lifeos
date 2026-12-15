@@ -122,6 +122,28 @@ final class StatusItemController: NSObject {
     render()
   }
 
+  /// Pure transition applied by [applyLaserSync] (RunnerTests seam).
+  static func snapshotAfterLaserSync(
+    _ snapshot: Snapshot,
+    active: Bool,
+    now: Date = Date()
+  ) -> Snapshot {
+    var next = snapshot
+    next.mode = active ? "laser" : "normal"
+    if active {
+      if next.laserStartedAt == nil { next.laserStartedAt = now }
+    } else {
+      next.laserStartedAt = nil
+    }
+    return next
+  }
+
+  /// Applies a server-originated `laser.sync` transition to the pill so an
+  /// iPhone-initiated start/pause reflects on the Mac in <2s (TASK-107).
+  func applyLaserSync(active: Bool, now: Date = Date()) {
+    update(snapshot: Self.snapshotAfterLaserSync(snapshot, active: active, now: now))
+  }
+
   @objc private func handleClick() {
     onClick?(statusItem?.button)
   }

@@ -16,7 +16,7 @@ pub use highlight::{
     stale_write, validate_highlight, HighlightCategory, HighlightDraft, HighlightError,
     HighlightStatus, MAX_BLOCKER_TAG_CHARS, MAX_HIGHLIGHT_TITLE_CHARS,
 };
-pub use laser::{next_action, LaserAction, LaserMode};
+pub use laser::{next_action, LaserAction, LaserMode, PauseKind};
 pub use telemetry::{
     normalize_domain, strip_query_params, validate_batch_len, validate_block, FocusClass,
     TelemetryBlockDraft, TelemetryBlockInput, TelemetryError, MAX_APP_BUNDLE_ID_CHARS,

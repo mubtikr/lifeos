@@ -82,6 +82,31 @@ impl LaserStore for PgTimeFocusStore {
         user_id: Uuid,
         session_id: Uuid,
         client_event_id: &str,
+        pause_kind: lifeos_domain::time_focus::PauseKind,
+    ) -> Result<Option<LaserSessionRecord>, TimeFocusError> {
+        let sql = format!(
+            "UPDATE laser_sessions \
+             SET ended_at = NOW(), paused_by_client_event_id = $3, pause_kind = $4, \
+                 updated_at = NOW() \
+             WHERE user_id = $1::uuid AND id = $2 AND ended_at IS NULL \
+             RETURNING {LASER_COLUMNS}"
+        );
+        let row = sqlx::query_as::<_, LaserRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(session_id)
+            .bind(client_event_id)
+            .bind(pause_kind.as_str())
+            .fetch_optional(self.pool())
+            .await
+            .map_err(TimeFocusError::store)?;
+        Ok(row.map(LaserSessionRecord::from))
+    }
+
+    async fn complete_laser(
+        &self,
+        user_id: Uuid,
+        session_id: Uuid,
+        client_event_id: &str,
     ) -> Result<Option<LaserSessionRecord>, TimeFocusError> {
         let sql = format!(
             "UPDATE laser_sessions \

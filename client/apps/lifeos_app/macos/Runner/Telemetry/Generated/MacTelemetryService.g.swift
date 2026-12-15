@@ -118,6 +118,8 @@ protocol MacTelemetryService {
   func updateStatusSnapshot(statusJson: String) async throws
   /// Brings the main app window to the front (Empty-state CTA).
   func showMainWindow() async throws
+  /// Closes the frontmost browser tab (TASK-107 Drift Interceptor action).
+  func closeFrontmostBrowserTab() async throws -> Bool
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -258,6 +260,22 @@ class MacTelemetryServiceSetup {
       }
     } else {
       showMainWindowChannel.setMessageHandler(nil)
+    }
+    /// Closes the frontmost browser tab (TASK-107 Drift Interceptor action).
+    let closeFrontmostBrowserTabChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.MacTelemetryService.closeFrontmostBrowserTab\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      closeFrontmostBrowserTabChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.closeFrontmostBrowserTab()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      closeFrontmostBrowserTabChannel.setMessageHandler(nil)
     }
   }
 }

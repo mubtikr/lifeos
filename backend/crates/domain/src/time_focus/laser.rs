@@ -35,6 +35,43 @@ impl LaserMode {
     }
 }
 
+/// Provenance of a Laser pause (TASK-107; `laser_sessions.pause_kind`).
+///
+/// A prayer auto-pause is always a clean pause: it never writes a bypass
+/// penalty (Doc 02 §6.2 "Focus scores are not docked").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PauseKind {
+    /// The user paused Laser Mode manually (or completed a session).
+    User,
+    /// Clean Adhan auto-pause with a 20-minute auto-resume window.
+    Prayer,
+    /// Server-side pause (auto-resume job or system interruption).
+    System,
+}
+
+impl PauseKind {
+    /// Stable database/wire value.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::User => "user",
+            Self::Prayer => "prayer",
+            Self::System => "system",
+        }
+    }
+
+    /// Parses a stored/wire value.
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "user" => Some(Self::User),
+            "prayer" => Some(Self::Prayer),
+            "system" => Some(Self::System),
+            _ => None,
+        }
+    }
+}
+
 /// What one 1-click Laser toggle should do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LaserAction {
@@ -77,5 +114,13 @@ mod tests {
     fn toggle_pauses_an_active_session_and_starts_otherwise() {
         assert_eq!(next_action(true), LaserAction::Pause);
         assert_eq!(next_action(false), LaserAction::Start);
+    }
+
+    #[test]
+    fn pause_kinds_round_trip_and_reject_unknown_values() {
+        for kind in [PauseKind::User, PauseKind::Prayer, PauseKind::System] {
+            assert_eq!(PauseKind::parse(kind.as_str()), Some(kind));
+        }
+        assert_eq!(PauseKind::parse("bypass"), None);
     }
 }

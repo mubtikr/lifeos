@@ -16,6 +16,10 @@ final class ActivityPoller: @unchecked Sendable {
   private var pathMonitor: NWPathMonitor?
   private var running = false
 
+  /// Called on the poller queue with each newly aggregated minute batch
+  /// (TASK-107 DriftDetector hook).
+  var onBlocks: (([TelemetryBlock]) -> Void)?
+
   init(buffer: SessionBuffer, flusher: BatchFlusher) {
     self.buffer = buffer
     self.flusher = flusher
@@ -151,6 +155,7 @@ final class ActivityPoller: @unchecked Sendable {
     let blocks = MinuteAggregator.blocks(from: samples, deviceId: deviceId)
     samples.removeAll()
     buffer.append(blocks)
+    onBlocks?(blocks)
   }
 
   /// Drains pending samples then flushes the buffer (network restore / manual).

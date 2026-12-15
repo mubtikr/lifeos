@@ -338,6 +338,422 @@
         }
       }
     },
+    "/api/v1/connectors/clickup/webhook/{connector_id}": {
+      "post": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`POST /api/v1/connectors/clickup/webhook/{connector_id}`: inbound platform\nwebhook, authenticated by ClickUp's `X-Signature` header\n(`hex(HMAC-SHA256(webhook_secret, raw_body))`).",
+        "operationId": "ingest_clickup_webhook",
+        "parameters": [
+          {
+            "name": "connector_id",
+            "in": "path",
+            "description": "Connector registration UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Signature",
+            "in": "header",
+            "description": "ClickUp hex HMAC-SHA256 over the raw body",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/clickup/workspaces": {
+      "get": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`GET /api/v1/connectors/clickup/workspaces`: list registered workspaces\n(secrets redacted).",
+        "operationId": "list_clickup_workspaces",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`POST /api/v1/connectors/clickup/workspaces`: register one independent\nClickUp workspace (encrypted credentials + webhook registration).",
+        "operationId": "register_clickup_workspace",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWorkspaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/clickup/workspaces/{connector_id}": {
+      "delete": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`DELETE /api/v1/connectors/clickup/workspaces/{connector_id}`: unregister a\nworkspace and erase its encrypted credentials.",
+        "operationId": "delete_clickup_workspace",
+        "parameters": [
+          {
+            "name": "connector_id",
+            "in": "path",
+            "description": "Connector registration UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteWorkspaceResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/clickup/workspaces/{connector_id}/sync": {
+      "post": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`POST /api/v1/connectors/clickup/workspaces/{connector_id}/sync`: run one\ndelta-sync pass for a registered workspace.",
+        "operationId": "sync_clickup_workspace",
+        "parameters": [
+          {
+            "name": "connector_id",
+            "in": "path",
+            "description": "Connector registration UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncSummaryDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/external-tasks": {
+      "get": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`GET /api/v1/connectors/external-tasks`: list synced external tasks,\noptionally filtered by `workspace_tag`.",
+        "operationId": "list_external_tasks",
+        "parameters": [
+          {
+            "name": "workspace_tag",
+            "in": "query",
+            "description": "Filter by workspace tag",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalTaskListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/external-tasks/{task_id}/complete": {
+      "post": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`POST /api/v1/connectors/external-tasks/{task_id}/complete`: complete an\nexternal task in LifeOS and push the status back to its exact source\nworkspace (TASK-205A acceptance criterion).",
+        "operationId": "complete_external_task",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "description": "External task UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalTaskDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/external-tasks/{task_id}/focus-time": {
+      "post": {
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "`POST /api/v1/connectors/external-tasks/{task_id}/focus-time`: push a\nLifeOS focus interval to the task's exact source workspace.",
+        "operationId": "log_external_task_focus_time",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "description": "External task UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocusTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/devices": {
       "get": {
         "tags": [
@@ -1850,6 +2266,206 @@
         ]
       }
     },
+    "/api/v1/laser/complete": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/laser/complete`: ends the active Laser session cleanly and\npushes `laser.sync` (`active: false`) to paired devices.",
+        "operationId": "laser_complete",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaserToggleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No active Laser session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/laser/drift-context": {
+      "get": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`GET /api/v1/laser/drift-context`: today's Highlight + Anti-Vision excerpt\nthe macOS Drift Interceptor banner renders (TASK-107).",
+        "operationId": "laser_drift_context",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftContextDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/laser/prayer-pause": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/laser/prayer-pause`: clean Adhan pause (no bypass penalty)\nwhen Prayer Auto-Pause is enabled (TASK-107 AC2).",
+        "operationId": "laser_prayer_pause",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaserToggleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Prayer Auto-Pause disabled or no active Laser session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/laser/sessions/toggle": {
       "post": {
         "tags": [
@@ -1901,6 +2517,269 @@
           },
           "409": {
             "description": "No active Highlight is locked for today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/laser/settings/prayer-auto-pause": {
+      "get": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`GET /api/v1/laser/settings/prayer-auto-pause`: current opt-in value.",
+        "operationId": "laser_prayer_auto_pause_get",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrayerAutoPauseSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`PUT /api/v1/laser/settings/prayer-auto-pause`: opt in/out of Prayer\nAuto-Pause.",
+        "operationId": "laser_prayer_auto_pause_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrayerAutoPauseSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrayerAutoPauseSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/laser/settings/prayer-auto-pause/location": {
+      "put": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`PUT /api/v1/laser/settings/prayer-auto-pause/location`: stores the\nprayer coordinates the background Adhan job computes from.",
+        "operationId": "laser_prayer_auto_pause_location_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrayerLocationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrayerLocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/laser/start": {
+      "post": {
+        "tags": [
+          "Time & Focus"
+        ],
+        "summary": "`POST /api/v1/laser/start`: starts a Laser session for today's Highlight\nand pushes `laser.sync` to every paired device (TASK-107 AC1).",
+        "operationId": "laser_start",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaserStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaserToggleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No locked Highlight or a session is already active",
             "content": {
               "application/json": {
                 "schema": {
@@ -2330,6 +3209,30 @@
           "name": {
             "type": "string",
             "description": "Display name."
+          }
+        }
+      },
+      "AckDto": {
+        "type": "object",
+        "description": "Acknowledgement of pushed mutations.",
+        "required": [
+          "accepted",
+          "rejected"
+        ],
+        "properties": {
+          "accepted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Accepted platform task ids."
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RejectedMutationDto"
+            },
+            "description": "Refused mutations."
           }
         }
       },
@@ -2790,6 +3693,19 @@
           }
         }
       },
+      "DeleteWorkspaceResponse": {
+        "type": "object",
+        "description": "Result of deleting one registration.",
+        "required": [
+          "deleted"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "description": "Whether a registration row was removed."
+          }
+        }
+      },
       "DeviceListItem": {
         "type": "object",
         "description": "One device row in the Settings device list.",
@@ -2880,6 +3796,108 @@
           }
         }
       },
+      "DriftContextDto": {
+        "type": "object",
+        "description": "`GET /api/v1/laser/drift-context` response (macOS Drift Interceptor).",
+        "required": [
+          "highlight_incomplete"
+        ],
+        "properties": {
+          "anti_vision_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sanitized excerpt (≤280 chars) of the Anti-Vision narrative."
+          },
+          "highlight_incomplete": {
+            "type": "boolean",
+            "description": "True only while today's Highlight is locked and incomplete."
+          },
+          "highlight_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Today's Highlight title, when one exists."
+          }
+        }
+      },
+      "ExternalTaskDto": {
+        "type": "object",
+        "description": "A synced external task row.",
+        "required": [
+          "id",
+          "connector_id",
+          "workspace_tag",
+          "external_id",
+          "pillar_key",
+          "title",
+          "status",
+          "updated_at"
+        ],
+        "properties": {
+          "connector_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Source connector registration id."
+          },
+          "due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Deadline boundary."
+          },
+          "external_id": {
+            "type": "string",
+            "description": "Platform task id."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Row id."
+          },
+          "pillar_key": {
+            "type": "string",
+            "description": "Pillar key stamped at ingest."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle status."
+          },
+          "title": {
+            "type": "string",
+            "description": "Task title."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update instant."
+          },
+          "workspace_tag": {
+            "type": "string",
+            "description": "Isolated workspace tag."
+          }
+        }
+      },
+      "ExternalTaskListResponse": {
+        "type": "object",
+        "description": "List of synced external tasks.",
+        "required": [
+          "tasks"
+        ],
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalTaskDto"
+            },
+            "description": "Synced tasks."
+          }
+        }
+      },
       "FilmstripResponse": {
         "type": "object",
         "description": "`GET /api/v1/memory-anchors?range=week|month` response.",
@@ -2935,6 +3953,28 @@
             "type": "string",
             "format": "date",
             "description": "The calendar day (`YYYY-MM-DD`)."
+          }
+        }
+      },
+      "FocusTimeRequest": {
+        "type": "object",
+        "description": "Focus-time interval to push back to the source workspace.",
+        "required": [
+          "duration_secs"
+        ],
+        "properties": {
+          "duration_secs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Focus duration in seconds (1..=86400)."
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the focus interval started (defaults to now)."
           }
         }
       },
@@ -3174,6 +4214,19 @@
           "started_at": {
             "type": "string",
             "description": "Session start (RFC 3339)."
+          }
+        }
+      },
+      "LaserStartRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/laser/start` body (TASK-107).",
+        "properties": {
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`standard` (default), `deep_lock` or `research`."
           }
         }
       },
@@ -3564,6 +4617,58 @@
           }
         }
       },
+      "PrayerAutoPauseSettingsDto": {
+        "type": "object",
+        "description": "`GET/PUT /api/v1/laser/settings/prayer-auto-pause` body + response.",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether Adhan auto-pauses an active Laser session cleanly."
+          }
+        }
+      },
+      "PrayerLocationRequest": {
+        "type": "object",
+        "description": "`PUT /api/v1/laser/settings/prayer-auto-pause/location` body (TASK-107\nreview fix: lets the server Adhan job run while phones are locked).",
+        "required": [
+          "latitude",
+          "longitude",
+          "utc_offset_seconds"
+        ],
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Latitude in decimal degrees (`[-90, 90]`)."
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Longitude in decimal degrees (`[-180, 180]`)."
+          },
+          "utc_offset_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Fixed civil UTC offset in seconds (Egypt = 7200)."
+          }
+        }
+      },
+      "PrayerLocationResponse": {
+        "type": "object",
+        "description": "`PUT /api/v1/laser/settings/prayer-auto-pause/location` response.",
+        "required": [
+          "stored"
+        ],
+        "properties": {
+          "stored": {
+            "type": "boolean",
+            "description": "True once the coordinates are stored on the rule."
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "description": "RFC 7807 error body: `{type, title, status, detail, instance, code}`.",
@@ -3933,6 +5038,102 @@
           }
         }
       },
+      "RegisterWorkspaceRequest": {
+        "type": "object",
+        "description": "Request to register one independent workspace (e.g. Work vs Private).",
+        "required": [
+          "workspace_tag",
+          "pillar_key",
+          "api_token",
+          "team_id",
+          "list_ids",
+          "webhook_base_url"
+        ],
+        "properties": {
+          "api_token": {
+            "type": "string",
+            "description": "Platform bearer token (encrypted at rest, never returned).",
+            "example": "pk_..."
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional OAuth2 access-token expiry (RFC 3339)."
+          },
+          "list_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ClickUp list ids scoped to this workspace.",
+            "example": [
+              "901100001"
+            ]
+          },
+          "oauth_client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional OAuth2 client id for token refresh."
+          },
+          "oauth_client_secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional OAuth2 client secret for token refresh."
+          },
+          "pillar_key": {
+            "type": "string",
+            "description": "Pillar key stamped on every ingested task (one of the seven pillars).",
+            "example": "career"
+          },
+          "refresh_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional OAuth2 refresh token."
+          },
+          "team_id": {
+            "type": "string",
+            "description": "Platform team/workspace id.",
+            "example": "9001001"
+          },
+          "webhook_base_url": {
+            "type": "string",
+            "description": "Public API base URL the platform calls back on; the webhook endpoint\nbecomes `{webhook_base_url}/api/v1/connectors/clickup/webhook/{connector_id}`.",
+            "example": "https://api.lifeos.app"
+          },
+          "workspace_tag": {
+            "type": "string",
+            "description": "Isolated workspace tag, e.g. `career_income` or `business_mission`.",
+            "example": "career_income"
+          }
+        }
+      },
+      "RejectedMutationDto": {
+        "type": "object",
+        "description": "A mutation refused by the external platform.",
+        "required": [
+          "external_id",
+          "reason"
+        ],
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "Platform task id."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Human-readable refusal reason."
+          }
+        }
+      },
       "ResetPasswordRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/reset-password` body.",
@@ -3972,6 +5173,35 @@
           "revoked": {
             "type": "boolean",
             "description": "Always true on success (absence is a 404 Problem Details)."
+          }
+        }
+      },
+      "SyncSummaryDto": {
+        "type": "object",
+        "description": "Outcome counts of one ingest / delta-sync run.",
+        "required": [
+          "ingested",
+          "updated",
+          "skipped"
+        ],
+        "properties": {
+          "ingested": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tasks inserted.",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Deltas that matched the stored row (idempotent replay).",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tasks updated.",
+            "minimum": 0
           }
         }
       },
@@ -4380,6 +5610,46 @@
           "sentence": {
             "type": "string",
             "description": "The single distinguishing sentence."
+          }
+        }
+      },
+      "WorkspaceDto": {
+        "type": "object",
+        "description": "Redacted summary of one registered workspace.",
+        "required": [
+          "connector_id",
+          "workspace_tag",
+          "pillar_key"
+        ],
+        "properties": {
+          "connector_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Registration id."
+          },
+          "pillar_key": {
+            "type": "string",
+            "description": "Pillar key stamped on its tasks."
+          },
+          "workspace_tag": {
+            "type": "string",
+            "description": "Isolated workspace tag."
+          }
+        }
+      },
+      "WorkspaceListResponse": {
+        "type": "object",
+        "description": "List of registered workspaces.",
+        "required": [
+          "workspaces"
+        ],
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceDto"
+            },
+            "description": "Registered workspaces, secrets redacted."
           }
         }
       }

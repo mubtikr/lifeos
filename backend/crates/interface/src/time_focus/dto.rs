@@ -453,3 +453,71 @@ pub struct LaserToggleResponse {
     /// The session started, paused, or previously written.
     pub session: LaserSessionDto,
 }
+
+/// `POST /api/v1/laser/start` body (TASK-107).
+#[derive(Debug, Deserialize, ToSchema, Default)]
+pub struct LaserStartRequest {
+    /// `standard` (default), `deep_lock` or `research`.
+    pub mode: Option<String>,
+}
+
+impl LaserStartRequest {
+    /// Parses the requested mode, defaulting to `standard`.
+    pub fn mode(&self) -> Result<lifeos_domain::time_focus::LaserMode, TimeFocusError> {
+        match self.mode.as_deref() {
+            None => Ok(lifeos_domain::time_focus::LaserMode::Standard),
+            Some(raw) => lifeos_domain::time_focus::LaserMode::parse(raw).ok_or_else(|| {
+                TimeFocusError::Validation(format!(
+                    "unknown mode: {raw} (expected standard, deep_lock or research)"
+                ))
+            }),
+        }
+    }
+}
+
+/// `GET/PUT /api/v1/laser/settings/prayer-auto-pause` body + response.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct PrayerAutoPauseSettingsDto {
+    /// Whether Adhan auto-pauses an active Laser session cleanly.
+    pub enabled: bool,
+}
+
+/// `PUT /api/v1/laser/settings/prayer-auto-pause/location` body (TASK-107
+/// review fix: lets the server Adhan job run while phones are locked).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PrayerLocationRequest {
+    /// Latitude in decimal degrees (`[-90, 90]`).
+    pub latitude: f64,
+    /// Longitude in decimal degrees (`[-180, 180]`).
+    pub longitude: f64,
+    /// Fixed civil UTC offset in seconds (Egypt = 7200).
+    pub utc_offset_seconds: i32,
+}
+
+/// `PUT /api/v1/laser/settings/prayer-auto-pause/location` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerLocationResponse {
+    /// True once the coordinates are stored on the rule.
+    pub stored: bool,
+}
+
+/// `GET /api/v1/laser/drift-context` response (macOS Drift Interceptor).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DriftContextDto {
+    /// Today's Highlight title, when one exists.
+    pub highlight_title: Option<String>,
+    /// True only while today's Highlight is locked and incomplete.
+    pub highlight_incomplete: bool,
+    /// Sanitized excerpt (≤280 chars) of the Anti-Vision narrative.
+    pub anti_vision_excerpt: Option<String>,
+}
+
+impl From<lifeos_application::time_focus::DriftContext> for DriftContextDto {
+    fn from(context: lifeos_application::time_focus::DriftContext) -> Self {
+        Self {
+            highlight_title: context.highlight_title,
+            highlight_incomplete: context.highlight_incomplete,
+            anti_vision_excerpt: context.anti_vision_excerpt,
+        }
+    }
+}

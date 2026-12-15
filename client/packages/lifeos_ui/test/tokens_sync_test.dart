@@ -124,6 +124,10 @@ void main() {
       LifeOSTokens.pillarTintAlpha,
       (tokens['tints'] as Map<String, dynamic>)['pillarAlpha'],
     );
+    final drift = tokens['driftBanner'] as Map<String, dynamic>;
+    expect(LifeOSTokens.driftBannerWidth, drift['width']);
+    expect(LifeOSTokens.driftBannerHeight, drift['height']);
+    expect(LifeOSTokens.driftBannerBorderAlpha, drift['borderAlpha']);
   });
 
   test(

@@ -72,6 +72,15 @@ abstract class UserRealtime {
   Stream<DeviceRevoked> revokedDevices(String accessToken);
 }
 
+/// Typed `{type, payload}` envelopes on the signed-in account's `/api/v1/ws`
+/// socket (TASK-107: `laser.sync` consumers subscribe here).
+// Injectable seam: tests substitute a fake envelope stream.
+// ignore: one_member_abstracts
+abstract class UserRealtimeEvents {
+  /// Emits every well-formed envelope pushed to the account's room.
+  Stream<Map<String, dynamic>> envelopes(String accessToken);
+}
+
 Uri _wsUri(String path) {
   final base = Uri.parse(lifeosApiBaseUrl);
   return base.replace(
@@ -120,10 +129,22 @@ class WebSocketPairingRealtime implements PairingRealtime {
   }
 }
 
-/// `web_socket_channel` implementation of [UserRealtime].
-class WebSocketUserRealtime implements UserRealtime {
+/// `web_socket_channel` implementation of [UserRealtime] and
+/// [UserRealtimeEvents].
+class WebSocketUserRealtime implements UserRealtime, UserRealtimeEvents {
   /// Creates the transport.
   const WebSocketUserRealtime();
+
+  @override
+  Stream<Map<String, dynamic>> envelopes(String accessToken) {
+    final channel = IOWebSocketChannel.connect(
+      _wsUri('/api/v1/ws'),
+      headers: {'authorization': 'Bearer $accessToken'},
+    );
+    return channel.stream
+        .map(_decodeEnvelope)
+        .expand((e) => e == null ? const <Map<String, dynamic>>[] : [e]);
+  }
 
   @override
   Stream<DeviceRevoked> revokedDevices(String accessToken) {
@@ -161,5 +182,10 @@ final pairingRealtimeProvider = Provider<PairingRealtime>(
 
 /// The post-auth transport used for remote revocation.
 final userRealtimeProvider = Provider<UserRealtime>(
+  (ref) => const WebSocketUserRealtime(),
+);
+
+/// The post-auth transport delivering typed account envelopes (TASK-107).
+final userRealtimeEventsProvider = Provider<UserRealtimeEvents>(
   (ref) => const WebSocketUserRealtime(),
 );
