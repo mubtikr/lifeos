@@ -48,7 +48,7 @@ final class ShieldActionExtension: ShieldActionDelegate {
     case .secondaryButtonPressed:
       store.recordPendingBypassRequest()
       completionHandler(.close)
-    @unknown default:
+    default:
       completionHandler(.close)
     }
   }
