@@ -7,16 +7,23 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use chrono::{Duration, NaiveDate};
 use lifeos_domain::health_habits::{
-    AnomalySeverity, AnomalyTrigger, DailyHrv, DailyRhr, ReadinessWindow, SleepNight,
+    AnomalySeverity, AnomalyTrigger, DailyHrv, DailyRhr, HabitLogStatus, HabitStage,
+    ReadinessWindow, SleepNight,
 };
+use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use super::ports::{
-    DailyReadinessRepository, HealthEvent, HealthEventPublisher, NewDailyReadiness,
-    ReadinessWindowPort, RegimenCompliancePort, RegimenMiss, StoredDailyReadiness,
+    DailyReadinessRepository, HabitActivationOutcome, HabitLogInsertOutcome, HabitLogRepository,
+    HabitRepository, HabitRoutingPlan, HealthEvent, HealthEventPublisher, NewDailyReadiness,
+    NewHabit, NewHabitLog, ReadinessWindowPort, RegimenCompliancePort, RegimenMiss,
+    StoredDailyReadiness, StoredHabit, UserHabitState,
 };
-use super::service::ReadinessService;
+use super::service::{
+    HabitLogResult, HabitService, HabitSnapshot, NewHabitInput, ReadinessService,
+};
 use super::HealthError;
+use lifeos_domain::health_habits::RoutingDecision;
 
 const USER: Uuid = Uuid::from_u128(11);
 const OTHER_USER: Uuid = Uuid::from_u128(12);
@@ -383,4 +390,658 @@ async fn compute_readiness_upserts_same_day_without_duplicate_rows() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].subjective_score, 1);
     assert_eq!(publisher.events_for(USER).len(), 2);
+}
+
+// ---------------------------------------------------------------------------
+// TASK-303A — Gradual Habit Engine (Capacity Cap, Tiny Scaling & Momentum)
+// ---------------------------------------------------------------------------
+
+const PILLAR: Uuid = Uuid::from_u128(77);
+
+#[derive(Clone, Default)]
+struct FakeHabits {
+    rows: Arc<Mutex<Vec<(Uuid, StoredHabit)>>>,
+    /// Pillar / category ids owned by nobody (used by tenancy tests).
+    foreign_ids: Arc<Mutex<Vec<Uuid>>>,
+}
+
+impl FakeHabits {
+    fn seed(&self, user_id: Uuid, habit: StoredHabit) {
+        self.rows.lock().unwrap().push((user_id, habit));
+    }
+
+    fn rows_for(&self, user_id: Uuid) -> Vec<StoredHabit> {
+        self.rows
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(owner, _)| *owner == user_id)
+            .map(|(_, habit)| habit.clone())
+            .collect()
+    }
+}
+
+#[async_trait]
+impl HabitRepository for FakeHabits {
+    async fn pillar_owned(&self, _user_id: Uuid, pillar_id: Uuid) -> Result<bool, HealthError> {
+        Ok(!self.foreign_ids.lock().unwrap().contains(&pillar_id))
+    }
+
+    async fn category_owned(&self, _user_id: Uuid, category_id: Uuid) -> Result<bool, HealthError> {
+        Ok(!self.foreign_ids.lock().unwrap().contains(&category_id))
+    }
+
+    async fn create_routed(
+        &self,
+        user_id: Uuid,
+        new: &NewHabit,
+        decide: &super::ports::RoutingDecider,
+    ) -> Result<(StoredHabit, HabitRoutingPlan), HealthError> {
+        let state = UserHabitState {
+            habits: self.rows_for(user_id),
+            histories: Vec::new(),
+        };
+        let plan = decide(&state);
+        let routed_stage = match plan.decision {
+            RoutingDecision::ActivateSeed => HabitStage::Seed,
+            RoutingDecision::RouteToIncubator(_) => HabitStage::Incubator,
+        };
+        let stored = StoredHabit {
+            id: Uuid::new_v4(),
+            pillar_id: new.pillar_id,
+            primary_category_id: new.primary_category_id,
+            title: new.title.clone(),
+            anchor_event: Some(new.anchor_event.clone()),
+            seed_action: Some(new.seed_action.clone()),
+            target_action: Some(new.target_action.clone()),
+            stage: routed_stage,
+            momentum_score: plan.momentum_score,
+            created_on: day(0),
+        };
+        self.seed(user_id, stored.clone());
+        Ok((stored, plan))
+    }
+
+    async fn activate_routed(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        decide: &super::ports::RoutingDecider,
+    ) -> Result<HabitActivationOutcome, HealthError> {
+        let rows = self.rows.lock().unwrap();
+        let Some(position) = rows
+            .iter()
+            .position(|(owner, habit)| *owner == user_id && habit.id == habit_id)
+        else {
+            return Err(HealthError::NotFound("habit"));
+        };
+        let current = rows[position].1.clone();
+        if current.stage != HabitStage::Incubator {
+            return Ok(HabitActivationOutcome {
+                habit: current,
+                activated: false,
+                decision: None,
+            });
+        }
+        drop(rows);
+        let state = UserHabitState {
+            habits: self.rows_for(user_id),
+            histories: Vec::new(),
+        };
+        let plan = decide(&state);
+        let mut rows = self.rows.lock().unwrap();
+        match &plan.decision {
+            RoutingDecision::ActivateSeed => {
+                rows[position].1.stage = HabitStage::Seed;
+                rows[position].1.momentum_score = plan.momentum_score;
+                Ok(HabitActivationOutcome {
+                    habit: rows[position].1.clone(),
+                    activated: true,
+                    decision: Some(RoutingDecision::ActivateSeed),
+                })
+            }
+            RoutingDecision::RouteToIncubator(_) => Ok(HabitActivationOutcome {
+                habit: rows[position].1.clone(),
+                activated: false,
+                decision: Some(plan.decision),
+            }),
+        }
+    }
+
+    async fn find(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+    ) -> Result<Option<StoredHabit>, HealthError> {
+        Ok(self
+            .rows
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(owner, habit)| *owner == user_id && habit.id == habit_id)
+            .map(|(_, habit)| habit.clone()))
+    }
+
+    async fn list(&self, user_id: Uuid) -> Result<Vec<StoredHabit>, HealthError> {
+        Ok(self.rows_for(user_id))
+    }
+
+    async fn update_projection(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        stage: HabitStage,
+        momentum_score: Decimal,
+    ) -> Result<(), HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        let Some((_, habit)) = rows
+            .iter_mut()
+            .find(|(owner, habit)| *owner == user_id && habit.id == habit_id)
+        else {
+            return Err(HealthError::NotFound("habit"));
+        };
+        habit.stage = stage;
+        habit.momentum_score = momentum_score;
+        Ok(())
+    }
+}
+
+#[derive(Clone, Default)]
+struct FakeHabitLogs {
+    rows: Arc<Mutex<Vec<(Uuid, NewHabitLog)>>>,
+}
+
+#[async_trait]
+impl HabitLogRepository for FakeHabitLogs {
+    async fn insert(
+        &self,
+        user_id: Uuid,
+        log: &NewHabitLog,
+    ) -> Result<HabitLogInsertOutcome, HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        if rows
+            .iter()
+            .any(|(owner, row)| *owner == user_id && row.client_event_id == log.client_event_id)
+        {
+            return Ok(HabitLogInsertOutcome { persisted: false });
+        }
+        rows.push((user_id, log.clone()));
+        Ok(HabitLogInsertOutcome { persisted: true })
+    }
+
+    async fn histories(
+        &self,
+        user_id: Uuid,
+        habit_ids: &[Uuid],
+    ) -> Result<Vec<(Uuid, NaiveDate, HabitLogStatus)>, HealthError> {
+        let rows = self.rows.lock().unwrap();
+        let mut by_key: std::collections::BTreeMap<(Uuid, NaiveDate), HabitLogStatus> =
+            std::collections::BTreeMap::new();
+        for (owner, log) in rows.iter() {
+            if *owner == user_id && habit_ids.contains(&log.habit_id) {
+                by_key.insert((log.habit_id, log.date), log.status);
+            }
+        }
+        Ok(by_key
+            .into_iter()
+            .map(|((habit_id, date), status)| (habit_id, date, status))
+            .collect())
+    }
+}
+
+fn stored_habit(id: Uuid, stage: HabitStage, momentum: u32, created_on: NaiveDate) -> StoredHabit {
+    StoredHabit {
+        id,
+        pillar_id: PILLAR,
+        primary_category_id: None,
+        title: "Read 1 page".to_owned(),
+        anchor_event: Some("after Fajr".to_owned()),
+        seed_action: Some("read 1 page".to_owned()),
+        target_action: Some("read 20 pages".to_owned()),
+        stage,
+        momentum_score: Decimal::from(momentum),
+        created_on,
+    }
+}
+
+fn new_habit_input() -> NewHabitInput {
+    NewHabitInput {
+        pillar_id: PILLAR,
+        primary_category_id: None,
+        title: "  Read 1 page  ".to_owned(),
+        anchor_event: "after Fajr".to_owned(),
+        seed_action: "read 1 page".to_owned(),
+        target_action: "read 20 pages".to_owned(),
+    }
+}
+
+fn habit_services() -> (HabitService, FakeHabits, FakeHabitLogs, FakePublisher) {
+    let habits = FakeHabits::default();
+    let logs = FakeHabitLogs::default();
+    let publisher = FakePublisher::default();
+    let service = HabitService::new(
+        Arc::new(habits.clone()),
+        Arc::new(logs.clone()),
+        Arc::new(publisher.clone()),
+    );
+    (service, habits, logs, publisher)
+}
+
+fn log(habit_id: Uuid, date: NaiveDate, status: HabitLogStatus, key: &str) -> NewHabitLog {
+    NewHabitLog {
+        habit_id,
+        date,
+        status,
+        client_event_id: key.to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn create_habit_activates_to_seed_when_capacity_available() {
+    let (service, habits, _logs, publisher) = habit_services();
+    let snapshot: HabitSnapshot = service
+        .create_habit(USER, new_habit_input(), day(0))
+        .await
+        .unwrap();
+    assert_eq!(snapshot.stage, HabitStage::Seed);
+    assert!(snapshot.unlock_criteria.is_none());
+    assert_eq!(snapshot.habit.title, "Read 1 page");
+    assert_eq!(snapshot.habit.anchor_event.as_deref(), Some("after Fajr"));
+    assert_eq!(snapshot.momentum_score, Decimal::ZERO);
+    let rows = habits.rows_for(USER);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].stage, HabitStage::Seed);
+    assert_eq!(publisher.events_for(USER).len(), 0);
+}
+
+#[tokio::test]
+async fn create_third_habit_persists_incubator_stage_and_unlock_explanation() {
+    let (service, habits, _logs, _publisher) = habit_services();
+    habits.seed(
+        USER,
+        stored_habit(Uuid::new_v4(), HabitStage::Seed, 65, day(0)),
+    );
+    habits.seed(
+        USER,
+        stored_habit(Uuid::new_v4(), HabitStage::Seed, 65, day(0)),
+    );
+
+    let snapshot = service
+        .create_habit(USER, new_habit_input(), day(0))
+        .await
+        .unwrap();
+    assert_eq!(snapshot.stage, HabitStage::Incubator);
+    let unlock = snapshot.unlock_criteria.expect("unlock explanation");
+    assert_eq!(unlock.active_building, 2);
+    assert_eq!(unlock.stability_threshold_pct, 80);
+    assert!(unlock.criteria.contains("80%"));
+    let rows = habits.rows_for(USER);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[2].stage, HabitStage::Incubator);
+}
+
+#[tokio::test]
+async fn log_habit_recomputes_persists_and_publishes_missed_consecutive_once() {
+    let (service, habits, _logs, publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(10));
+    habits.seed(USER, habit.clone());
+    for offset in (5..=9).rev() {
+        service
+            .log_habit(
+                USER,
+                habit.id,
+                log(
+                    habit.id,
+                    day(offset),
+                    HabitLogStatus::Done,
+                    &format!("done-{offset}"),
+                ),
+                day(0),
+            )
+            .await
+            .unwrap();
+    }
+    let before = habits.rows_for(USER)[0].momentum_score;
+
+    let first_miss = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(4), HabitLogStatus::Skipped, "miss-1"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert!(first_miss.persisted);
+    assert_eq!(first_miss.snapshot.consecutive_misses, 1);
+    assert_eq!(
+        before - first_miss.snapshot.momentum_score,
+        Decimal::from(7)
+    );
+    assert_eq!(publisher.events_for(USER).len(), 0);
+
+    let second_miss = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(3), HabitLogStatus::Skipped, "miss-2"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert_eq!(second_miss.snapshot.consecutive_misses, 2);
+    assert_eq!(
+        first_miss.snapshot.momentum_score - second_miss.snapshot.momentum_score,
+        Decimal::from(14)
+    );
+    assert_eq!(
+        habits.rows_for(USER)[0].momentum_score,
+        second_miss.snapshot.momentum_score
+    );
+    let events = publisher.events_for(USER);
+    assert_eq!(events.len(), 1);
+    match &events[0] {
+        HealthEvent::HabitMissedConsecutive {
+            habit_id,
+            habit_title,
+            consecutive_days,
+            date,
+        } => {
+            assert_eq!(*habit_id, habit.id);
+            assert_eq!(habit_title, "Read 1 page");
+            assert_eq!(*consecutive_days, 2);
+            assert_eq!(*date, day(3));
+        }
+        other => panic!("unexpected event: {other:?}"),
+    }
+
+    // A third consecutive miss does not re-emit (run is already past day two).
+    let third_miss: HabitLogResult = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(2), HabitLogStatus::Skipped, "miss-3"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert_eq!(third_miss.snapshot.consecutive_misses, 3);
+    assert_eq!(publisher.events_for(USER).len(), 1);
+}
+
+#[tokio::test]
+async fn log_habit_duplicate_client_event_id_is_idempotent_no_op() {
+    let (service, habits, logs, publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(2));
+    habits.seed(USER, habit.clone());
+
+    let first = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(0), HabitLogStatus::Done, "evt-1"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert!(first.persisted);
+    let replay = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(0), HabitLogStatus::Grace, "evt-1"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert!(!replay.persisted);
+    assert_eq!(
+        replay.snapshot.momentum_score,
+        first.snapshot.momentum_score
+    );
+    assert_eq!(logs.rows.lock().unwrap().len(), 1);
+    assert_eq!(publisher.events_for(USER).len(), 0);
+}
+
+#[tokio::test]
+async fn log_habit_rejects_future_date_blank_client_event_id_and_unknown_status() {
+    let (service, habits, logs, _publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(5));
+    habits.seed(USER, habit.clone());
+
+    let future = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(-1), HabitLogStatus::Done, "evt-1"),
+            day(0),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(future, HealthError::Validation(_)));
+
+    let blank = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(0), HabitLogStatus::Done, "  "),
+            day(0),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(blank, HealthError::Validation(_)));
+
+    let before_creation = service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(6), HabitLogStatus::Done, "evt-2"),
+            day(0),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(before_creation, HealthError::Validation(_)));
+    assert_eq!(logs.rows.lock().unwrap().len(), 0);
+
+    let incubated = stored_habit(Uuid::new_v4(), HabitStage::Incubator, 0, day(5));
+    habits.seed(USER, incubated.clone());
+    let rejected = service
+        .log_habit(
+            USER,
+            incubated.id,
+            log(incubated.id, day(0), HabitLogStatus::Done, "evt-3"),
+            day(0),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(rejected, HealthError::Validation(_)));
+}
+
+#[tokio::test]
+async fn activate_habit_promotes_incubator_to_seed_when_slot_free() {
+    let (service, habits, _logs, _publisher) = habit_services();
+    habits.seed(
+        USER,
+        stored_habit(Uuid::new_v4(), HabitStage::Seed, 65, day(0)),
+    );
+    let waiting = stored_habit(Uuid::new_v4(), HabitStage::Incubator, 0, day(1));
+    habits.seed(USER, waiting.clone());
+
+    let snapshot = service
+        .activate_habit(USER, waiting.id, day(0), day(0))
+        .await
+        .unwrap();
+    assert_eq!(snapshot.stage, HabitStage::Seed);
+    assert!(snapshot.unlock_criteria.is_none());
+    let stored = habits
+        .rows_for(USER)
+        .into_iter()
+        .find(|habit| habit.id == waiting.id)
+        .unwrap();
+    assert_eq!(stored.stage, HabitStage::Seed);
+}
+
+#[tokio::test]
+async fn activate_habit_returns_unlock_explanation_when_capacity_full() {
+    let (service, habits, _logs, _publisher) = habit_services();
+    habits.seed(
+        USER,
+        stored_habit(Uuid::new_v4(), HabitStage::Seed, 65, day(0)),
+    );
+    habits.seed(
+        USER,
+        stored_habit(Uuid::new_v4(), HabitStage::Rooted, 72, day(0)),
+    );
+    let waiting = stored_habit(Uuid::new_v4(), HabitStage::Incubator, 0, day(1));
+    habits.seed(USER, waiting.clone());
+
+    let snapshot = service
+        .activate_habit(USER, waiting.id, day(0), day(0))
+        .await
+        .unwrap();
+    assert_eq!(snapshot.stage, HabitStage::Incubator);
+    let unlock = snapshot.unlock_criteria.expect("unlock explanation");
+    assert_eq!(unlock.active_building, 2);
+    let stored = habits
+        .rows_for(USER)
+        .into_iter()
+        .find(|habit| habit.id == waiting.id)
+        .unwrap();
+    assert_eq!(stored.stage, HabitStage::Incubator);
+}
+
+#[tokio::test]
+async fn list_and_get_return_fresh_snapshots_without_persisting_or_emitting() {
+    let (service, habits, logs, publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(5));
+    habits.seed(USER, habit.clone());
+    logs.insert(USER, &log(habit.id, day(1), HabitLogStatus::Done, "evt-a"))
+        .await
+        .unwrap();
+    logs.insert(USER, &log(habit.id, day(0), HabitLogStatus::Done, "evt-b"))
+        .await
+        .unwrap();
+
+    let listed = service.list_habits(USER, day(0), day(0)).await.unwrap();
+    assert_eq!(listed.len(), 1);
+    assert!(listed[0].momentum_score > Decimal::ZERO);
+    let fetched = service
+        .get_habit(USER, habit.id, day(0), day(0))
+        .await
+        .unwrap();
+    assert_eq!(fetched.momentum_score, listed[0].momentum_score);
+    // Projection in storage is untouched by reads and nothing is emitted.
+    assert_eq!(habits.rows_for(USER)[0].momentum_score, Decimal::ZERO);
+    assert_eq!(publisher.events_for(USER).len(), 0);
+
+    let missing = service
+        .get_habit(USER, Uuid::new_v4(), day(0), day(0))
+        .await
+        .unwrap_err();
+    assert!(matches!(missing, HealthError::NotFound("habit")));
+}
+
+#[tokio::test]
+async fn create_habit_rejects_foreign_pillar_and_category() {
+    let (service, habits, _logs, _publisher) = habit_services();
+    let foreign_pillar = Uuid::new_v4();
+    habits.foreign_ids.lock().unwrap().push(foreign_pillar);
+    let mut input = new_habit_input();
+    input.pillar_id = foreign_pillar;
+    let error = service.create_habit(USER, input, day(0)).await.unwrap_err();
+    assert!(matches!(error, HealthError::Validation(_)));
+
+    let foreign_category = Uuid::new_v4();
+    habits.foreign_ids.lock().unwrap().push(foreign_category);
+    let mut input = new_habit_input();
+    input.primary_category_id = Some(foreign_category);
+    let error = service.create_habit(USER, input, day(0)).await.unwrap_err();
+    assert!(matches!(error, HealthError::Validation(_)));
+    assert_eq!(habits.rows_for(USER).len(), 0);
+}
+
+#[tokio::test]
+async fn list_and_get_reject_future_as_of() {
+    let (service, _habits, _logs, _publisher) = habit_services();
+    let future = day(0) + Duration::days(1);
+    let error = service.list_habits(USER, future, day(0)).await.unwrap_err();
+    assert!(matches!(error, HealthError::Validation(_)));
+    let error = service
+        .get_habit(USER, Uuid::new_v4(), future, day(0))
+        .await
+        .unwrap_err();
+    assert!(matches!(error, HealthError::Validation(_)));
+}
+
+#[tokio::test]
+async fn log_habit_emits_when_silent_gap_crosses_second_miss() {
+    let (service, habits, _logs, publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(10));
+    habits.seed(USER, habit.clone());
+    for offset in [9_i64, 8, 7, 6] {
+        service
+            .log_habit(
+                USER,
+                habit.id,
+                log(
+                    habit.id,
+                    day(offset),
+                    HabitLogStatus::Done,
+                    &format!("done-{offset}"),
+                ),
+                day(0),
+            )
+            .await
+            .unwrap();
+    }
+    // Day 5 skipped: run of one, no event.
+    service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(5), HabitLogStatus::Skipped, "skip-5"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert_eq!(publisher.events_for(USER).len(), 0);
+
+    // Day 3 skipped with day 4 silent: the streak reached two on day 4, so
+    // the event emits once even though the run at day 3 is three days long.
+    service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(3), HabitLogStatus::Skipped, "skip-3"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    let events = publisher.events_for(USER);
+    assert_eq!(events.len(), 1);
+    match &events[0] {
+        HealthEvent::HabitMissedConsecutive {
+            habit_id,
+            consecutive_days,
+            date,
+            ..
+        } => {
+            assert_eq!(*habit_id, habit.id);
+            assert_eq!(*consecutive_days, 2);
+            assert_eq!(*date, day(4));
+        }
+        other => panic!("unexpected event: {other:?}"),
+    }
+
+    // A later grace write never re-emits for the same streak.
+    service
+        .log_habit(
+            USER,
+            habit.id,
+            log(habit.id, day(2), HabitLogStatus::Grace, "grace-2"),
+            day(0),
+        )
+        .await
+        .unwrap();
+    assert_eq!(publisher.events_for(USER).len(), 1);
 }

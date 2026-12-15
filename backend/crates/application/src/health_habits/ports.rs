@@ -4,8 +4,10 @@
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::health_habits::{
-    AnomalySeverity, AnomalyTrigger, HealthCondition, MetricType, ReadinessWindow,
+    AnomalySeverity, AnomalyTrigger, HabitLogStatus, HabitStage, HealthCondition, MetricType,
+    ReadinessWindow, RoutingDecision,
 };
+use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use super::error::HealthError;
@@ -189,7 +191,185 @@ pub trait DailyReadinessRepository: Send + Sync {
     ) -> Result<Option<StoredDailyReadiness>, HealthError>;
 }
 
-/// Domain events emitted by Module 3 (TASK-301 ingestion, TASK-302 readiness).
+/// Input for one `habits` row persisted by the Gradual Habit Engine.
+///
+/// The stage is decided atomically by the Capacity Cap router inside the
+/// repository transaction (`create_routed`), never supplied by the caller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewHabit {
+    /// Owning life pillar (`habits.pillar_id`, NOT NULL FK, tenanted check).
+    pub pillar_id: Uuid,
+    /// Optional cross-module category tag (tenanted check when present).
+    pub primary_category_id: Option<Uuid>,
+    /// Habit name.
+    pub title: String,
+    /// BJ Fogg anchor event.
+    pub anchor_event: String,
+    /// Micro-action under 2 minutes (Seed phase).
+    pub seed_action: String,
+    /// Full operational volume (Rooted / Maintenance).
+    pub target_action: String,
+}
+
+/// A `habits` row read back from storage.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredHabit {
+    /// Primary key.
+    pub id: Uuid,
+    /// Owning life pillar.
+    pub pillar_id: Uuid,
+    /// Optional category tag.
+    pub primary_category_id: Option<Uuid>,
+    /// Habit name.
+    pub title: String,
+    /// Stored anchor event.
+    pub anchor_event: Option<String>,
+    /// Stored micro-action.
+    pub seed_action: Option<String>,
+    /// Stored target action.
+    pub target_action: Option<String>,
+    /// Stored stage projection (replayed on every read).
+    pub stage: HabitStage,
+    /// Stored momentum projection (0-100).
+    pub momentum_score: Decimal,
+    /// Creation day (UTC) anchoring the evaluation window.
+    pub created_on: NaiveDate,
+}
+
+/// Input for one `habit_logs` row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewHabitLog {
+    /// Habit the log belongs to.
+    pub habit_id: Uuid,
+    /// Calendar day being logged.
+    pub date: NaiveDate,
+    /// Executed / skipped / grace outcome.
+    pub status: HabitLogStatus,
+    /// Producer-generated idempotency key (`UNIQUE (user_id, client_event_id)`).
+    pub client_event_id: String,
+}
+
+/// Result of one idempotent habit-log insert.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HabitLogInsertOutcome {
+    /// `false` when `(user_id, client_event_id)` already existed.
+    pub persisted: bool,
+}
+
+/// One user's habits plus logged histories loaded inside a locked Capacity
+/// Cap transaction so the pure router sees the atomic truth.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserHabitState {
+    /// Every habit of this user.
+    pub habits: Vec<StoredHabit>,
+    /// Logged outcomes across those habits (latest per habit and date).
+    pub histories: Vec<(Uuid, NaiveDate, HabitLogStatus)>,
+}
+
+impl UserHabitState {
+    /// Logged outcomes for one habit, oldest first.
+    #[must_use]
+    pub fn history(&self, habit_id: Uuid) -> Vec<(NaiveDate, HabitLogStatus)> {
+        self.histories
+            .iter()
+            .filter(|(id, _, _)| *id == habit_id)
+            .map(|(_, date, status)| (*date, *status))
+            .collect()
+    }
+}
+
+/// Pure Capacity Cap decision evaluated inside the locked transaction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabitRoutingPlan {
+    /// Where the habit lands (`seed` or `incubator`).
+    pub decision: RoutingDecision,
+    /// Momentum projection to persist with the write (evaluated target).
+    pub momentum_score: Decimal,
+}
+
+/// Synchronous pure routing decider the repository runs under its per-user
+/// advisory lock; it never performs IO.
+pub type RoutingDecider = dyn Fn(&UserHabitState) -> HabitRoutingPlan + Send + Sync;
+
+/// Outcome of one atomic incubation activation attempt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabitActivationOutcome {
+    /// Stored habit row after the attempt.
+    pub habit: StoredHabit,
+    /// `true` when the habit was promoted from `incubator` to `seed`.
+    pub activated: bool,
+    /// Routing decision when the habit was incubating (`None` for no-op).
+    pub decision: Option<RoutingDecision>,
+}
+
+/// Persists and reads `habits` rows, always tenanted by `user_id`.
+#[async_trait]
+pub trait HabitRepository: Send + Sync {
+    /// Tenanted check that `pillar_id` belongs to this user
+    /// (Doc 06 §2.4 Multi-Tenant Law).
+    async fn pillar_owned(&self, user_id: Uuid, pillar_id: Uuid) -> Result<bool, HealthError>;
+
+    /// Tenanted check that `category_id` belongs to this user
+    /// (Doc 06 §2.4 Multi-Tenant Law).
+    async fn category_owned(&self, user_id: Uuid, category_id: Uuid) -> Result<bool, HealthError>;
+
+    /// Atomically runs the Capacity Cap router and inserts one habit under a
+    /// per-user advisory lock, so concurrent creates can never exceed the cap.
+    async fn create_routed(
+        &self,
+        user_id: Uuid,
+        new: &NewHabit,
+        decide: &RoutingDecider,
+    ) -> Result<(StoredHabit, HabitRoutingPlan), HealthError>;
+
+    /// Atomically attempts to promote an incubated habit to `seed` under a
+    /// per-user advisory lock; a full cap leaves it in the incubator.
+    async fn activate_routed(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        decide: &RoutingDecider,
+    ) -> Result<HabitActivationOutcome, HealthError>;
+
+    /// Finds one habit by id (tenancy-safe `None`).
+    async fn find(&self, user_id: Uuid, habit_id: Uuid)
+        -> Result<Option<StoredHabit>, HealthError>;
+
+    /// Lists every habit for this user, oldest first.
+    async fn list(&self, user_id: Uuid) -> Result<Vec<StoredHabit>, HealthError>;
+
+    /// Persists the replayed stage + momentum projection.
+    async fn update_projection(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        stage: HabitStage,
+        momentum_score: Decimal,
+    ) -> Result<(), HealthError>;
+}
+
+/// Persists and reads `habit_logs`, always tenanted by `user_id`.
+#[async_trait]
+pub trait HabitLogRepository: Send + Sync {
+    /// Inserts one log idempotently; `(user_id, client_event_id)` conflicts
+    /// never error and report `persisted = false`.
+    async fn insert(
+        &self,
+        user_id: Uuid,
+        log: &NewHabitLog,
+    ) -> Result<HabitLogInsertOutcome, HealthError>;
+
+    /// Returns one outcome per logged day across the requested habits
+    /// (latest write wins per date), ordered by habit id then date.
+    async fn histories(
+        &self,
+        user_id: Uuid,
+        habit_ids: &[Uuid],
+    ) -> Result<Vec<(Uuid, NaiveDate, HabitLogStatus)>, HealthError>;
+}
+
+/// Domain events emitted by Module 3 (TASK-301 ingestion, TASK-302 readiness,
+/// TASK-303A gradual habit engine).
 #[derive(Debug, Clone, PartialEq)]
 pub enum HealthEvent {
     /// `biometric.synced` — emitted once per batch that persisted rows.
@@ -218,6 +398,18 @@ pub enum HealthEvent {
         triggers: Vec<AnomalyTrigger>,
         /// Severity tier carried on the wire.
         severity: AnomalySeverity,
+    },
+    /// `habit.missed_consecutive` — friction-audit prompt after two
+    /// consecutive missed days (Doc 03 §3.3; Doc 07 §3.3).
+    HabitMissedConsecutive {
+        /// Habit that missed two consecutive days.
+        habit_id: Uuid,
+        /// Habit title for the friction-audit prompt.
+        habit_title: String,
+        /// Length of the missed run when it reached day two.
+        consecutive_days: u32,
+        /// Calendar day of the second consecutive miss.
+        date: NaiveDate,
     },
 }
 

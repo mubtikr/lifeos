@@ -1,5 +1,6 @@
 //! Structured-event publisher for Module 3 domain events
-//! (`biometric.synced`, `readiness.computed`, `biometric.anomaly`).
+//! (`biometric.synced`, `readiness.computed`, `biometric.anomaly`,
+//! `habit.missed_consecutive`).
 //!
 //! The Redis Streams / apalis transport is a follow-up outside this task's
 //! Allowed PR Scope; the port keeps the seam so it drops in unchanged.
@@ -56,6 +57,22 @@ impl HealthEventPublisher for TracingHealthEventPublisher {
                     trigger_count = triggers.len(),
                     severity = ?severity,
                     "health domain event — Tier 3 Urgent Interrupt contract"
+                );
+            }
+            HealthEvent::HabitMissedConsecutive {
+                habit_id,
+                habit_title,
+                consecutive_days,
+                date,
+            } => {
+                tracing::warn!(
+                    event = "habit.missed_consecutive",
+                    user_id = %user_id,
+                    habit_id = %habit_id,
+                    habit_title = %habit_title,
+                    consecutive_days,
+                    date = %date,
+                    "health domain event — friction audit / micro-downgrade prompt"
                 );
             }
         }

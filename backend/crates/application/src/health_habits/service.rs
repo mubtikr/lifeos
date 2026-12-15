@@ -5,18 +5,21 @@ use std::sync::Arc;
 
 use chrono::NaiveDate;
 use lifeos_domain::health_habits::{
-    compute, evaluate_contraindications, BiometricSample, Contraindication, HealthCondition,
-    ReadinessOutcome, CALIBRATION_SLEEP_WEIGHT, CALIBRATION_SUBJECTIVE_WEIGHT, HRV_WEIGHT,
-    MAX_BATCH_SIZE, RHR_WEIGHT, SLEEP_ARCHITECTURE_WEIGHT, SLEEP_DURATION_WEIGHT,
-    SUBJECTIVE_WEIGHT,
+    compute, evaluate_contraindications, evaluate_habit, route_new_habit, BiometricSample,
+    BuildingHabit, Contraindication, EvaluatedHabit, HabitLogStatus, HabitStage, HabitWindow,
+    HealthCondition, ProgressionState, ReadinessOutcome, RoutingDecision, UnlockCriteria,
+    CALIBRATION_SLEEP_WEIGHT, CALIBRATION_SUBJECTIVE_WEIGHT, HRV_WEIGHT, MAX_BATCH_SIZE,
+    RHR_WEIGHT, SLEEP_ARCHITECTURE_WEIGHT, SLEEP_DURATION_WEIGHT, SUBJECTIVE_WEIGHT,
 };
+use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use super::error::HealthError;
 use super::ports::{
-    BiometricSampleRepository, DailyReadinessRepository, HealthConditionRepository, HealthEvent,
-    HealthEventPublisher, InsertOutcome, NewBiometricSample, NewDailyReadiness, NewHealthCondition,
-    ReadinessWindowPort, RegimenCompliancePort, UpdateHealthCondition,
+    BiometricSampleRepository, DailyReadinessRepository, HabitLogRepository, HabitRepository,
+    HabitRoutingPlan, HealthConditionRepository, HealthEvent, HealthEventPublisher, InsertOutcome,
+    NewBiometricSample, NewDailyReadiness, NewHabit, NewHabitLog, NewHealthCondition,
+    ReadinessWindowPort, RegimenCompliancePort, StoredHabit, UpdateHealthCondition, UserHabitState,
 };
 
 /// Health, biometrics and conditions service shared by every HTTP handler.
@@ -280,6 +283,429 @@ impl ReadinessService {
         }
         Ok(outcome)
     }
+}
+
+/// Validated input for creating one habit (TASK-303A).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewHabitInput {
+    /// Owning life pillar.
+    pub pillar_id: Uuid,
+    /// Optional category tag.
+    pub primary_category_id: Option<Uuid>,
+    /// Habit name.
+    pub title: String,
+    /// BJ Fogg anchor event.
+    pub anchor_event: String,
+    /// Micro-action under 2 minutes (Seed phase).
+    pub seed_action: String,
+    /// Full operational volume (Rooted / Maintenance).
+    pub target_action: String,
+}
+
+/// One habit snapshot: stored row + pure evaluation + routing metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabitSnapshot {
+    /// Stored habit row.
+    pub habit: StoredHabit,
+    /// Stage after progression replay (`seed`/`sprout`/`rooted`/`maintenance`/`incubator`).
+    pub stage: HabitStage,
+    /// 0-100 exponential momentum score.
+    pub momentum_score: Decimal,
+    /// Consecutive missed days at the evaluation date.
+    pub consecutive_misses: u32,
+    /// Progression projection for the UI ladder.
+    pub progression: ProgressionState,
+    /// Unlocking criteria when the habit waits in the incubator.
+    pub unlock_criteria: Option<UnlockCriteria>,
+}
+
+/// Outcome of one habit-log write (`persisted = false` on idempotent replay).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabitLogResult {
+    /// Fresh snapshot after the write (or unchanged on duplicate replay).
+    pub snapshot: HabitSnapshot,
+    /// Whether this call inserted a new `habit_logs` row.
+    pub persisted: bool,
+}
+
+/// Gradual Habit Engine use case (TASK-303A, Doc 03 §3.3).
+///
+/// Separate from [`HealthHabitsService`] so its existing constructor callers
+/// stay untouched; it composes the same [`HealthEventPublisher`] port.
+pub struct HabitService {
+    habits: Arc<dyn HabitRepository>,
+    logs: Arc<dyn HabitLogRepository>,
+    events: Arc<dyn HealthEventPublisher>,
+}
+
+impl HabitService {
+    /// Builds the habit use case from its ports.
+    #[must_use]
+    pub const fn new(
+        habits: Arc<dyn HabitRepository>,
+        logs: Arc<dyn HabitLogRepository>,
+        events: Arc<dyn HealthEventPublisher>,
+    ) -> Self {
+        Self {
+            habits,
+            logs,
+            events,
+        }
+    }
+
+    /// Creates a habit, applying the Capacity Cap routing atomically (AC1).
+    ///
+    /// Pillar and category references are verified against the caller's
+    /// tenancy first (Doc 06 §2.4). The routing read and the insert run under
+    /// one per-user advisory lock, so concurrent creates can never exceed two
+    /// concurrent building habits; a full cap lands the habit in `incubator`
+    /// with the explicit unlocking-criteria explanation.
+    pub async fn create_habit(
+        &self,
+        user_id: Uuid,
+        input: NewHabitInput,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        let title = validated_text("title", &input.title)?;
+        let anchor_event = validated_text("anchor_event", &input.anchor_event)?;
+        let seed_action = validated_text("seed_action", &input.seed_action)?;
+        let target_action = validated_text("target_action", &input.target_action)?;
+        if !self.habits.pillar_owned(user_id, input.pillar_id).await? {
+            return Err(HealthError::Validation(
+                "pillar_id does not belong to this user".to_owned(),
+            ));
+        }
+        if let Some(category_id) = input.primary_category_id {
+            if !self.habits.category_owned(user_id, category_id).await? {
+                return Err(HealthError::Validation(
+                    "primary_category_id does not belong to this user".to_owned(),
+                ));
+            }
+        }
+        let new = NewHabit {
+            pillar_id: input.pillar_id,
+            primary_category_id: input.primary_category_id,
+            title,
+            anchor_event,
+            seed_action,
+            target_action,
+        };
+        let decide = move |state: &UserHabitState| HabitRoutingPlan {
+            decision: route_new_habit(&building_views(state, today)),
+            momentum_score: Decimal::ZERO,
+        };
+        let (created, plan) = self.habits.create_routed(user_id, &new, &decide).await?;
+        let unlock = match plan.decision {
+            RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
+            RoutingDecision::ActivateSeed => None,
+        };
+        let evaluated = evaluate_stored(&created, &[], created.created_on);
+        Ok(snapshot_from(&created, evaluated, unlock))
+    }
+
+    /// Lists every habit with fresh in-memory snapshots (no writes, no events).
+    pub async fn list_habits(
+        &self,
+        user_id: Uuid,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<Vec<HabitSnapshot>, HealthError> {
+        ensure_not_future(as_of, today)?;
+        let state = self.load_state(user_id).await?;
+        let incubator_unlock = match route_new_habit(&building_views(&state, as_of)) {
+            RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
+            RoutingDecision::ActivateSeed => None,
+        };
+        Ok(state
+            .habits
+            .iter()
+            .map(|habit| {
+                let evaluated = evaluate_in_state(&state, habit, as_of);
+                let unlock = if evaluated.stage == HabitStage::Incubator {
+                    incubator_unlock.clone()
+                } else {
+                    None
+                };
+                snapshot_from(habit, evaluated, unlock)
+            })
+            .collect())
+    }
+
+    /// Returns one habit with a fresh snapshot (no writes, no events).
+    pub async fn get_habit(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        ensure_not_future(as_of, today)?;
+        let state = self.load_state(user_id).await?;
+        let habit = state
+            .habits
+            .iter()
+            .find(|habit| habit.id == habit_id)
+            .ok_or(HealthError::NotFound("habit"))?;
+        let evaluated = evaluate_in_state(&state, habit, as_of);
+        let unlock = if evaluated.stage == HabitStage::Incubator {
+            match route_new_habit(&building_views(&state, as_of)) {
+                RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
+                RoutingDecision::ActivateSeed => None,
+            }
+        } else {
+            None
+        };
+        Ok(snapshot_from(habit, evaluated, unlock))
+    }
+
+    /// Records one habit day, replays momentum/progression, persists the
+    /// projection and emits `habit.missed_consecutive` when a miss streak
+    /// newly reaches its second consecutive day (AC2).
+    pub async fn log_habit(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        log: NewHabitLog,
+        today: NaiveDate,
+    ) -> Result<HabitLogResult, HealthError> {
+        let habit = self
+            .habits
+            .find(user_id, habit_id)
+            .await?
+            .ok_or(HealthError::NotFound("habit"))?;
+        let client_event_id = log.client_event_id.trim().to_owned();
+        if client_event_id.is_empty() {
+            return Err(HealthError::Validation(
+                "client_event_id is required".to_owned(),
+            ));
+        }
+        if log.date > today {
+            return Err(HealthError::Validation(
+                "date cannot be in the future".to_owned(),
+            ));
+        }
+        if log.date < habit.created_on {
+            return Err(HealthError::Validation(
+                "date cannot precede the habit creation day".to_owned(),
+            ));
+        }
+        if habit.stage == HabitStage::Incubator {
+            return Err(HealthError::Validation(
+                "habit is in the incubator and cannot be logged until activated".to_owned(),
+            ));
+        }
+        let prior_history = self.history_for(user_id, habit_id).await?;
+        let prior_latest = prior_history
+            .iter()
+            .map(|(date, _)| *date)
+            .max()
+            .unwrap_or(habit.created_on);
+        let prior_eval = evaluate_stored(&habit, &prior_history, prior_latest);
+        let outcome = self
+            .logs
+            .insert(
+                user_id,
+                &NewHabitLog {
+                    habit_id,
+                    date: log.date,
+                    status: log.status,
+                    client_event_id,
+                },
+            )
+            .await?;
+        let history = self.history_for(user_id, habit_id).await?;
+        // Replays always evaluate at the logged history (never at a rejected
+        // duplicate date), so an idempotent replay returns the same snapshot.
+        let latest = history
+            .iter()
+            .map(|(date, _)| *date)
+            .max()
+            .unwrap_or(prior_latest);
+        let evaluated = evaluate_stored(&habit, &history, latest);
+        if outcome.persisted {
+            self.habits
+                .update_projection(user_id, habit_id, evaluated.stage, evaluated.momentum_score)
+                .await?;
+            let newly_reached_two =
+                evaluated.streak_reached_two && evaluated.streak_date != prior_eval.streak_date;
+            if let (true, Some(streak_date)) = (newly_reached_two, evaluated.streak_date) {
+                self.events
+                    .publish(
+                        user_id,
+                        HealthEvent::HabitMissedConsecutive {
+                            habit_id,
+                            habit_title: habit.title.clone(),
+                            consecutive_days: 2,
+                            date: streak_date,
+                        },
+                    )
+                    .await;
+            }
+        }
+        Ok(HabitLogResult {
+            snapshot: snapshot_from(&habit, evaluated, None),
+            persisted: outcome.persisted,
+        })
+    }
+
+    /// Attempts to move an incubated habit into the Seed phase atomically.
+    ///
+    /// Returns the habit unchanged with its unlock criteria when the cap is
+    /// still full (a domain routing outcome, not an error).
+    pub async fn activate_habit(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        ensure_not_future(as_of, today)?;
+        let decide = move |state: &UserHabitState| {
+            let target_momentum = state
+                .habits
+                .iter()
+                .find(|habit| habit.id == habit_id)
+                .map_or(Decimal::ZERO, |habit| {
+                    evaluate_in_state(state, habit, as_of).momentum_score
+                });
+            HabitRoutingPlan {
+                decision: route_new_habit(&building_views(state, as_of)),
+                momentum_score: target_momentum,
+            }
+        };
+        let outcome = self
+            .habits
+            .activate_routed(user_id, habit_id, &decide)
+            .await?;
+        let history = self.history_for(user_id, habit_id).await?;
+        let evaluated = evaluate_stored(&outcome.habit, &history, as_of);
+        let unlock = match outcome.decision {
+            Some(RoutingDecision::RouteToIncubator(criteria)) => Some(criteria),
+            Some(RoutingDecision::ActivateSeed) | None => None,
+        };
+        Ok(snapshot_from(&outcome.habit, evaluated, unlock))
+    }
+
+    /// Loads every habit plus its logged history in two tenanted queries.
+    async fn load_state(&self, user_id: Uuid) -> Result<UserHabitState, HealthError> {
+        let habits = self.habits.list(user_id).await?;
+        let ids: Vec<Uuid> = habits.iter().map(|habit| habit.id).collect();
+        let histories = if ids.is_empty() {
+            Vec::new()
+        } else {
+            self.logs.histories(user_id, &ids).await?
+        };
+        Ok(UserHabitState { habits, histories })
+    }
+
+    /// Loads the logged history of one habit (oldest first).
+    async fn history_for(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+    ) -> Result<Vec<(NaiveDate, HabitLogStatus)>, HealthError> {
+        Ok(history_for_habit(
+            self.logs.histories(user_id, &[habit_id]).await?,
+            habit_id,
+        ))
+    }
+}
+
+fn history_for_habit(
+    rows: Vec<(Uuid, NaiveDate, HabitLogStatus)>,
+    habit_id: Uuid,
+) -> Vec<(NaiveDate, HabitLogStatus)> {
+    rows.into_iter()
+        .filter(|(id, _, _)| *id == habit_id)
+        .map(|(_, date, status)| (date, status))
+        .collect()
+}
+
+fn building_view(evaluated: &EvaluatedHabit) -> BuildingHabit {
+    BuildingHabit {
+        stage: evaluated.stage,
+        momentum_score: evaluated.momentum_score,
+    }
+}
+
+fn building_views(state: &UserHabitState, as_of: NaiveDate) -> Vec<BuildingHabit> {
+    state
+        .habits
+        .iter()
+        .map(|habit| building_view(&evaluate_in_state(state, habit, as_of)))
+        .collect()
+}
+
+fn evaluate_in_state(
+    state: &UserHabitState,
+    habit: &StoredHabit,
+    as_of: NaiveDate,
+) -> EvaluatedHabit {
+    evaluate_stored(habit, &state.history(habit.id), as_of)
+}
+
+fn ensure_not_future(as_of: NaiveDate, today: NaiveDate) -> Result<(), HealthError> {
+    if as_of > today {
+        return Err(HealthError::Validation(
+            "as_of cannot be in the future".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn habit_window(
+    habit: &StoredHabit,
+    history: &[(NaiveDate, HabitLogStatus)],
+    as_of: NaiveDate,
+) -> HabitWindow {
+    // The active window starts on the first logged day (or creation when no
+    // log exists yet): days before a user's first check-in - including the
+    // time a habit waited in the incubator - are never penalised (D8).
+    let start = history.first().map_or(habit.created_on, |(first, _)| {
+        (*first).max(habit.created_on)
+    });
+    HabitWindow {
+        start,
+        as_of,
+        days: history.to_vec(),
+    }
+}
+
+fn evaluate_stored(
+    habit: &StoredHabit,
+    history: &[(NaiveDate, HabitLogStatus)],
+    as_of: NaiveDate,
+) -> EvaluatedHabit {
+    evaluate_habit(habit.stage, &habit_window(habit, history, as_of))
+}
+
+fn snapshot_from(
+    habit: &StoredHabit,
+    evaluated: EvaluatedHabit,
+    unlock: Option<UnlockCriteria>,
+) -> HabitSnapshot {
+    HabitSnapshot {
+        habit: habit.clone(),
+        stage: evaluated.stage,
+        momentum_score: evaluated.momentum_score,
+        consecutive_misses: evaluated.consecutive_misses,
+        progression: evaluated.progression,
+        unlock_criteria: unlock,
+    }
+}
+
+/// Trims and validates one required free-text field.
+fn validated_text(field: &str, raw: &str) -> Result<String, HealthError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(HealthError::Validation(format!("{field} is required")));
+    }
+    if trimmed.chars().count() > 200 {
+        return Err(HealthError::Validation(format!(
+            "{field} must be at most 200 characters"
+        )));
+    }
+    Ok(trimmed.to_owned())
 }
 
 /// Stable wire label for one anomaly trigger in the breakdown JSONB.

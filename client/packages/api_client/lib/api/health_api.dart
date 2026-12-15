@@ -15,6 +15,142 @@ class HealthApi {
 
   final ApiClient apiClient;
 
+  /// `POST /api/v1/habits/{habit_id}/activate`: move an incubated habit into `seed` when a Capacity Cap slot is free; otherwise returns the unchanged incubator snapshot with its unlock explanation.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to today (UTC).
+  Future<Response> activateHabitWithHttpInfo(
+    String habitId, {
+    String? asOf,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path =
+        r'/api/v1/habits/{habit_id}/activate'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (asOf != null) {
+      queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/habits/{habit_id}/activate`: move an incubated habit into `seed` when a Capacity Cap slot is free; otherwise returns the unchanged incubator snapshot with its unlock explanation.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to today (UTC).
+  Future<HabitDto?> activateHabit(
+    String habitId, {
+    String? asOf,
+  }) async {
+    final response = await activateHabitWithHttpInfo(
+      habitId,
+      asOf: asOf,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/habits`: create a BJ Fogg tiny habit; the Capacity Cap routes it to `seed` or `incubator` with unlock criteria (AC1).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [CreateHabitRequest] createHabitRequest (required):
+  Future<Response> createHabitWithHttpInfo(
+    CreateHabitRequest createHabitRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/habits';
+
+    // ignore: prefer_final_locals
+    Object? postBody = createHabitRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/habits`: create a BJ Fogg tiny habit; the Capacity Cap routes it to `seed` or `incubator` with unlock criteria (AC1).
+  ///
+  /// Parameters:
+  ///
+  /// * [CreateHabitRequest] createHabitRequest (required):
+  Future<HabitDto?> createHabit(
+    CreateHabitRequest createHabitRequest,
+  ) async {
+    final response = await createHabitWithHttpInfo(
+      createHabitRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
+    }
+    return null;
+  }
+
   /// `POST /api/v1/health/conditions`: store one chronic/temporary condition.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -125,6 +261,81 @@ class HealthApi {
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+  }
+
+  /// `GET /api/v1/habits/{habit_id}`: one habit with its fresh snapshot.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to today (UTC).
+  Future<Response> getHabitWithHttpInfo(
+    String habitId, {
+    String? asOf,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/habits/{habit_id}'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (asOf != null) {
+      queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/habits/{habit_id}`: one habit with its fresh snapshot.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to today (UTC).
+  Future<HabitDto?> getHabit(
+    String habitId, {
+    String? asOf,
+  }) async {
+    final response = await getHabitWithHttpInfo(
+      habitId,
+      asOf: asOf,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
+    }
+    return null;
   }
 
   /// `GET /api/v1/health/conditions/{id}`: one stored condition.
@@ -318,6 +529,73 @@ class HealthApi {
     return null;
   }
 
+  /// `GET /api/v1/habits`: every habit with fresh in-memory snapshots.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to today (UTC).
+  Future<Response> listHabitsWithHttpInfo({
+    String? asOf,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/habits';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (asOf != null) {
+      queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/habits`: every habit with fresh in-memory snapshots.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to today (UTC).
+  Future<List<HabitDto>?> listHabits({
+    String? asOf,
+  }) async {
+    final response = await listHabitsWithHttpInfo(
+      asOf: asOf,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<HabitDto>')
+              as List)
+          .cast<HabitDto>()
+          .toList(growable: false);
+    }
+    return null;
+  }
+
   /// `GET /api/v1/health/conditions`: this user's conditions, newest first.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -361,6 +639,76 @@ class HealthApi {
               responseBody, 'List<ConditionDto>') as List)
           .cast<ConditionDto>()
           .toList(growable: false);
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/habits/{habit_id}/logs`: idempotent check-in; replays the 21-day exponential momentum and emits `habit.missed_consecutive` (AC2).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [LogHabitRequest] logHabitRequest (required):
+  Future<Response> logHabitWithHttpInfo(
+    String habitId,
+    LogHabitRequest logHabitRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path =
+        r'/api/v1/habits/{habit_id}/logs'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = logHabitRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/habits/{habit_id}/logs`: idempotent check-in; replays the 21-day exponential momentum and emits `habit.missed_consecutive` (AC2).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [LogHabitRequest] logHabitRequest (required):
+  Future<HabitDto?> logHabit(
+    String habitId,
+    LogHabitRequest logHabitRequest,
+  ) async {
+    final response = await logHabitWithHttpInfo(
+      habitId,
+      logHabitRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
     }
     return null;
   }

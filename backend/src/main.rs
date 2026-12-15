@@ -15,7 +15,7 @@ use lifeos_application::connectors::{
     ConnectorService, TokenVault,
 };
 use lifeos_application::finance::service::FinanceService;
-use lifeos_application::health_habits::HealthHabitsService;
+use lifeos_application::health_habits::{HabitService, HealthHabitsService};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
@@ -39,7 +39,8 @@ use lifeos_infrastructure::finance::{
     TracingFinanceEventPublisher,
 };
 use lifeos_infrastructure::health_habits::{
-    PgBiometricSampleRepository, PgHealthConditionRepository, TracingHealthEventPublisher,
+    PgBiometricSampleRepository, PgHabitLogRepository, PgHabitRepository,
+    PgHealthConditionRepository, TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
@@ -92,6 +93,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let calendar = build_calendar_service(pool.clone(), &connector_settings);
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
+    let habits = build_habit_service(pool.clone());
     let identity = build_identity_service(pool.clone());
     let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
     let time_focus = build_time_focus_service(time_focus_store.clone());
@@ -133,6 +135,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_calendar(Arc::new(calendar))
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
+    .with_habits(Arc::new(habits))
     .with_identity(Arc::new(identity))
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
@@ -283,6 +286,16 @@ fn build_health_habits_service(pool: sqlx::PgPool) -> HealthHabitsService {
     HealthHabitsService::new(
         Arc::new(PgBiometricSampleRepository::new(pool.clone())),
         Arc::new(PgHealthConditionRepository::new(pool)),
+        Arc::new(TracingHealthEventPublisher),
+    )
+}
+
+/// Builds the TASK-303A Gradual Habit Engine service: SQLx habit and
+/// habit-log repositories with the tracing `habit.missed_consecutive` publisher.
+fn build_habit_service(pool: sqlx::PgPool) -> HabitService {
+    HabitService::new(
+        Arc::new(PgHabitRepository::new(pool.clone())),
+        Arc::new(PgHabitLogRepository::new(pool)),
         Arc::new(TracingHealthEventPublisher),
     )
 }

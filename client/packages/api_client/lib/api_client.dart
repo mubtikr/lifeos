@@ -235,10 +235,18 @@ class ApiClient {
           return AckDto.fromJson(value);
         case 'AnchorResponse':
           return AnchorResponse.fromJson(value);
+        case 'AuthorizeUrlResponse':
+          return AuthorizeUrlResponse.fromJson(value);
         case 'BiometricSampleRequest':
           return BiometricSampleRequest.fromJson(value);
         case 'BossFightRequest':
           return BossFightRequest.fromJson(value);
+        case 'BusyIntervalDto':
+          return BusyIntervalDto.fromJson(value);
+        case 'CalendarEventDto':
+          return CalendarEventDto.fromJson(value);
+        case 'CalendarWindowResponse':
+          return CalendarWindowResponse.fromJson(value);
         case 'CaptureRequest':
           return CaptureRequest.fromJson(value);
         case 'CaptureResponse':
@@ -251,6 +259,10 @@ class ApiClient {
           return CaptureSourceOneOf1.fromJson(value);
         case 'CaptureSourceOneOf2':
           return CaptureSourceOneOf2.fromJson(value);
+        case 'CleanupRequest':
+          return CleanupRequest.fromJson(value);
+        case 'CleanupSummaryResponse':
+          return CleanupSummaryResponse.fromJson(value);
         case 'ConditionDto':
           return ConditionDto.fromJson(value);
         case 'ContraindicationDto':
@@ -259,10 +271,14 @@ class ApiClient {
           return CreateAccountRequest.fromJson(value);
         case 'CreateConditionRequest':
           return CreateConditionRequest.fromJson(value);
+        case 'CreateHabitRequest':
+          return CreateHabitRequest.fromJson(value);
         case 'CreateRecurringRequest':
           return CreateRecurringRequest.fromJson(value);
         case 'DailyLeverRequest':
           return DailyLeverRequest.fromJson(value);
+        case 'DeleteEventResponse':
+          return DeleteEventResponse.fromJson(value);
         case 'DeleteWorkspaceResponse':
           return DeleteWorkspaceResponse.fromJson(value);
         case 'DeviceListItem':
@@ -289,6 +305,10 @@ class ApiClient {
           return ForgotPasswordRequest.fromJson(value);
         case 'GoalDto':
           return GoalDto.fromJson(value);
+        case 'GoogleCalendarStatusResponse':
+          return GoogleCalendarStatusResponse.fromJson(value);
+        case 'HabitDto':
+          return HabitDto.fromJson(value);
         case 'HighlightDto':
           return HighlightDto.fromJson(value);
         case 'HighlightResponse':
@@ -305,12 +325,16 @@ class ApiClient {
           return LaserToggleResponse.fromJson(value);
         case 'LockHighlightRequest':
           return LockHighlightRequest.fromJson(value);
+        case 'LogHabitRequest':
+          return LogHabitRequest.fromJson(value);
         case 'LoginRequest':
           return LoginRequest.fromJson(value);
         case 'MeResponse':
           return MeResponse.fromJson(value);
         case 'MemoryAnchorDto':
           return MemoryAnchorDto.fromJson(value);
+        case 'OAuthCallbackRequest':
+          return OAuthCallbackRequest.fromJson(value);
         case 'PairConfirmRequest':
           return PairConfirmRequest.fromJson(value);
         case 'PairConfirmResponse':
@@ -319,6 +343,8 @@ class ApiClient {
           return PairRequestRequest.fromJson(value);
         case 'PairRequestResponse':
           return PairRequestResponse.fromJson(value);
+        case 'PatchCalendarEventRequest':
+          return PatchCalendarEventRequest.fromJson(value);
         case 'PhotoUploadRequest':
           return PhotoUploadRequest.fromJson(value);
         case 'PhotoUploadResponse':
@@ -339,6 +365,8 @@ class ApiClient {
           return ProblemDetails.fromJson(value);
         case 'ProfileDto':
           return ProfileDto.fromJson(value);
+        case 'ProgressionDto':
+          return ProgressionDto.fromJson(value);
         case 'PutGoalsRequest':
           return PutGoalsRequest.fromJson(value);
         case 'PutPillarsRequest':
@@ -363,6 +391,10 @@ class ApiClient {
           return ResetPasswordRequest.fromJson(value);
         case 'RevokeDeviceResponse':
           return RevokeDeviceResponse.fromJson(value);
+        case 'ScheduleProposalRequest':
+          return ScheduleProposalRequest.fromJson(value);
+        case 'ScheduledEventResponse':
+          return ScheduledEventResponse.fromJson(value);
         case 'SyncSummaryDto':
           return SyncSummaryDto.fromJson(value);
         case 'TelemetryBatchRequest':
@@ -377,6 +409,8 @@ class ApiClient {
           return TokenResponse.fromJson(value);
         case 'TransactionDto':
           return TransactionDto.fromJson(value);
+        case 'UnlockCriteriaDto':
+          return UnlockCriteriaDto.fromJson(value);
         case 'UpdateConditionRequest':
           return UpdateConditionRequest.fromJson(value);
         case 'UpdateHighlightRequest':
