@@ -61,6 +61,7 @@ impl HabitLogRepository for PgHabitLogRepository {
         &self,
         user_id: Uuid,
         habit_ids: &[Uuid],
+        from: NaiveDate,
     ) -> Result<Vec<(Uuid, NaiveDate, HabitLogStatus)>, HealthError> {
         if habit_ids.is_empty() {
             return Ok(Vec::new());
@@ -68,11 +69,12 @@ impl HabitLogRepository for PgHabitLogRepository {
         let rows: Vec<HabitHistoryRow> = sqlx::query_as(
             "SELECT DISTINCT ON (habit_id, date) habit_id, date, status \
              FROM habit_logs \
-             WHERE user_id = $1::uuid AND habit_id = ANY($2::uuid[]) \
+             WHERE user_id = $1::uuid AND habit_id = ANY($2::uuid[]) AND date >= $3 \
              ORDER BY habit_id, date ASC, created_at DESC, id DESC",
         )
         .bind(user_id)
         .bind(habit_ids)
+        .bind(from)
         .fetch_all(&self.pool)
         .await
         .map_err(HealthError::store)?;

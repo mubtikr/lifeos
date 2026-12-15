@@ -4,6 +4,8 @@
 //!
 //! Pure Rust: zero IO, zero framework imports, total functions (Doc 06 §2.2).
 
+use std::collections::BTreeMap;
+
 use chrono::{Duration, NaiveDate};
 use rust_decimal::Decimal;
 
@@ -28,6 +30,10 @@ pub const SPROUT_VOLUME_INCREASE_MAX_PCT: u8 = 50;
 pub const ROOTED_TARGET_RUN_DAYS: u32 = 14;
 /// Momentum horizon characterizing the exponential response (Doc 03 §3.3).
 pub const MOMENTUM_WINDOW_DAYS: u32 = 21;
+/// Maximum look-back for the progression replay (Doc 03 §3.3 ladder). Older
+/// history is collapsed by the SQL history floor and this clamp so replays
+/// stay bounded on hot read paths.
+pub const PROGRESSION_REPLAY_HORIZON_DAYS: u32 = 365;
 /// Single missed day penalty in points (Doc 03 §3.3 table row 1: 88 -> 81).
 pub const MISS_PENALTY_BASE_PCT: u32 = 7;
 /// Exponential recovery rate as integer hundredths (`18` = 0.18).
@@ -240,13 +246,14 @@ pub struct HabitWindow {
 }
 
 impl HabitWindow {
-    /// Status logged for `date`, if any (latest entry wins).
-    fn status_on(&self, date: NaiveDate) -> Option<HabitLogStatus> {
-        self.days
-            .iter()
-            .rev()
-            .find(|(logged, _)| *logged == date)
-            .map(|(_, status)| *status)
+    /// Date-indexed outcomes built once per evaluation (latest entry per date
+    /// wins); all lookups are then O(log days) instead of a linear scan.
+    fn status_index(&self) -> BTreeMap<NaiveDate, HabitLogStatus> {
+        let mut index = BTreeMap::new();
+        for (date, status) in &self.days {
+            index.insert(*date, *status);
+        }
+        index
     }
 }
 
@@ -311,9 +318,15 @@ pub fn evaluate_momentum(window: &HabitWindow) -> MomentumEvaluation {
             streak_date,
         };
     }
-    let mut date = window.start;
+    let index = window.status_index();
+    // The exponential response saturates within its 21-day horizon, so the
+    // replay is bounded to the trailing window (D2 refinement).
+    let horizon = i64::from(MOMENTUM_WINDOW_DAYS).saturating_sub(1);
+    let replay_start = window.start.max(window.as_of - Duration::days(horizon));
+    let mut date = replay_start;
     while date <= window.as_of {
-        let (next_score, next_run) = apply_day(score, window.status_on(date), consecutive_misses);
+        let (next_score, next_run) =
+            apply_day(score, index.get(&date).copied(), consecutive_misses);
         score = next_score;
         consecutive_misses = next_run;
         if consecutive_misses == 2 {
@@ -336,17 +349,28 @@ pub fn evaluate_momentum(window: &HabitWindow) -> MomentumEvaluation {
 /// sides (D4). `None` when no day was observed.
 #[must_use]
 pub fn trailing_consistency(window: &HabitWindow, as_of: NaiveDate, days: u32) -> Option<Decimal> {
-    let end = as_of.min(window.as_of);
-    if end < window.start {
+    let index = window.status_index();
+    consistency_from_index(&index, window.start, window.as_of, as_of, days)
+}
+
+fn consistency_from_index(
+    index: &BTreeMap<NaiveDate, HabitLogStatus>,
+    window_start: NaiveDate,
+    window_as_of: NaiveDate,
+    as_of: NaiveDate,
+    days: u32,
+) -> Option<Decimal> {
+    let end = as_of.min(window_as_of);
+    if end < window_start {
         return None;
     }
     let span = i64::from(days).saturating_sub(1);
-    let from = (end - Duration::days(span)).max(window.start);
+    let from = (end - Duration::days(span)).max(window_start);
     let mut done = 0_u32;
     let mut missed = 0_u32;
     let mut date = from;
     while date <= end {
-        match window.status_on(date) {
+        match index.get(&date) {
             Some(HabitLogStatus::Done) => done += 1,
             Some(HabitLogStatus::Grace) => {}
             Some(HabitLogStatus::Skipped) | None => missed += 1,
@@ -393,9 +417,19 @@ pub struct EvaluatedHabit {
     pub progression: ProgressionState,
 }
 
-fn consistency_above_threshold(window: &HabitWindow, date: NaiveDate) -> bool {
-    trailing_consistency(window, date, CONSISTENCY_WINDOW_DAYS)
-        .is_some_and(|pct| pct > dec(CONSISTENCY_PROMOTION_THRESHOLD_PCT))
+fn consistency_above_threshold(
+    index: &BTreeMap<NaiveDate, HabitLogStatus>,
+    window: &HabitWindow,
+    date: NaiveDate,
+) -> bool {
+    consistency_from_index(
+        index,
+        window.start,
+        window.as_of,
+        date,
+        CONSISTENCY_WINDOW_DAYS,
+    )
+    .is_some_and(|pct| pct > dec(CONSISTENCY_PROMOTION_THRESHOLD_PCT))
 }
 
 fn next_stage_of(stage: HabitStage) -> Option<HabitStage> {
@@ -430,16 +464,19 @@ pub fn advance_stage(stored_stage: HabitStage, window: &HabitWindow) -> Progress
             sprout_volume_increase_pct: None,
         };
     }
+    let index = window.status_index();
+    let horizon = i64::from(PROGRESSION_REPLAY_HORIZON_DAYS).saturating_sub(1);
+    let replay_start = window.start.max(window.as_of - Duration::days(horizon));
     let mut stage = HabitStage::Seed;
-    let mut stage_since = window.start;
+    let mut stage_since = replay_start;
     let mut rooted_run = 0_u32;
-    let mut date = window.start;
+    let mut date = replay_start;
     while date <= window.as_of && stage != HabitStage::Maintenance {
         match stage {
             HabitStage::Seed => {
                 let elapsed = (date - stage_since).num_days().saturating_add(1);
                 if elapsed >= i64::from(SEED_PHASE_MIN_DAYS)
-                    && consistency_above_threshold(window, date)
+                    && consistency_above_threshold(&index, window, date)
                 {
                     stage = HabitStage::Sprout;
                     stage_since = date;
@@ -448,7 +485,7 @@ pub fn advance_stage(stored_stage: HabitStage, window: &HabitWindow) -> Progress
             HabitStage::Sprout => {
                 let elapsed = (date - stage_since).num_days();
                 if elapsed >= i64::from(SPROUT_PHASE_MIN_DAYS)
-                    && consistency_above_threshold(window, date)
+                    && consistency_above_threshold(&index, window, date)
                 {
                     stage = HabitStage::Rooted;
                     stage_since = date;
@@ -456,7 +493,7 @@ pub fn advance_stage(stored_stage: HabitStage, window: &HabitWindow) -> Progress
                 }
             }
             HabitStage::Rooted => {
-                match window.status_on(date) {
+                match index.get(&date) {
                     Some(HabitLogStatus::Done) => rooted_run = rooted_run.saturating_add(1),
                     Some(HabitLogStatus::Grace) => {}
                     Some(HabitLogStatus::Skipped) | None => rooted_run = 0,
@@ -832,6 +869,20 @@ mod tests {
         let logged = evaluate_momentum(&window(start, date(6), days));
         assert_eq!(logged.score, gap.score);
         assert_eq!(logged.consecutive_misses, 2);
+    }
+
+    #[test]
+    fn momentum_replay_is_bounded_to_the_trailing_horizon() {
+        let start = date(0);
+        let as_of = date(40);
+        let full = window(start, as_of, done_days(start, 41));
+        let horizon_start = as_of - Duration::days(i64::from(MOMENTUM_WINDOW_DAYS) - 1);
+        let truncated_days: Vec<(NaiveDate, HabitLogStatus)> = done_days(start, 41)
+            .into_iter()
+            .filter(|(day, _)| *day >= horizon_start)
+            .collect();
+        let truncated = window(horizon_start, as_of, truncated_days);
+        assert_eq!(evaluate_momentum(&full), evaluate_momentum(&truncated));
     }
 
     #[test]

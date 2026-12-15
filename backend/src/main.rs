@@ -39,8 +39,9 @@ use lifeos_infrastructure::finance::{
     TracingFinanceEventPublisher,
 };
 use lifeos_infrastructure::health_habits::{
-    PgBiometricSampleRepository, PgHabitLogRepository, PgHabitRepository,
-    PgHealthConditionRepository, TracingHealthEventPublisher,
+    habit_scan_interval_from_env, spawn_habit_momentum_runtime, PgBiometricSampleRepository,
+    PgHabitLogRepository, PgHabitRepository, PgHealthConditionRepository,
+    TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
@@ -93,7 +94,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let calendar = build_calendar_service(pool.clone(), &connector_settings);
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
-    let habits = build_habit_service(pool.clone());
+    let habits = Arc::new(build_habit_service(pool.clone()));
+    spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
     let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
     let time_focus = build_time_focus_service(time_focus_store.clone());
@@ -135,7 +137,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_calendar(Arc::new(calendar))
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
-    .with_habits(Arc::new(habits))
+    .with_habits(habits)
     .with_identity(Arc::new(identity))
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)

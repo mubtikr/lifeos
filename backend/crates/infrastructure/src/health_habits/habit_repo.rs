@@ -266,6 +266,17 @@ impl HabitRepository for PgHabitRepository {
         }
     }
 
+    async fn list_scheduled(&self) -> Result<Vec<(Uuid, Uuid)>, HealthError> {
+        sqlx::query_as(
+            "SELECT user_id, id FROM habits \
+             WHERE stage <> 'incubator' \
+             ORDER BY user_id, id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(HealthError::store)
+    }
+
     async fn find(
         &self,
         user_id: Uuid,

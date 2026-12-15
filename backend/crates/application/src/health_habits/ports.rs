@@ -331,6 +331,11 @@ pub trait HabitRepository: Send + Sync {
         decide: &RoutingDecider,
     ) -> Result<HabitActivationOutcome, HealthError>;
 
+    /// System-maintenance enumeration for the daily silent-miss scan: returns
+    /// `(user_id, habit_id)` pairs for every non-incubator habit. Only ids
+    /// cross tenants; every subsequent read/write stays tenanted per user.
+    async fn list_scheduled(&self) -> Result<Vec<(Uuid, Uuid)>, HealthError>;
+
     /// Finds one habit by id (tenancy-safe `None`).
     async fn find(&self, user_id: Uuid, habit_id: Uuid)
         -> Result<Option<StoredHabit>, HealthError>;
@@ -360,11 +365,13 @@ pub trait HabitLogRepository: Send + Sync {
     ) -> Result<HabitLogInsertOutcome, HealthError>;
 
     /// Returns one outcome per logged day across the requested habits
-    /// (latest write wins per date), ordered by habit id then date.
+    /// (latest write wins per date), ordered by habit id then date, bounded
+    /// to `from` (the replay horizon floor).
     async fn histories(
         &self,
         user_id: Uuid,
         habit_ids: &[Uuid],
+        from: NaiveDate,
     ) -> Result<Vec<(Uuid, NaiveDate, HabitLogStatus)>, HealthError>;
 }
 

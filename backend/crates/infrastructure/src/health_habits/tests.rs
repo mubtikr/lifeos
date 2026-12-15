@@ -607,7 +607,7 @@ async fn habit_log_history_returns_latest_log_per_date_and_tenant_only() {
     .await
     .unwrap();
 
-    let history = logs.histories(user, &[habit.id]).await.unwrap();
+    let history = logs.histories(user, &[habit.id], day(400)).await.unwrap();
     assert_eq!(
         history,
         vec![
@@ -616,21 +616,26 @@ async fn habit_log_history_returns_latest_log_per_date_and_tenant_only() {
         ]
     );
     assert_eq!(
-        logs.histories(other, &[other_habit.id])
+        logs.histories(other, &[other_habit.id], day(400))
             .await
             .unwrap()
             .len(),
         1
     );
     assert_eq!(
-        logs.histories(other, &[habit.id]).await.unwrap(),
+        logs.histories(other, &[habit.id], day(400)).await.unwrap(),
         Vec::new()
     );
     assert_eq!(
-        logs.histories(user, &[other_habit.id]).await.unwrap(),
+        logs.histories(user, &[other_habit.id], day(400))
+            .await
+            .unwrap(),
         Vec::new()
     );
-    assert_eq!(logs.histories(user, &[]).await.unwrap(), Vec::new());
+    assert_eq!(
+        logs.histories(user, &[], day(400)).await.unwrap(),
+        Vec::new()
+    );
 }
 
 #[tokio::test]
@@ -672,11 +677,12 @@ async fn habit_log_duplicate_client_event_id_persists_once() {
     assert_eq!(count, 1);
 }
 
-/// AC1 against real PG: two building habits at 65% route the third to the
-/// incubator; returns the first habit's id for the momentum phase.
+/// AC1 against real PG: two building habits at ~65% replayed stability route
+/// the third to the incubator; returns the first habit's id.
 async fn assert_capacity_cap_against_pg(
     service: &HabitService,
     habit_repo: &PgHabitRepository,
+    pool: &PgPool,
     user: Uuid,
     pillar: Uuid,
 ) -> Uuid {
@@ -691,11 +697,48 @@ async fn assert_capacity_cap_against_pg(
         .unwrap();
     assert_eq!(first.stage, HabitStage::Seed);
     assert_eq!(second.stage, HabitStage::Seed);
+    // Backdate both habits and log 5 real done days -> momentum 62.93% (~65%).
+    for habit_id in [first.habit.id, second.habit.id] {
+        sqlx::query(
+            "UPDATE habits SET created_at = created_at - interval '8 days' \
+             WHERE user_id = $1 AND id = $2",
+        )
+        .bind(user)
+        .bind(habit_id)
+        .execute(pool)
+        .await
+        .unwrap();
+        for offset in [7_i64, 6, 5, 4, 3] {
+            service
+                .log_habit(
+                    user,
+                    habit_id,
+                    habit_log_row(
+                        habit_id,
+                        today - ChronoDuration::days(offset),
+                        HabitLogStatus::Done,
+                        &format!("ac1-{habit_id}-{offset}"),
+                    ),
+                    today,
+                )
+                .await
+                .unwrap();
+        }
+    }
+    let listed = service
+        .list_habits(user, today - ChronoDuration::days(3), today)
+        .await
+        .unwrap();
     for id in [first.habit.id, second.habit.id] {
-        habit_repo
-            .update_projection(user, id, HabitStage::Seed, Decimal::from(65))
-            .await
+        let momentum = listed
+            .iter()
+            .find(|snapshot| snapshot.habit.id == id)
+            .map(|snapshot| snapshot.momentum_score)
             .unwrap();
+        assert!(
+            momentum > Decimal::from(60) && momentum < Decimal::from(70),
+            "replayed stability ~65%, got {momentum}"
+        );
     }
     let third = service
         .create_habit(user, habit_input(pillar, "Meditate"), today)
@@ -729,20 +772,10 @@ async fn habit_engine_against_real_pg_end_to_end() {
     );
     let today = Utc::now().date_naive();
 
-    let habit_id = assert_capacity_cap_against_pg(&service, &habit_repo, user, pillar).await;
+    let habit_id = assert_capacity_cap_against_pg(&service, &habit_repo, &pool, user, pillar).await;
 
     // AC2 against real PG: two consecutive misses emit once and persist score.
-    sqlx::query("UPDATE habits SET created_at = created_at - interval '5 days' WHERE user_id = $1 AND id = $2")
-        .bind(user)
-        .bind(habit_id)
-        .execute(&pool)
-        .await
-        .unwrap();
-    for (offset, status, key) in [
-        (4_i64, HabitLogStatus::Done, "e2e-done-4"),
-        (3, HabitLogStatus::Done, "e2e-done-3"),
-        (2, HabitLogStatus::Skipped, "e2e-miss-2"),
-    ] {
+    for (offset, status, key) in [(2_i64, HabitLogStatus::Skipped, "e2e-miss-2")] {
         service
             .log_habit(
                 user,
@@ -880,4 +913,111 @@ async fn concurrent_creates_never_exceed_capacity_cap() {
     .await
     .unwrap();
     assert_eq!(stored_building, 2, "strict ceiling of two building habits");
+}
+
+#[tokio::test]
+async fn list_scheduled_returns_only_non_incubator_habit_pairs() {
+    let (_pg, pool) = start_pg().await;
+    let user = insert_user(&pool, "habit-sched@example.com").await;
+    let other = insert_user(&pool, "habit-sched-b@example.com").await;
+    let pillar = insert_pillar(&pool, user, "health_energy").await;
+    let other_pillar = insert_pillar(&pool, other, "health_energy").await;
+    let repo = PgHabitRepository::new(pool.clone());
+    let (active, _) = repo
+        .create_routed(
+            user,
+            &new_habit(pillar, "Active"),
+            &staged_decider(HabitStage::Seed),
+        )
+        .await
+        .unwrap();
+    let (waiting, _) = repo
+        .create_routed(
+            user,
+            &new_habit(pillar, "Waiting"),
+            &staged_decider(HabitStage::Incubator),
+        )
+        .await
+        .unwrap();
+    let (maintained, _) = repo
+        .create_routed(
+            other,
+            &new_habit(other_pillar, "Maintained"),
+            &staged_decider(HabitStage::Maintenance),
+        )
+        .await
+        .unwrap();
+    let scheduled = repo.list_scheduled().await.unwrap();
+    assert_eq!(scheduled.len(), 2);
+    assert!(scheduled.contains(&(user, active.id)));
+    assert!(scheduled.contains(&(other, maintained.id)));
+    assert!(!scheduled.contains(&(user, waiting.id)));
+}
+
+#[tokio::test]
+async fn daily_missed_scan_emits_without_a_write_against_real_pg() {
+    let (_pg, pool) = start_pg().await;
+    let user = insert_user(&pool, "habit-scan@example.com").await;
+    let pillar = insert_pillar(&pool, user, "health_energy").await;
+    let habit_repo = Arc::new(PgHabitRepository::new(pool.clone()));
+    let log_repo = Arc::new(PgHabitLogRepository::new(pool.clone()));
+    let publisher = RecordingPublisher::default();
+    let service = HabitService::new(habit_repo.clone(), log_repo, Arc::new(publisher.clone()));
+    let today = Utc::now().date_naive();
+    let created = service
+        .create_habit(user, habit_input(pillar, "Journal 1 line"), today)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE habits SET created_at = created_at - interval '10 days' \
+         WHERE user_id = $1 AND id = $2",
+    )
+    .bind(user)
+    .bind(created.habit.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    // Done logs run through today-3; today-2 and today-1 are pure silent misses.
+    for offset in [9_i64, 8, 7, 6, 5, 4, 3] {
+        service
+            .log_habit(
+                user,
+                created.habit.id,
+                habit_log_row(
+                    created.habit.id,
+                    today - ChronoDuration::days(offset),
+                    HabitLogStatus::Done,
+                    &format!("scan-done-{offset}"),
+                ),
+                today,
+            )
+            .await
+            .unwrap();
+    }
+    assert_eq!(publisher.events.lock().unwrap().len(), 0);
+
+    let emitted_count = service.run_daily_missed_scan(today).await.unwrap();
+    assert_eq!(emitted_count, 1, "silent day two emits with no user write");
+    let events = publisher.events.lock().unwrap().clone();
+    assert_eq!(events.len(), 1);
+    match &events[0].1 {
+        HealthEvent::HabitMissedConsecutive {
+            consecutive_days,
+            date,
+            habit_id,
+            ..
+        } => {
+            assert_eq!(*habit_id, created.habit.id);
+            assert_eq!(*consecutive_days, 2);
+            assert_eq!(*date, today - ChronoDuration::days(1));
+        }
+        other => panic!("unexpected event: {other:?}"),
+    }
+    let stored = habit_repo
+        .find(user, created.habit.id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(stored.momentum_score < Decimal::from(60));
+    assert_eq!(service.run_daily_missed_scan(today).await.unwrap(), 0);
 }

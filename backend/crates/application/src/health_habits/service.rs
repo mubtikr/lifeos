@@ -1,15 +1,16 @@
 //! Module 3 use cases: idempotent biometric ingestion, the medical-conditions
 //! CRUD graph and System 2 safety-constraint evaluation (TASK-301).
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-use chrono::NaiveDate;
+use chrono::{Duration as ChronoDuration, NaiveDate};
 use lifeos_domain::health_habits::{
     compute, evaluate_contraindications, evaluate_habit, route_new_habit, BiometricSample,
     BuildingHabit, Contraindication, EvaluatedHabit, HabitLogStatus, HabitStage, HabitWindow,
     HealthCondition, ProgressionState, ReadinessOutcome, RoutingDecision, UnlockCriteria,
     CALIBRATION_SLEEP_WEIGHT, CALIBRATION_SUBJECTIVE_WEIGHT, HRV_WEIGHT, MAX_BATCH_SIZE,
-    RHR_WEIGHT, SLEEP_ARCHITECTURE_WEIGHT, SLEEP_DURATION_WEIGHT, SUBJECTIVE_WEIGHT,
+    PROGRESSION_REPLAY_HORIZON_DAYS, RHR_WEIGHT, SLEEP_ARCHITECTURE_WEIGHT, SLEEP_DURATION_WEIGHT,
+    SUBJECTIVE_WEIGHT,
 };
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -336,6 +337,9 @@ pub struct HabitService {
     habits: Arc<dyn HabitRepository>,
     logs: Arc<dyn HabitLogRepository>,
     events: Arc<dyn HealthEventPublisher>,
+    /// In-process dedupe of already-published miss streaks `(habit_id, day-two
+    /// date)` shared by the write path and the daily silent-miss scan.
+    notified_streaks: Mutex<Vec<(Uuid, NaiveDate)>>,
 }
 
 impl HabitService {
@@ -350,6 +354,7 @@ impl HabitService {
             habits,
             logs,
             events,
+            notified_streaks: Mutex::new(Vec::new()),
         }
     }
 
@@ -391,7 +396,7 @@ impl HabitService {
             target_action,
         };
         let decide = move |state: &UserHabitState| HabitRoutingPlan {
-            decision: route_new_habit(&building_views(state, today)),
+            decision: route_new_habit(&building_views(state, today, today)),
             momentum_score: Decimal::ZERO,
         };
         let (created, plan) = self.habits.create_routed(user_id, &new, &decide).await?;
@@ -399,7 +404,7 @@ impl HabitService {
             RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
             RoutingDecision::ActivateSeed => None,
         };
-        let evaluated = evaluate_stored(&created, &[], created.created_on);
+        let evaluated = evaluate_for_display(&created, &[], created.created_on, today);
         Ok(snapshot_from(&created, evaluated, unlock))
     }
 
@@ -411,8 +416,8 @@ impl HabitService {
         today: NaiveDate,
     ) -> Result<Vec<HabitSnapshot>, HealthError> {
         ensure_not_future(as_of, today)?;
-        let state = self.load_state(user_id).await?;
-        let incubator_unlock = match route_new_habit(&building_views(&state, as_of)) {
+        let state = self.load_state(user_id, as_of).await?;
+        let incubator_unlock = match route_new_habit(&building_views(&state, as_of, today)) {
             RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
             RoutingDecision::ActivateSeed => None,
         };
@@ -420,7 +425,7 @@ impl HabitService {
             .habits
             .iter()
             .map(|habit| {
-                let evaluated = evaluate_in_state(&state, habit, as_of);
+                let evaluated = evaluate_in_state(&state, habit, as_of, today);
                 let unlock = if evaluated.stage == HabitStage::Incubator {
                     incubator_unlock.clone()
                 } else {
@@ -440,15 +445,15 @@ impl HabitService {
         today: NaiveDate,
     ) -> Result<HabitSnapshot, HealthError> {
         ensure_not_future(as_of, today)?;
-        let state = self.load_state(user_id).await?;
+        let state = self.load_state(user_id, as_of).await?;
         let habit = state
             .habits
             .iter()
             .find(|habit| habit.id == habit_id)
             .ok_or(HealthError::NotFound("habit"))?;
-        let evaluated = evaluate_in_state(&state, habit, as_of);
+        let evaluated = evaluate_in_state(&state, habit, as_of, today);
         let unlock = if evaluated.stage == HabitStage::Incubator {
-            match route_new_habit(&building_views(&state, as_of)) {
+            match route_new_habit(&building_views(&state, as_of, today)) {
                 RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
                 RoutingDecision::ActivateSeed => None,
             }
@@ -494,7 +499,8 @@ impl HabitService {
                 "habit is in the incubator and cannot be logged until activated".to_owned(),
             ));
         }
-        let prior_history = self.history_for(user_id, habit_id).await?;
+        let history_floor = horizon_floor(habit.created_on.max(log.date));
+        let prior_history = self.history_for(user_id, habit_id, history_floor).await?;
         let prior_latest = prior_history
             .iter()
             .map(|(date, _)| *date)
@@ -513,7 +519,7 @@ impl HabitService {
                 },
             )
             .await?;
-        let history = self.history_for(user_id, habit_id).await?;
+        let history = self.history_for(user_id, habit_id, history_floor).await?;
         // Replays always evaluate at the logged history (never at a rejected
         // duplicate date), so an idempotent replay returns the same snapshot.
         let latest = history
@@ -529,17 +535,19 @@ impl HabitService {
             let newly_reached_two =
                 evaluated.streak_reached_two && evaluated.streak_date != prior_eval.streak_date;
             if let (true, Some(streak_date)) = (newly_reached_two, evaluated.streak_date) {
-                self.events
-                    .publish(
-                        user_id,
-                        HealthEvent::HabitMissedConsecutive {
-                            habit_id,
-                            habit_title: habit.title.clone(),
-                            consecutive_days: 2,
-                            date: streak_date,
-                        },
-                    )
-                    .await;
+                if self.mark_streak_notified(habit_id, streak_date) {
+                    self.events
+                        .publish(
+                            user_id,
+                            HealthEvent::HabitMissedConsecutive {
+                                habit_id,
+                                habit_title: habit.title.clone(),
+                                consecutive_days: 2,
+                                date: streak_date,
+                            },
+                        )
+                        .await;
+                }
             }
         }
         Ok(HabitLogResult {
@@ -566,10 +574,10 @@ impl HabitService {
                 .iter()
                 .find(|habit| habit.id == habit_id)
                 .map_or(Decimal::ZERO, |habit| {
-                    evaluate_in_state(state, habit, as_of).momentum_score
+                    evaluate_in_state(state, habit, as_of, today).momentum_score
                 });
             HabitRoutingPlan {
-                decision: route_new_habit(&building_views(state, as_of)),
+                decision: route_new_habit(&building_views(state, as_of, today)),
                 momentum_score: target_momentum,
             }
         };
@@ -577,8 +585,10 @@ impl HabitService {
             .habits
             .activate_routed(user_id, habit_id, &decide)
             .await?;
-        let history = self.history_for(user_id, habit_id).await?;
-        let evaluated = evaluate_stored(&outcome.habit, &history, as_of);
+        let history = self
+            .history_for(user_id, habit_id, horizon_floor(as_of))
+            .await?;
+        let evaluated = evaluate_for_display(&outcome.habit, &history, as_of, today);
         let unlock = match outcome.decision {
             Some(RoutingDecision::RouteToIncubator(criteria)) => Some(criteria),
             Some(RoutingDecision::ActivateSeed) | None => None,
@@ -586,26 +596,98 @@ impl HabitService {
         Ok(snapshot_from(&outcome.habit, evaluated, unlock))
     }
 
-    /// Loads every habit plus its logged history in two tenanted queries.
-    async fn load_state(&self, user_id: Uuid) -> Result<UserHabitState, HealthError> {
+    /// Daily silent-miss scan (AC2): re-evaluates every active habit as of
+    /// the last completed day (`today - 1`) and publishes
+    /// `habit.missed_consecutive` for streaks whose second consecutive miss
+    /// day just passed — even when the user never writes a log again.
+    pub async fn run_daily_missed_scan(&self, today: NaiveDate) -> Result<usize, HealthError> {
+        let Some(yesterday) = today.pred_opt() else {
+            return Ok(0);
+        };
+        let mut published = 0_usize;
+        for (user_id, habit_id) in self.habits.list_scheduled().await? {
+            let Some(habit) = self.habits.find(user_id, habit_id).await? else {
+                continue;
+            };
+            let history = self
+                .history_for(
+                    user_id,
+                    habit_id,
+                    horizon_floor(habit.created_on.max(yesterday)),
+                )
+                .await?;
+            let evaluated = evaluate_stored(&habit, &history, yesterday);
+            self.habits
+                .update_projection(user_id, habit_id, evaluated.stage, evaluated.momentum_score)
+                .await?;
+            if evaluated.consecutive_misses == 2 {
+                if let Some(streak_date) = evaluated.streak_date {
+                    if streak_date == yesterday && self.mark_streak_notified(habit_id, streak_date)
+                    {
+                        self.events
+                            .publish(
+                                user_id,
+                                HealthEvent::HabitMissedConsecutive {
+                                    habit_id,
+                                    habit_title: habit.title.clone(),
+                                    consecutive_days: 2,
+                                    date: streak_date,
+                                },
+                            )
+                            .await;
+                        published += 1;
+                    }
+                }
+            }
+        }
+        Ok(published)
+    }
+
+    /// Records a streak as published; `true` only for a fresh streak.
+    fn mark_streak_notified(&self, habit_id: Uuid, streak_date: NaiveDate) -> bool {
+        let mut notified = self
+            .notified_streaks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let key = (habit_id, streak_date);
+        if notified.contains(&key) {
+            return false;
+        }
+        notified.push(key);
+        if notified.len() > 256 {
+            notified.drain(0..128);
+        }
+        true
+    }
+
+    /// Loads every habit plus its logged history in two tenanted queries,
+    /// bounded by the replay horizon floor.
+    async fn load_state(
+        &self,
+        user_id: Uuid,
+        as_of: NaiveDate,
+    ) -> Result<UserHabitState, HealthError> {
         let habits = self.habits.list(user_id).await?;
         let ids: Vec<Uuid> = habits.iter().map(|habit| habit.id).collect();
         let histories = if ids.is_empty() {
             Vec::new()
         } else {
-            self.logs.histories(user_id, &ids).await?
+            self.logs
+                .histories(user_id, &ids, horizon_floor(as_of))
+                .await?
         };
         Ok(UserHabitState { habits, histories })
     }
 
-    /// Loads the logged history of one habit (oldest first).
+    /// Loads the logged history of one habit (oldest first) bounded by `from`.
     async fn history_for(
         &self,
         user_id: Uuid,
         habit_id: Uuid,
+        from: NaiveDate,
     ) -> Result<Vec<(NaiveDate, HabitLogStatus)>, HealthError> {
         Ok(history_for_habit(
-            self.logs.histories(user_id, &[habit_id]).await?,
+            self.logs.histories(user_id, &[habit_id], from).await?,
             habit_id,
         ))
     }
@@ -628,11 +710,15 @@ fn building_view(evaluated: &EvaluatedHabit) -> BuildingHabit {
     }
 }
 
-fn building_views(state: &UserHabitState, as_of: NaiveDate) -> Vec<BuildingHabit> {
+fn building_views(
+    state: &UserHabitState,
+    as_of: NaiveDate,
+    today: NaiveDate,
+) -> Vec<BuildingHabit> {
     state
         .habits
         .iter()
-        .map(|habit| building_view(&evaluate_in_state(state, habit, as_of)))
+        .map(|habit| building_view(&evaluate_in_state(state, habit, as_of, today)))
         .collect()
 }
 
@@ -640,8 +726,9 @@ fn evaluate_in_state(
     state: &UserHabitState,
     habit: &StoredHabit,
     as_of: NaiveDate,
+    today: NaiveDate,
 ) -> EvaluatedHabit {
-    evaluate_stored(habit, &state.history(habit.id), as_of)
+    evaluate_for_display(habit, &state.history(habit.id), as_of, today)
 }
 
 fn ensure_not_future(as_of: NaiveDate, today: NaiveDate) -> Result<(), HealthError> {
@@ -653,21 +740,31 @@ fn ensure_not_future(as_of: NaiveDate, today: NaiveDate) -> Result<(), HealthErr
     Ok(())
 }
 
+/// Replay horizon floor for SQL history loads: one year of look-back.
+fn horizon_floor(anchor: NaiveDate) -> NaiveDate {
+    anchor - ChronoDuration::days(i64::from(PROGRESSION_REPLAY_HORIZON_DAYS).saturating_sub(1))
+}
+
 fn habit_window(
     habit: &StoredHabit,
     history: &[(NaiveDate, HabitLogStatus)],
     as_of: NaiveDate,
 ) -> HabitWindow {
-    // The active window starts on the first logged day (or creation when no
-    // log exists yet): days before a user's first check-in - including the
-    // time a habit waited in the incubator - are never penalised (D8).
-    let start = history.first().map_or(habit.created_on, |(first, _)| {
-        (*first).max(habit.created_on)
-    });
-    HabitWindow {
-        start,
-        as_of,
-        days: history.to_vec(),
+    // The active window starts on the first logged day: days before the first
+    // check-in (including incubation time and creation day) are never
+    // penalised (D8). With no log at all the window is empty, so a fresh or
+    // just-activated habit reports zero misses.
+    match history.first() {
+        Some((first, _)) => HabitWindow {
+            start: (*first).max(habit.created_on),
+            as_of,
+            days: history.to_vec(),
+        },
+        None => HabitWindow {
+            start: as_of + ChronoDuration::days(1),
+            as_of,
+            days: Vec::new(),
+        },
     }
 }
 
@@ -677,6 +774,22 @@ fn evaluate_stored(
     as_of: NaiveDate,
 ) -> EvaluatedHabit {
     evaluate_habit(habit.stage, &habit_window(habit, history, as_of))
+}
+
+/// Display evaluation: the still-in-progress current day only counts once it
+/// has a log; otherwise evaluation stops at the last completed day.
+fn evaluate_for_display(
+    habit: &StoredHabit,
+    history: &[(NaiveDate, HabitLogStatus)],
+    as_of: NaiveDate,
+    today: NaiveDate,
+) -> EvaluatedHabit {
+    let effective = if as_of >= today && history.last().is_none_or(|(logged, _)| *logged < as_of) {
+        as_of.pred_opt().unwrap_or(as_of)
+    } else {
+        as_of
+    };
+    evaluate_stored(habit, history, effective)
 }
 
 fn snapshot_from(

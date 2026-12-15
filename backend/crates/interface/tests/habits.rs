@@ -327,8 +327,73 @@ async fn seed_habit(
     .unwrap()
 }
 
-/// AC1: two active seed habits at 65% stability; adding a 3rd habit through
-/// the API lands it in `stage = incubator` with explicit unlock criteria.
+/// Seeds two active seed habits at ~65% replayed stability (5 real done days
+/// each = 62.93%) and asserts the replayed score through the API.
+async fn seed_two_stable_seed_habits(
+    app: &Router,
+    token: &str,
+    pool: &PgPool,
+    user: Uuid,
+    pillar: Uuid,
+    today: NaiveDate,
+) -> (String, String) {
+    let first_id = seed_habit(
+        pool,
+        user,
+        pillar,
+        "Read 1 page",
+        today - ChronoDuration::days(8),
+    )
+    .await
+    .to_string();
+    let second_id = seed_habit(
+        pool,
+        user,
+        pillar,
+        "Walk 2 minutes",
+        today - ChronoDuration::days(8),
+    )
+    .await
+    .to_string();
+    for habit_id in [&first_id, &second_id] {
+        for offset in [7_i64, 6, 5, 4, 3] {
+            log_habit(
+                app,
+                token,
+                habit_id,
+                today - ChronoDuration::days(offset),
+                "done",
+                &format!("ac1-{habit_id}-{offset}"),
+            )
+            .await;
+        }
+    }
+    let as_of = (today - ChronoDuration::days(3)).format("%Y-%m-%d");
+    let (status, _, listed) = send(
+        app,
+        get_uri(&format!("/api/v1/habits?as_of={as_of}"), token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{listed}");
+    for habit_id in [&first_id, &second_id] {
+        let habit = listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|habit| habit["id"] == habit_id.as_str())
+            .expect("seeded habit in list");
+        assert_eq!(habit["stage"], "seed");
+        let momentum = parse_decimal(&habit["momentum_score"]);
+        assert!(
+            momentum > Decimal::from(60) && momentum < Decimal::from(70),
+            "replayed stability ~65%, got {momentum}"
+        );
+    }
+    (first_id, second_id)
+}
+
+/// AC1: two active seed habits at ~65% replayed stability; adding a 3rd habit
+/// through the API lands it in `stage = incubator` with explicit unlock criteria.
 #[tokio::test]
 async fn creating_third_habit_places_it_in_incubator_stage() {
     let (_container, url) = start_pg().await;
@@ -338,16 +403,9 @@ async fn creating_third_habit_places_it_in_incubator_stage() {
     let token = register(&app, "habits-ac1@lifeos.local").await;
     let user = user_id_for(&pool, "habits-ac1@lifeos.local").await;
     let pillar = insert_pillar(&pool, user, "health_energy").await;
+    let today = Utc::now().date_naive();
 
-    let first = create_habit(&app, &token, pillar, "Read 1 page").await;
-    let second = create_habit(&app, &token, pillar, "Walk 2 minutes").await;
-    assert_eq!(first["stage"], "seed");
-    assert_eq!(second["stage"], "seed");
-    sqlx::query("UPDATE habits SET momentum_score = 65 WHERE user_id = $1")
-        .bind(user)
-        .execute(&pool)
-        .await
-        .unwrap();
+    let _ = seed_two_stable_seed_habits(&app, &token, &pool, user, pillar, today).await;
 
     let third = create_habit(&app, &token, pillar, "Meditate").await;
     assert_eq!(
