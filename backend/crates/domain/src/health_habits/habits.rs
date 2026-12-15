@@ -323,6 +323,29 @@ pub fn evaluate_momentum(window: &HabitWindow) -> MomentumEvaluation {
     // replay is bounded to the trailing window (D2 refinement).
     let horizon = i64::from(MOMENTUM_WINDOW_DAYS).saturating_sub(1);
     let replay_start = window.start.max(window.as_of - Duration::days(horizon));
+    // Recover a miss run that began before the truncated horizon so the
+    // streak's day-two date stays stable as the horizon slides forward
+    // (otherwise an ongoing long run would re-emit on every daily scan).
+    if replay_start > window.start {
+        let mut cursor = replay_start - Duration::days(1);
+        loop {
+            match index.get(&cursor) {
+                Some(HabitLogStatus::Done | HabitLogStatus::Grace) => break,
+                Some(HabitLogStatus::Skipped) | None => {
+                    consecutive_misses = consecutive_misses.saturating_add(1);
+                }
+            }
+            if cursor <= window.start {
+                break;
+            }
+            cursor -= Duration::days(1);
+        }
+        if consecutive_misses >= 2 {
+            let streak_start = replay_start - Duration::days(i64::from(consecutive_misses));
+            streak_reached_two = true;
+            streak_date = Some(streak_start + Duration::days(1));
+        }
+    }
     let mut date = replay_start;
     while date <= window.as_of {
         let (next_score, next_run) =
@@ -869,6 +892,24 @@ mod tests {
         let logged = evaluate_momentum(&window(start, date(6), days));
         assert_eq!(logged.score, gap.score);
         assert_eq!(logged.consecutive_misses, 2);
+    }
+
+    #[test]
+    fn ongoing_miss_run_before_horizon_keeps_a_stable_day_two_date() {
+        let start = date(0);
+        let days = done_days(start, 11); // done days 0..=10, then silence
+                                         // Run begins on day 11; its day-two date is day 12.
+        let at_40 = evaluate_momentum(&window(start, date(40), days.clone()));
+        let at_41 = evaluate_momentum(&window(start, date(41), days));
+        assert!(at_40.streak_reached_two);
+        assert!(at_41.streak_reached_two);
+        assert_eq!(at_40.streak_date, Some(date(12)));
+        assert_eq!(
+            at_41.streak_date, at_40.streak_date,
+            "the day-two date must not slide with the replay horizon"
+        );
+        assert_eq!(at_40.consecutive_misses, 30);
+        assert_eq!(at_41.consecutive_misses, 31);
     }
 
     #[test]

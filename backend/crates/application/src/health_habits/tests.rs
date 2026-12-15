@@ -1350,3 +1350,50 @@ async fn daily_scan_isolates_per_habit_store_errors() {
     assert_eq!(emitted, 1);
     assert_eq!(publisher.events_for(USER).len(), 2);
 }
+
+#[tokio::test]
+async fn daily_scan_never_reemits_a_run_older_than_the_momentum_horizon() {
+    let (service, habits, logs, publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(60));
+    habits.seed(USER, habit.clone());
+    // Done days day(59)..=day(30), then silence from day(29): the miss run
+    // started well before the 21-day momentum horizon.
+    for offset in (30..=59).rev() {
+        logs.insert(
+            USER,
+            &log(
+                habit.id,
+                day(offset),
+                HabitLogStatus::Done,
+                &format!("long-{offset}"),
+            ),
+        )
+        .await
+        .unwrap();
+    }
+    let first = service.run_daily_missed_scan(day(0)).await.unwrap();
+    assert_eq!(
+        first, 1,
+        "the long run emits exactly once on the first scan"
+    );
+    let events = publisher.events_for(USER);
+    assert_eq!(events.len(), 1);
+    match &events[0] {
+        HealthEvent::HabitMissedConsecutive { date, .. } => {
+            assert_eq!(*date, day(28), "day-two date of the run that began day(29)");
+        }
+        other => panic!("unexpected event: {other:?}"),
+    }
+
+    // Subsequent daily scans slide the horizon forward but the day-two date
+    // stays day(28), so the persisted claim blocks any re-emission.
+    for offset in [-1_i64, -2, -3] {
+        let today = day(offset);
+        assert_eq!(
+            service.run_daily_missed_scan(today).await.unwrap(),
+            0,
+            "daily scan on {today} must not re-emit the same streak"
+        );
+    }
+    assert_eq!(publisher.events_for(USER).len(), 1);
+}
