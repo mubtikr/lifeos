@@ -3,7 +3,14 @@
 pub mod biometric_sample_repo;
 pub mod condition_repo;
 pub mod event_publisher;
+pub mod readiness_repo;
+pub mod readiness_window_repo;
+
+#[cfg(test)]
+mod tests;
 
 pub use biometric_sample_repo::PgBiometricSampleRepository;
 pub use condition_repo::PgHealthConditionRepository;
 pub use event_publisher::TracingHealthEventPublisher;
+pub use readiness_repo::PgDailyReadinessRepository;
+pub use readiness_window_repo::{PgReadinessWindowRepository, PgRegimenComplianceRepository};

@@ -1,4 +1,5 @@
-//! Structured-event publisher for `biometric.synced` (TASK-301).
+//! Structured-event publisher for Module 3 domain events
+//! (`biometric.synced`, `readiness.computed`, `biometric.anomaly`).
 //!
 //! The Redis Streams / apalis transport is a follow-up outside this task's
 //! Allowed PR Scope; the port keeps the seam so it drops in unchanged.
@@ -25,6 +26,36 @@ impl HealthEventPublisher for TracingHealthEventPublisher {
                     persisted,
                     duplicates,
                     "health domain event"
+                );
+            }
+            HealthEvent::ReadinessComputed {
+                date,
+                score,
+                is_calibrating,
+                highlight_scale_to_minutes,
+            } => {
+                tracing::info!(
+                    event = "readiness.computed",
+                    user_id = %user_id,
+                    date = %date,
+                    score,
+                    is_calibrating,
+                    highlight_scale_to_minutes = highlight_scale_to_minutes.unwrap_or(0),
+                    "health domain event"
+                );
+            }
+            HealthEvent::BiometricAnomaly {
+                date,
+                triggers,
+                severity,
+            } => {
+                tracing::warn!(
+                    event = "biometric.anomaly",
+                    user_id = %user_id,
+                    date = %date,
+                    trigger_count = triggers.len(),
+                    severity = ?severity,
+                    "health domain event — Tier 3 Urgent Interrupt contract"
                 );
             }
         }
