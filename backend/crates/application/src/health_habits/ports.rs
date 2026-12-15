@@ -234,6 +234,8 @@ pub struct StoredHabit {
     pub momentum_score: Decimal,
     /// Creation day (UTC) anchoring the evaluation window.
     pub created_on: NaiveDate,
+    /// Day-two missed-streak date already notified (durable dedupe marker).
+    pub missed_streak_notified_on: Option<NaiveDate>,
 }
 
 /// Input for one `habit_logs` row.
@@ -291,6 +293,17 @@ pub struct HabitRoutingPlan {
 /// advisory lock; it never performs IO.
 pub type RoutingDecider = dyn Fn(&UserHabitState) -> HabitRoutingPlan + Send + Sync;
 
+/// One scheduler page entry: a habit plus its bounded logged history.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduledHabit {
+    /// Tenant owning the habit.
+    pub user_id: Uuid,
+    /// Stored habit row.
+    pub habit: StoredHabit,
+    /// Logged outcomes (oldest first) since the replay floor.
+    pub history: Vec<(NaiveDate, HabitLogStatus)>,
+}
+
 /// Outcome of one atomic incubation activation attempt.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HabitActivationOutcome {
@@ -315,26 +328,53 @@ pub trait HabitRepository: Send + Sync {
 
     /// Atomically runs the Capacity Cap router and inserts one habit under a
     /// per-user advisory lock, so concurrent creates can never exceed the cap.
+    /// `replay_floor` bounds the transaction's history read to the horizon.
     async fn create_routed(
         &self,
         user_id: Uuid,
         new: &NewHabit,
+        replay_floor: NaiveDate,
         decide: &RoutingDecider,
     ) -> Result<(StoredHabit, HabitRoutingPlan), HealthError>;
 
     /// Atomically attempts to promote an incubated habit to `seed` under a
     /// per-user advisory lock; a full cap leaves it in the incubator.
+    /// `replay_floor` bounds the transaction's history read to the horizon.
     async fn activate_routed(
         &self,
         user_id: Uuid,
         habit_id: Uuid,
+        replay_floor: NaiveDate,
         decide: &RoutingDecider,
     ) -> Result<HabitActivationOutcome, HealthError>;
 
-    /// System-maintenance enumeration for the daily silent-miss scan: returns
-    /// `(user_id, habit_id)` pairs for every non-incubator habit. Only ids
-    /// cross tenants; every subsequent read/write stays tenanted per user.
-    async fn list_scheduled(&self) -> Result<Vec<(Uuid, Uuid)>, HealthError>;
+    /// System-maintenance enumeration for the daily silent-miss scan: one
+    /// keyset page of `(user_id, habit_id)` pairs for non-incubator habits,
+    /// ordered by `(user_id, id)` after `after`. Only ids cross tenants; every
+    /// subsequent load/write stays tenanted per user.
+    async fn list_scheduled_page(
+        &self,
+        after: Option<(Uuid, Uuid)>,
+        limit: usize,
+    ) -> Result<Vec<(Uuid, Uuid)>, HealthError>;
+
+    /// Loads one scheduler page in two batched queries: every habit row plus
+    /// its logged history since `replay_floor`, grouped per habit.
+    async fn load_scheduled_page(
+        &self,
+        pairs: &[(Uuid, Uuid)],
+        replay_floor: NaiveDate,
+    ) -> Result<Vec<ScheduledHabit>, HealthError>;
+
+    /// Atomically records `streak_date` as the notified day-two marker; returns
+    /// `true` only for the caller that newly set it (durable across restarts
+    /// and instances).
+    async fn claim_missed_streak(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        streak_date: NaiveDate,
+    ) -> Result<bool, HealthError>;
 
     /// Finds one habit by id (tenancy-safe `None`).
     async fn find(&self, user_id: Uuid, habit_id: Uuid)

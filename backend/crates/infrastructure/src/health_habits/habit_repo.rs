@@ -4,12 +4,16 @@
 //! inside one transaction holding a per-user transaction-scoped advisory
 //! lock (`pg_advisory_xact_lock`), so concurrent requests serialize per user
 //! and the strict two-slot ceiling holds under concurrency (Doc 03 §3.3).
+//! History reads inside those transactions and in the daily scan are bounded
+//! by a replay-floor date.
+
+use std::collections::HashMap;
 
 use async_trait::async_trait;
 use chrono::NaiveDate;
 use lifeos_application::health_habits::ports::{
     HabitActivationOutcome, HabitRepository, HabitRoutingPlan, NewHabit, RoutingDecider,
-    StoredHabit, UserHabitState,
+    ScheduledHabit, StoredHabit, UserHabitState,
 };
 use lifeos_application::health_habits::HealthError;
 use lifeos_domain::health_habits::{HabitLogStatus, HabitStage, RoutingDecision};
@@ -33,6 +37,7 @@ impl PgHabitRepository {
 #[derive(sqlx::FromRow)]
 struct HabitRow {
     id: Uuid,
+    user_id: Uuid,
     pillar_id: Uuid,
     primary_category_id: Option<Uuid>,
     title: String,
@@ -42,6 +47,7 @@ struct HabitRow {
     stage: String,
     momentum_score: Decimal,
     created_on: NaiveDate,
+    missed_streak_notified_on: Option<NaiveDate>,
 }
 
 impl HabitRow {
@@ -60,15 +66,22 @@ impl HabitRow {
             stage,
             momentum_score: self.momentum_score,
             created_on: self.created_on,
+            missed_streak_notified_on: self.missed_streak_notified_on,
         })
     }
 }
 
 #[derive(sqlx::FromRow)]
 struct HabitHistoryRow {
+    user_id: Uuid,
     habit_id: Uuid,
     date: NaiveDate,
     status: String,
+}
+
+fn parse_status(raw: &str) -> Result<HabitLogStatus, HealthError> {
+    HabitLogStatus::parse(raw)
+        .ok_or_else(|| HealthError::store(format!("unknown habit log status in storage: {raw}")))
 }
 
 /// Serializes Capacity Cap mutations for one user inside the transaction.
@@ -82,15 +95,17 @@ async fn acquire_cap_lock(conn: &mut PgConnection, user_id: Uuid) -> Result<(), 
     Ok(())
 }
 
-/// Loads the user's habits and logged histories inside the locked transaction.
+/// Loads the user's habits and bounded logged histories inside the locked
+/// transaction, starting at `replay_floor`.
 async fn load_state_tx(
     conn: &mut PgConnection,
     user_id: Uuid,
+    replay_floor: NaiveDate,
 ) -> Result<UserHabitState, HealthError> {
     let rows: Vec<HabitRow> = sqlx::query_as(
-        "SELECT id, pillar_id, primary_category_id, title, anchor_event, \
+        "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
          seed_action, target_action, stage, momentum_score, \
-         (created_at AT TIME ZONE 'UTC')::date AS created_on \
+         (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
          FROM habits \
          WHERE user_id = $1::uuid \
          ORDER BY created_at ASC, id ASC",
@@ -104,32 +119,21 @@ async fn load_state_tx(
         habits.push(row.into_stored()?);
     }
     let history_rows: Vec<HabitHistoryRow> = sqlx::query_as(
-        "SELECT DISTINCT ON (habit_id, date) habit_id, date, status \
+        "SELECT DISTINCT ON (habit_id, date) user_id, habit_id, date, status \
          FROM habit_logs \
-         WHERE user_id = $1::uuid \
+         WHERE user_id = $1::uuid AND date >= $2 \
          ORDER BY habit_id, date ASC, created_at DESC, id DESC",
     )
     .bind(user_id)
+    .bind(replay_floor)
     .fetch_all(&mut *conn)
     .await
     .map_err(HealthError::store)?;
-    let histories = history_rows
-        .iter()
-        .map(parse_history_row)
-        .collect::<Result<Vec<_>, HealthError>>()?;
+    let mut histories = Vec::with_capacity(history_rows.len());
+    for row in history_rows {
+        histories.push((row.habit_id, row.date, parse_status(&row.status)?));
+    }
     Ok(UserHabitState { habits, histories })
-}
-
-fn parse_history_row(
-    row: &HabitHistoryRow,
-) -> Result<(Uuid, NaiveDate, HabitLogStatus), HealthError> {
-    let status = HabitLogStatus::parse(&row.status).ok_or_else(|| {
-        HealthError::store(format!(
-            "unknown habit log status in storage: {}",
-            row.status
-        ))
-    })?;
-    Ok((row.habit_id, row.date, status))
 }
 
 #[async_trait]
@@ -162,11 +166,12 @@ impl HabitRepository for PgHabitRepository {
         &self,
         user_id: Uuid,
         new: &NewHabit,
+        replay_floor: NaiveDate,
         decide: &RoutingDecider,
     ) -> Result<(StoredHabit, HabitRoutingPlan), HealthError> {
         let mut tx = self.pool.begin().await.map_err(HealthError::store)?;
         acquire_cap_lock(&mut tx, user_id).await?;
-        let state = load_state_tx(&mut tx, user_id).await?;
+        let state = load_state_tx(&mut tx, user_id, replay_floor).await?;
         let plan = decide(&state);
         let routed_stage = match plan.decision {
             RoutingDecision::ActivateSeed => HabitStage::Seed,
@@ -177,9 +182,9 @@ impl HabitRepository for PgHabitRepository {
              (user_id, pillar_id, primary_category_id, title, anchor_event, seed_action, \
               target_action, stage, momentum_score) \
              VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9) \
-             RETURNING id, pillar_id, primary_category_id, title, anchor_event, \
+             RETURNING id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on",
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on",
         )
         .bind(user_id)
         .bind(new.pillar_id)
@@ -201,14 +206,15 @@ impl HabitRepository for PgHabitRepository {
         &self,
         user_id: Uuid,
         habit_id: Uuid,
+        replay_floor: NaiveDate,
         decide: &RoutingDecider,
     ) -> Result<HabitActivationOutcome, HealthError> {
         let mut tx = self.pool.begin().await.map_err(HealthError::store)?;
         acquire_cap_lock(&mut tx, user_id).await?;
         let target: Option<HabitRow> = sqlx::query_as(
-            "SELECT id, pillar_id, primary_category_id, title, anchor_event, \
+            "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
              FROM habits \
              WHERE user_id = $1::uuid AND id = $2::uuid \
              LIMIT 1",
@@ -230,7 +236,7 @@ impl HabitRepository for PgHabitRepository {
                 decision: None,
             });
         }
-        let state = load_state_tx(&mut tx, user_id).await?;
+        let state = load_state_tx(&mut tx, user_id, replay_floor).await?;
         let plan = decide(&state);
         match plan.decision {
             RoutingDecision::ActivateSeed => {
@@ -238,9 +244,9 @@ impl HabitRepository for PgHabitRepository {
                     "UPDATE habits \
                      SET stage = 'seed', momentum_score = $3, updated_at = NOW() \
                      WHERE user_id = $1::uuid AND id = $2::uuid \
-                     RETURNING id, pillar_id, primary_category_id, title, anchor_event, \
+                     RETURNING id, user_id, pillar_id, primary_category_id, title, anchor_event, \
                      seed_action, target_action, stage, momentum_score, \
-                     (created_at AT TIME ZONE 'UTC')::date AS created_on",
+                     (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on",
                 )
                 .bind(user_id)
                 .bind(habit_id)
@@ -266,15 +272,108 @@ impl HabitRepository for PgHabitRepository {
         }
     }
 
-    async fn list_scheduled(&self) -> Result<Vec<(Uuid, Uuid)>, HealthError> {
+    async fn list_scheduled_page(
+        &self,
+        after: Option<(Uuid, Uuid)>,
+        limit: usize,
+    ) -> Result<Vec<(Uuid, Uuid)>, HealthError> {
+        let limit = i64::try_from(limit)
+            .map_err(|_| HealthError::Validation("page size too large".to_owned()))?;
+        let (after_user, after_habit) = match after {
+            Some((user_id, habit_id)) => (Some(user_id), Some(habit_id)),
+            None => (None, None),
+        };
         sqlx::query_as(
             "SELECT user_id, id FROM habits \
              WHERE stage <> 'incubator' \
-             ORDER BY user_id, id",
+               AND ($1::uuid IS NULL OR (user_id, id) > ($1::uuid, $2::uuid)) \
+             ORDER BY user_id, id \
+             LIMIT $3",
         )
+        .bind(after_user)
+        .bind(after_habit)
+        .bind(limit)
         .fetch_all(&self.pool)
         .await
         .map_err(HealthError::store)
+    }
+
+    async fn load_scheduled_page(
+        &self,
+        pairs: &[(Uuid, Uuid)],
+        replay_floor: NaiveDate,
+    ) -> Result<Vec<ScheduledHabit>, HealthError> {
+        if pairs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let users: Vec<Uuid> = pairs.iter().map(|(user_id, _)| *user_id).collect();
+        let habits_ids: Vec<Uuid> = pairs.iter().map(|(_, habit_id)| *habit_id).collect();
+        let habit_rows: Vec<HabitRow> = sqlx::query_as(
+            "SELECT h.id, h.user_id, h.pillar_id, h.primary_category_id, h.title, \
+             h.anchor_event, h.seed_action, h.target_action, h.stage, h.momentum_score, \
+             (h.created_at AT TIME ZONE 'UTC')::date AS created_on, h.missed_streak_notified_on \
+             FROM habits h \
+             WHERE (h.user_id, h.id) IN (SELECT * FROM UNNEST($1::uuid[], $2::uuid[])) \
+             ORDER BY h.user_id, h.id",
+        )
+        .bind(&users)
+        .bind(&habits_ids)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        let history_rows: Vec<HabitHistoryRow> = sqlx::query_as(
+            "SELECT DISTINCT ON (user_id, habit_id, date) user_id, habit_id, date, status \
+             FROM habit_logs \
+             WHERE (user_id, habit_id) IN (SELECT * FROM UNNEST($1::uuid[], $2::uuid[])) \
+               AND date >= $3 \
+             ORDER BY user_id, habit_id, date ASC, created_at DESC, id DESC",
+        )
+        .bind(&users)
+        .bind(&habits_ids)
+        .bind(replay_floor)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        let mut histories: HashMap<(Uuid, Uuid), Vec<(NaiveDate, HabitLogStatus)>> = HashMap::new();
+        for row in history_rows {
+            histories
+                .entry((row.user_id, row.habit_id))
+                .or_default()
+                .push((row.date, parse_status(&row.status)?));
+        }
+        let mut scheduled = Vec::with_capacity(habit_rows.len());
+        for row in habit_rows {
+            let key = (row.user_id, row.id);
+            let habit = row.into_stored()?;
+            let history = histories.remove(&key).unwrap_or_default();
+            scheduled.push(ScheduledHabit {
+                user_id: key.0,
+                habit,
+                history,
+            });
+        }
+        Ok(scheduled)
+    }
+
+    async fn claim_missed_streak(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        streak_date: NaiveDate,
+    ) -> Result<bool, HealthError> {
+        let claimed: Option<(Uuid,)> = sqlx::query_as(
+            "UPDATE habits SET missed_streak_notified_on = $3, updated_at = NOW() \
+             WHERE user_id = $1::uuid AND id = $2::uuid \
+               AND (missed_streak_notified_on IS NULL OR missed_streak_notified_on <> $3) \
+             RETURNING id",
+        )
+        .bind(user_id)
+        .bind(habit_id)
+        .bind(streak_date)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        Ok(claimed.is_some())
     }
 
     async fn find(
@@ -283,9 +382,9 @@ impl HabitRepository for PgHabitRepository {
         habit_id: Uuid,
     ) -> Result<Option<StoredHabit>, HealthError> {
         let row: Option<HabitRow> = sqlx::query_as(
-            "SELECT id, pillar_id, primary_category_id, title, anchor_event, \
+            "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
              FROM habits \
              WHERE user_id = $1::uuid AND id = $2::uuid \
              LIMIT 1",
@@ -300,9 +399,9 @@ impl HabitRepository for PgHabitRepository {
 
     async fn list(&self, user_id: Uuid) -> Result<Vec<StoredHabit>, HealthError> {
         let rows: Vec<HabitRow> = sqlx::query_as(
-            "SELECT id, pillar_id, primary_category_id, title, anchor_event, \
+            "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
              FROM habits \
              WHERE user_id = $1::uuid \
              ORDER BY created_at ASC, id ASC",

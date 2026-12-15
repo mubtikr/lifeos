@@ -1,7 +1,7 @@
 //! Module 3 use cases: idempotent biometric ingestion, the medical-conditions
 //! CRUD graph and System 2 safety-constraint evaluation (TASK-301).
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use chrono::{Duration as ChronoDuration, NaiveDate};
 use lifeos_domain::health_habits::{
@@ -20,7 +20,8 @@ use super::ports::{
     BiometricSampleRepository, DailyReadinessRepository, HabitLogRepository, HabitRepository,
     HabitRoutingPlan, HealthConditionRepository, HealthEvent, HealthEventPublisher, InsertOutcome,
     NewBiometricSample, NewDailyReadiness, NewHabit, NewHabitLog, NewHealthCondition,
-    ReadinessWindowPort, RegimenCompliancePort, StoredHabit, UpdateHealthCondition, UserHabitState,
+    ReadinessWindowPort, RegimenCompliancePort, ScheduledHabit, StoredHabit, UpdateHealthCondition,
+    UserHabitState,
 };
 
 /// Health, biometrics and conditions service shared by every HTTP handler.
@@ -286,6 +287,9 @@ impl ReadinessService {
     }
 }
 
+/// Scheduler page size for the daily silent-miss scan.
+pub const HABIT_SCAN_PAGE_SIZE: usize = 100;
+
 /// Validated input for creating one habit (TASK-303A).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewHabitInput {
@@ -337,9 +341,6 @@ pub struct HabitService {
     habits: Arc<dyn HabitRepository>,
     logs: Arc<dyn HabitLogRepository>,
     events: Arc<dyn HealthEventPublisher>,
-    /// In-process dedupe of already-published miss streaks `(habit_id, day-two
-    /// date)` shared by the write path and the daily silent-miss scan.
-    notified_streaks: Mutex<Vec<(Uuid, NaiveDate)>>,
 }
 
 impl HabitService {
@@ -354,7 +355,6 @@ impl HabitService {
             habits,
             logs,
             events,
-            notified_streaks: Mutex::new(Vec::new()),
         }
     }
 
@@ -399,7 +399,10 @@ impl HabitService {
             decision: route_new_habit(&building_views(state, today, today)),
             momentum_score: Decimal::ZERO,
         };
-        let (created, plan) = self.habits.create_routed(user_id, &new, &decide).await?;
+        let (created, plan) = self
+            .habits
+            .create_routed(user_id, &new, horizon_floor(today), &decide)
+            .await?;
         let unlock = match plan.decision {
             RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
             RoutingDecision::ActivateSeed => None,
@@ -500,13 +503,6 @@ impl HabitService {
             ));
         }
         let history_floor = horizon_floor(habit.created_on.max(log.date));
-        let prior_history = self.history_for(user_id, habit_id, history_floor).await?;
-        let prior_latest = prior_history
-            .iter()
-            .map(|(date, _)| *date)
-            .max()
-            .unwrap_or(habit.created_on);
-        let prior_eval = evaluate_stored(&habit, &prior_history, prior_latest);
         let outcome = self
             .logs
             .insert(
@@ -526,27 +522,31 @@ impl HabitService {
             .iter()
             .map(|(date, _)| *date)
             .max()
-            .unwrap_or(prior_latest);
+            .unwrap_or(habit.created_on);
         let evaluated = evaluate_stored(&habit, &history, latest);
         if outcome.persisted {
             self.habits
                 .update_projection(user_id, habit_id, evaluated.stage, evaluated.momentum_score)
                 .await?;
-            let newly_reached_two =
-                evaluated.streak_reached_two && evaluated.streak_date != prior_eval.streak_date;
-            if let (true, Some(streak_date)) = (newly_reached_two, evaluated.streak_date) {
-                if self.mark_streak_notified(habit_id, streak_date) {
-                    self.events
-                        .publish(
-                            user_id,
-                            HealthEvent::HabitMissedConsecutive {
-                                habit_id,
-                                habit_title: habit.title.clone(),
-                                consecutive_days: 2,
-                                date: streak_date,
-                            },
-                        )
-                        .await;
+            if evaluated.streak_reached_two {
+                if let Some(streak_date) = evaluated.streak_date {
+                    if self
+                        .habits
+                        .claim_missed_streak(user_id, habit_id, streak_date)
+                        .await?
+                    {
+                        self.events
+                            .publish(
+                                user_id,
+                                HealthEvent::HabitMissedConsecutive {
+                                    habit_id,
+                                    habit_title: habit.title.clone(),
+                                    consecutive_days: 2,
+                                    date: streak_date,
+                                },
+                            )
+                            .await;
+                    }
                 }
             }
         }
@@ -583,7 +583,7 @@ impl HabitService {
         };
         let outcome = self
             .habits
-            .activate_routed(user_id, habit_id, &decide)
+            .activate_routed(user_id, habit_id, horizon_floor(as_of), &decide)
             .await?;
         let history = self
             .history_for(user_id, habit_id, horizon_floor(as_of))
@@ -596,68 +596,91 @@ impl HabitService {
         Ok(snapshot_from(&outcome.habit, evaluated, unlock))
     }
 
-    /// Daily silent-miss scan (AC2): re-evaluates every active habit as of
-    /// the last completed day (`today - 1`) and publishes
-    /// `habit.missed_consecutive` for streaks whose second consecutive miss
-    /// day just passed — even when the user never writes a log again.
+    /// Daily silent-miss scan (AC2): pages through every active habit,
+    /// re-evaluates it as of the last completed day (`today - 1`) and
+    /// publishes `habit.missed_consecutive` for any miss streak that reached
+    /// day two and has not been claimed yet — even when the user never writes
+    /// again. The durable `missed_streak_notified_on` marker makes this
+    /// restart-safe and multi-instance safe, and catches up after downtime.
+    /// Per-habit failures are logged and skipped; page reads propagate errors.
     pub async fn run_daily_missed_scan(&self, today: NaiveDate) -> Result<usize, HealthError> {
         let Some(yesterday) = today.pred_opt() else {
             return Ok(0);
         };
+        let floor = horizon_floor(yesterday);
+        let mut after: Option<(Uuid, Uuid)> = None;
         let mut published = 0_usize;
-        for (user_id, habit_id) in self.habits.list_scheduled().await? {
-            let Some(habit) = self.habits.find(user_id, habit_id).await? else {
-                continue;
+        loop {
+            let page = self
+                .habits
+                .list_scheduled_page(after, HABIT_SCAN_PAGE_SIZE)
+                .await?;
+            let Some(last) = page.last().copied() else {
+                break;
             };
-            let history = self
-                .history_for(
-                    user_id,
-                    habit_id,
-                    horizon_floor(habit.created_on.max(yesterday)),
-                )
-                .await?;
-            let evaluated = evaluate_stored(&habit, &history, yesterday);
-            self.habits
-                .update_projection(user_id, habit_id, evaluated.stage, evaluated.momentum_score)
-                .await?;
-            if evaluated.consecutive_misses == 2 {
-                if let Some(streak_date) = evaluated.streak_date {
-                    if streak_date == yesterday && self.mark_streak_notified(habit_id, streak_date)
-                    {
-                        self.events
-                            .publish(
-                                user_id,
-                                HealthEvent::HabitMissedConsecutive {
-                                    habit_id,
-                                    habit_title: habit.title.clone(),
-                                    consecutive_days: 2,
-                                    date: streak_date,
-                                },
-                            )
-                            .await;
-                        published += 1;
+            let page_len = page.len();
+            for scheduled in self.habits.load_scheduled_page(&page, floor).await? {
+                let habit_id = scheduled.habit.id;
+                match self.scan_scheduled_habit(scheduled, yesterday).await {
+                    Ok(true) => published += 1,
+                    Ok(false) => {}
+                    Err(error) => {
+                        tracing::warn!(
+                            %error,
+                            %habit_id,
+                            "habit missed-consecutive scan skipped one habit"
+                        );
                     }
                 }
             }
+            if page_len < HABIT_SCAN_PAGE_SIZE {
+                break;
+            }
+            after = Some(last);
         }
         Ok(published)
     }
 
-    /// Records a streak as published; `true` only for a fresh streak.
-    fn mark_streak_notified(&self, habit_id: Uuid, streak_date: NaiveDate) -> bool {
-        let mut notified = self
-            .notified_streaks
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let key = (habit_id, streak_date);
-        if notified.contains(&key) {
-            return false;
+    /// Evaluates and claims one scheduled habit.
+    async fn scan_scheduled_habit(
+        &self,
+        scheduled: ScheduledHabit,
+        yesterday: NaiveDate,
+    ) -> Result<bool, HealthError> {
+        let evaluated = evaluate_stored(&scheduled.habit, &scheduled.history, yesterday);
+        self.habits
+            .update_projection(
+                scheduled.user_id,
+                scheduled.habit.id,
+                evaluated.stage,
+                evaluated.momentum_score,
+            )
+            .await?;
+        if !evaluated.streak_reached_two {
+            return Ok(false);
         }
-        notified.push(key);
-        if notified.len() > 256 {
-            notified.drain(0..128);
+        let Some(streak_date) = evaluated.streak_date else {
+            return Ok(false);
+        };
+        if !self
+            .habits
+            .claim_missed_streak(scheduled.user_id, scheduled.habit.id, streak_date)
+            .await?
+        {
+            return Ok(false);
         }
-        true
+        self.events
+            .publish(
+                scheduled.user_id,
+                HealthEvent::HabitMissedConsecutive {
+                    habit_id: scheduled.habit.id,
+                    habit_title: scheduled.habit.title.clone(),
+                    consecutive_days: 2,
+                    date: streak_date,
+                },
+            )
+            .await;
+        Ok(true)
     }
 
     /// Loads every habit plus its logged history in two tenanted queries,

@@ -481,6 +481,7 @@ async fn habit_repo_insert_find_roundtrip_and_cross_tenant_isolation() {
         .create_routed(
             user,
             &new_habit(pillar, "Read 1 page"),
+            day(400),
             &staged_decider(HabitStage::Seed),
         )
         .await
@@ -501,6 +502,7 @@ async fn habit_repo_insert_find_roundtrip_and_cross_tenant_isolation() {
         .create_routed(
             other,
             &new_habit(other_pillar, "Walk"),
+            day(400),
             &staged_decider(HabitStage::Incubator),
         )
         .await
@@ -526,6 +528,7 @@ async fn habit_stage_and_decimal_momentum_roundtrip() {
         .create_routed(
             user,
             &new_habit(pillar, "Squats"),
+            day(400),
             &staged_decider(HabitStage::Seed),
         )
         .await
@@ -562,6 +565,7 @@ async fn habit_log_history_returns_latest_log_per_date_and_tenant_only() {
         .create_routed(
             user,
             &new_habit(pillar, "Read"),
+            day(400),
             &staged_decider(HabitStage::Seed),
         )
         .await
@@ -570,6 +574,7 @@ async fn habit_log_history_returns_latest_log_per_date_and_tenant_only() {
         .create_routed(
             other,
             &new_habit(other_pillar, "Other"),
+            day(400),
             &staged_decider(HabitStage::Seed),
         )
         .await
@@ -649,6 +654,7 @@ async fn habit_log_duplicate_client_event_id_persists_once() {
         .create_routed(
             user,
             &new_habit(pillar, "Read"),
+            day(400),
             &staged_decider(HabitStage::Seed),
         )
         .await
@@ -916,7 +922,7 @@ async fn concurrent_creates_never_exceed_capacity_cap() {
 }
 
 #[tokio::test]
-async fn list_scheduled_returns_only_non_incubator_habit_pairs() {
+async fn scheduled_pages_are_keyset_paginated_and_batched() {
     let (_pg, pool) = start_pg().await;
     let user = insert_user(&pool, "habit-sched@example.com").await;
     let other = insert_user(&pool, "habit-sched-b@example.com").await;
@@ -927,6 +933,7 @@ async fn list_scheduled_returns_only_non_incubator_habit_pairs() {
         .create_routed(
             user,
             &new_habit(pillar, "Active"),
+            day(400),
             &staged_decider(HabitStage::Seed),
         )
         .await
@@ -935,6 +942,7 @@ async fn list_scheduled_returns_only_non_incubator_habit_pairs() {
         .create_routed(
             user,
             &new_habit(pillar, "Waiting"),
+            day(400),
             &staged_decider(HabitStage::Incubator),
         )
         .await
@@ -943,17 +951,104 @@ async fn list_scheduled_returns_only_non_incubator_habit_pairs() {
         .create_routed(
             other,
             &new_habit(other_pillar, "Maintained"),
+            day(400),
             &staged_decider(HabitStage::Maintenance),
         )
         .await
         .unwrap();
-    let scheduled = repo.list_scheduled().await.unwrap();
-    assert_eq!(scheduled.len(), 2);
-    assert!(scheduled.contains(&(user, active.id)));
-    assert!(scheduled.contains(&(other, maintained.id)));
-    assert!(!scheduled.contains(&(user, waiting.id)));
+
+    let all = repo.list_scheduled_page(None, 50).await.unwrap();
+    assert_eq!(all.len(), 2);
+    assert!(all.contains(&(user, active.id)));
+    assert!(all.contains(&(other, maintained.id)));
+    assert!(!all.contains(&(user, waiting.id)));
+
+    // Keyset pagination returns every pair exactly once across pages.
+    let mut seen = Vec::new();
+    let mut after = None;
+    loop {
+        let page = repo.list_scheduled_page(after, 1).await.unwrap();
+        let Some(last) = page.last().copied() else {
+            break;
+        };
+        seen.extend(page);
+        after = Some(last);
+    }
+    assert_eq!(seen.len(), 2);
+    assert_eq!(seen.len(), all.len());
+
+    // Batched page load carries habits + bounded histories in one page.
+    let logs = PgHabitLogRepository::new(pool.clone());
+    logs.insert(
+        user,
+        &habit_log_row(active.id, day(1), HabitLogStatus::Done, "sched-1"),
+    )
+    .await
+    .unwrap();
+    logs.insert(
+        user,
+        &habit_log_row(active.id, day(0), HabitLogStatus::Skipped, "sched-2"),
+    )
+    .await
+    .unwrap();
+    let loaded = repo
+        .load_scheduled_page(&[(user, active.id)], day(400))
+        .await
+        .unwrap();
+    assert_eq!(loaded.len(), 1);
+    assert_eq!(loaded[0].user_id, user);
+    assert_eq!(loaded[0].habit.id, active.id);
+    assert_eq!(loaded[0].history.len(), 2);
+    // The replay floor bounds the loaded history.
+    let bounded = repo
+        .load_scheduled_page(&[(user, active.id)], day(0))
+        .await
+        .unwrap();
+    assert_eq!(bounded[0].history.len(), 1);
 }
 
+#[tokio::test]
+async fn claim_missed_streak_is_atomic_and_durable() {
+    let (_pg, pool) = start_pg().await;
+    let user = insert_user(&pool, "habit-claim@example.com").await;
+    let pillar = insert_pillar(&pool, user, "health_energy").await;
+    let repo = PgHabitRepository::new(pool.clone());
+    let (habit, _) = repo
+        .create_routed(
+            user,
+            &new_habit(pillar, "Journal"),
+            day(400),
+            &staged_decider(HabitStage::Seed),
+        )
+        .await
+        .unwrap();
+    assert!(repo
+        .claim_missed_streak(user, habit.id, day(3))
+        .await
+        .unwrap());
+    assert!(!repo
+        .claim_missed_streak(user, habit.id, day(3))
+        .await
+        .unwrap());
+    // A fresh adapter instance (restart) still sees the persisted marker.
+    let restarted = PgHabitRepository::new(pool.clone());
+    assert!(!restarted
+        .claim_missed_streak(user, habit.id, day(3))
+        .await
+        .unwrap());
+    assert!(restarted
+        .claim_missed_streak(user, habit.id, day(1))
+        .await
+        .unwrap());
+    let stored = restarted.find(user, habit.id).await.unwrap().unwrap();
+    assert_eq!(stored.missed_streak_notified_on, Some(day(1)));
+    // Cross-tenant claim never claims another user's habit.
+    let other = insert_user(&pool, "habit-claim-b@example.com").await;
+    assert!(!repo
+        .claim_missed_streak(other, habit.id, day(0))
+        .await
+        .unwrap());
+}
 #[tokio::test]
 async fn daily_missed_scan_emits_without_a_write_against_real_pg() {
     let (_pg, pool) = start_pg().await;
@@ -1019,5 +1114,18 @@ async fn daily_missed_scan_emits_without_a_write_against_real_pg() {
         .unwrap()
         .unwrap();
     assert!(stored.momentum_score < Decimal::from(60));
+    assert_eq!(
+        stored.missed_streak_notified_on,
+        Some(today - ChronoDuration::days(1))
+    );
+    // A restarted service instance shares the persisted marker and never
+    // re-emits; same-process re-run is idempotent too.
     assert_eq!(service.run_daily_missed_scan(today).await.unwrap(), 0);
+    let restarted = HabitService::new(
+        habit_repo,
+        Arc::new(PgHabitLogRepository::new(pool.clone())),
+        Arc::new(publisher.clone()),
+    );
+    assert_eq!(restarted.run_daily_missed_scan(today).await.unwrap(), 0);
+    assert_eq!(publisher.events.lock().unwrap().len(), 1);
 }

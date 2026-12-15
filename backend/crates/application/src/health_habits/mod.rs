@@ -15,8 +15,8 @@ pub use ports::{
     HabitLogInsertOutcome, HabitLogRepository, HabitRepository, HabitRoutingPlan,
     HealthConditionRepository, HealthEvent, HealthEventPublisher, InsertOutcome,
     NewBiometricSample, NewDailyReadiness, NewHabit, NewHabitLog, NewHealthCondition,
-    ReadinessWindowPort, RegimenCompliancePort, RegimenMiss, RoutingDecider, StoredDailyReadiness,
-    StoredHabit, UpdateHealthCondition, UserHabitState,
+    ReadinessWindowPort, RegimenCompliancePort, RegimenMiss, RoutingDecider, ScheduledHabit,
+    StoredDailyReadiness, StoredHabit, UpdateHealthCondition, UserHabitState,
 };
 pub use service::{
     HabitLogResult, HabitService, HabitSnapshot, HealthHabitsService, NewHabitInput,

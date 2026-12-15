@@ -16,7 +16,7 @@ use uuid::Uuid;
 use super::ports::{
     DailyReadinessRepository, HabitActivationOutcome, HabitLogInsertOutcome, HabitLogRepository,
     HabitRepository, HabitRoutingPlan, HealthEvent, HealthEventPublisher, NewDailyReadiness,
-    NewHabit, NewHabitLog, ReadinessWindowPort, RegimenCompliancePort, RegimenMiss,
+    NewHabit, NewHabitLog, ReadinessWindowPort, RegimenCompliancePort, RegimenMiss, ScheduledHabit,
     StoredDailyReadiness, StoredHabit, UserHabitState,
 };
 use super::service::{
@@ -405,6 +405,8 @@ struct FakeHabits {
     log_rows: Arc<Mutex<Vec<(Uuid, NewHabitLog)>>>,
     /// Pillar / category ids owned by nobody (used by tenancy tests).
     foreign_ids: Arc<Mutex<Vec<Uuid>>>,
+    /// Habits whose projection write fails inside the daily scan (isolation test).
+    failing: Arc<Mutex<Vec<Uuid>>>,
 }
 
 impl FakeHabits {
@@ -422,12 +424,15 @@ impl FakeHabits {
             .collect()
     }
 
-    fn state_for(&self, user_id: Uuid) -> UserHabitState {
+    fn state_for(&self, user_id: Uuid, replay_floor: NaiveDate) -> UserHabitState {
         let habits = self.rows_for(user_id);
         let log_rows = self.log_rows.lock().unwrap();
         let mut histories = Vec::new();
         for (owner, log) in log_rows.iter() {
-            if *owner == user_id && habits.iter().any(|habit| habit.id == log.habit_id) {
+            if *owner == user_id
+                && log.date >= replay_floor
+                && habits.iter().any(|habit| habit.id == log.habit_id)
+            {
                 histories.push((log.habit_id, log.date, log.status));
             }
         }
@@ -450,9 +455,10 @@ impl HabitRepository for FakeHabits {
         &self,
         user_id: Uuid,
         new: &NewHabit,
+        replay_floor: NaiveDate,
         decide: &super::ports::RoutingDecider,
     ) -> Result<(StoredHabit, HabitRoutingPlan), HealthError> {
-        let state = self.state_for(user_id);
+        let state = self.state_for(user_id, replay_floor);
         let plan = decide(&state);
         let routed_stage = match plan.decision {
             RoutingDecision::ActivateSeed => HabitStage::Seed,
@@ -469,6 +475,7 @@ impl HabitRepository for FakeHabits {
             stage: routed_stage,
             momentum_score: plan.momentum_score,
             created_on: day(0),
+            missed_streak_notified_on: None,
         };
         self.seed(user_id, stored.clone());
         Ok((stored, plan))
@@ -478,6 +485,7 @@ impl HabitRepository for FakeHabits {
         &self,
         user_id: Uuid,
         habit_id: Uuid,
+        replay_floor: NaiveDate,
         decide: &super::ports::RoutingDecider,
     ) -> Result<HabitActivationOutcome, HealthError> {
         let rows = self.rows.lock().unwrap();
@@ -496,7 +504,7 @@ impl HabitRepository for FakeHabits {
             });
         }
         drop(rows);
-        let state = self.state_for(user_id);
+        let state = self.state_for(user_id, replay_floor);
         let plan = decide(&state);
         let mut rows = self.rows.lock().unwrap();
         match &plan.decision {
@@ -535,15 +543,68 @@ impl HabitRepository for FakeHabits {
         Ok(self.rows_for(user_id))
     }
 
-    async fn list_scheduled(&self) -> Result<Vec<(Uuid, Uuid)>, HealthError> {
-        Ok(self
+    async fn list_scheduled_page(
+        &self,
+        after: Option<(Uuid, Uuid)>,
+        limit: usize,
+    ) -> Result<Vec<(Uuid, Uuid)>, HealthError> {
+        let mut pairs: Vec<(Uuid, Uuid)> = self
             .rows
             .lock()
             .unwrap()
             .iter()
             .filter(|(_, habit)| habit.stage != HabitStage::Incubator)
             .map(|(owner, habit)| (*owner, habit.id))
-            .collect())
+            .collect();
+        pairs.sort();
+        pairs.retain(|pair| after.is_none_or(|cursor| *pair > cursor));
+        pairs.truncate(limit);
+        Ok(pairs)
+    }
+
+    async fn load_scheduled_page(
+        &self,
+        pairs: &[(Uuid, Uuid)],
+        replay_floor: NaiveDate,
+    ) -> Result<Vec<ScheduledHabit>, HealthError> {
+        let mut scheduled = Vec::new();
+        for (user_id, habit_id) in pairs {
+            let UserHabitState { habits, histories } = self.state_for(*user_id, replay_floor);
+            let Some(habit) = habits.into_iter().find(|habit| habit.id == *habit_id) else {
+                continue;
+            };
+            let history = histories
+                .into_iter()
+                .filter(|(id, _, _)| *id == *habit_id)
+                .map(|(_, date, status)| (date, status))
+                .collect();
+            scheduled.push(ScheduledHabit {
+                user_id: *user_id,
+                habit,
+                history,
+            });
+        }
+        Ok(scheduled)
+    }
+
+    async fn claim_missed_streak(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        streak_date: NaiveDate,
+    ) -> Result<bool, HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        let Some((_, habit)) = rows
+            .iter_mut()
+            .find(|(owner, habit)| *owner == user_id && habit.id == habit_id)
+        else {
+            return Ok(false);
+        };
+        if habit.missed_streak_notified_on == Some(streak_date) {
+            return Ok(false);
+        }
+        habit.missed_streak_notified_on = Some(streak_date);
+        Ok(true)
     }
 
     async fn update_projection(
@@ -553,6 +614,9 @@ impl HabitRepository for FakeHabits {
         stage: HabitStage,
         momentum_score: Decimal,
     ) -> Result<(), HealthError> {
+        if self.failing.lock().unwrap().contains(&habit_id) {
+            return Err(HealthError::Store("simulated store failure".to_owned()));
+        }
         let mut rows = self.rows.lock().unwrap();
         let Some((_, habit)) = rows
             .iter_mut()
@@ -622,6 +686,7 @@ fn stored_habit(id: Uuid, stage: HabitStage, momentum: u32, created_on: NaiveDat
         stage,
         momentum_score: Decimal::from(momentum),
         created_on,
+        missed_streak_notified_on: None,
     }
 }
 
@@ -1183,4 +1248,105 @@ async fn create_habit_without_history_reports_zero_misses() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].consecutive_misses, 0);
     assert_eq!(listed[0].momentum_score, Decimal::ZERO);
+}
+
+#[tokio::test]
+async fn daily_scan_catches_up_after_downtime_and_survives_restart() {
+    let (service, habits, logs, publisher) = habit_services();
+    let habit = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(12));
+    habits.seed(USER, habit.clone());
+    for offset in [11_i64, 10, 9, 8, 7] {
+        service
+            .log_habit(
+                USER,
+                habit.id,
+                log(
+                    habit.id,
+                    day(offset),
+                    HabitLogStatus::Done,
+                    &format!("d-{offset}"),
+                ),
+                day(0),
+            )
+            .await
+            .unwrap();
+    }
+    // Silent days start at day(6) and day(5) (day-two = day(5)); the scan does
+    // not run until day(0), several days late.
+    let emitted = service.run_daily_missed_scan(day(0)).await.unwrap();
+    assert_eq!(emitted, 1, "late scan catches up the missed day-two streak");
+    let events = publisher.events_for(USER);
+    assert_eq!(events.len(), 1);
+    match &events[0] {
+        HealthEvent::HabitMissedConsecutive {
+            consecutive_days,
+            date,
+            ..
+        } => {
+            assert_eq!(*consecutive_days, 2);
+            assert_eq!(*date, day(5), "event carries the day-two date");
+        }
+        other => panic!("unexpected event: {other:?}"),
+    }
+
+    // A fresh service instance (process restart / second replica) re-running
+    // the same scan never re-emits because the marker is persisted.
+    let restarted = HabitService::new(
+        Arc::new(habits.clone()),
+        Arc::new(logs.clone()),
+        Arc::new(publisher.clone()),
+    );
+    assert_eq!(restarted.run_daily_missed_scan(day(0)).await.unwrap(), 0);
+    assert_eq!(publisher.events_for(USER).len(), 1);
+}
+
+#[tokio::test]
+async fn daily_scan_isolates_per_habit_store_errors() {
+    let (service, habits, _logs, publisher) = habit_services();
+    let healthy = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(10));
+    let broken = stored_habit(Uuid::new_v4(), HabitStage::Seed, 0, day(10));
+    habits.seed(USER, healthy.clone());
+    habits.seed(USER, broken.clone());
+    for (habit, prefix) in [(&healthy, "healthy"), (&broken, "broken")] {
+        for offset in [9_i64, 8, 7, 6, 5] {
+            service
+                .log_habit(
+                    USER,
+                    habit.id,
+                    log(
+                        habit.id,
+                        day(offset),
+                        HabitLogStatus::Done,
+                        &format!("{prefix}-{offset}"),
+                    ),
+                    day(2),
+                )
+                .await
+                .unwrap();
+        }
+    }
+    habits.failing.lock().unwrap().push(broken.id);
+
+    let emitted = service.run_daily_missed_scan(day(2)).await.unwrap();
+    assert_eq!(emitted, 1, "one failing habit never aborts the scan");
+    let events = publisher.events_for(USER);
+    assert_eq!(events.len(), 1);
+    match &events[0] {
+        HealthEvent::HabitMissedConsecutive { habit_id, .. } => {
+            assert_eq!(*habit_id, healthy.id);
+        }
+        other => panic!("unexpected event: {other:?}"),
+    }
+    let broken_row = habits
+        .rows_for(USER)
+        .into_iter()
+        .find(|row| row.id == broken.id)
+        .unwrap();
+    assert_eq!(broken_row.missed_streak_notified_on, None);
+
+    // Once the store recovers, the next scan publishes the skipped habit.
+    habits.failing.lock().unwrap().clear();
+    let emitted = service.run_daily_missed_scan(day(2)).await.unwrap();
+    assert_eq!(emitted, 1);
+    assert_eq!(publisher.events_for(USER).len(), 2);
 }
