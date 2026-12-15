@@ -1,0 +1,37 @@
+{
+  "type": "cib",
+  "institution": "Commercial International Bank",
+  "display_name_en": "CIB",
+  "display_name_ar": "البنك التجاري الدولي",
+  "sender_ids": [
+    "CIB",
+    "CIBEgypt"
+  ],
+  "trigger_keywords_en": [
+    "Your CIB card",
+    "was used for",
+    "purchase"
+  ],
+  "trigger_keywords_ar": [
+    "البنك التجاري الدولي",
+    "بطاقة CIB",
+    "تم خصم"
+  ],
+  "currencies": [
+    "EGP",
+    "USD"
+  ],
+  "automation": {
+    "trigger": "message_received",
+    "run_immediately": true,
+    "filter_by_sender": true
+  },
+  "intent": {
+    "name": "CaptureBankSmsIntent",
+    "parameters": {
+      "rawText": "Shortcut Input (Message content)",
+      "sender": "Shortcut Input (Sender)",
+      "timestamp": "Optional — omit for a stable sender+text key; wire the message date when available"
+    }
+  }
+}

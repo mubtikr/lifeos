@@ -1,0 +1,36 @@
+{
+  "type": "instapay",
+  "institution": "InstaPay",
+  "display_name_en": "InstaPay",
+  "display_name_ar": "انستاباي",
+  "sender_ids": [
+    "InstaPay"
+  ],
+  "trigger_keywords_en": [
+    "InstaPay",
+    "transferred",
+    "Ref"
+  ],
+  "trigger_keywords_ar": [
+    "انستاباي",
+    "تم تحويل",
+    "تم ايداع",
+    "مبلغ"
+  ],
+  "currencies": [
+    "EGP"
+  ],
+  "automation": {
+    "trigger": "message_received",
+    "run_immediately": true,
+    "filter_by_sender": true
+  },
+  "intent": {
+    "name": "CaptureBankSmsIntent",
+    "parameters": {
+      "rawText": "Shortcut Input (Message content)",
+      "sender": "Shortcut Input (Sender)",
+      "timestamp": "Optional — omit for a stable sender+text key; wire the message date when available"
+    }
+  }
+}

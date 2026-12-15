@@ -1,0 +1,36 @@
+{
+  "type": "vodafone_cash",
+  "institution": "Vodafone Cash",
+  "display_name_en": "Vodafone Cash",
+  "display_name_ar": "فودافون كاش",
+  "sender_ids": [
+    "VodafoneCash",
+    "VF-Cash"
+  ],
+  "trigger_keywords_en": [
+    "Vodafone Cash",
+    "balance"
+  ],
+  "trigger_keywords_ar": [
+    "فودافون كاش",
+    "تم تحويل",
+    "تم ايداع",
+    "رصيدك الحالي"
+  ],
+  "currencies": [
+    "EGP"
+  ],
+  "automation": {
+    "trigger": "message_received",
+    "run_immediately": true,
+    "filter_by_sender": true
+  },
+  "intent": {
+    "name": "CaptureBankSmsIntent",
+    "parameters": {
+      "rawText": "Shortcut Input (Message content)",
+      "sender": "Shortcut Input (Sender)",
+      "timestamp": "Optional — omit for a stable sender+text key; wire the message date when available"
+    }
+  }
+}
