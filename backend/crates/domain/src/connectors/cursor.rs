@@ -70,6 +70,8 @@ pub struct ExternalTaskDelta {
     pub priority_hint: Option<TaskPriorityHint>,
     /// When the platform last updated the task (drives the sync cursor).
     pub updated_at: Option<DateTime<Utc>>,
+    /// Platform list the task belongs to, when the payload provides one.
+    pub list_id: Option<String>,
 }
 
 /// The result of one `pull_deltas` page.

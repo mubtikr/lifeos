@@ -627,6 +627,47 @@ async fn two_workspaces_ingest_in_isolated_workspace_tags_and_pillars() {
         .unwrap();
     assert_eq!(count, 2);
 
+    // A signed webhook for a task outside the workspace's configured list is
+    // skipped — it never picks up this workspace's tag/pillar.
+    harness.stub.task_details.lock().unwrap().insert(
+        "outside-task".to_owned(),
+        json!({
+            "id": "outside-task",
+            "name": "Other workspace task",
+            "due_date": null,
+            "date_updated": "1797379260000",
+            "status": { "status": "open", "type": "open" },
+            "priority": null,
+            "list": { "id": "list-someone-else", "name": "Other" }
+        }),
+    );
+    let outside_body = serde_json::to_vec(&json!({
+        "event": "taskUpdated",
+        "webhook_id": "hook-123",
+        "task_id": "outside-task",
+        "history_items": []
+    }))
+    .unwrap();
+    let outside_signature = hmac_sha256_hex(&credentials.webhook_secret, &outside_body);
+    let outside_request = Request::builder()
+        .method(Method::POST)
+        .uri(format!("/api/v1/connectors/clickup/webhook/{private_id}"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("X-Signature", outside_signature)
+        .body(Body::from(outside_body))
+        .unwrap();
+    let (status, _, outside_summary) = send(&harness.app, outside_request).await;
+    assert_eq!(status, StatusCode::OK, "outside webhook: {outside_summary}");
+    assert_eq!(outside_summary["ingested"], 0);
+    assert_eq!(outside_summary["skipped"], 1);
+    let count_after: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM external_tasks WHERE user_id = $1")
+            .bind(harness.user_id)
+            .fetch_one(&harness.pool)
+            .await
+            .unwrap();
+    assert_eq!(count_after, 2);
+
     // A forged webhook signature is rejected and writes nothing.
     let forged = Request::builder()
         .method(Method::POST)

@@ -101,15 +101,20 @@ struct BreakerState {
     open_until: Option<Instant>,
 }
 
-/// Per-connector circuit breaker (Doc 06 §2.3-6).
-struct CircuitBreaker {
+/// Per-connector circuit breaker (Doc 06 §2.3-6). Instances are kept in a
+/// per-`connector_id` registry on the adapter factory so open state survives
+/// across service calls.
+pub struct CircuitBreaker {
     failure_threshold: u32,
     open_for: Duration,
     state: Mutex<BreakerState>,
 }
 
 impl CircuitBreaker {
-    fn new(failure_threshold: u32, open_for: Duration) -> Self {
+    /// Builds a breaker opening after `failure_threshold` consecutive
+    /// failures and probing again after `open_for`.
+    #[must_use]
+    pub fn new(failure_threshold: u32, open_for: Duration) -> Self {
         Self {
             failure_threshold: failure_threshold.max(1),
             open_for,
@@ -167,39 +172,47 @@ pub struct ClickUpConnector {
     http: reqwest::Client,
     clock: Arc<dyn ConnectorClock>,
     config: ClickUpConfig,
-    breaker: CircuitBreaker,
+    breaker: Arc<CircuitBreaker>,
+}
+
+/// Runtime collaborators injected into one [`ClickUpConnector`].
+pub struct ClickUpDeps {
+    /// Encrypted credential vault (refresh persistence).
+    pub vault: Arc<dyn TokenVault>,
+    /// Per-connector rate-limit budget.
+    pub limiter: Arc<dyn ConnectorRateLimiter>,
+    /// Time source.
+    pub clock: Arc<dyn ConnectorClock>,
+    /// Shared per-connector circuit breaker (owned by the factory registry).
+    pub breaker: Arc<CircuitBreaker>,
 }
 
 impl ClickUpConnector {
     /// Builds the adapter for one registration; refreshes are persisted back
-    /// through `vault`, and every outbound HTTP attempt consumes one slot of
-    /// this connector's rate-limit budget.
+    /// through `deps.vault`, and every outbound HTTP attempt consumes one slot
+    /// of this connector's rate-limit budget.
     pub fn new(
         user_id: Uuid,
         connector_id: Uuid,
         credentials: ConnectorCredentials,
-        vault: Arc<dyn TokenVault>,
-        limiter: Arc<dyn ConnectorRateLimiter>,
-        clock: Arc<dyn ConnectorClock>,
         config: ClickUpConfig,
+        deps: ClickUpDeps,
     ) -> Result<Self, ConnectorServiceError> {
         let http = reqwest::Client::builder()
             .connect_timeout(config.connect_timeout)
             .timeout(config.request_timeout)
             .build()
             .map_err(|error| NetError::Transport(error.to_string()))?;
-        let breaker =
-            CircuitBreaker::new(config.breaker_failure_threshold, config.breaker_open_for);
         Ok(Self {
             user_id,
             connector_id,
             credentials: RwLock::new(credentials),
-            vault,
-            limiter,
+            vault: deps.vault,
+            limiter: deps.limiter,
             http,
-            clock,
+            clock: deps.clock,
             config,
-            breaker,
+            breaker: deps.breaker,
         })
     }
 

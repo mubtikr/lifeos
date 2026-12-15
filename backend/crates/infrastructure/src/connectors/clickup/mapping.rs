@@ -96,6 +96,11 @@ pub fn parse_task(value: &Value) -> Result<ExternalTaskDelta, NetError> {
         status,
         priority_hint: priority_from_clickup(value.get("priority")),
         updated_at: value.get("date_updated").and_then(parse_millis),
+        list_id: value
+            .get("list")
+            .and_then(|list| list.get("id"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     })
 }
 

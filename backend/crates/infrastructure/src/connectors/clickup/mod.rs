@@ -5,6 +5,6 @@ pub mod factory;
 pub mod mapping;
 pub mod webhook;
 
-pub use client::{ClickUpConfig, ClickUpConnector};
+pub use client::{CircuitBreaker, ClickUpConfig, ClickUpConnector, ClickUpDeps};
 pub use factory::ClickUpAdapterFactory;
 pub use webhook::ClickUpWebhookCodec;

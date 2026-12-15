@@ -22,9 +22,10 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use lifeos_application::connectors::{
-    ConnectorAdapter, ConnectorClock, ConnectorCredentials, ConnectorPorts, ConnectorRateLimiter,
-    ConnectorRegistrationRepository, ConnectorService, ExternalTaskRepository, NewExternalTask,
-    RegisterWorkspace, SyncCursorStore, TokenVault, UpsertOutcome,
+    ConnectorAdapter, ConnectorAdapterFactory, ConnectorClock, ConnectorCredentials,
+    ConnectorPorts, ConnectorRateLimiter, ConnectorRegistrationRepository, ConnectorService,
+    ExternalTaskRepository, NewExternalTask, RegisterWorkspace, SyncCursorStore, TokenVault,
+    UpsertOutcome,
 };
 use lifeos_domain::connectors::{
     ExternalTaskStatus, Mutation, MutationList, NetError, SyncCursor, TaskPriorityHint,
@@ -42,7 +43,10 @@ use testcontainers::{
 use uuid::Uuid;
 
 use super::apalis_jobs::spawn_connector_sync_runtime;
-use super::clickup::{ClickUpAdapterFactory, ClickUpConfig, ClickUpConnector, ClickUpWebhookCodec};
+use super::clickup::{
+    CircuitBreaker, ClickUpAdapterFactory, ClickUpConfig, ClickUpConnector, ClickUpDeps,
+    ClickUpWebhookCodec,
+};
 use super::config::ConnectorSettings;
 use super::cursor_store::ValkeySyncCursorStore;
 use super::event_publisher::TracingConnectorEventPublisher;
@@ -368,14 +372,21 @@ fn clickup_connector_with_limiter(
 ) -> ClickUpConnector {
     let vault: Arc<dyn TokenVault> = Arc::new(NoopVault);
     let config = config_override.unwrap_or_else(|| ClickUpConfig::new(base_url));
+    let breaker = Arc::new(CircuitBreaker::new(
+        config.breaker_failure_threshold,
+        config.breaker_open_for,
+    ));
     ClickUpConnector::new(
         Uuid::from_u128(1),
         Uuid::from_u128(2),
         credentials,
-        vault,
-        limiter,
-        Arc::new(FixedClock),
         config,
+        ClickUpDeps {
+            vault,
+            limiter,
+            clock: Arc::new(FixedClock),
+            breaker,
+        },
     )
     .unwrap()
 }
@@ -788,6 +799,90 @@ async fn circuit_breaker_opens_and_recovers() {
     let healed = connector.pull_deltas(&SyncCursor::initial()).await.unwrap();
     assert_eq!(healed.tasks.len(), 1);
     assert!(connector.pull_deltas(&SyncCursor::initial()).await.is_ok());
+}
+
+struct StaticVault {
+    credentials: ConnectorCredentials,
+}
+
+#[async_trait]
+impl TokenVault for StaticVault {
+    async fn store(
+        &self,
+        _user_id: Uuid,
+        _connector_id: Uuid,
+        _credentials: &ConnectorCredentials,
+    ) -> Result<(), lifeos_domain::connectors::AuthError> {
+        Ok(())
+    }
+
+    async fn load(
+        &self,
+        _user_id: Uuid,
+        _connector_id: Uuid,
+    ) -> Result<Option<ConnectorCredentials>, lifeos_domain::connectors::AuthError> {
+        Ok(Some(self.credentials.clone()))
+    }
+
+    async fn delete(
+        &self,
+        _user_id: Uuid,
+        _connector_id: Uuid,
+    ) -> Result<(), lifeos_domain::connectors::AuthError> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn circuit_breaker_persists_across_factory_calls() {
+    let state = Arc::new(StubState::default());
+    state.fail.store(true, Ordering::SeqCst);
+    *state.pages.lock().unwrap() = vec![vec![sample_task("t1", "First", "open")]];
+    let base_url = start_stub(state.clone()).await;
+    let vault: Arc<dyn TokenVault> = Arc::new(StaticVault {
+        credentials: credentials("career_income", "career", "team-work"),
+    });
+    let factory = ClickUpAdapterFactory::new(
+        vault,
+        Arc::new(InMemoryRateLimiter::per_minute(1_000)),
+        Arc::new(FixedClock),
+        ClickUpConfig::new(&base_url)
+            .with_retry_policy(1, Duration::from_millis(1))
+            .with_breaker(1, Duration::from_millis(80)),
+    );
+    let user = Uuid::from_u128(1);
+    let connector_id = Uuid::from_u128(2);
+
+    let first = factory.adapter_for(user, connector_id).await.unwrap();
+    assert_eq!(
+        first.pull_deltas(&SyncCursor::initial()).await,
+        Err(NetError::Status { status: 500 })
+    );
+    // A fresh adapter built by the factory shares the open breaker state.
+    let second = factory.adapter_for(user, connector_id).await.unwrap();
+    assert!(matches!(
+        second.pull_deltas(&SyncCursor::initial()).await,
+        Err(NetError::CircuitOpen { .. })
+    ));
+    let attempts = state
+        .requests()
+        .into_iter()
+        .filter(|request| request.method == "GET")
+        .count();
+    assert_eq!(attempts, 1, "open breaker must not reach the platform");
+
+    state.fail.store(false, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(120)).await;
+    let third = factory.adapter_for(user, connector_id).await.unwrap();
+    assert_eq!(
+        third
+            .pull_deltas(&SyncCursor::initial())
+            .await
+            .unwrap()
+            .tasks
+            .len(),
+        1
+    );
 }
 
 // ---------------------------------------------------------------------------

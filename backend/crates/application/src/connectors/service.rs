@@ -328,11 +328,30 @@ impl ConnectorService {
         }
         let adapter = self.ports.adapters.adapter_for(owner, connector_id).await?;
         let mut deltas = Vec::with_capacity(task_ids.len());
+        let mut out_of_scope = 0u64;
         for external_id in task_ids {
-            deltas.push(adapter.fetch_task(&external_id).await?);
+            let delta = adapter.fetch_task(&external_id).await?;
+            // A signed webhook for a task outside this registration's
+            // configured lists must not pick up its workspace_tag + pillar_key
+            // (same isolation as the list-scoped delta pull).
+            if let Some(list_id) = delta.list_id.as_deref() {
+                if !credentials.list_ids.is_empty()
+                    && !credentials
+                        .list_ids
+                        .iter()
+                        .any(|allowed| allowed == list_id)
+                {
+                    out_of_scope += 1;
+                    continue;
+                }
+            }
+            deltas.push(delta);
         }
-        self.ingest_deltas(owner, connector_id, &credentials, deltas)
-            .await
+        let mut summary = self
+            .ingest_deltas(owner, connector_id, &credentials, deltas)
+            .await?;
+        summary.skipped += out_of_scope;
+        Ok(summary)
     }
 
     async fn ingest_deltas(
@@ -1087,6 +1106,7 @@ mod tests {
             status,
             priority_hint: None,
             updated_at: None,
+            list_id: None,
         }
     }
 
@@ -1460,6 +1480,42 @@ mod tests {
         assert_eq!(tasks.len(), 1);
         assert_eq!(tasks[0].workspace_tag, "career_income");
         assert_eq!(tasks[0].pillar_key, "career");
+    }
+
+    #[tokio::test]
+    async fn webhook_task_outside_registered_lists_is_skipped() {
+        let fixture = fixture();
+        let work = register(&fixture.service, USER_A, "career_income", PillarKey::Career).await;
+        let mut outside = delta("outside-task", "Outside list", ExternalTaskStatus::Open);
+        outside.list_id = Some("list-other".to_owned());
+        fixture
+            .factory
+            .adapter(work.connector_id)
+            .deltas
+            .lock()
+            .unwrap()
+            .push(outside);
+        fixture
+            .webhooks
+            .task_ids
+            .lock()
+            .unwrap()
+            .push("outside-task".to_owned());
+
+        let summary = fixture
+            .service
+            .ingest_webhook(work.connector_id, "valid-signature", b"{}")
+            .await
+            .unwrap();
+        assert_eq!(summary.ingested, 0);
+        assert_eq!(summary.skipped, 1);
+        assert!(fixture
+            .service
+            .list_tasks(USER_A, None)
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(fixture.events.events.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
