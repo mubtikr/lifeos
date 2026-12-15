@@ -297,6 +297,16 @@ jobs:
         run: flutter pub get
       - name: Gate — analyze (Windows target)
         run: dart run melos run analyze
+      - name: Install sqlite3 native library (Windows test runner)
+        shell: pwsh
+        run: |
+          # Drift's NativeDatabase needs a native sqlite3 library; Windows
+          # runners don't ship one where the Dart VM can find it. Pin the
+          # official DLL and put it on PATH for the test process.
+          Invoke-WebRequest 'https://www.sqlite.org/2025/sqlite-dll-win-x64-3490100.zip' -OutFile $env:RUNNER_TEMP/sqlite.zip
+          Expand-Archive $env:RUNNER_TEMP/sqlite.zip -DestinationPath $env:RUNNER_TEMP/sqlite -Force
+          "$env:RUNNER_TEMP/sqlite" | Out-File -FilePath $env:GITHUB_PATH -Append
+
       - name: Gate — tests (Windows target)
         run: dart run melos run test
       - name: Build Windows release exe
