@@ -66,6 +66,29 @@
 		A3200000000000000000D401 /* ShieldConfiguration.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F020 /* ShieldConfiguration.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A3200000000000000000D402 /* ShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F021 /* ShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A3200000000000000000D403 /* DeviceActivityMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3200000000000000000F022 /* DeviceActivityMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3300000000000000000D001 /* FinanceCaptureService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F001 /* FinanceCaptureService.g.swift */; };
+		A3300000000000000000D002 /* FinanceIntentsSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F002 /* FinanceIntentsSetup.swift */; };
+		A3300000000000000000D003 /* FinanceCaptureServiceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F003 /* FinanceCaptureServiceHost.swift */; };
+		A3300000000000000000D004 /* FinanceCaptureIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F004 /* FinanceCaptureIntents.swift */; };
+		A3300000000000000000D005 /* FinanceIdempotencyKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F005 /* FinanceIdempotencyKey.swift */; };
+		A3300000000000000000D006 /* FinanceCaptureClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F006 /* FinanceCaptureClient.swift */; };
+		A3300000000000000000D007 /* FinanceCaptureQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F007 /* FinanceCaptureQueue.swift */; };
+		A3300000000000000000D008 /* FinanceKeychainReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F008 /* FinanceKeychainReader.swift */; };
+		A3300000000000000000D009 /* FinanceReviewNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F009 /* FinanceReviewNotifier.swift */; };
+		A3300000000000000000D00A /* FinanceCaptureRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F00A /* FinanceCaptureRuntime.swift */; };
+		A3300000000000000000D011 /* banque_misr.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F010 /* banque_misr.json */; };
+		A3300000000000000000D012 /* cib.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F011 /* cib.json */; };
+		A3300000000000000000D013 /* nbe.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F012 /* nbe.json */; };
+		A3300000000000000000D014 /* instapay.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F013 /* instapay.json */; };
+		A3300000000000000000D015 /* vodafone_cash.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F014 /* vodafone_cash.json */; };
+		A3300000000000000000D031 /* FinanceCaptureTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F030 /* FinanceCaptureTestSupport.swift */; };
+		A3300000000000000000D032 /* FinanceIdempotencyKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F031 /* FinanceIdempotencyKeyTests.swift */; };
+		A3300000000000000000D033 /* FinanceCaptureIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F032 /* FinanceCaptureIntentsTests.swift */; };
+		A3300000000000000000D034 /* FinanceCaptureQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F033 /* FinanceCaptureQueueTests.swift */; };
+		A3300000000000000000D035 /* FinanceCaptureServiceHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F034 /* FinanceCaptureServiceHostTests.swift */; };
+		A3300000000000000000D036 /* FinanceKeychainReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F035 /* FinanceKeychainReaderTests.swift */; };
+		A3300000000000000000D037 /* FinanceReviewNotifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F036 /* FinanceReviewNotifierTests.swift */; };
+		A3300000000000000000D038 /* FinanceCaptureTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F037 /* FinanceCaptureTransportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -199,6 +222,30 @@
 		A3200000000000000000F022 /* DeviceActivityMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeviceActivityMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3200000000000000000F030 /* ShieldStateStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateStoreTests.swift; sourceTree = "<group>"; };
 		A3200000000000000000F031 /* FocusShieldHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShieldHostTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F001 /* FinanceCaptureService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/FinanceCaptureService.g.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F002 /* FinanceIntentsSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceIntentsSetup.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F003 /* FinanceCaptureServiceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceCaptureServiceHost.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F004 /* FinanceCaptureIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceCaptureIntents.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F005 /* FinanceIdempotencyKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceIdempotencyKey.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F006 /* FinanceCaptureClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceCaptureClient.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F007 /* FinanceCaptureQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceCaptureQueue.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F008 /* FinanceKeychainReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceKeychainReader.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F009 /* FinanceReviewNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceReviewNotifier.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F00A /* FinanceCaptureRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinanceCaptureRuntime.swift"; sourceTree = "<group>"; };
+		A3300000000000000000F010 /* banque_misr.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "banque_misr.json"; sourceTree = "<group>"; };
+		A3300000000000000000F011 /* cib.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "cib.json"; sourceTree = "<group>"; };
+		A3300000000000000000F012 /* nbe.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "nbe.json"; sourceTree = "<group>"; };
+		A3300000000000000000F013 /* instapay.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "instapay.json"; sourceTree = "<group>"; };
+		A3300000000000000000F014 /* vodafone_cash.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vodafone_cash.json"; sourceTree = "<group>"; };
+		A3300000000000000000F015 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A3300000000000000000F030 /* FinanceCaptureTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureTestSupport.swift; sourceTree = "<group>"; };
+		A3300000000000000000F031 /* FinanceIdempotencyKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceIdempotencyKeyTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F032 /* FinanceCaptureIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureIntentsTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F033 /* FinanceCaptureQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureQueueTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F034 /* FinanceCaptureServiceHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureServiceHostTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F035 /* FinanceKeychainReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceKeychainReaderTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F036 /* FinanceReviewNotifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceReviewNotifierTests.swift; sourceTree = "<group>"; };
+		A3300000000000000000F037 /* FinanceCaptureTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureTransportTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -249,6 +296,14 @@
 				A310000000000000000000F2 /* LaserWidgetStateTests.swift */,
 				A3200000000000000000F030 /* ShieldStateStoreTests.swift */,
 				A3200000000000000000F031 /* FocusShieldHostTests.swift */,
+				A3300000000000000000F030 /* FinanceCaptureTestSupport.swift */,
+				A3300000000000000000F031 /* FinanceIdempotencyKeyTests.swift */,
+				A3300000000000000000F032 /* FinanceCaptureIntentsTests.swift */,
+				A3300000000000000000F033 /* FinanceCaptureQueueTests.swift */,
+				A3300000000000000000F034 /* FinanceCaptureServiceHostTests.swift */,
+				A3300000000000000000F035 /* FinanceKeychainReaderTests.swift */,
+				A3300000000000000000F036 /* FinanceReviewNotifierTests.swift */,
+				A3300000000000000000F037 /* FinanceCaptureTransportTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -292,6 +347,7 @@
 				9740EEB11CF90186004384FC /* Flutter */,
 				A30100000000000000000020 /* HealthBridge */,
 				A310000000000000000000A0 /* LifeOSWidgets */,
+				A33000000000000000000F00 /* FinanceIntents */,
 				A3200000000000000000F000 /* FocusShieldExtensions */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
@@ -366,6 +422,37 @@
 				A3200000000000000000F014 /* PrivacyInfo.xcprivacy */,
 			);
 			path = FocusShieldExtensions;
+			sourceTree = "<group>";
+		};
+		A33000000000000000000F00 /* FinanceIntents */ = {
+			isa = PBXGroup;
+			children = (
+				A3300000000000000000F001 /* FinanceCaptureService.g.swift */,
+				A3300000000000000000F002 /* FinanceIntentsSetup.swift */,
+				A3300000000000000000F003 /* FinanceCaptureServiceHost.swift */,
+				A3300000000000000000F004 /* FinanceCaptureIntents.swift */,
+				A3300000000000000000F005 /* FinanceIdempotencyKey.swift */,
+				A3300000000000000000F006 /* FinanceCaptureClient.swift */,
+				A3300000000000000000F007 /* FinanceCaptureQueue.swift */,
+				A3300000000000000000F008 /* FinanceKeychainReader.swift */,
+				A3300000000000000000F009 /* FinanceReviewNotifier.swift */,
+				A3300000000000000000F00A /* FinanceCaptureRuntime.swift */,
+				A33000000000000000000F20 /* Templates */,
+			);
+			path = FinanceIntents;
+			sourceTree = "<group>";
+		};
+		A33000000000000000000F20 /* Templates */ = {
+			isa = PBXGroup;
+			children = (
+				A3300000000000000000F010 /* banque_misr.json */,
+				A3300000000000000000F011 /* cib.json */,
+				A3300000000000000000F012 /* nbe.json */,
+				A3300000000000000000F013 /* instapay.json */,
+				A3300000000000000000F014 /* vodafone_cash.json */,
+				A3300000000000000000F015 /* README.md */,
+			);
+			path = Templates;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -566,6 +653,11 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				A30100000000000000000031 /* PrivacyInfo.xcprivacy in Resources */,
+				A3300000000000000000D011 /* banque_misr.json in Resources */,
+				A3300000000000000000D012 /* cib.json in Resources */,
+				A3300000000000000000D013 /* nbe.json in Resources */,
+				A3300000000000000000D014 /* instapay.json in Resources */,
+				A3300000000000000000D015 /* vodafone_cash.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -655,6 +747,14 @@
 				A31000000000000000000042 /* LaserWidgetStateTests.swift in Sources */,
 				A3200000000000000000D00A /* ShieldStateStoreTests.swift in Sources */,
 				A3200000000000000000D00B /* FocusShieldHostTests.swift in Sources */,
+				A3300000000000000000D031 /* FinanceCaptureTestSupport.swift in Sources */,
+				A3300000000000000000D032 /* FinanceIdempotencyKeyTests.swift in Sources */,
+				A3300000000000000000D033 /* FinanceCaptureIntentsTests.swift in Sources */,
+				A3300000000000000000D034 /* FinanceCaptureQueueTests.swift in Sources */,
+				A3300000000000000000D035 /* FinanceCaptureServiceHostTests.swift in Sources */,
+				A3300000000000000000D036 /* FinanceKeychainReaderTests.swift in Sources */,
+				A3300000000000000000D037 /* FinanceReviewNotifierTests.swift in Sources */,
+				A3300000000000000000D038 /* FinanceCaptureTransportTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -675,6 +775,16 @@
 				A31000000000000000000024 /* WidgetLiveActivityHost.swift in Sources */,
 				A31000000000000000000025 /* LifeOSWidgetSetup.swift in Sources */,
 				A31000000000000000000026 /* WidgetLiveActivityService.g.swift in Sources */,
+				A3300000000000000000D001 /* FinanceCaptureService.g.swift in Sources */,
+				A3300000000000000000D002 /* FinanceIntentsSetup.swift in Sources */,
+				A3300000000000000000D003 /* FinanceCaptureServiceHost.swift in Sources */,
+				A3300000000000000000D004 /* FinanceCaptureIntents.swift in Sources */,
+				A3300000000000000000D005 /* FinanceIdempotencyKey.swift in Sources */,
+				A3300000000000000000D006 /* FinanceCaptureClient.swift in Sources */,
+				A3300000000000000000D007 /* FinanceCaptureQueue.swift in Sources */,
+				A3300000000000000000D008 /* FinanceKeychainReader.swift in Sources */,
+				A3300000000000000000D009 /* FinanceReviewNotifier.swift in Sources */,
+				A3300000000000000000D00A /* FinanceCaptureRuntime.swift in Sources */,
 				A3200000000000000000D001 /* FocusShieldService.g.swift in Sources */,
 				A3200000000000000000D002 /* FocusShieldSetup.swift in Sources */,
 				A3200000000000000000D003 /* FocusShieldServiceHost.swift in Sources */,
