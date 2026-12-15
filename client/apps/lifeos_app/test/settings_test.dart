@@ -98,8 +98,7 @@ void main() {
     try {
       tmp.deleteSync(recursive: true);
     } on FileSystemException catch (_) {
-      // Windows keeps a handle on the temp dir briefly after the test body;
-      // CI temp dirs are disposable, so a failed delete must not fail the suite.
+      // Windows keeps a handle briefly; CI temp dirs are disposable.
     }
   });
 
