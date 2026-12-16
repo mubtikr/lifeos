@@ -13,7 +13,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@v4
+    # Callers run actions/checkout@v4 first: a local action cannot be resolved
+    # before the repository is on the runner.
     - uses: subosito/flutter-action@v2
       with:
         # Keep in sync with ci.yml env FLUTTER_VERSION (composite inputs cannot

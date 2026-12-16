@@ -159,6 +159,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/workflows/ios-verify
         with:
           verify-script: client/apps/lifeos_app/ios/LifeOSWidgets/verify_strict_concurrency.sh
@@ -169,6 +170,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/workflows/ios-verify
         with:
           verify-script: client/apps/lifeos_app/ios/FocusShieldExtensions/verify_build.sh
@@ -179,6 +181,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/workflows/ios-verify
         with:
           verify-script: client/apps/lifeos_app/ios/FinanceIntents/verify_build.sh
@@ -189,6 +192,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/workflows/ios-verify
         with:
           verify-script: client/apps/lifeos_app/ios/CalendarBridge/verify_build.sh
