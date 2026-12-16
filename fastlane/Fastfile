@@ -175,15 +175,21 @@ platform :ios do
     # account can hold more than one Apple Distribution certificate (e.g. an
     # orphan from an earlier CSR), and sigh otherwise picks the first one —
     # producing profiles that no identity in the CI keychain can sign with.
-    keychain_path = File.expand_path("~/Library/Keychains/#{keychain_name}")
-    identity_line = `security find-identity -v -p codesigning #{keychain_path.shellescape} 2>/dev/null`
-      .lines.find { |line| line.include?("Apple Distribution") }
-    identity_sha1 = identity_line && identity_line[/\b([0-9A-F]{40})\b/, 1]
-    check(!identity_sha1.nil?, "No Apple Distribution identity found in the CI keychain after importing IOS_DIST_CERT_P12.")
-    signing_cert = Spaceship::ConnectAPI::Certificate.all(filter: { certificateType: "DISTRIBUTION" }).find do |cert|
-      Digest::SHA1.hexdigest(Base64.decode64(cert.certificate_content)).upcase == identity_sha1
+    # `security find-identity -v` is not usable here: with an explicit
+    # ephemeral keychain it also validates the trust chain, and the WWDR
+    # intermediate lives in the system keychain (not this one). Read the
+    # imported leaf certificate(s) directly and compare SHA-1 fingerprints.
+    require "openssl"
+    keychain_path = FastlaneCore::Helper.keychain_path(keychain_name)
+    pem_bundle = `security find-certificate -a -c "Apple Distribution" -p #{keychain_path.shellescape} 2>/dev/null`
+    identity_sha1s = pem_bundle.scan(/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/m).map do |pem|
+      Digest::SHA1.hexdigest(OpenSSL::X509::Certificate.new(pem).to_der).upcase
     end
-    check(!signing_cert.nil?, "No App Store Connect distribution certificate matches the imported signing identity (#{identity_sha1}).")
+    check(!identity_sha1s.empty?, "No Apple Distribution certificate found in the CI keychain after importing IOS_DIST_CERT_P12.")
+    signing_cert = Spaceship::ConnectAPI::Certificate.all(filter: { certificateType: "DISTRIBUTION,IOS_DISTRIBUTION" }).find do |cert|
+      identity_sha1s.include?(Digest::SHA1.hexdigest(Base64.decode64(cert.certificate_content)).upcase)
+    end
+    check(!signing_cert.nil?, "No App Store Connect distribution certificate matches the imported signing identity (#{identity_sha1s.join(", ")}).")
 
     provisioning_profiles = ([IOS_BUNDLE_ID] + IOS_EXTENSION_BUNDLE_IDS).to_h do |bundle_id|
       uuid = sigh(
@@ -192,7 +198,9 @@ platform :ios do
         api_key: api_key,
         cert_id: signing_cert.id,
         skip_certificate_verification: true,
-        force: false
+        # force: a cached profile can be valid for another certificate, in
+        # which case sigh would reuse it and ignore cert_id.
+        force: true
       )
       [bundle_id, uuid]
     end
