@@ -89,8 +89,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .connect_lazy(&database_url)?;
     // Embedded migrations: the distroless runtime image carries no shell or
     // psql, so schema bootstrap must happen in-process (idempotent — sqlx
-    // tracks applied migrations in _sqlx_migrations).
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    // tracks applied migrations in _sqlx_migrations). Spawned, not awaited:
+    // startup must never block on PostgreSQL (the /health/live cold-start
+    // contract) — the task retries with backoff until the database answers.
+    let migration_pool = pool.clone();
+    tokio::spawn(async move {
+        for attempt in 1u32..=30 {
+            match sqlx::migrate!("./migrations").run(&migration_pool).await {
+                Ok(()) => {
+                    info!("database migrations applied");
+                    return;
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        error = %error,
+                        attempt,
+                        "migration attempt failed — retrying with backoff"
+                    );
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(3 * attempt.min(10))).await;
+        }
+        tracing::error!("migrations did not apply after 30 attempts — /health/ready will stay degraded");
+    });
     let redis_client = redis::Client::open(valkey_url.clone())?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
     let connector_settings = ConnectorSettings::from_env()?;
