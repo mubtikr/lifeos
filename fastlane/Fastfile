@@ -12,6 +12,9 @@
 #   APP_STORE_CONNECT_API_KEY_JSON      the .p8 contents (CI)
 #   MAC_APP_SIGNING_IDENTITY            "Developer ID Application: …"
 #   MAC_NOTARYTOOL_KEYCHAIN_PROFILE     notarytool keychain profile name
+#   IOS_DIST_CERT_P12                    base64 Apple Distribution .p12 (CI signing)
+#   IOS_DIST_CERT_PASSWORD               its export password
+#   APPLE_TEAM_ID                        Apple team id (DEVELOPMENT_TEAM for the build)
 #
 # Lanes:
 #   fastlane ios validate_config        zero-error config gate (CI, no secrets)
@@ -23,6 +26,14 @@ ROOT = File.expand_path("..", __dir__)
 IOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/ios")
 MACOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/macos")
 IOS_BUNDLE_ID = "com.lifeos.lifeosApp"
+# The Runner embeds four app extensions (Embed Foundation Extensions); manual
+# export signing needs a provisioning profile for every embedded bundle id.
+IOS_EXTENSION_BUNDLE_IDS = [
+  "#{IOS_BUNDLE_ID}.LifeOSWidgets",
+  "#{IOS_BUNDLE_ID}.ShieldConfiguration",
+  "#{IOS_BUNDLE_ID}.ShieldAction",
+  "#{IOS_BUNDLE_ID}.DeviceActivityMonitor",
+].freeze
 
 USAGE_KEYS = [
   "NSHealthShareUsageDescription",
@@ -128,12 +139,58 @@ platform :ios do
     )
 
     increment_build_number(xcodeproj: File.join(IOS_ROOT, "Runner.xcodeproj"))
+
+    # Code signing on CI: the Apple Distribution certificate arrives as a
+    # base64 .p12 secret (IOS_DIST_CERT_P12 / IOS_DIST_CERT_PASSWORD); the
+    # App Store provisioning profile is fetched/created via the ASC API key
+    # (sigh — profiles are ASC resources, so no Apple-ID session needed).
+    require "base64"
+    require "tmpdir"
+    keychain_name = "lifeos-ci-#{ENV["BUILD_NUMBER"] || Time.now.to_i}"
+    keychain_pass = SecureRandom.base64(32)
+    cert_path = File.join(Dir.tmpdir, "ios-dist-#{Process.pid}.p12")
+    begin
+      File.write(cert_path, Base64.decode64(ENV.fetch("IOS_DIST_CERT_P12")))
+      create_keychain(
+        name: keychain_name,
+        password: keychain_pass,
+        unlock: true,
+        add_to_search_list: true
+      )
+      import_certificate(
+        certificate_path: cert_path,
+        certificate_password: ENV.fetch("IOS_DIST_CERT_PASSWORD"),
+        keychain_name: keychain_name,
+        keychain_password: keychain_pass
+      )
+    ensure
+      File.delete(cert_path) if File.exist?(cert_path)
+    end
+    provisioning_profiles = ([IOS_BUNDLE_ID] + IOS_EXTENSION_BUNDLE_IDS).to_h do |bundle_id|
+      uuid = sigh(
+        app_identifier: bundle_id,
+        platform: "ios",
+        api_key: api_key,
+        skip_certificate_verification: true,
+        force: false
+      )
+      [bundle_id, uuid]
+    end
+
     build_app(
       workspace: File.join(IOS_ROOT, "Runner.xcworkspace"),
       scheme: "Runner",
       export_method: "app-store",
       output_directory: File.join(ROOT, "build/ios"),
-      clean: true
+      clean: true,
+      export_options: {
+        # Manual export signing: provisioningProfiles is honored only for
+        # manual style (the archive itself signs automatically with the
+        # DEVELOPMENT_TEAM + the cert/profile installed above).
+        signingStyle: "manual",
+        provisioningProfiles: provisioning_profiles
+      },
+      xcargs: "DEVELOPMENT_TEAM=#{ENV.fetch("APPLE_TEAM_ID")}"
     )
     upload_to_testflight(
       api_key: api_key,
