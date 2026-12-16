@@ -372,7 +372,9 @@ jobs:
             echo "::warning::App Store Connect API key or iOS distribution certificate secrets are not configured — skipping the private TestFlight upload (add APP_STORE_CONNECT_*, IOS_DIST_CERT_P12/PASSWORD and APPLE_TEAM_ID)."
             exit 0
           fi
-          (cd client/apps/lifeos_app && flutter build ios --config-only)
+          # --no-codesign: config-only must not pre-check signing — the distribution
+          # cert + profiles are installed inside the fastlane lane that runs next.
+          (cd client/apps/lifeos_app && flutter build ios --config-only --no-codesign)
           (cd fastlane && bundle exec fastlane ios internal_testflight)
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
       # No IPA artifact is uploaded — the build is TestFlight-only (AC3).
