@@ -107,6 +107,12 @@ protocol WidgetLiveActivityService {
   func startLaserLiveActivity(title: String, endsAtIso: String) async throws
   /// Ends the Laser Mode Live Activity.
   func endLaserLiveActivity() async throws
+  /// Starts the Fasted Buffer Live Activity (TASK-304B, Doc 07 §6.7-60):
+  /// [regimenName] is the logged fasted medication and [safeAtIso] the exact
+  /// minute coffee/meal becomes safe.
+  func startRegimenBufferLiveActivity(regimenName: String, safeAtIso: String) async throws
+  /// Ends the Fasted Buffer Live Activity.
+  func endRegimenBufferLiveActivity() async throws
   /// Returns and clears the AppIntents (pause/complete) the widget extension
   /// recorded while the app was in the background.
   func drainPendingIntents() async throws -> [String]
@@ -171,6 +177,43 @@ class WidgetLiveActivityServiceSetup {
       }
     } else {
       endLaserLiveActivityChannel.setMessageHandler(nil)
+    }
+    /// Starts the Fasted Buffer Live Activity (TASK-304B, Doc 07 §6.7-60):
+    /// [regimenName] is the logged fasted medication and [safeAtIso] the exact
+    /// minute coffee/meal becomes safe.
+    let startRegimenBufferLiveActivityChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.WidgetLiveActivityService.startRegimenBufferLiveActivity\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startRegimenBufferLiveActivityChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let regimenNameArg = args[0] as! String
+        let safeAtIsoArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            try await api.startRegimenBufferLiveActivity(regimenName: regimenNameArg, safeAtIso: safeAtIsoArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startRegimenBufferLiveActivityChannel.setMessageHandler(nil)
+    }
+    /// Ends the Fasted Buffer Live Activity.
+    let endRegimenBufferLiveActivityChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.WidgetLiveActivityService.endRegimenBufferLiveActivity\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      endRegimenBufferLiveActivityChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            try await api.endRegimenBufferLiveActivity()
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      endRegimenBufferLiveActivityChannel.setMessageHandler(nil)
     }
     /// Returns and clears the AppIntents (pause/complete) the widget extension
     /// recorded while the app was in the background.

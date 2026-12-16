@@ -84,6 +84,56 @@ final class WidgetLiveActivityHost: WidgetLiveActivityService {
     }
   }
 
+  func startRegimenBufferLiveActivity(
+    regimenName: String,
+    safeAtIso: String
+  ) async throws {
+    guard let safeAt = LifeOSWidgetDate.parse(safeAtIso) else {
+      throw WidgetLiveActivityError(
+        code: "bad_timestamp",
+        message: "safeAtIso must be an ISO-8601 instant",
+        details: nil
+      )
+    }
+    if #available(iOS 17.0, *) {
+      let now = Date()
+      // A lapsed buffer is never shown: nothing to count down.
+      guard safeAt > now else {
+        return
+      }
+      // One fasted buffer activity at a time: replace any stale one first.
+      for activity in Activity<RegimenBufferActivityAttributes>.activities {
+        await activity.end(nil, dismissalPolicy: .immediate)
+      }
+      let attributes = RegimenBufferActivityAttributes(
+        regimenName: regimenName
+      )
+      let state = RegimenBufferActivityAttributes.ContentState(
+        takenAt: now,
+        safeAt: safeAt
+      )
+      do {
+        let content = ActivityContent(state: state, staleDate: safeAt)
+        _ = try Activity.request(
+          attributes: attributes,
+          content: content,
+          pushType: nil
+        )
+      } catch {
+        // Live Activities disabled by the user or unsupported on the host;
+        // the in-app Temporal Horizon pill remains the source of truth.
+      }
+    }
+  }
+
+  func endRegimenBufferLiveActivity() async throws {
+    if #available(iOS 17.0, *) {
+      for activity in Activity<RegimenBufferActivityAttributes>.activities {
+        await activity.end(nil, dismissalPolicy: .immediate)
+      }
+    }
+  }
+
   func drainPendingIntents() async throws -> [String] {
     store.drainPendingIntents()
   }

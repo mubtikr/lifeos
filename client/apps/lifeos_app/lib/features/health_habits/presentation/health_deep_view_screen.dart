@@ -24,15 +24,17 @@ import 'package:lifeos_app/features/health_habits/presentation/widgets/condition
 import 'package:lifeos_app/features/health_habits/presentation/widgets/conditions_editor_card.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/contraindications_card.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/health_card_face.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/health_section_switch.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/incubator_queue_card.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/readiness_ring_card.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/regimen_labs_section.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/trend_sparkline_card.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/wearable_status_card.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The Health & Habits Deep View screen.
-class HealthDeepViewScreen extends ConsumerWidget {
+class HealthDeepViewScreen extends ConsumerStatefulWidget {
   /// Creates the Health & Habits Deep View.
   const HealthDeepViewScreen({super.key});
 
@@ -40,11 +42,23 @@ class HealthDeepViewScreen extends ConsumerWidget {
   static const String routePath = HealthHabitsRoutes.deepViewPath;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HealthDeepViewScreen> createState() =>
+      _HealthDeepViewScreenState();
+}
+
+class _HealthDeepViewScreenState extends ConsumerState<HealthDeepViewScreen> {
+  HealthDeepViewSection _section = HealthDeepViewSection.overview;
+
+  @override
+  Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final async = ref.watch(healthHabitsControllerProvider);
+    final isData = switch (async) {
+      AsyncData<HealthHabitsState>(:final value) => value is HealthHabitsData,
+      _ => false,
+    };
 
     final body = switch (async) {
       AsyncLoading<HealthHabitsState>() => _HealthLoading(strings: strings),
@@ -59,11 +73,14 @@ class HealthDeepViewScreen extends ConsumerWidget {
           strings: strings,
           onRetry: () => ref.invalidate(healthHabitsControllerProvider),
         ),
-        final HealthHabitsData data => _HealthDataView(
-          data: data,
-          offline: value is HealthHabitsOffline,
-          ref: ref,
-        ),
+        final HealthHabitsData data =>
+          isData && _section == HealthDeepViewSection.regimenLabs
+              ? const RegimenLabsSection()
+              : _HealthDataView(
+                  data: data,
+                  offline: value is HealthHabitsOffline,
+                  ref: ref,
+                ),
       },
     };
 
@@ -82,6 +99,13 @@ class HealthDeepViewScreen extends ConsumerWidget {
           children: [
             Text(strings.title, style: theme.textTheme.headlineSmall),
             const SizedBox(height: LifeOSTokens.spaceSm),
+            if (isData) ...[
+              HealthSectionSwitch(
+                section: _section,
+                onChanged: (section) => setState(() => _section = section),
+              ),
+              const SizedBox(height: LifeOSTokens.spaceSm),
+            ],
             body,
           ],
         ),

@@ -40,6 +40,16 @@ abstract class WidgetLiveActivityService {
   @async
   void endLaserLiveActivity();
 
+  /// Starts the Fasted Buffer Live Activity (TASK-304B, Doc 07 §6.7-60):
+  /// [regimenName] is the logged fasted medication and [safeAtIso] the exact
+  /// minute coffee/meal becomes safe.
+  @async
+  void startRegimenBufferLiveActivity(String regimenName, String safeAtIso);
+
+  /// Ends the Fasted Buffer Live Activity.
+  @async
+  void endRegimenBufferLiveActivity();
+
   /// Returns and clears the AppIntents (pause/complete) the widget extension
   /// recorded while the app was in the background.
   @async

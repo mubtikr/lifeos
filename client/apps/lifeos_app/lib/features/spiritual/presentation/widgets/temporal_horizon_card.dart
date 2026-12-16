@@ -8,6 +8,9 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
+import 'package:lifeos_app/features/health_habits/domain/regimen_buffer.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/fasted_buffer_pill.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -40,6 +43,12 @@ class TemporalHorizonCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final async = ref.watch(prayerHorizonProvider);
+    final regimenAsync = ref.watch(regimenStackControllerProvider);
+    final buffer = switch (regimenAsync) {
+      AsyncData<RegimenStackState>(:final value) =>
+        value is RegimenStackData ? value.buffer : null,
+      _ => null,
+    };
 
     return LifeOsCard(
       child: Column(
@@ -65,7 +74,7 @@ class TemporalHorizonCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: LifeOSTokens.spaceXs),
-          _content(context, ref, l10n, async),
+          _content(context, ref, l10n, async, buffer),
         ],
       ),
     );
@@ -76,6 +85,7 @@ class TemporalHorizonCard extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
     AsyncValue<PrayerHorizonState> async,
+    RegimenBufferView? buffer,
   ) {
     final content = switch (async) {
       AsyncLoading() => const Column(
@@ -114,6 +124,7 @@ class TemporalHorizonCard extends ConsumerWidget {
         context,
         l10n,
         snapshot,
+        buffer,
       ),
     };
     if (!isOffline) return content;
@@ -131,6 +142,7 @@ class TemporalHorizonCard extends ConsumerWidget {
     BuildContext context,
     AppLocalizations l10n,
     PrayerHorizonSnapshot snapshot,
+    RegimenBufferView? buffer,
   ) {
     final theme = Theme.of(context);
     final clock = snapshot.clockTimes;
@@ -167,6 +179,16 @@ class TemporalHorizonCard extends ConsumerWidget {
       children: [
         if (snapshot.schedule.isRamadan) ...[
           _RamadanBadge(label: l10n.ramadanSchedule),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+        ],
+        if (buffer != null) ...[
+          // Fasted coffee/meal buffer countdown pill (TASK-304B, Doc 07
+          // §6.7-60) — Vitality Emerald, ticking once per minute.
+          FastedBufferPill(
+            buffer: buffer,
+            tick: live,
+            clock: now == null ? null : () => now!,
+          ),
           const SizedBox(height: LifeOSTokens.spaceXs),
         ],
         TemporalHorizonStrip(data: data),

@@ -10,5 +10,6 @@ struct LifeOSWidgetBundle: WidgetBundle {
     HighlightCircularWidget()
     HighlightRectangularWidget()
     LaserLiveActivityWidget()
+    RegimenBufferLiveActivityWidget()
   }
 }

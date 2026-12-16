@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
@@ -11,6 +12,7 @@ import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'health_habits/task304b_support.dart';
 import 'task103b_support.dart';
 
 class _FakeHorizon extends HorizonController {
@@ -24,6 +26,9 @@ Widget _wrap() => ProviderScope(
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
     horizonControllerProvider.overrideWith(_FakeHorizon.new),
     filmstripProvider.overrideWith(() => FakeFilmstrip(const FilmstripEmpty())),
+    regimenStackControllerProvider.overrideWith(
+      () => FixedRegimenStackController(emptyRegimenState()),
+    ),
   ],
   child: MaterialApp(
     theme: LifeOsTheme.build(Brightness.dark),

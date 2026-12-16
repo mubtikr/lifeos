@@ -13,7 +13,14 @@ import 'package:material_ui/material_ui.dart';
 /// Calm footer carrying the non-diagnostic wellness disclaimer.
 class HealthDisclaimerFooter extends StatelessWidget {
   /// Creates the disclaimer footer.
-  const HealthDisclaimerFooter({super.key});
+  ///
+  /// [text] overrides the default wellness disclaimer — the Regimen & Labs
+  /// surfaces pass their own mandatory medication-spacing copy (Doc 07
+  /// §6.7-61, TASK-304B plan D13).
+  const HealthDisclaimerFooter({this.text, super.key});
+
+  /// Optional explicit disclaimer copy instead of the default.
+  final String? text;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +33,7 @@ class HealthDisclaimerFooter extends StatelessWidget {
           top: LifeOSTokens.spaceSm,
         ),
         child: Text(
-          strings.disclaimer,
+          text ?? strings.disclaimer,
           style: theme.textTheme.bodySmall?.copyWith(
             color: LifeOsTheme.mutedText(theme.brightness),
           ),

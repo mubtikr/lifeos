@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/fasted_buffer_pill.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -10,6 +12,8 @@ import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_app/today_home_shell.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'health_habits/task304b_support.dart';
 
 class _FakeHorizon extends PrayerHorizon {
   _FakeHorizon(this.value);
@@ -36,9 +40,17 @@ Widget _host(
   Widget child, {
   required PrayerHorizonState state,
   Locale locale = const Locale('en'),
+  RegimenStackState? regimenState,
 }) {
   return ProviderScope(
-    overrides: [prayerHorizonProvider.overrideWith(() => _FakeHorizon(state))],
+    overrides: [
+      prayerHorizonProvider.overrideWith(() => _FakeHorizon(state)),
+      regimenStackControllerProvider.overrideWith(
+        () => FixedRegimenStackController(
+          regimenState ?? emptyRegimenState(),
+        ),
+      ),
+    ],
     child: MaterialApp(
       theme: LifeOsTheme.build(Brightness.dark),
       locale: locale,
@@ -171,6 +183,69 @@ void main() {
     expect(find.text('القاهرة'), findsOneWidget);
   });
 
+  testWidgets('fasted buffer pill counts down and hides at the safe minute', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        TemporalHorizonCard(
+          now: DateTime(2026, 12, 16, 7, 10),
+          live: false,
+        ),
+        state: PrayerHorizonPopulated(
+          _snapshot(now: DateTime(2026, 12, 16, 7, 10)),
+        ),
+        regimenState: sampleBufferState(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(FastedBufferPill), findsOneWidget);
+    expect(
+      find.text('Fasted window · Coffee/meal safe in 35m'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        RegExp('Fasted window after Levothyroxine'),
+      ),
+      findsOneWidget,
+    );
+
+    // At 07:45 the buffer has elapsed: the pill disappears.
+    await tester.pumpWidget(
+      _host(
+        TemporalHorizonCard(
+          now: DateTime(2026, 12, 16, 7, 45),
+          live: false,
+        ),
+        state: PrayerHorizonPopulated(
+          _snapshot(now: DateTime(2026, 12, 16, 7, 45)),
+        ),
+        regimenState: sampleBufferState(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Fasted window'), findsNothing);
+  });
+
+  testWidgets('no buffer pill renders when no fasted dose was logged', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        TemporalHorizonCard(now: DateTime(2026, 12, 16, 7, 10), live: false),
+        state: PrayerHorizonPopulated(_snapshot()),
+        regimenState: emptyRegimenState(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(FastedBufferPill), findsNothing);
+  });
+
   testWidgets('Today Home stays within the four-card cap (Doc 01 §8-13)', (
     tester,
   ) async {
@@ -183,6 +258,9 @@ void main() {
         overrides: [
           prayerHorizonProvider.overrideWith(
             () => _FakeHorizon(PrayerHorizonPopulated(_snapshot())),
+          ),
+          regimenStackControllerProvider.overrideWith(
+            () => FixedRegimenStackController(emptyRegimenState()),
           ),
         ],
         child: MaterialApp(
