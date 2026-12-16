@@ -10,6 +10,7 @@ pub mod device;
 pub mod finance;
 pub mod health_habits;
 pub mod identity;
+pub mod knowledge;
 pub mod openapi;
 pub mod problem;
 pub mod spiritual_relations;
@@ -31,6 +32,7 @@ use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
+use lifeos_application::knowledge::KnowledgeService;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_application::DependencyProbe;
@@ -52,6 +54,7 @@ pub struct AppState {
     habits: Option<Arc<HabitService>>,
     regimens: Option<Arc<RegimenService>>,
     identity: Option<Arc<IdentityService>>,
+    knowledge: Option<Arc<KnowledgeService>>,
     spiritual_relations: Option<Arc<SpiritualRelationsService>>,
     time_focus: Option<Arc<TimeFocusService>>,
     telemetry: Option<Arc<TelemetryService>>,
@@ -74,6 +77,7 @@ impl AppState {
             habits: None,
             regimens: None,
             identity: None,
+            knowledge: None,
             spiritual_relations: None,
             time_focus: None,
             telemetry: None,
@@ -135,6 +139,13 @@ impl AppState {
     #[must_use]
     pub fn with_identity(mut self, identity: Arc<IdentityService>) -> Self {
         self.identity = Some(identity);
+        self
+    }
+
+    /// Attaches the Module 5 knowledge use-case service (TASK-402A).
+    #[must_use]
+    pub fn with_knowledge(mut self, knowledge: Arc<KnowledgeService>) -> Self {
+        self.knowledge = Some(knowledge);
         self
     }
 
@@ -225,6 +236,12 @@ impl AppState {
         self.identity.as_deref()
     }
 
+    /// Returns the Module 5 knowledge service when configured.
+    #[must_use]
+    pub fn knowledge(&self) -> Option<&KnowledgeService> {
+        self.knowledge.as_deref()
+    }
+
     /// Returns the Module 6 spiritual/relations service when configured.
     #[must_use]
     pub fn spiritual_relations(&self) -> Option<&SpiritualRelationsService> {
@@ -278,6 +295,7 @@ pub fn router(state: AppState) -> Router {
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())
         .merge(identity::identity_routes())
+        .merge(knowledge::knowledge_routes())
         .merge(spiritual_relations::spiritual_relations_routes())
         .merge(time_focus::time_focus_routes())
         .merge(time_focus::telemetry_routes())
