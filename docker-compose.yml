@@ -1,5 +1,10 @@
-# LifeOS local development stack (TASK-001). Production data stack lives in
-# deploy/data-stack.yml; this file is for local dev and CI smoke checks only.
+# LifeOS compose stack (TASK-001) — used BOTH for local dev and as the
+# Coolify production deployment (DEP-001, one dockercompose resource):
+#   - local dev: `docker compose up -d` starts dependencies only; `cargo run`
+#     owns :8080. Gate 7 enables the smoke profile for the api container.
+#   - Coolify: runs with COMPOSE_PROFILES=smoke so the api service starts and
+#     serves https://api.lifeos.raqemi.com via docker_compose_domains.
+# deploy/data-stack.yml remains the reference for a split-data deployment.
 name: lifeos
 services:
   postgres:

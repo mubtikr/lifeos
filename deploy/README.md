@@ -19,6 +19,8 @@ If reality diverges from this file (different provider, existing DB, different p
 
 ## 1. Default layout proposal (validate against reality per Guard 0)
 
+**Deployed reality (2026-12-14):** production runs as **ONE dockercompose application resource** — `docker-compose.yml` with `COMPOSE_PROFILES=smoke` (postgres + valkey + the api build) in the LifeOS project, domain `https://api.lifeos.raqemi.com` routed to the `api` service via `docker_compose_domains`. Object storage = **Garage** (Shared project, `https://s3.raqemi.com`) — used via its public S3 API. The split layout below (native databases + separate backend app + data-stack.yml) remains the reference for when the backend moves to a dedicated server.
+
 One server, one Coolify project (**LifeOS** → `production`):
 
 | # | Resource | Type | Source | Notes |
