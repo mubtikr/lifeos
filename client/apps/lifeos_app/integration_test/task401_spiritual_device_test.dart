@@ -321,8 +321,32 @@ Future<void> _runGatewayNetworkCapture() async {
       responseBody = jsonEncode(_relationshipWire());
     } else if (method == 'PATCH' &&
         path.startsWith('/api/v1/spiritual/relationships/')) {
+      // Mirrors the real endpoint's PATCH semantics: omitted fields are
+      // untouched, an empty notes string clears notes, null cadence clears it.
+      final patch = bodyText.isEmpty
+          ? const <String, Object?>{}
+          : (jsonDecode(bodyText) as Map).cast<String, Object?>();
+      final updated = <String, Object?>{..._relationshipWire()};
+      if (patch.containsKey('name')) updated['name'] = patch['name'];
+      if (patch.containsKey('ring')) updated['ring'] = patch['ring'];
+      if (patch.containsKey('cadence_days')) {
+        updated['cadence_days'] = patch['cadence_days'];
+      }
+      if (patch.containsKey('notes')) {
+        final notes = patch['notes'];
+        updated['notes'] = notes is String && notes.trim().isEmpty
+            ? null
+            : notes;
+      }
+      if (patch.containsKey('communication_style')) {
+        final style = patch['communication_style'];
+        updated['communication_style'] = style is String && style.trim().isEmpty
+            ? null
+            : style;
+      }
+      updated['updated_at'] = '2026-12-16T10:00:01Z';
       status = 200;
-      responseBody = jsonEncode({..._relationshipWire(), 'cadence_days': null});
+      responseBody = jsonEncode(updated);
     } else if (method == 'POST' && path.endsWith('/interactions')) {
       status = 201;
       responseBody = jsonEncode({
