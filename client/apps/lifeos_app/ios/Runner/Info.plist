@@ -85,7 +85,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>LifeOS uses Face ID to unlock your private finances, health data and journal on this device.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>LifeOS uses the camera only to scan the pairing QR code shown on your Mac.</string>
+	<string>LifeOS uses the camera to scan the pairing QR code shown on your Mac and ISBN barcodes you choose to add to your Knowledge Library.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>LifeOS reads your busy blocks and writes the LifeOS blocks you approve to Apple Calendar, tagging them so it never modifies or deletes events it did not create.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
