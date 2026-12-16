@@ -16,7 +16,7 @@ entitlements:
 | Distribution | *Family Controls (Distribution)* — requested in App Store Connect | Manual Apple review (typically 4 business days to 2–3 weeks) | Stage 2 — TestFlight, Ad Hoc, App Store |
 
 The development entitlement is configured in `client/apps/lifeos_app/ios/Runner/Runner.entitlements`.
-The distribution tier **must not** be added to the entitlement file until Apple approves it.
+The distribution tier **must not** be added to the entitlement file until Apple approves it — approved 2026-12-16 (see Current status below).
 
 ### Current status — 2026-12-16
 

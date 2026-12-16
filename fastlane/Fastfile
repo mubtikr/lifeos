@@ -34,11 +34,11 @@ IOS_EXTENSION_BUNDLE_IDS = [
   "#{IOS_BUNDLE_ID}.ShieldAction",
   "#{IOS_BUNDLE_ID}.DeviceActivityMonitor",
 ].freeze
-# Debug/Profile vs Release entitlements per target. Apple's Family Controls
-# (Distribution) request is pending review, so Release (TestFlight/App Store)
-# builds omit the Family Controls entitlement and ship Focus Shield disabled;
-# Debug/Profile builds keep the development entitlement for direct Xcode/USB
-# installs.
+# Debug/Profile vs Release entitlements per target. Apple approved Family
+# Controls (Distribution) (request QX2Y2SD8T6, 2026-12-16), so Release
+# (TestFlight/App Store) builds carry com.apple.developer.family-controls and
+# ship Focus Shield enabled; Debug/Profile builds keep the development
+# entitlement for direct Xcode/USB installs.
 IOS_ENTITLEMENT_TARGETS = {
   "Runner" => ["Runner/Runner.entitlements", "Runner/Runner.Release.entitlements"],
   "ShieldConfigurationExtension" => [

@@ -134,7 +134,7 @@ bool focusShieldAvailable({
 }) => isIOS && (!isRelease || distributionApproved);
 
 /// True on iOS Release builds that ship without the distribution entitlement
-/// (shield disabled until Apple approves it).
+/// (shield disabled until Apple approves the entitlement).
 bool focusShieldPendingApproval({
   required bool isIOS,
   required bool isRelease,
