@@ -24,10 +24,12 @@ void main() {
   ProviderContainer containerFor({
     required FakeFocusShieldHost host,
     bool supported = true,
+    bool pendingApproval = false,
   }) => ProviderContainer(
     overrides: [
       focusShieldHostProvider.overrideWithValue(host),
       focusShieldSupportedProvider.overrideWithValue(supported),
+      focusShieldPendingApprovalProvider.overrideWithValue(pendingApproval),
     ],
   );
 
@@ -83,6 +85,47 @@ void main() {
       expect(
         container.read(focusShieldControllerProvider),
         isA<FocusShieldUnavailable>(),
+      );
+    },
+  );
+
+  test(
+    'iOS Release build awaiting Apple approval lands on Disabled with no '
+    'native calls',
+    () async {
+      final host = FakeFocusShieldHost();
+      final container = containerFor(
+        host: host,
+        supported: false,
+        pendingApproval: true,
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(focusShieldControllerProvider.notifier);
+
+      await controller.initialize();
+      expect(
+        container.read(focusShieldControllerProvider),
+        isA<FocusShieldDisabled>(),
+      );
+
+      expect(await controller.startShield(), isFalse);
+      expect(await controller.pickShieldedApps(), isFalse);
+      expect(await controller.stopShield(), isTrue);
+      expect(
+        await controller.grantEmergencyPass(
+          BypassReason.family,
+          now: fixtureNow,
+        ),
+        isFalse,
+      );
+      expect(host.authorizationCalls, 0);
+      expect(host.appliedShields, isEmpty);
+      expect(host.pickerCalls, 0);
+      expect(host.clearCalls, 0);
+      expect(host.emergencyPasses, isEmpty);
+      expect(
+        container.read(focusShieldControllerProvider),
+        isA<FocusShieldDisabled>(),
       );
     },
   );

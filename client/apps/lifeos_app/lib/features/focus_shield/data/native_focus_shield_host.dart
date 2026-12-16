@@ -8,6 +8,7 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:native_bridge/native_bridge.dart';
 
@@ -112,10 +113,50 @@ class PigeonFocusShieldHost implements FocusShieldHost {
   }
 }
 
-/// Whether the Screen Time shield exists on this platform (iOS only —
-/// Android parity arrives post-V1, Doc 02 §2.2).
+/// Whether Apple has approved the Family Controls (Distribution) entitlement
+/// (request QX2Y2SD8T6, approved 2026-12-16) for the app + Screen Time
+/// extensions.
+///
+/// Every iOS build (TestFlight/App Store and direct USB) carries
+/// `com.apple.developer.family-controls` in its target `.entitlements` files.
+/// Flip this to false (and strip the entitlement) if the shield ever needs to
+/// ship disabled again.
+const bool kFocusShieldDistributionApproved = true;
+
+/// Whether the Screen Time shield is available on this platform and build
+/// (iOS only — Android parity arrives post-V1, Doc 02 §2.2; Release builds
+/// only once Apple approves the distribution entitlement).
+bool focusShieldAvailable({
+  required bool isIOS,
+  required bool isRelease,
+  required bool distributionApproved,
+}) => isIOS && (!isRelease || distributionApproved);
+
+/// True on iOS Release builds that ship without the distribution entitlement
+/// (shield disabled until Apple approves the entitlement).
+bool focusShieldPendingApproval({
+  required bool isIOS,
+  required bool isRelease,
+  required bool distributionApproved,
+}) => isIOS && isRelease && !distributionApproved;
+
+/// Whether this build is an iOS release build without the Family Controls
+/// (Distribution) entitlement.
+final focusShieldPendingApprovalProvider = Provider<bool>(
+  (ref) => focusShieldPendingApproval(
+    isIOS: Platform.isIOS,
+    isRelease: kReleaseMode,
+    distributionApproved: kFocusShieldDistributionApproved,
+  ),
+);
+
+/// Whether the Screen Time shield exists on this platform and build.
 final focusShieldSupportedProvider = Provider<bool>(
-  (ref) => Platform.isIOS,
+  (ref) => focusShieldAvailable(
+    isIOS: Platform.isIOS,
+    isRelease: kReleaseMode,
+    distributionApproved: kFocusShieldDistributionApproved,
+  ),
 );
 
 /// The Focus Shield host injected into the controllers.

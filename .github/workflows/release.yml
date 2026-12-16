@@ -28,6 +28,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   FLUTTER_VERSION: 3.50.1
+  LIFEOS_API_BASE_URL: ${{ vars.LIFEOS_API_BASE_URL }}
 
 jobs:
   # ── 1. Phase-based SemVer from merged PRs since the last v* tag ───────────
@@ -163,8 +164,8 @@ jobs:
         working-directory: client/apps/lifeos_app
         run: |
           set -euo pipefail
-          flutter build apk --release
-          flutter build appbundle --release
+          flutter build apk --release --dart-define=LIFEOS_API_BASE_URL="${LIFEOS_API_BASE_URL:?set the LIFEOS_API_BASE_URL repository variable}"
+          flutter build appbundle --release --dart-define=LIFEOS_API_BASE_URL="${LIFEOS_API_BASE_URL:?set the LIFEOS_API_BASE_URL repository variable}"
 
       - name: Collect APK + AAB
         run: |
@@ -257,7 +258,7 @@ jobs:
           MAC_NOTARYTOOL_KEYCHAIN_PROFILE: ${{ env.NOTARY_PROFILE }}
         run: |
           set -euo pipefail
-          (cd client/apps/lifeos_app && flutter build macos --config-only)
+          (cd client/apps/lifeos_app && flutter build macos --config-only --dart-define=LIFEOS_API_BASE_URL="${LIFEOS_API_BASE_URL:?set the LIFEOS_API_BASE_URL repository variable}")
           (cd fastlane && bundle exec fastlane macos package_dmg)
           mkdir -p dist
           cp build/macos/LifeOS.dmg dist/LifeOS-macos.dmg
@@ -266,7 +267,7 @@ jobs:
         if: steps.signing.outputs.signed != 'true'
         run: |
           set -euo pipefail
-          (cd client/apps/lifeos_app && flutter build macos --release)
+          (cd client/apps/lifeos_app && flutter build macos --release --dart-define=LIFEOS_API_BASE_URL="${LIFEOS_API_BASE_URL:?set the LIFEOS_API_BASE_URL repository variable}")
           bash scripts/release/make_dmg.sh \
             client/apps/lifeos_app/build/macos/Build/Products/Release/LifeOS.app \
             dist/LifeOS-macos.dmg
@@ -317,7 +318,7 @@ jobs:
         run: |
           set -euo pipefail
           cd client/apps/lifeos_app
-          flutter build windows --release
+          flutter build windows --release --dart-define=LIFEOS_API_BASE_URL="${LIFEOS_API_BASE_URL:?set the LIFEOS_API_BASE_URL repository variable}"
       - name: Package exe bundle
         shell: pwsh
         run: |
@@ -374,7 +375,7 @@ jobs:
           fi
           # --no-codesign: config-only must not pre-check signing — the distribution
           # cert + profiles are installed inside the fastlane lane that runs next.
-          (cd client/apps/lifeos_app && flutter build ios --config-only --no-codesign)
+          (cd client/apps/lifeos_app && flutter build ios --config-only --no-codesign --dart-define=LIFEOS_API_BASE_URL="${LIFEOS_API_BASE_URL:?set the LIFEOS_API_BASE_URL repository variable}")
           (cd fastlane && bundle exec fastlane ios internal_testflight)
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
       # No IPA artifact is uploaded — the build is TestFlight-only (AC3).
