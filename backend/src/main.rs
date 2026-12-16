@@ -87,6 +87,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .max_connections(10)
         .acquire_timeout(Duration::from_secs(5))
         .connect_lazy(&database_url)?;
+    // Embedded migrations: the distroless runtime image carries no shell or
+    // psql, so schema bootstrap must happen in-process (idempotent — sqlx
+    // tracks applied migrations in _sqlx_migrations).
+    sqlx::migrate!("./migrations").run(&pool).await?;
     let redis_client = redis::Client::open(valkey_url.clone())?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
     let connector_settings = ConnectorSettings::from_env()?;
