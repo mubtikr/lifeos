@@ -54,6 +54,29 @@ final class UnknownOnboardingFailure extends OnboardingFailure {
   const UnknownOnboardingFailure();
 }
 
+/// Stage 3 answers are saved, but the server did not confirm completion
+/// (TASK-013): the wizard stays on Stage 3 with the draft intact so the
+/// retry can stamp the account complete.
+final class CompletionFailedFailure extends OnboardingFailure {
+  /// Creates the unconfirmed-completion failure over its underlying cause.
+  const CompletionFailedFailure(this.cause);
+
+  /// The transport or server failure behind the unconfirmed stamp.
+  final OnboardingFailure cause;
+}
+
+/// The server's onboarding completion state for the signed-in account.
+class OnboardingStatus {
+  /// Creates the status.
+  const OnboardingStatus({required this.completed, this.completedAt});
+
+  /// True once the server has stamped the account complete.
+  final bool completed;
+
+  /// RFC 3339 stamp of when the account was marked complete, when known.
+  final String? completedAt;
+}
+
 /// A backend rejection carrying the parsed RFC 7807 envelope.
 class OnboardingApiException implements Exception {
   /// Creates the exception.
@@ -117,6 +140,69 @@ class OnboardingGateway {
     'boss_fights': bossFights,
     'daily_levers': dailyLevers,
   });
+
+  /// Reads whether the signed-in account completed onboarding (TASK-013
+  /// server source of truth; rides the JWT transport like the other calls).
+  Future<OnboardingStatus> fetchOnboardingStatus() async {
+    try {
+      final response = await _dio.get<Object>(
+        '/api/v1/identity/onboarding-status',
+      );
+      return _statusFrom(response.data);
+    } on DioException catch (error) {
+      throw _problem(error);
+    }
+  }
+
+  /// Stamps the account complete server-side (idempotent, TASK-013 AC2).
+  Future<OnboardingStatus> completeOnboarding() async {
+    try {
+      final response = await _dio.post<Object>(
+        '/api/v1/identity/onboarding/complete',
+      );
+      return _statusFrom(response.data);
+    } on DioException catch (error) {
+      throw _problem(error);
+    }
+  }
+
+  /// Reads the saved identity profile (answers hydration, AC1).
+  Future<Map<String, dynamic>> fetchProfile() async {
+    final data = await _get('/api/v1/identity/profile');
+    if (data is Map<String, dynamic>) return data;
+    throw const OnboardingApiException();
+  }
+
+  /// Reads the saved pillar floors (answers hydration, AC1).
+  Future<List<Object?>> fetchPillars() => _getList('/api/v1/identity/pillars');
+
+  /// Reads the saved season goals (answers hydration, AC1).
+  Future<List<Object?>> fetchGoals() => _getList('/api/v1/identity/goals');
+
+  Future<List<Object?>> _getList(String path) async {
+    final data = await _get(path);
+    if (data is List) return data.cast<Object?>();
+    throw const OnboardingApiException();
+  }
+
+  Future<Object?> _get(String path) async {
+    try {
+      final response = await _dio.get<Object>(path);
+      return response.data;
+    } on DioException catch (error) {
+      throw _problem(error);
+    }
+  }
+
+  OnboardingStatus _statusFrom(Object? data) {
+    if (data is! Map<String, dynamic>) {
+      throw const OnboardingApiException();
+    }
+    return OnboardingStatus(
+      completed: data['completed'] as bool? ?? false,
+      completedAt: data['completed_at'] as String?,
+    );
+  }
 
   Future<void> _put(String path, Map<String, Object?> body) async {
     try {

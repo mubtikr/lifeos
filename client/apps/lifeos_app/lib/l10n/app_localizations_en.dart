@@ -597,6 +597,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t save this stage. Try again.';
 
   @override
+  String get onboardingCompleteFailed =>
+      'Your season is saved, but we couldn\'t confirm completion. Try again to finish.';
+
+  @override
+  String get onboardingCompleteRetry => 'Try again';
+
+  @override
   String get onboardingFieldRequired => 'This field is required.';
 
   @override

@@ -16,6 +16,52 @@ class IdentityApi {
 
   final ApiClient apiClient;
 
+  /// `POST /api/v1/identity/onboarding/complete`: idempotently stamps the account complete once profile, pillar floors and season goals are persisted (TASK-013 AC2).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> identityCompleteOnboardingWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/identity/onboarding/complete';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/identity/onboarding/complete`: idempotently stamps the account complete once profile, pillar floors and season goals are persisted (TASK-013 AC2).
+  Future<OnboardingStatusDto?> identityCompleteOnboarding() async {
+    final response = await identityCompleteOnboardingWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'OnboardingStatusDto',
+      ) as OnboardingStatusDto;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/identity/goals`: the season's Boss Fights and Daily Levers.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -59,6 +105,52 @@ class IdentityApi {
               as List)
           .cast<GoalDto>()
           .toList(growable: false);
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/identity/onboarding-status`: whether the signed-in account has completed the 3-stage onboarding wizard (TASK-013, server source of truth for the router gate).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> identityGetOnboardingStatusWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/identity/onboarding-status';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/identity/onboarding-status`: whether the signed-in account has completed the 3-stage onboarding wizard (TASK-013, server source of truth for the router gate).
+  Future<OnboardingStatusDto?> identityGetOnboardingStatus() async {
+    final response = await identityGetOnboardingStatusWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'OnboardingStatusDto',
+      ) as OnboardingStatusDto;
     }
     return null;
   }

@@ -230,6 +230,15 @@ fn get(uri: &str, token: &str) -> Request<Body> {
         .unwrap()
 }
 
+fn post_empty(uri: &str, token: &str) -> Request<Body> {
+    Request::builder()
+        .method(Method::POST)
+        .uri(uri)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::empty())
+        .unwrap()
+}
+
 fn vision() -> Value {
     json!([
         {"pillar": "deen", "text": "An ordinary Tuesday anchored in Fajr"},
@@ -661,11 +670,108 @@ async fn unauthenticated_requests_are_rejected() {
     let pool = connect(&url).await;
     apply_up_migrations(&pool).await;
     let app = app(&pool, Arc::new(RecordingPublisher::default()));
+    for uri in [
+        "/api/v1/identity/profile",
+        "/api/v1/identity/onboarding-status",
+    ] {
+        let request = Request::builder()
+            .method(Method::GET)
+            .uri(uri)
+            .body(Body::empty())
+            .unwrap();
+        let (status, _, _) = send(&app, request).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "GET {uri}");
+    }
     let request = Request::builder()
-        .method(Method::GET)
-        .uri("/api/v1/identity/profile")
+        .method(Method::POST)
+        .uri("/api/v1/identity/onboarding/complete")
         .body(Body::empty())
         .unwrap();
     let (status, _, _) = send(&app, request).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn onboarding_status_is_server_backed_and_complete_is_idempotent() {
+    let (_container, url) = start_pg().await;
+    let pool = connect(&url).await;
+    apply_up_migrations(&pool).await;
+    let app = app(&pool, Arc::new(RecordingPublisher::default()));
+    let token = register(&app, "onboarding-status@lifeos.test").await;
+    let other = register(&app, "onboarding-other@lifeos.test").await;
+
+    // A brand-new account is not onboarded.
+    let (status, _, body) = send(&app, get("/api/v1/identity/onboarding-status", &token)).await;
+    assert_eq!(status, StatusCode::OK, "status: {body}");
+    assert_eq!(body["completed"], false);
+    assert!(body["completed_at"].is_null());
+
+    // Completing before the three stages exist is refused calmly (409).
+    let (status, headers, problem) = send(
+        &app,
+        post_empty("/api/v1/identity/onboarding/complete", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_problem(&headers, &problem, "onboarding_incomplete");
+
+    // Persist all three stages exactly as the wizard does.
+    let (status, _, _) = send(
+        &app,
+        put_json(
+            "/api/v1/identity/profile",
+            &token,
+            &profile_body(Some("Seed Capitalisation Sprint")),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _, _) = send(
+        &app,
+        put_json(
+            "/api/v1/identity/pillars",
+            &token,
+            &floors_body(&[("health", "10")]),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (goals, _, _) = goals_body();
+    let (status, _, _) = send(&app, put_json("/api/v1/identity/goals", &token, &goals)).await;
+    assert_eq!(status, StatusCode::OK);
+
+    // Stamping succeeds and returns the server time.
+    let (status, _, body) = send(
+        &app,
+        post_empty("/api/v1/identity/onboarding/complete", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "complete: {body}");
+    assert_eq!(body["completed"], true);
+    let stamp = body["completed_at"].as_str().expect("stamp recorded");
+    let (status, _, body) = send(&app, get("/api/v1/identity/onboarding-status", &token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["completed"], true);
+    assert_eq!(body["completed_at"], stamp);
+
+    // An idempotent replay keeps the original stamp.
+    let (status, _, replay) = send(
+        &app,
+        post_empty("/api/v1/identity/onboarding/complete", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(replay["completed_at"], stamp);
+
+    // A second account on the same database is unaffected.
+    let (status, _, body) = send(&app, get("/api/v1/identity/onboarding-status", &other)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["completed"], false);
+    let (status, headers, problem) = send(
+        &app,
+        post_empty("/api/v1/identity/onboarding/complete", &other),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_problem(&headers, &problem, "onboarding_incomplete");
 }

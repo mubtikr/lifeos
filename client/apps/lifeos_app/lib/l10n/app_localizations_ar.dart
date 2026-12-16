@@ -586,6 +586,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingSubmitError => 'تعذّر حفظ هذه المرحلة. أعد المحاولة.';
 
   @override
+  String get onboardingCompleteFailed =>
+      'تم حفظ موسمك، لكن تعذّر تأكيد الإكمال. أعد المحاولة للإنهاء.';
+
+  @override
+  String get onboardingCompleteRetry => 'أعد المحاولة';
+
+  @override
   String get onboardingFieldRequired => 'هذا الحقل مطلوب.';
 
   @override

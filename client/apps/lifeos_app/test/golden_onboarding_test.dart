@@ -165,6 +165,21 @@ void main() {
         onRetry: () {},
       ),
     ),
+    'onboarding_stage3_complete_failed': (l10n) => _frame(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const OnboardingProgress(stage: 2),
+          const SizedBox(height: LifeOSTokens.spaceMd),
+          CalmErrorView(
+            title: l10n.onboardingErrorTitle,
+            message: l10n.onboardingCompleteFailed,
+          ),
+          const SizedBox(height: LifeOSTokens.spaceMd),
+          LifeOsButton(label: l10n.onboardingCompleteRetry, onPressed: () {}),
+        ],
+      ),
+    ),
   };
 
   for (final entry in screens.entries) {

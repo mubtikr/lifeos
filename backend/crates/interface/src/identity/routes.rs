@@ -2,14 +2,15 @@
 
 use axum::extract::{OriginalUri, State};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::Json;
 use lifeos_application::identity::IdentityError;
 
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::identity::dto::{
-    GoalDto, PillarDto, ProfileDto, PutGoalsRequest, PutPillarsRequest, PutProfileRequest,
+    GoalDto, OnboardingStatusDto, PillarDto, ProfileDto, PutGoalsRequest, PutPillarsRequest,
+    PutProfileRequest,
 };
 use crate::identity::error::{identity_problem, identity_unavailable};
 use crate::AppState;
@@ -20,6 +21,8 @@ pub fn identity_routes() -> axum::Router<AppState> {
         .route("/identity/profile", get(get_profile).put(put_profile))
         .route("/identity/pillars", get(get_pillars).put(put_pillars))
         .route("/identity/goals", get(get_goals).put(put_goals))
+        .route("/identity/onboarding-status", get(get_onboarding_status))
+        .route("/identity/onboarding/complete", post(complete_onboarding))
 }
 
 /// `GET /api/v1/identity/profile`: the signed-in user's identity profile.
@@ -215,6 +218,67 @@ pub async fn put_goals(
     };
     match identity.put_goals(user.user_id, command).await {
         Ok(goals) => Json(goals.into_iter().map(GoalDto::from).collect::<Vec<_>>()).into_response(),
+        Err(error) => identity_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/identity/onboarding-status`: whether the signed-in account
+/// has completed the 3-stage onboarding wizard (TASK-013, server source of
+/// truth for the router gate).
+#[utoipa::path(
+    get,
+    tag = "Identity",
+    operation_id = "identity_get_onboarding_status",
+    path = "/api/v1/identity/onboarding-status",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = OnboardingStatusDto),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_onboarding_status(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(identity) = state.identity() else {
+        return identity_unavailable(instance);
+    };
+    match identity.onboarding_status(user.user_id).await {
+        Ok(status) => Json(OnboardingStatusDto::from(status)).into_response(),
+        Err(error) => identity_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/identity/onboarding/complete`: idempotently stamps the
+/// account complete once profile, pillar floors and season goals are
+/// persisted (TASK-013 AC2).
+#[utoipa::path(
+    post,
+    tag = "Identity",
+    operation_id = "identity_complete_onboarding",
+    path = "/api/v1/identity/onboarding/complete",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = OnboardingStatusDto),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 409, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn complete_onboarding(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(identity) = state.identity() else {
+        return identity_unavailable(instance);
+    };
+    match identity.complete_onboarding(user.user_id).await {
+        Ok(status) => Json(OnboardingStatusDto::from(status)).into_response(),
         Err(error) => identity_problem(&error, instance),
     }
 }
