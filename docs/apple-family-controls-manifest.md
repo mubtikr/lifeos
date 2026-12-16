@@ -86,7 +86,7 @@ creates them. Each reserved ID must be re-verified against the real target's
 
 `bundle exec fastlane ios validate_config` (CI job `ios-signing-validate`) asserts that this
 manifest exists and lists all four bundle IDs, that both privacy manifests are valid and wired
-into the targets, that all five Info.plist usage strings are present, that all four targets'
+into the targets, that every declared Info.plist usage string (including the legacy calendar purpose string) and ITSAppUsesNonExemptEncryption=false are present, that all four targets'
 entitlements carry the approved `com.apple.developer.family-controls` entitlement (not the
 development key) plus the shared App Group, that the Xcode targets point at those files, and
 that both signing lanes are in place.
