@@ -15,29 +15,30 @@ entitlements:
 | Development | `com.apple.developer.family-controls.development` | Immediate with a paid Apple Developer Program membership, zero approval wait | Stage 1 — local Xcode / direct device installs (`scripts/install-dev-ios.sh`) |
 | Distribution | *Family Controls (Distribution)* — requested in App Store Connect | Manual Apple review (typically 4 business days to 2–3 weeks) | Stage 2 — TestFlight, Ad Hoc, App Store |
 
-The development entitlement is configured in `client/apps/lifeos_app/ios/Runner/Runner.entitlements`.
-The distribution tier **must not** be added to the entitlement file until Apple approves it — approved 2026-12-16 (see Current status below).
+With approval landed on 2026-12-16, every iOS target now carries the approved
+`com.apple.developer.family-controls` entitlement (valid in development, Ad Hoc
+and App Store profiles), configured in the four target `.entitlements` files.
 
 ### Current status — 2026-12-16
 
 - **Part 1 portal setup (done):** App Group `group.com.lifeos.lifeosApp` registered and assigned to
-  all five App IDs (`com.lifeos.lifeosApp` + the four extensions); Family Controls (development)
-  capability enabled on the main app and the three Screen Time extensions.
+  all five App IDs (`com.lifeos.lifeosApp` + the four extensions); Family Controls capabilities
+  enabled on the main app and the three Screen Time extensions.
 - **Distribution request (approved 2026-12-16):** Request ID `QX2Y2SD8T6`. Apple approved
-  Family Controls (Distribution) and it is enabled on the main app + the three Screen Time
-  extensions (`com.lifeos.lifeosApp`, `.DeviceActivityMonitor`, `.ShieldConfiguration`,
-  `.ShieldAction`); fresh App Store profiles include `com.apple.developer.family-controls`.
-- **Release builds ship Focus Shield enabled:** the TestFlight/App Store build uses
-  `*.Release.entitlements`, which carry `com.apple.developer.family-controls` (distribution) plus
-  HealthKit + App Groups; Debug/Profile builds keep
-  `com.apple.developer.family-controls.development` for direct Xcode/USB installs. In Dart,
+  Family Controls (Distribution) and it is enabled on `com.lifeos.lifeosApp`,
+  `.DeviceActivityMonitor`, `.ShieldConfiguration`, `.ShieldAction`; both App Store and
+  development provisioning profiles include `com.apple.developer.family-controls`.
+- **All builds ship Focus Shield enabled:** the four target `.entitlements` files carry
+  `com.apple.developer.family-controls` (plus HealthKit + App Groups); the old
+  `com.apple.developer.family-controls.development` key is retired because Apple's profiles now
+  include only the approved distribution entitlement. In Dart,
   `kFocusShieldDistributionApproved = true` in
   `client/apps/lifeos_app/lib/features/focus_shield/data/native_focus_shield_host.dart`.
 - **Graceful fallback if the entitlement is ever missing:** setting
   `kFocusShieldDistributionApproved = false` and removing `com.apple.developer.family-controls`
-  from the four `*.Release.entitlements` files (plus the matching `validate_config` assertions)
-  makes iOS Release builds show the calm `FocusShieldDisabled` state instead of calling Screen
-  Time APIs without the entitlement — the golden-tested bypass state stays in place for that.
+  from the four `.entitlements` files (plus the matching `validate_config` assertions) makes iOS
+  builds show the calm `FocusShieldDisabled` state instead of calling Screen Time APIs without
+  the entitlement — the golden-tested bypass state stays in place for that.
 
 ## 2. Bundle IDs to submit — each one separately
 
@@ -85,8 +86,7 @@ creates them. Each reserved ID must be re-verified against the real target's
 
 `bundle exec fastlane ios validate_config` (CI job `ios-signing-validate`) asserts that this
 manifest exists and lists all four bundle IDs, that both privacy manifests are valid and wired
-into the targets, that all five Info.plist usage strings are present, that the Debug/Profile
-entitlements carry the Family Controls development entitlement, that the Release entitlements
-keep the shared App Group, carry `com.apple.developer.family-controls` (and not the development
-key) and are wired into the Xcode Release configurations, and that both signing lanes are in
-place.
+into the targets, that all five Info.plist usage strings are present, that all four targets'
+entitlements carry the approved `com.apple.developer.family-controls` entitlement (not the
+development key) plus the shared App Group, that the Xcode targets point at those files, and
+that both signing lanes are in place.

@@ -167,7 +167,6 @@
 		A30100000000000000000003 /* HealthKitSampleMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthKitSampleMapper.swift"; sourceTree = "<group>"; };
 		A30100000000000000000004 /* HealthBridgeSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthBridgeSetup.swift"; sourceTree = "<group>"; };
 		A30100000000000000000005 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Runner.entitlements"; sourceTree = "<group>"; };
-		A34000000000000000000001 /* Runner.Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Runner.Release.entitlements"; sourceTree = "<group>"; };
 		A30100000000000000000030 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A31000000000000000000001 /* LifeOSWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LifeOSWidgets.entitlements; sourceTree = "<group>"; };
 		A31000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -216,15 +215,12 @@
 		A3200000000000000000F00B /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
 		A3200000000000000000F00C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ShieldConfiguration/Info.plist"; sourceTree = "<group>"; };
 		A3200000000000000000F00D /* ShieldConfiguration.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShieldConfiguration/ShieldConfiguration.entitlements"; sourceTree = "<group>"; };
-		A34000000000000000000002 /* ShieldConfiguration.Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShieldConfiguration/ShieldConfiguration.Release.entitlements"; sourceTree = "<group>"; };
 		A3200000000000000000F00E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "ShieldConfiguration/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		A3200000000000000000F00F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ShieldAction/Info.plist"; sourceTree = "<group>"; };
 		A3200000000000000000F010 /* ShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShieldAction/ShieldAction.entitlements"; sourceTree = "<group>"; };
-		A34000000000000000000003 /* ShieldAction.Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShieldAction/ShieldAction.Release.entitlements"; sourceTree = "<group>"; };
 		A3200000000000000000F011 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "ShieldAction/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		A3200000000000000000F012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "DeviceActivityMonitor/Info.plist"; sourceTree = "<group>"; };
 		A3200000000000000000F013 /* DeviceActivityMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "DeviceActivityMonitor/DeviceActivityMonitor.entitlements"; sourceTree = "<group>"; };
-		A34000000000000000000004 /* DeviceActivityMonitor.Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "DeviceActivityMonitor/DeviceActivityMonitor.Release.entitlements"; sourceTree = "<group>"; };
 		A3200000000000000000F014 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "DeviceActivityMonitor/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		A3200000000000000000F020 /* ShieldConfiguration.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfiguration.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3200000000000000000F021 /* ShieldAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -396,7 +392,6 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				A30100000000000000000005 /* Runner.entitlements */,
-				A34000000000000000000001 /* Runner.Release.entitlements */,
 				A30100000000000000000030 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Runner;
@@ -429,15 +424,12 @@
 				A3200000000000000000F00B /* DeviceActivityMonitorExtension.swift */,
 				A3200000000000000000F00C /* Info.plist */,
 				A3200000000000000000F00D /* ShieldConfiguration.entitlements */,
-				A34000000000000000000002 /* ShieldConfiguration.Release.entitlements */,
 				A3200000000000000000F00E /* PrivacyInfo.xcprivacy */,
 				A3200000000000000000F00F /* Info.plist */,
 				A3200000000000000000F010 /* ShieldAction.entitlements */,
-				A34000000000000000000003 /* ShieldAction.Release.entitlements */,
 				A3200000000000000000F011 /* PrivacyInfo.xcprivacy */,
 				A3200000000000000000F012 /* Info.plist */,
 				A3200000000000000000F013 /* DeviceActivityMonitor.entitlements */,
-				A34000000000000000000004 /* DeviceActivityMonitor.Release.entitlements */,
 				A3200000000000000000F014 /* PrivacyInfo.xcprivacy */,
 			);
 			path = FocusShieldExtensions;
@@ -1269,7 +1261,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.Release.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1320,7 +1312,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.Release.entitlements;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_LANGUAGE = en;
@@ -1413,7 +1405,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldAction/ShieldAction.Release.entitlements;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/ShieldAction/ShieldAction.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_LANGUAGE = en;
@@ -1506,7 +1498,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.Release.entitlements;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_LANGUAGE = en;

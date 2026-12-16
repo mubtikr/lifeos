@@ -117,11 +117,10 @@ class PigeonFocusShieldHost implements FocusShieldHost {
 /// (request QX2Y2SD8T6, approved 2026-12-16) for the app + Screen Time
 /// extensions.
 ///
-/// Release builds (TestFlight/App Store) use `*.Release.entitlements`, which
-/// carry `com.apple.developer.family-controls`; Debug/Profile builds keep
-/// `com.apple.developer.family-controls.development` for direct Xcode/USB
-/// installs. Flip this to false (and strip the Release entitlement) if the
-/// shield ever needs to ship disabled again.
+/// Every iOS build (TestFlight/App Store and direct USB) carries
+/// `com.apple.developer.family-controls` in its target `.entitlements` files.
+/// Flip this to false (and strip the entitlement) if the shield ever needs to
+/// ship disabled again.
 const bool kFocusShieldDistributionApproved = true;
 
 /// Whether the Screen Time shield is available on this platform and build
