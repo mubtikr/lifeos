@@ -9,6 +9,7 @@ pub mod identity;
 pub mod knowledge;
 pub mod notifications;
 pub mod prayer;
+pub mod priority;
 pub mod spiritual_relations;
 pub mod time_focus;
 
