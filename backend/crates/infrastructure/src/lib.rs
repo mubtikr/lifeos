@@ -15,6 +15,7 @@ pub mod health_habits;
 pub mod identity;
 pub mod laya;
 pub mod notifications;
+pub mod spiritual_relations;
 pub mod time_focus;
 
 /// PostgreSQL readiness adapter.

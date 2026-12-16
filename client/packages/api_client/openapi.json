@@ -2439,6 +2439,1002 @@
         ]
       }
     },
+    "/api/v1/health/labs/results": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/labs/results`: list lab results with optional\nbiomarker/panel filters.",
+        "operationId": "list_lab_results",
+        "parameters": [
+          {
+            "name": "biomarker",
+            "in": "query",
+            "description": "Filter by normalized biomarker key.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "panel",
+            "in": "query",
+            "description": "Filter by panel name.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListLabResultsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/health/labs/results`: store one lab biomarker result.",
+        "operationId": "create_lab_result",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLabResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/labs/results/{lab_id}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/labs/results/{lab_id}`: one lab result.",
+        "operationId": "get_lab_result",
+        "parameters": [
+          {
+            "name": "lab_id",
+            "in": "path",
+            "description": "Lab result UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`DELETE /api/v1/health/labs/results/{lab_id}`: delete one lab result.",
+        "operationId": "delete_lab_result",
+        "parameters": [
+          {
+            "name": "lab_id",
+            "in": "path",
+            "description": "Lab result UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`PATCH /api/v1/health/labs/results/{lab_id}`: partial lab-result update.",
+        "operationId": "update_lab_result",
+        "parameters": [
+          {
+            "name": "lab_id",
+            "in": "path",
+            "description": "Lab result UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLabResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/labs/summary": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/labs/summary`: doctor-ready Markdown summary.",
+        "operationId": "get_lab_summary",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/regimens`: this user's regimens.",
+        "operationId": "list_health_regimens",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "description": "Restrict to active regimens when true.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimenDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/health/regimens`: create one regimen and run the\ndeterministic interaction guard (Doc 03 §3.4-10; fixture #34).",
+        "operationId": "create_health_regimen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRegimenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/logs": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/regimens/logs?date=`: this user's logs for one day.",
+        "operationId": "list_health_regimen_logs",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "ISO date `YYYY-MM-DD`; defaults to today (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimenLogDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/ramadan-mode": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/health/regimens/ramadan-mode`: preview or apply the Ramadan\nfasting timing template (Doc 03 §3.4-12).",
+        "operationId": "apply_ramadan_regimen_mode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RamadanModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RamadanModeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/stack": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/regimens/stack?date=`: deterministic daily stack,\nconflicts, proposals, ripple shifts and buffer countdown data.",
+        "operationId": "get_health_regimen_stack",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "ISO date `YYYY-MM-DD`; defaults to today (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayStackResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/{regimen_id}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/health/regimens/{regimen_id}`: one regimen.",
+        "operationId": "get_health_regimen",
+        "parameters": [
+          {
+            "name": "regimen_id",
+            "in": "path",
+            "description": "Regimen UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`DELETE /api/v1/health/regimens/{regimen_id}`: deactivate one regimen.",
+        "operationId": "delete_health_regimen",
+        "parameters": [
+          {
+            "name": "regimen_id",
+            "in": "path",
+            "description": "Regimen UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deactivated"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`PATCH /api/v1/health/regimens/{regimen_id}`: partial update and re-run\nthe interaction guard.",
+        "operationId": "update_health_regimen",
+        "parameters": [
+          {
+            "name": "regimen_id",
+            "in": "path",
+            "description": "Regimen UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRegimenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/{regimen_id}/logs": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/health/regimens/{regimen_id}/logs`: idempotent dose log\nwith stock decrement, fasted buffer target and late-dose ripple shift\n(fixtures #33, #35, #36).",
+        "operationId": "log_health_regimen_dose",
+        "parameters": [
+          {
+            "name": "regimen_id",
+            "in": "path",
+            "description": "Regimen UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogDoseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogDoseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/{regimen_id}/logs/{log_id}": {
+      "delete": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`DELETE /api/v1/health/regimens/{regimen_id}/logs/{log_id}`: adherence\ncorrection; tenancy-safe 404.",
+        "operationId": "delete_health_regimen_log",
+        "parameters": [
+          {
+            "name": "regimen_id",
+            "in": "path",
+            "description": "Regimen UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "log_id",
+            "in": "path",
+            "description": "Regimen log UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/health/regimens/{regimen_id}/restock": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/health/regimens/{regimen_id}/restock`: 1-tap pharmacy\nrestock (fixture #36).",
+        "operationId": "restock_health_regimen",
+        "parameters": [
+          {
+            "name": "regimen_id",
+            "in": "path",
+            "description": "Regimen UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/highlights/today": {
       "post": {
         "tags": [
@@ -3833,6 +4829,791 @@
         ]
       }
     },
+    "/api/v1/spiritual/deen/tiny-habits": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/deen/tiny-habits`: Quran/Adhkar micro-habit\npresets (Doc 02 §6.2-5).",
+        "operationId": "list_tiny_habits",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TinyHabitPresetDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/prayer-analytics": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/prayer-analytics`: weekly consistency heat-strip\nplus the non-judgmental bedtime (> 01:00) vs missed Fajr rates.",
+        "operationId": "prayer_analytics",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Look-back window in days (1–90); defaults to 7.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrayerAnalyticsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/prayer-logs": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/prayer-logs`: this user's logs in `[from, to]`\n(defaults: last 30 days ending today UTC).",
+        "operationId": "list_prayer_logs",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Inclusive start date `YYYY-MM-DD`; defaults to 30 days before `to`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Inclusive end date `YYYY-MM-DD`; defaults to today (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrayerLogDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`POST /api/v1/spiritual/prayer-logs`: idempotent prayer log on\n`client_event_id`. 201 when persisted, 200 when a replay returned the\nstored row.",
+        "operationId": "log_prayer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogPrayerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPrayerResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPrayerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/relationships": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/relationships`: this user's relationships with\ndecrypted care notes.",
+        "operationId": "list_relationships",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RelationshipDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`POST /api/v1/spiritual/relationships`: create one relative (care notes\nencrypted at rest).",
+        "operationId": "create_relationship",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRelationshipRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationshipDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/relationships/cadence": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/relationships/cadence`: cadence board with computed\nfloor status per contact.",
+        "operationId": "relationship_cadence_board",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CadenceEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/relationships/floor-check": {
+      "post": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`POST /api/v1/spiritual/relationships/floor-check`: run the Floor Guard\nfor this user's guarded ties now (mirrors the daily runtime).",
+        "operationId": "relationship_floor_check",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorCheckResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/relationships/{relationship_id}": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/relationships/{relationship_id}`: one relationship.",
+        "operationId": "get_relationship",
+        "parameters": [
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "description": "Relationship UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationshipDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`DELETE /api/v1/spiritual/relationships/{relationship_id}`: delete one\nrelationship and its interaction history (ON DELETE CASCADE).",
+        "operationId": "delete_relationship",
+        "parameters": [
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "description": "Relationship UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`PATCH /api/v1/spiritual/relationships/{relationship_id}`: partial update.",
+        "operationId": "update_relationship",
+        "parameters": [
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "description": "Relationship UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRelationshipRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationshipDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/relationships/{relationship_id}/interactions": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/relationships/{relationship_id}/interactions`:\ninteraction history, newest first.",
+        "operationId": "list_relationship_interactions",
+        "parameters": [
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "description": "Relationship UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InteractionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`POST /api/v1/spiritual/relationships/{relationship_id}/interactions`:\n1-tap interaction logging (visit / call / message / gift); bumps\n`last_contact_at` monotonically.",
+        "operationId": "log_relationship_interaction",
+        "parameters": [
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "description": "Relationship UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogInteractionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/spiritual/zakat/hawl": {
+      "get": {
+        "tags": [
+          "Spiritual"
+        ],
+        "summary": "`GET /api/v1/spiritual/zakat/hawl`: stateless Zakat Lunar Hawl Calculator\nover exact `NUMERIC(18,4)` liquid zakatable assets from Module 4 Finance.",
+        "operationId": "zakat_hawl_report",
+        "parameters": [
+          {
+            "name": "anchor_date",
+            "in": "query",
+            "description": "Hawl anchor date `YYYY-MM-DD` (date the lunar year started).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nisab_egp",
+            "in": "query",
+            "description": "User-supplied nisab threshold in EGP, exact decimal string.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZakatHawlResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/telemetry/sessions/batch": {
       "post": {
         "tags": [
@@ -4063,6 +5844,52 @@
           }
         }
       },
+      "BedtimeFajrCorrelationDto": {
+        "type": "object",
+        "description": "Bedtime after 01:00 vs missed Fajr rates (observation only).",
+        "required": [
+          "paired_days",
+          "late_bedtime_days",
+          "fajr_missed_on_late_days",
+          "fajr_missed_other_days"
+        ],
+        "properties": {
+          "fajr_missed_on_late_days": {
+            "type": "integer",
+            "description": "Fajr misses on those late-bedtime mornings.",
+            "minimum": 0
+          },
+          "fajr_missed_other_days": {
+            "type": "integer",
+            "description": "Fajr misses on other mornings.",
+            "minimum": 0
+          },
+          "fajr_missed_rate_on_late_days": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Miss rate (%) on late-bedtime mornings, exact decimal string."
+          },
+          "fajr_missed_rate_other_days": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Miss rate (%) on other mornings, exact decimal string."
+          },
+          "late_bedtime_days": {
+            "type": "integer",
+            "description": "Paired mornings with a bedtime after 01:00.",
+            "minimum": 0
+          },
+          "paired_days": {
+            "type": "integer",
+            "description": "Mornings with both bedtime and Fajr data.",
+            "minimum": 0
+          }
+        }
+      },
       "BiometricSampleRequest": {
         "type": "object",
         "description": "One normalised biometric sample on the wire.",
@@ -4154,6 +5981,38 @@
             "type": "string",
             "format": "date-time",
             "description": "Block start (UTC)."
+          }
+        }
+      },
+      "CadenceEntryDto": {
+        "type": "object",
+        "description": "One cadence-board row: relationship + computed status.",
+        "required": [
+          "relationship",
+          "status",
+          "days_overdue"
+        ],
+        "properties": {
+          "days_overdue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Days past cadence (`0` when not overdue)."
+          },
+          "days_since_contact": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole days since the last logged touch."
+          },
+          "relationship": {
+            "$ref": "#/components/schemas/RelationshipDto",
+            "description": "The relationship view."
+          },
+          "status": {
+            "type": "string",
+            "description": "ok | due_soon | breached."
           }
         }
       },
@@ -4614,6 +6473,75 @@
           }
         }
       },
+      "CreateLabResultRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/health/labs/results` body.",
+        "required": [
+          "biomarker_key"
+        ],
+        "properties": {
+          "biomarker_key": {
+            "type": "string",
+            "description": "Biomarker key, e.g. \"tsh\", \"free_t4\", \"vitamin_d\"."
+          },
+          "next_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO date `YYYY-MM-DD` for the next due test."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Notes."
+          },
+          "panel_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Panel name, e.g. \"Thyroid Panel\"."
+          },
+          "ref_high": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Upper reference bound."
+          },
+          "ref_low": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lower reference bound."
+          },
+          "tested_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO-8601 test instant."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unit label."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value as a decimal string (`NUMERIC(12,4)`)."
+          }
+        }
+      },
       "CreateRecurringRequest": {
         "type": "object",
         "description": "`POST /api/v1/finance/recurring` body.",
@@ -4668,6 +6596,163 @@
           }
         }
       },
+      "CreateRegimenRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/health/regimens` body.",
+        "required": [
+          "name",
+          "regimen_type"
+        ],
+        "properties": {
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Active flag (defaults to true)."
+          },
+          "active_ingredients": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Active-ingredient tags (normalized server-side)."
+          },
+          "brand_consistency_required": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Brand-consistency note flag."
+          },
+          "dosage_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dose amount as a decimal string (`NUMERIC(10,3)`)."
+          },
+          "dosage_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dose unit, e.g. \"mcg\"."
+          },
+          "estimated_pack_cost_egp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Estimated pack cost in EGP as a decimal string (`NUMERIC(18,4)`)."
+          },
+          "fasted_buffer_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Fasted buffer minutes (30–60, default 45)."
+          },
+          "food_rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`empty_stomach` | `with_meal` | `with_fatty_meal` | `any`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human label, e.g. \"Levothyroxine 50mcg\"."
+          },
+          "pack_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Pack size."
+          },
+          "pills_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Remaining pill inventory."
+          },
+          "primary_category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional Module 1 category tag."
+          },
+          "refill_threshold_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Refill threshold in days (default 7)."
+          },
+          "regimen_type": {
+            "type": "string",
+            "description": "`prescription_critical` | `daily_supplement` | `temporary_course` | `as_needed_prn`."
+          },
+          "timing_anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Timing anchor (see `TimingAnchor` vocabulary)."
+          }
+        }
+      },
+      "CreateRelationshipRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/spiritual/relationships` body.",
+        "required": [
+          "name",
+          "ring"
+        ],
+        "properties": {
+          "cadence_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Enforced cadence in days (1–3650)."
+          },
+          "communication_style": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Preferred communication style."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plaintext care notes (encrypted at rest with AES-256-GCM)."
+          },
+          "ring": {
+            "type": "string",
+            "description": "household | close_kin | extended_kin | mentors | professional_network."
+          }
+        }
+      },
       "DailyLeverRequest": {
         "type": "object",
         "description": "One starter micro-habit submission.",
@@ -4690,6 +6775,56 @@
           "title": {
             "type": "string",
             "description": "The gradual micro-habit."
+          }
+        }
+      },
+      "DayStackResponse": {
+        "type": "object",
+        "description": "Response for `GET /api/v1/health/regimens/stack`.",
+        "required": [
+          "date",
+          "slots",
+          "conflicts",
+          "proposals",
+          "ripple_shifts",
+          "disclaimer"
+        ],
+        "properties": {
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InteractionWarningDto"
+            },
+            "description": "Conflicts today."
+          },
+          "date": {
+            "type": "string",
+            "description": "Evaluated date."
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "Mandatory disclaimer."
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StackProposalDto"
+            },
+            "description": "Proposed safe stack."
+          },
+          "ripple_shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RippleShiftDto"
+            },
+            "description": "Shifts caused by a late fasted dose today."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StackSlotDto"
+            },
+            "description": "Grouped slots."
           }
         }
       },
@@ -4969,6 +7104,82 @@
           }
         }
       },
+      "FloorBreachDto": {
+        "type": "object",
+        "description": "One breached tie in a Floor Guard check outcome.",
+        "required": [
+          "relationship_id",
+          "name",
+          "ring",
+          "days_overdue"
+        ],
+        "properties": {
+          "cadence_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Enforced cadence in days."
+          },
+          "days_overdue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Days past cadence."
+          },
+          "last_contact_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last logged touch, when any."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Relationship primary key."
+          },
+          "ring": {
+            "type": "string",
+            "description": "household | close_kin (floor-guarded rings only)."
+          }
+        }
+      },
+      "FloorCheckResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/spiritual/relationships/floor-check` response.",
+        "required": [
+          "guarded_checked",
+          "breached",
+          "dipped"
+        ],
+        "properties": {
+          "breached": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FloorBreachDto"
+            },
+            "description": "Ties currently breached."
+          },
+          "dipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FloorBreachDto"
+            },
+            "description": "Ties that newly crossed into breached (each emitted\n`relationship.floor_dipped`)."
+          },
+          "guarded_checked": {
+            "type": "integer",
+            "description": "Guarded relationships evaluated.",
+            "minimum": 0
+          }
+        }
+      },
       "FocusTimeRequest": {
         "type": "object",
         "description": "Focus-time interval to push back to the source workspace.",
@@ -5154,6 +7365,34 @@
           }
         }
       },
+      "HeatDayDto": {
+        "type": "object",
+        "description": "One heat-strip day.",
+        "required": [
+          "date",
+          "performed",
+          "missed"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date."
+          },
+          "missed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Logged prayers that were missed.",
+            "minimum": 0
+          },
+          "performed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Logged prayers that were performed.",
+            "minimum": 0
+          }
+        }
+      },
       "HighlightDto": {
         "type": "object",
         "description": "One stored Daily Highlight.",
@@ -5284,6 +7523,207 @@
           }
         }
       },
+      "InteractionDto": {
+        "type": "object",
+        "description": "One logged interaction.",
+        "required": [
+          "id",
+          "relationship_id",
+          "interaction_type",
+          "occurred_at",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "interaction_type": {
+            "type": "string",
+            "description": "visit | call | message | gift."
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it happened."
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning relationship."
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional one-line context."
+          }
+        }
+      },
+      "InteractionWarningDto": {
+        "type": "object",
+        "description": "One deterministic absorption warning.",
+        "required": [
+          "code",
+          "fasted_regimen_id",
+          "fasted_regimen_name",
+          "conflicting_regimen_id",
+          "conflicting_regimen_name",
+          "conflicting_ingredients",
+          "required_gap_minutes",
+          "safe_from",
+          "message",
+          "disclaimer"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine code (`ABSORPTION_CONFLICT`)."
+          },
+          "conflicting_ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Minerals that triggered the conflict."
+          },
+          "conflicting_regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Conflicting mineral-bearing regimen."
+          },
+          "conflicting_regimen_name": {
+            "type": "string",
+            "description": "Human label of the conflicting regimen."
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "Mandatory disclaimer."
+          },
+          "fasted_regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Fasted levothyroxine regimen."
+          },
+          "fasted_regimen_name": {
+            "type": "string",
+            "description": "Human label of the fasted regimen."
+          },
+          "message": {
+            "type": "string",
+            "description": "Educational message including the disclaimer."
+          },
+          "required_gap_minutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Required separation in minutes (240)."
+          },
+          "safe_from": {
+            "type": "string",
+            "description": "Earliest safe instant for the conflicting regimen."
+          }
+        }
+      },
+      "LabResultDto": {
+        "type": "object",
+        "description": "Stored lab result.",
+        "required": [
+          "id",
+          "biomarker_key"
+        ],
+        "properties": {
+          "biomarker_key": {
+            "type": "string",
+            "description": "Normalized biomarker key."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "next_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Next due date."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Notes."
+          },
+          "panel_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Panel name."
+          },
+          "ref_high": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Upper reference bound."
+          },
+          "ref_low": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lower reference bound."
+          },
+          "tested_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Test instant."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unit label."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value as decimal string."
+          }
+        }
+      },
+      "LabSummaryResponse": {
+        "type": "object",
+        "description": "Response for `GET /api/v1/health/labs/summary`.",
+        "required": [
+          "markdown",
+          "disclaimer"
+        ],
+        "properties": {
+          "disclaimer": {
+            "type": "string",
+            "description": "Mandatory disclaimer."
+          },
+          "markdown": {
+            "type": "string",
+            "description": "Doctor-ready Markdown summary."
+          }
+        }
+      },
       "LaserSessionDto": {
         "type": "object",
         "description": "One stored Laser session.",
@@ -5359,6 +7799,22 @@
           }
         }
       },
+      "ListLabResultsResponse": {
+        "type": "object",
+        "description": "Response for `GET /api/v1/health/labs/results`.",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabResultDto"
+            },
+            "description": "Stored lab results."
+          }
+        }
+      },
       "LockHighlightRequest": {
         "type": "object",
         "description": "`POST /api/v1/highlights/today` body.",
@@ -5408,6 +7864,100 @@
           }
         }
       },
+      "LogDoseRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/health/regimens/{id}/logs` body.",
+        "required": [
+          "scheduled_for",
+          "action",
+          "client_event_id"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`taken` | `skipped`."
+          },
+          "client_event_id": {
+            "type": "string",
+            "description": "Producer-generated idempotency key (`client_event_id`)."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-form notes."
+          },
+          "scheduled_for": {
+            "type": "string",
+            "description": "ISO-8601 instant the dose was scheduled for."
+          },
+          "taken_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO-8601 instant the dose was taken (required for `taken`)."
+          }
+        }
+      },
+      "LogDoseResponse": {
+        "type": "object",
+        "description": "Response for `POST /api/v1/health/regimens/{id}/logs`.",
+        "required": [
+          "log",
+          "persisted",
+          "refill_threshold_days",
+          "refill_due",
+          "ripple_shifts",
+          "disclaimer"
+        ],
+        "properties": {
+          "disclaimer": {
+            "type": "string",
+            "description": "Mandatory disclaimer."
+          },
+          "log": {
+            "$ref": "#/components/schemas/RegimenLogDto",
+            "description": "Stored or replayed log row."
+          },
+          "persisted": {
+            "type": "boolean",
+            "description": "False on an idempotent replay."
+          },
+          "pills_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Remaining pills."
+          },
+          "refill_due": {
+            "type": "boolean",
+            "description": "True when remaining stock is at or below the threshold."
+          },
+          "refill_threshold_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Effective refill threshold."
+          },
+          "ripple_shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RippleShiftDto"
+            },
+            "description": "Slots shifted by a late fasted dose."
+          },
+          "safe_coffee_meal_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact minute coffee/meal becomes safe (fasted doses)."
+          }
+        }
+      },
       "LogHabitRequest": {
         "type": "object",
         "description": "`POST /api/v1/habits/{habit_id}/logs` body.",
@@ -5428,6 +7978,77 @@
           "status": {
             "type": "string",
             "description": "`done` | `skipped` | `grace`."
+          }
+        }
+      },
+      "LogInteractionRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/spiritual/relationships/{id}/interactions` body.",
+        "required": [
+          "interaction_type",
+          "occurred_at"
+        ],
+        "properties": {
+          "interaction_type": {
+            "type": "string",
+            "description": "visit | call | message | gift."
+          },
+          "occurred_at": {
+            "type": "string",
+            "description": "ISO-8601 instant of the interaction."
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional one-line context."
+          }
+        }
+      },
+      "LogPrayerRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/spiritual/prayer-logs` body.",
+        "required": [
+          "date",
+          "prayer_name",
+          "status",
+          "client_event_id"
+        ],
+        "properties": {
+          "client_event_id": {
+            "type": "string",
+            "description": "Producer-generated idempotency key (unique per user)."
+          },
+          "date": {
+            "type": "string",
+            "description": "Calendar day `YYYY-MM-DD`."
+          },
+          "prayer_name": {
+            "type": "string",
+            "description": "fajr | dhuhr | asr | maghrib | isha."
+          },
+          "status": {
+            "type": "string",
+            "description": "congregation | ontime | late | missed."
+          }
+        }
+      },
+      "LogPrayerResponse": {
+        "type": "object",
+        "description": "Idempotent log response: the stored row plus whether this call persisted.",
+        "required": [
+          "log",
+          "persisted"
+        ],
+        "properties": {
+          "log": {
+            "$ref": "#/components/schemas/PrayerLogDto",
+            "description": "The stored (or replayed) prayer log."
+          },
+          "persisted": {
+            "type": "boolean",
+            "description": "True only for the call that inserted the row."
           }
         }
       },
@@ -5807,6 +8428,45 @@
           }
         }
       },
+      "PrayerAnalyticsResponse": {
+        "type": "object",
+        "description": "`GET /api/v1/spiritual/prayer-analytics` response.",
+        "required": [
+          "from",
+          "to",
+          "heat_strip",
+          "correlation",
+          "fajr_logged_days"
+        ],
+        "properties": {
+          "correlation": {
+            "$ref": "#/components/schemas/BedtimeFajrCorrelationDto",
+            "description": "Bedtime vs Fajr rates (observation only — no judgment labels)."
+          },
+          "fajr_logged_days": {
+            "type": "integer",
+            "description": "Mornings with a Fajr log in the window.",
+            "minimum": 0
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the window."
+          },
+          "heat_strip": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeatDayDto"
+            },
+            "description": "Per-day performed/missed counts."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Last day of the window."
+          }
+        }
+      },
       "PrayerAutoPauseSettingsDto": {
         "type": "object",
         "description": "`GET/PUT /api/v1/laser/settings/prayer-auto-pause` body + response.",
@@ -5856,6 +8516,42 @@
           "stored": {
             "type": "boolean",
             "description": "True once the coordinates are stored on the rule."
+          }
+        }
+      },
+      "PrayerLogDto": {
+        "type": "object",
+        "description": "One stored prayer log.",
+        "required": [
+          "id",
+          "date",
+          "prayer_name",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar day."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "prayer_name": {
+            "type": "string",
+            "description": "fajr | dhuhr | asr | maghrib | isha."
+          },
+          "status": {
+            "type": "string",
+            "description": "congregation | ontime | late | missed."
           }
         }
       },
@@ -6098,6 +8794,88 @@
           }
         }
       },
+      "RamadanAdaptationDto": {
+        "type": "object",
+        "description": "One regimen's Ramadan adaptation.",
+        "required": [
+          "regimen_id",
+          "name",
+          "adapted_anchor",
+          "note"
+        ],
+        "properties": {
+          "adapted_anchor": {
+            "type": "string",
+            "description": "Adapted anchor."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human label."
+          },
+          "note": {
+            "type": "string",
+            "description": "Guidance note."
+          },
+          "original_anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anchor before adaptation."
+          },
+          "regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Regimen being adapted."
+          }
+        }
+      },
+      "RamadanModeRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/health/regimens/ramadan-mode` body.",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "apply": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "When true the active regimens' anchors are rewritten to the template."
+          },
+          "date": {
+            "type": "string",
+            "description": "ISO date `YYYY-MM-DD` to evaluate/adapt for."
+          }
+        }
+      },
+      "RamadanModeResponse": {
+        "type": "object",
+        "description": "Response for `POST /api/v1/health/regimens/ramadan-mode`.",
+        "required": [
+          "is_ramadan",
+          "adaptations",
+          "disclaimer"
+        ],
+        "properties": {
+          "adaptations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RamadanAdaptationDto"
+            },
+            "description": "Per-regimen adaptations."
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "Mandatory disclaimer."
+          },
+          "is_ramadan": {
+            "type": "boolean",
+            "description": "True when the date falls in Ramadan."
+          }
+        }
+      },
       "RealityAuditRequest": {
         "type": "object",
         "description": "The Stage 2 reality audit.",
@@ -6257,6 +9035,211 @@
           }
         }
       },
+      "RegimenDto": {
+        "type": "object",
+        "description": "Stored regimen.",
+        "required": [
+          "id",
+          "name",
+          "regimen_type",
+          "active_ingredients",
+          "brand_consistency_required",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Active flag."
+          },
+          "active_ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Normalized active-ingredient tags."
+          },
+          "brand_consistency_required": {
+            "type": "boolean",
+            "description": "Brand-consistency flag."
+          },
+          "dosage_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dose amount as decimal string."
+          },
+          "dosage_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dose unit."
+          },
+          "estimated_pack_cost_egp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Estimated pack cost in EGP as decimal string."
+          },
+          "fasted_buffer_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Fasted buffer minutes."
+          },
+          "food_rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Food rule."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human label."
+          },
+          "pack_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Pack size."
+          },
+          "pills_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Remaining pills."
+          },
+          "primary_category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional category tag."
+          },
+          "refill_threshold_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Refill threshold in days."
+          },
+          "regimen_type": {
+            "type": "string",
+            "description": "`prescription_critical` | `daily_supplement` | `temporary_course` | `as_needed_prn`."
+          },
+          "timing_anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Timing anchor."
+          }
+        }
+      },
+      "RegimenLogDto": {
+        "type": "object",
+        "description": "Stored regimen log.",
+        "required": [
+          "id",
+          "regimen_id",
+          "scheduled_for",
+          "status",
+          "shifted_by_conflict",
+          "client_event_id"
+        ],
+        "properties": {
+          "client_event_id": {
+            "type": "string",
+            "description": "Idempotency key."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Notes."
+          },
+          "regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning regimen."
+          },
+          "scheduled_for": {
+            "type": "string",
+            "description": "Scheduled instant."
+          },
+          "shifted_by_conflict": {
+            "type": "boolean",
+            "description": "True when a conflict shifted this slot."
+          },
+          "status": {
+            "type": "string",
+            "description": "`taken` | `skipped` | `late` | `missed`."
+          },
+          "taken_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Actual intake instant."
+          }
+        }
+      },
+      "RegimenMutationResponse": {
+        "type": "object",
+        "description": "Response for regimen create / update.",
+        "required": [
+          "regimen",
+          "warnings",
+          "proposals",
+          "disclaimer"
+        ],
+        "properties": {
+          "disclaimer": {
+            "type": "string",
+            "description": "Mandatory disclaimer."
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StackProposalDto"
+            },
+            "description": "Proposed safe stack."
+          },
+          "regimen": {
+            "$ref": "#/components/schemas/RegimenDto",
+            "description": "Stored regimen."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InteractionWarningDto"
+            },
+            "description": "Conflicts involving this regimen."
+          }
+        }
+      },
       "RegisterRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/register` body.",
@@ -6378,6 +9361,72 @@
           }
         }
       },
+      "RelationshipDto": {
+        "type": "object",
+        "description": "Stored relationship with decrypted care notes (ciphertext never leaves\nthe server).",
+        "required": [
+          "id",
+          "name",
+          "ring",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "cadence_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Enforced cadence in days."
+          },
+          "communication_style": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Preferred communication style."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "last_contact_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Most recent logged touch instant."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decrypted care notes."
+          },
+          "ring": {
+            "type": "string",
+            "description": "household | close_kin | extended_kin | mentors | professional_network."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update instant."
+          }
+        }
+      },
       "ResetPasswordRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/reset-password` body.",
@@ -6401,6 +9450,20 @@
           }
         }
       },
+      "RestockRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/health/regimens/{id}/restock` body.",
+        "required": [
+          "pills_added"
+        ],
+        "properties": {
+          "pills_added": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pills added by the pharmacy refill."
+          }
+        }
+      },
       "RevokeDeviceResponse": {
         "type": "object",
         "description": "`POST /api/v1/devices/{id}/revoke` response.",
@@ -6417,6 +9480,35 @@
           "revoked": {
             "type": "boolean",
             "description": "Always true on success (absence is a 404 Problem Details)."
+          }
+        }
+      },
+      "RippleShiftDto": {
+        "type": "object",
+        "description": "One shifted slot from the late-dose ripple.",
+        "required": [
+          "regimen_id",
+          "name",
+          "original_scheduled_for",
+          "new_scheduled_for"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Human label."
+          },
+          "new_scheduled_for": {
+            "type": "string",
+            "description": "Safe slot time after the ripple."
+          },
+          "original_scheduled_for": {
+            "type": "string",
+            "description": "Slot time before the ripple."
+          },
+          "regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Regimen whose slot moves."
           }
         }
       },
@@ -6450,6 +9542,128 @@
             "type": "string",
             "format": "uuid",
             "description": "Source proposal id."
+          }
+        }
+      },
+      "StackProposalDto": {
+        "type": "object",
+        "description": "Deterministic safe-stack proposal.",
+        "required": [
+          "regimen_id",
+          "name",
+          "proposed_anchor",
+          "rationale"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Human label."
+          },
+          "proposed_anchor": {
+            "type": "string",
+            "description": "Proposed anchor."
+          },
+          "proposed_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Proposed instant when clock-bound."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Rationale."
+          },
+          "regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Regimen being proposed."
+          }
+        }
+      },
+      "StackSlotDto": {
+        "type": "object",
+        "description": "One slot in the deterministic daily stack.",
+        "required": [
+          "regimen_id",
+          "name",
+          "regimen_type",
+          "active_ingredients",
+          "group",
+          "shifted_by_conflict"
+        ],
+        "properties": {
+          "active_ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Active ingredients."
+          },
+          "fasted_buffer_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Fasted buffer minutes."
+          },
+          "food_rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Food rule."
+          },
+          "group": {
+            "type": "string",
+            "description": "Group label."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human label."
+          },
+          "pills_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Remaining pills."
+          },
+          "regimen_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning regimen."
+          },
+          "regimen_type": {
+            "type": "string",
+            "description": "Urgency tier."
+          },
+          "scheduled_for": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resolved scheduled instant."
+          },
+          "shifted_by_conflict": {
+            "type": "boolean",
+            "description": "True when a conflict shifted this slot."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Logged status today when present."
+          },
+          "timing_anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Timing anchor."
           }
         }
       },
@@ -6627,6 +9841,39 @@
             "type": "integer",
             "format": "int64",
             "description": "Work Maintenance seconds."
+          }
+        }
+      },
+      "TinyHabitPresetDto": {
+        "type": "object",
+        "description": "One Quran/Adhkar tiny-habit preset.",
+        "required": [
+          "key",
+          "title_en",
+          "title_ar",
+          "anchor_event",
+          "seed_action"
+        ],
+        "properties": {
+          "anchor_event": {
+            "type": "string",
+            "description": "Anchor event key."
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable preset key."
+          },
+          "seed_action": {
+            "type": "string",
+            "description": "Tiny seed action."
+          },
+          "title_ar": {
+            "type": "string",
+            "description": "Arabic title."
+          },
+          "title_en": {
+            "type": "string",
+            "description": "English title."
           }
         }
       },
@@ -6872,6 +10119,236 @@
           }
         }
       },
+      "UpdateLabResultRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/health/labs/results/{lab_id}` body; empty strings clear\nnullable fields.",
+        "properties": {
+          "biomarker_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New biomarker key."
+          },
+          "next_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New next due date; empty clears it."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New notes; empty clears them."
+          },
+          "panel_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New panel name."
+          },
+          "ref_high": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New upper reference bound; empty clears it."
+          },
+          "ref_low": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New lower reference bound; empty clears it."
+          },
+          "tested_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New test instant; empty clears it."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New unit; empty clears it."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New value as decimal string; empty clears it."
+          }
+        }
+      },
+      "UpdateRegimenRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/health/regimens/{id}` body; omitted fields are unchanged.",
+        "properties": {
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Activate / deactivate."
+          },
+          "active_ingredients": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Replacement ingredient tags."
+          },
+          "brand_consistency_required": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "New brand-consistency flag."
+          },
+          "dosage_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New dose amount; empty string clears it."
+          },
+          "dosage_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New dose unit; empty string clears it."
+          },
+          "estimated_pack_cost_egp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New estimated pack cost; empty string clears it."
+          },
+          "fasted_buffer_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "New fasted buffer; 0 clears it."
+          },
+          "food_rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New food rule; empty string clears it."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New human label."
+          },
+          "pack_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "New pack size."
+          },
+          "pills_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "New remaining pills."
+          },
+          "primary_category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "New category tag."
+          },
+          "refill_threshold_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "New refill threshold."
+          },
+          "regimen_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New urgency tier."
+          },
+          "timing_anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New timing anchor; empty string clears it."
+          }
+        }
+      },
+      "UpdateRelationshipRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/spiritual/relationships/{id}` body; omitted fields are\nunchanged. `notes: \"\"` clears stored notes; `cadence_days: null` clears the\ncadence.",
+        "properties": {
+          "cadence_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "New cadence (`null` clears it; omitted leaves it untouched)."
+          },
+          "communication_style": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New communication style; empty string clears."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New display name."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Replacement plaintext notes; empty string clears."
+          },
+          "ring": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New ring."
+          }
+        }
+      },
       "UpsertAnchorRequest": {
         "type": "object",
         "description": "`POST /api/v1/memory-anchors` body.",
@@ -6953,6 +10430,88 @@
               "$ref": "#/components/schemas/WorkspaceDto"
             },
             "description": "Registered workspaces, secrets redacted."
+          }
+        }
+      },
+      "ZakatHawlResponse": {
+        "type": "object",
+        "description": "`GET /api/v1/spiritual/zakat/hawl` response.",
+        "required": [
+          "anchor_date",
+          "as_of",
+          "completion_date",
+          "hawl_complete",
+          "days_remaining",
+          "zakatable",
+          "net_zakatable",
+          "nisab_egp",
+          "zakat_rate"
+        ],
+        "properties": {
+          "anchor_date": {
+            "type": "string",
+            "format": "date",
+            "description": "User-supplied anchor date."
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "description": "Evaluation date."
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date",
+            "description": "`anchor_date + 354 days`."
+          },
+          "days_remaining": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Days remaining until completion (`0` once complete)."
+          },
+          "hawl_complete": {
+            "type": "boolean",
+            "description": "True when the lunar year has completed."
+          },
+          "net_zakatable": {
+            "type": "string",
+            "description": "Exact zakatable net total (decimal string)."
+          },
+          "nisab_egp": {
+            "type": "string",
+            "description": "User-supplied nisab (decimal string)."
+          },
+          "zakat_due": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact 2.5% due when complete and above nisab (decimal string)."
+          },
+          "zakat_rate": {
+            "type": "string",
+            "description": "Applied rate (decimal string `0.025`)."
+          },
+          "zakatable": {
+            "$ref": "#/components/schemas/ZakatableAssetsDto",
+            "description": "Exact asset breakdown."
+          }
+        }
+      },
+      "ZakatableAssetsDto": {
+        "type": "object",
+        "description": "Exact zakatable asset breakdown.",
+        "required": [
+          "liquid_cash",
+          "semi_liquid"
+        ],
+        "properties": {
+          "liquid_cash": {
+            "type": "string",
+            "description": "Sum of EGP account balances."
+          },
+          "semi_liquid": {
+            "type": "string",
+            "description": "Sum of liquid_cash/semi_liquid asset median values."
           }
         }
       }

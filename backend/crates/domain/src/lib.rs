@@ -8,6 +8,7 @@ pub mod health_habits;
 pub mod identity;
 pub mod notifications;
 pub mod prayer;
+pub mod spiritual_relations;
 pub mod time_focus;
 
 /// Outcome of one dependency readiness probe.
