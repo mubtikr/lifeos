@@ -108,7 +108,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     );
                 }
             }
-            tokio::time::sleep(Duration::from_secs(3 * attempt.min(10))).await;
+            tokio::time::sleep(Duration::from_secs(3 * u64::from(attempt.min(10)))).await;
         }
         tracing::error!("migrations did not apply after 30 attempts — /health/ready will stay degraded");
     });
