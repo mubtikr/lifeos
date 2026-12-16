@@ -110,7 +110,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             tokio::time::sleep(Duration::from_secs(3 * u64::from(attempt.min(10)))).await;
         }
-        tracing::error!("migrations did not apply after 30 attempts — /health/ready will stay degraded");
+        tracing::error!(
+            "migrations did not apply after 30 attempts — /health/ready will stay degraded"
+        );
     });
     let redis_client = redis::Client::open(valkey_url.clone())?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
