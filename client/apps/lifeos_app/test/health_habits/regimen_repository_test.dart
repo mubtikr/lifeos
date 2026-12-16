@@ -123,20 +123,22 @@ void main() {
         gateway.logDoseCalls[0].clientEventId,
         gateway.logDoseCalls[1].clientEventId,
       );
-      expect(
-        gateway.logDoseCalls[0].scheduledFor,
-        '2026-12-16T00:00:00.000Z',
+      final localMidnightUtc = DateTime(2026, 12, 16).toUtc().toIso8601String();
+      expect(gateway.logDoseCalls[0].scheduledFor, localMidnightUtc);
+      expect(gateway.logDoseCalls[1].scheduledFor, localMidnightUtc);
+      // Local 00:30 must stay on the local civil day (not yesterday's UTC day).
+      final afterMidnight = await repository.logDose(
+        unscheduled,
+        takenAt: DateTime(2026, 12, 16, 0, 30),
       );
-      expect(
-        gateway.logDoseCalls[1].scheduledFor,
-        '2026-12-16T00:00:00.000Z',
-      );
+      expect(afterMidnight.regimenId, 'reg-prn');
+      expect(gateway.logDoseCalls[2].scheduledFor, localMidnightUtc);
       final nextDay = await repository.logDose(
         unscheduled,
-        takenAt: DateTime.utc(2026, 12, 17, 7),
+        takenAt: DateTime(2026, 12, 17, 7),
       );
       expect(
-        gateway.logDoseCalls[2].clientEventId,
+        gateway.logDoseCalls[3].clientEventId,
         isNot(gateway.logDoseCalls[0].clientEventId),
       );
       expect(nextDay.regimenId, 'reg-prn');

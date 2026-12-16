@@ -9,6 +9,7 @@ analyzer:
     - lib/api/**
     - lib/auth/**
     - lib/model/**
+    - build/**
 
 language:
   strict-casts: true

@@ -139,7 +139,7 @@ class RegimenStackCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(
                 bottom: LifeOSTokens.spaceXs,
               ),
-              child: Text(
+              child: LifeOsTabularText(
                 strings.rippleShiftLine(
                   shift.name,
                   shift.newScheduledFor == null

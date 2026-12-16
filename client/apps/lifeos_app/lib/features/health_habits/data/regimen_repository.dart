@@ -196,9 +196,10 @@ class CachedRegimenRepository implements RegimenRepository {
     // Anchor-less slots (`fixed_time`/unscheduled) come back with
     // `scheduled_for: null`; seeding from the tap instant would change the
     // idempotency key on every tap and allow double-logging. Use a stable
-    // per-UTC-day seed instead (Doc 07 §6.7-59).
+    // per-local-civil-day seed instead (Doc 07 §6.7-59).
     final scheduledFor =
-        slot.scheduledFor?.toUtc().toIso8601String() ?? utcDaySeedIso(takenAt);
+        slot.scheduledFor?.toUtc().toIso8601String() ??
+        localDaySeedIso(takenAt);
     final clientEventId = regimenDoseEventId(
       regimenId: slot.regimenId,
       scheduledForIso: scheduledFor,

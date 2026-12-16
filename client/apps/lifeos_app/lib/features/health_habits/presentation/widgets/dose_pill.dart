@@ -96,7 +96,7 @@ class DosePill extends StatelessWidget {
         horizontal: LifeOSTokens.spaceSm,
       ),
       alignment: AlignmentDirectional.center,
-      child: Text(
+      child: LifeOsTabularText(
         _label(strings),
         style: theme.textTheme.labelMedium?.copyWith(color: textColor),
       ),

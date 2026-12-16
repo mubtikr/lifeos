@@ -24,13 +24,14 @@ int minutesUntil(DateTime from, DateTime to) {
   return (diff.inSeconds / Duration.secondsPerMinute).ceil();
 }
 
-/// Today's UTC civil date as `YYYY-MM-DD` (the query parameter the stack and
-/// logs endpoints expect — server defaults use the UTC day).
-String todayUtcDate(DateTime now) {
-  final utc = now.toUtc();
+/// The user's local civil date as `YYYY-MM-DD` — the `date` query parameter
+/// the stack and logs endpoints resolve through the user's timezone
+/// (`local_day_bounds`). Deriving it from UTC would send yesterday's date
+/// around local midnight.
+String todayLocalDate(DateTime now) {
   String two(int value) => value.toString().padLeft(2, '0');
-  final year = utc.year.toString().padLeft(4, '0');
-  return '$year-${two(utc.month)}-${two(utc.day)}';
+  final year = now.year.toString().padLeft(4, '0');
+  return '$year-${two(now.month)}-${two(now.day)}';
 }
 
 /// Human label for a regimen urgency tier wire value.

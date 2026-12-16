@@ -364,7 +364,7 @@ void main() {
       expect(formatClock(DateTime(2026, 12, 16, 7, 5)), '07:05');
       expect(formatShortDate(DateTime(2026, 12, 16)), '2026-12-16');
       expect(
-        todayUtcDate(DateTime.utc(2026, 12, 16, 23, 59)),
+        todayLocalDate(DateTime(2026, 12, 16, 23, 59)),
         '2026-12-16',
       );
       expect(biomarkerLabel('tsh'), 'TSH');

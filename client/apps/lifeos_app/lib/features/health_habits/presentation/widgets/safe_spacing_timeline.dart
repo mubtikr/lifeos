@@ -210,7 +210,7 @@ class SafeSpacingTimeline extends StatelessWidget {
                   ),
                   const SizedBox(width: LifeOSTokens.spaceXs),
                   Expanded(
-                    child: Text(
+                    child: LifeOsTabularText(
                       strings.spacingWindowLabel(
                         slot.name,
                         formatClock(slot.scheduledFor!),

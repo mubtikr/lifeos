@@ -118,7 +118,7 @@ class ConflictAlertCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(
                 bottom: LifeOSTokens.spaceXs,
               ),
-              child: Text(
+              child: LifeOsTabularText(
                 strings.proposalLine(
                   proposal.name,
                   strings.timingAnchorOptionLabel(proposal.proposedAnchor),
@@ -142,7 +142,7 @@ class ConflictAlertCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(
                 bottom: LifeOSTokens.spaceXs / 2,
               ),
-              child: Text(
+              child: LifeOsTabularText(
                 strings.rippleShiftLine(
                   shift.name,
                   shift.newScheduledFor == null

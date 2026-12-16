@@ -219,7 +219,7 @@ class RegimenStackController extends _$RegimenStackController {
 
   Future<RegimenStackState> _load() async {
     final repository = await ref.watch(regimenRepositoryProvider.future);
-    final date = todayUtcDate(DateTime.now());
+    final date = todayLocalDate(DateTime.now());
     try {
       final snapshot = await repository.loadStack(date: date);
       var labs = const <LabResultView>[];
