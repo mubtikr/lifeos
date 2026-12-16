@@ -10,6 +10,8 @@ import WidgetKit
 /// observe the same state even when ActivityKit itself is unavailable.
 final class WidgetLiveActivityHost: WidgetLiveActivityService {
   private let store: HighlightSnapshotStore
+  /// Expiry task that ends the Fasted Buffer Live Activity exactly at safeAt.
+  private var regimenBufferExpiryTask: Task<Void, Never>?
 
   init(store: HighlightSnapshotStore = HighlightSnapshotStore()) {
     self.store = store
@@ -96,14 +98,18 @@ final class WidgetLiveActivityHost: WidgetLiveActivityService {
       )
     }
     if #available(iOS 17.0, *) {
+      // Cancel any previous expiry and end stale activities first (also
+      // clears a lapsed activity left from an earlier launch when safeAt is
+      // already past).
+      regimenBufferExpiryTask?.cancel()
+      regimenBufferExpiryTask = nil
+      for activity in Activity<RegimenBufferActivityAttributes>.activities {
+        await activity.end(nil, dismissalPolicy: .immediate)
+      }
       let now = Date()
       // A lapsed buffer is never shown: nothing to count down.
       guard safeAt > now else {
         return
-      }
-      // One fasted buffer activity at a time: replace any stale one first.
-      for activity in Activity<RegimenBufferActivityAttributes>.activities {
-        await activity.end(nil, dismissalPolicy: .immediate)
       }
       let attributes = RegimenBufferActivityAttributes(
         regimenName: regimenName
@@ -114,11 +120,22 @@ final class WidgetLiveActivityHost: WidgetLiveActivityService {
       )
       do {
         let content = ActivityContent(state: state, staleDate: safeAt)
-        _ = try Activity.request(
+        let activity = try Activity.request(
           attributes: attributes,
           content: content,
           pushType: nil
         )
+        // `staleDate` only marks the activity stale; schedule an explicit end
+        // at the safe minute so the Lock Screen / Dynamic Island stops at
+        // safeAt instead of showing a stale 0:00 card.
+        let remaining = max(0, safeAt.timeIntervalSinceNow)
+        regimenBufferExpiryTask = Task {
+          try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+          guard !Task.isCancelled else {
+            return
+          }
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
       } catch {
         // Live Activities disabled by the user or unsupported on the host;
         // the in-app Temporal Horizon pill remains the source of truth.
@@ -127,6 +144,8 @@ final class WidgetLiveActivityHost: WidgetLiveActivityService {
   }
 
   func endRegimenBufferLiveActivity() async throws {
+    regimenBufferExpiryTask?.cancel()
+    regimenBufferExpiryTask = nil
     if #available(iOS 17.0, *) {
       for activity in Activity<RegimenBufferActivityAttributes>.activities {
         await activity.end(nil, dismissalPolicy: .immediate)

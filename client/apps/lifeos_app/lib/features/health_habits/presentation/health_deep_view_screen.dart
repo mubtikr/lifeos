@@ -55,34 +55,34 @@ class _HealthDeepViewScreenState extends ConsumerState<HealthDeepViewScreen> {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final async = ref.watch(healthHabitsControllerProvider);
-    final isData = switch (async) {
-      AsyncData<HealthHabitsState>(:final value) => value is HealthHabitsData,
-      _ => false,
-    };
 
-    final body = switch (async) {
-      AsyncLoading<HealthHabitsState>() => _HealthLoading(strings: strings),
-      AsyncError<HealthHabitsState>() => _HealthError(
-        strings: strings,
-        onRetry: () => ref.invalidate(healthHabitsControllerProvider),
-      ),
-      AsyncData<HealthHabitsState>(:final value) => switch (value) {
-        HealthHabitsLoading() => _HealthLoading(strings: strings),
-        HealthHabitsEmpty() => _HealthEmpty(strings: strings),
-        HealthHabitsError() => _HealthError(
-          strings: strings,
-          onRetry: () => ref.invalidate(healthHabitsControllerProvider),
-        ),
-        final HealthHabitsData data =>
-          isData && _section == HealthDeepViewSection.regimenLabs
-              ? const RegimenLabsSection()
-              : _HealthDataView(
-                  data: data,
-                  offline: value is HealthHabitsOffline,
-                  ref: ref,
-                ),
-      },
-    };
+    // The Regimen & Labs sub-tab owns its own provider and must stay
+    // reachable even while the habits side is loading, empty (fresh user),
+    // or errored — otherwise a user with only regimens could never log one.
+    final body = _section == HealthDeepViewSection.regimenLabs
+        ? const RegimenLabsSection()
+        : switch (async) {
+            AsyncLoading<HealthHabitsState>() => _HealthLoading(
+              strings: strings,
+            ),
+            AsyncError<HealthHabitsState>() => _HealthError(
+              strings: strings,
+              onRetry: () => ref.invalidate(healthHabitsControllerProvider),
+            ),
+            AsyncData<HealthHabitsState>(:final value) => switch (value) {
+              HealthHabitsLoading() => _HealthLoading(strings: strings),
+              HealthHabitsEmpty() => _HealthEmpty(strings: strings),
+              HealthHabitsError() => _HealthError(
+                strings: strings,
+                onRetry: () => ref.invalidate(healthHabitsControllerProvider),
+              ),
+              final HealthHabitsData data => _HealthDataView(
+                data: data,
+                offline: value is HealthHabitsOffline,
+                ref: ref,
+              ),
+            },
+          };
 
     return Scaffold(
       backgroundColor: dark
@@ -99,13 +99,11 @@ class _HealthDeepViewScreenState extends ConsumerState<HealthDeepViewScreen> {
           children: [
             Text(strings.title, style: theme.textTheme.headlineSmall),
             const SizedBox(height: LifeOSTokens.spaceSm),
-            if (isData) ...[
-              HealthSectionSwitch(
-                section: _section,
-                onChanged: (section) => setState(() => _section = section),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-            ],
+            HealthSectionSwitch(
+              section: _section,
+              onChanged: (section) => setState(() => _section = section),
+            ),
+            const SizedBox(height: LifeOSTokens.spaceSm),
             body,
           ],
         ),

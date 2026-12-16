@@ -20,6 +20,7 @@ class RegimenGroupBlock extends StatelessWidget {
     required this.busy,
     required this.onTake,
     required this.onTakeAll,
+    this.busyRegimenIds = const {},
     super.key,
   });
 
@@ -28,6 +29,9 @@ class RegimenGroupBlock extends StatelessWidget {
 
   /// True while this group's take-all fan-out is in flight (buttons disabled).
   final bool busy;
+
+  /// Regimen ids whose single-dose log is in flight (their pill is inert).
+  final Set<String> busyRegimenIds;
 
   /// Called when one pending pill is tapped.
   final ValueChanged<RegimenSlotView> onTake;
@@ -76,7 +80,12 @@ class RegimenGroupBlock extends StatelessWidget {
               DosePill(
                 slot: slot,
                 accentFasted: accentFasted,
-                onTap: slot.canTake && !busy ? () => onTake(slot) : null,
+                onTap:
+                    slot.canTake &&
+                        !busy &&
+                        !busyRegimenIds.contains(slot.regimenId)
+                    ? () => onTake(slot)
+                    : null,
               ),
           ],
         ),

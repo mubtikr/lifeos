@@ -72,29 +72,37 @@ class RegimenSlotSection extends ConsumerWidget {
           retryLabel: strings.retry,
           onRetry: () => ref.invalidate(regimenStackControllerProvider),
         ),
-        RegimenStackData(:final stack, :final pendingGroupKeys) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < stack.groups.length; i++) ...[
-              RegimenGroupBlock(
-                group: stack.groups[i],
-                busy: pendingGroupKeys.contains(stack.groups[i].key),
-                onTake: (slot) {
-                  _haptic(ref);
-                  ref.read(regimenStackControllerProvider.notifier).take(slot);
-                },
-                onTakeAll: (group) {
-                  _haptic(ref);
-                  ref
-                      .read(regimenStackControllerProvider.notifier)
-                      .takeAll(group);
-                },
-              ),
-              if (i < stack.groups.length - 1)
-                const SizedBox(height: LifeOSTokens.spaceXs),
+        RegimenStackData(
+          :final stack,
+          :final pendingGroupKeys,
+          :final pendingRegimenIds,
+        ) =>
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < stack.groups.length; i++) ...[
+                RegimenGroupBlock(
+                  group: stack.groups[i],
+                  busy: pendingGroupKeys.contains(stack.groups[i].key),
+                  busyRegimenIds: pendingRegimenIds,
+                  onTake: (slot) {
+                    _haptic(ref);
+                    ref
+                        .read(regimenStackControllerProvider.notifier)
+                        .take(slot);
+                  },
+                  onTakeAll: (group) {
+                    _haptic(ref);
+                    ref
+                        .read(regimenStackControllerProvider.notifier)
+                        .takeAll(group);
+                  },
+                ),
+                if (i < stack.groups.length - 1)
+                  const SizedBox(height: LifeOSTokens.spaceXs),
+              ],
             ],
-          ],
-        ),
+          ),
       },
     };
 

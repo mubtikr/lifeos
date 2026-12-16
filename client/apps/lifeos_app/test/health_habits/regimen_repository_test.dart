@@ -98,6 +98,51 @@ void main() {
       );
     });
 
+    test('anchor-less slots keep one stable daily idempotency key', () async {
+      const unscheduled = RegimenSlotView(
+        regimenId: 'reg-prn',
+        name: 'Paracetamol',
+        regimenType: 'as_needed_prn',
+        group: SlotGroupKey.unscheduled,
+        groupWire: 'unscheduled',
+        scheduledFor: null,
+        status: DoseStatus.pending,
+        shiftedByConflict: false,
+        foodRule: 'any',
+      );
+      final firstTap = await repository.logDose(
+        unscheduled,
+        takenAt: DateTime.utc(2026, 12, 16, 7),
+      );
+      final secondTap = await repository.logDose(
+        unscheduled,
+        takenAt: DateTime.utc(2026, 12, 16, 7, 0, 7),
+      );
+      expect(gateway.logDoseCalls, hasLength(2));
+      expect(
+        gateway.logDoseCalls[0].clientEventId,
+        gateway.logDoseCalls[1].clientEventId,
+      );
+      expect(
+        gateway.logDoseCalls[0].scheduledFor,
+        '2026-12-16T00:00:00.000Z',
+      );
+      expect(
+        gateway.logDoseCalls[1].scheduledFor,
+        '2026-12-16T00:00:00.000Z',
+      );
+      final nextDay = await repository.logDose(
+        unscheduled,
+        takenAt: DateTime.utc(2026, 12, 17, 7),
+      );
+      expect(
+        gateway.logDoseCalls[2].clientEventId,
+        isNot(gateway.logDoseCalls[0].clientEventId),
+      );
+      expect(nextDay.regimenId, 'reg-prn');
+      expect(firstTap.regimenId, secondTap.regimenId);
+    });
+
     test('takeAllInSlot fans out once per pending slot only', () async {
       final taken = sampleSlot(
         regimenId: 'reg-taken',

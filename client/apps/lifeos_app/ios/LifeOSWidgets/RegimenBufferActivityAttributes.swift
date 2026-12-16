@@ -6,7 +6,8 @@ import Foundation
 ///
 /// Started when a fasted medication (e.g. Levothyroxine) is logged; the
 /// countdown runs to the exact minute coffee/meal becomes safe (30–60m
-/// window), then the system ends the activity at `staleDate`.
+/// window). `staleDate` marks the content stale, and the host's scheduled
+/// expiry task explicitly ends the activity at `safeAt`.
 @available(iOS 16.1, *)
 struct RegimenBufferActivityAttributes: ActivityAttributes {
   /// Live state of the running fasted buffer.

@@ -52,6 +52,7 @@ sealed class RegimenStackData extends RegimenStackState {
     required this.refillDueIds,
     required this.labsFailed,
     this.pendingGroupKeys = const {},
+    this.pendingRegimenIds = const {},
     this.actionInFlight = false,
   });
 
@@ -75,6 +76,10 @@ sealed class RegimenStackData extends RegimenStackState {
 
   /// Slot groups whose take-all fan-out is currently in flight.
   final Set<SlotGroupKey> pendingGroupKeys;
+
+  /// Regimen ids whose single-dose log is currently in flight (double-tap
+  /// guard, Doc 07 §6.7-59).
+  final Set<String> pendingRegimenIds;
 
   /// True while an Auto-Space / Restock / sheet mutation is in flight.
   final bool actionInFlight;
@@ -102,6 +107,7 @@ sealed class RegimenStackData extends RegimenStackState {
     Set<String>? refillDueIds,
     bool? labsFailed,
     Set<SlotGroupKey>? pendingGroupKeys,
+    Set<String>? pendingRegimenIds,
     bool? actionInFlight,
   });
 }
@@ -117,6 +123,7 @@ final class RegimenStackPopulated extends RegimenStackData {
     required super.refillDueIds,
     required super.labsFailed,
     super.pendingGroupKeys,
+    super.pendingRegimenIds,
     super.actionInFlight,
   });
 
@@ -130,6 +137,7 @@ final class RegimenStackPopulated extends RegimenStackData {
     Set<String>? refillDueIds,
     bool? labsFailed,
     Set<SlotGroupKey>? pendingGroupKeys,
+    Set<String>? pendingRegimenIds,
     bool? actionInFlight,
   }) => RegimenStackPopulated(
     stack: stack ?? this.stack,
@@ -139,6 +147,7 @@ final class RegimenStackPopulated extends RegimenStackData {
     refillDueIds: refillDueIds ?? this.refillDueIds,
     labsFailed: labsFailed ?? this.labsFailed,
     pendingGroupKeys: pendingGroupKeys ?? this.pendingGroupKeys,
+    pendingRegimenIds: pendingRegimenIds ?? this.pendingRegimenIds,
     actionInFlight: actionInFlight ?? this.actionInFlight,
   );
 }
@@ -154,6 +163,7 @@ final class RegimenStackOffline extends RegimenStackData {
     required super.refillDueIds,
     required super.labsFailed,
     super.pendingGroupKeys,
+    super.pendingRegimenIds,
     super.actionInFlight,
   });
 
@@ -167,6 +177,7 @@ final class RegimenStackOffline extends RegimenStackData {
     Set<String>? refillDueIds,
     bool? labsFailed,
     Set<SlotGroupKey>? pendingGroupKeys,
+    Set<String>? pendingRegimenIds,
     bool? actionInFlight,
   }) => RegimenStackOffline(
     stack: stack ?? this.stack,
@@ -176,6 +187,7 @@ final class RegimenStackOffline extends RegimenStackData {
     refillDueIds: refillDueIds ?? this.refillDueIds,
     labsFailed: labsFailed ?? this.labsFailed,
     pendingGroupKeys: pendingGroupKeys ?? this.pendingGroupKeys,
+    pendingRegimenIds: pendingRegimenIds ?? this.pendingRegimenIds,
     actionInFlight: actionInFlight ?? this.actionInFlight,
   );
 }
@@ -277,7 +289,22 @@ class RegimenStackController extends _$RegimenStackController {
   }
 
   /// Logs one slot's dose with its deterministic idempotency key.
+  ///
+  /// A per-regimen in-flight guard makes a double-tap while the request is
+  /// pending a no-op (Doc 07 §6.7-59), on top of the deterministic key.
   Future<bool> take(RegimenSlotView slot) async {
+    final current = state.value;
+    if (current is RegimenStackData &&
+        current.pendingRegimenIds.contains(slot.regimenId)) {
+      return false;
+    }
+    if (current is RegimenStackData) {
+      state = AsyncData(
+        current.copyWith(
+          pendingRegimenIds: {...current.pendingRegimenIds, slot.regimenId},
+        ),
+      );
+    }
     try {
       final repository = await _repository();
       final outcome = await repository.logDose(slot, takenAt: DateTime.now());
@@ -286,6 +313,16 @@ class RegimenStackController extends _$RegimenStackController {
       await _syncBufferActivity();
       return true;
     } on Object {
+      final latest = state.value;
+      if (latest is RegimenStackData &&
+          latest.pendingRegimenIds.contains(slot.regimenId)) {
+        state = AsyncData(
+          latest.copyWith(
+            pendingRegimenIds: {...latest.pendingRegimenIds}
+              ..remove(slot.regimenId),
+          ),
+        );
+      }
       return false;
     }
   }

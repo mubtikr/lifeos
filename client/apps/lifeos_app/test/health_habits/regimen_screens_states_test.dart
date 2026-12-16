@@ -73,6 +73,42 @@ void main() {
     expect(find.text('Daily Energy Readiness'), findsOneWidget);
   });
 
+  testWidgets('fresh-user empty habits state can still open Regimen & Labs', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 3200)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      goldenApp(
+        home: const HealthDeepViewScreen(),
+        variant: goldenVariants[0],
+        overrides: [
+          healthHabitsControllerProvider.overrideWith(
+            () => FixedHealthHabitsController(const HealthHabitsEmpty()),
+          ),
+          regimenStackControllerProvider.overrideWith(
+            () => FixedRegimenStackController(const RegimenStackEmpty()),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.byType(HealthSectionSwitch), findsOneWidget);
+    expect(find.byType(RegimenLabsSection), findsNothing);
+    await tester.tap(find.text('Regimen & Labs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.byType(RegimenLabsSection), findsOneWidget);
+    expect(
+      find.text('Add your first medication or supplement'),
+      findsOneWidget,
+    );
+    expect(find.text('Add regimen'), findsOneWidget);
+  });
+
   testWidgets('loading face shows skeleton shimmer and the disclaimer', (
     tester,
   ) async {

@@ -113,6 +113,36 @@ void main() {
     },
   );
 
+  test('double-tap while a dose log is in flight is ignored', () async {
+    final state = await load() as RegimenStackPopulated;
+    final levo = state.stack.slots.first;
+    final notifier = container.read(regimenStackControllerProvider.notifier);
+    final results = await Future.wait([
+      notifier.take(levo),
+      notifier.take(levo),
+    ]);
+    expect(results.where((ok) => ok), hasLength(1));
+    expect(gateway.logDoseCalls, hasLength(1));
+    final next =
+        container.read(regimenStackControllerProvider).value!
+            as RegimenStackPopulated;
+    expect(next.pendingRegimenIds, isEmpty);
+  });
+
+  test('logging a non-fasted dose ends any running buffer activity', () async {
+    final state = await load() as RegimenStackPopulated;
+    final lunch = state.stack.groups
+        .firstWhere((g) => g.key == SlotGroupKey.withLunch)
+        .slots
+        .first;
+    final ok = await container
+        .read(regimenStackControllerProvider.notifier)
+        .take(lunch);
+    expect(ok, isTrue);
+    expect(host.starts, isEmpty);
+    expect(host.endCalls, 1);
+  });
+
   test('takeAll logs every pending slot in the group', () async {
     final state = await load() as RegimenStackPopulated;
     final morning = state.stack.groups.first;

@@ -23,6 +23,7 @@ class RegimenStackCard extends StatelessWidget {
     required this.onTakeAll,
     required this.onAdd,
     required this.onRetry,
+    this.pendingRegimenIds = const {},
     super.key,
   });
 
@@ -34,6 +35,9 @@ class RegimenStackCard extends StatelessWidget {
 
   /// Groups whose take-all fan-out is in flight.
   final Set<SlotGroupKey> pendingGroupKeys;
+
+  /// Regimen ids whose single-dose log is in flight.
+  final Set<String> pendingRegimenIds;
 
   /// Called when a pending dose pill is tapped.
   final ValueChanged<RegimenSlotView> onTake;
@@ -121,6 +125,7 @@ class RegimenStackCard extends StatelessWidget {
           RegimenGroupBlock(
             group: stack.groups[i],
             busy: pendingGroupKeys.contains(stack.groups[i].key),
+            busyRegimenIds: pendingRegimenIds,
             onTake: onTake,
             onTakeAll: onTakeAll,
           ),

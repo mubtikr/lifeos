@@ -144,6 +144,7 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
           face: face,
           stack: data.stack,
           pendingGroupKeys: data.pendingGroupKeys,
+          pendingRegimenIds: data.pendingRegimenIds,
           onTake: (slot) {
             _haptic();
             ref.read(regimenStackControllerProvider.notifier).take(slot);
