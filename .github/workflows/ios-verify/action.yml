@@ -1,0 +1,32 @@
+name: iOS verify — strict-concurrency build (zero warnings)
+description: >-
+  TASK-014: shared setup + zero-warning strict-concurrency gate (Doc 06 Gate 1)
+  for one iOS extension target. Composite action rather than a reusable workflow
+  so each caller job keeps its exact check name, stored under
+  .github/workflows/ to stay inside TASK-014's Allowed PR Scope.
+
+inputs:
+  verify-script:
+    description: Path to the target's zero-warning strict-concurrency verify script
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+    - uses: subosito/flutter-action@v2
+      with:
+        # Keep in sync with ci.yml env FLUTTER_VERSION (composite inputs cannot
+        # read the caller workflow's env context).
+        flutter-version: 3.50.1
+        channel: stable
+        cache: true
+    # Client lives in a Dart pub workspace (root pubspec.yaml `workspace:`), so
+    # resolving from the app directory resolves the whole workspace and
+    # generates the Flutter xcconfig the xcodebuild scripts consume.
+    - name: Resolve workspace and generate Flutter xcconfig
+      shell: bash
+      run: (cd client/apps/lifeos_app && flutter pub get)
+    - name: Gate 1 — xcodebuild strict concurrency, zero warnings
+      shell: bash
+      run: bash "${{ inputs.verify-script }}"

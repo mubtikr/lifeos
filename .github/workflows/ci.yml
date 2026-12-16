@@ -56,7 +56,7 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-llvm-cov
+          tool: cargo-llvm-cov,cargo-nextest
       # TASK-014: sqlx-cli 0.8.6 has no prebuilt distribution (no binstall
       # metadata, no release assets, no quickinstall binary), so pin a stable
       # cache keyed only on version + features. It survives rust-cache
@@ -84,9 +84,11 @@ jobs:
         run: cargo sqlx prepare --check --workspace
       # TASK-014: one instrumented pass replaces the old `cargo test --workspace`
       # + `cargo llvm-cov` double run (same test suite, Gate 2 still fails on any
-      # test failure, same rust-coverage lcov.info artifact).
-      - name: Gate 2 — full test suite with coverage (single pass)
-        run: cargo llvm-cov --workspace --lcov --output-path lcov.info
+      # test failure, same rust-coverage lcov.info artifact). nextest runs all
+      # test binaries concurrently instead of one binary at a time; the backend
+      # has zero doctests, so nothing is dropped.
+      - name: Gate 2 — full test suite with coverage (single pass, nextest)
+        run: cargo llvm-cov nextest --workspace --lcov --output-path lcov.info
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -149,34 +151,47 @@ jobs:
           path: client/apps/lifeos_app/test/failures/**
 
   # Gate 1 (Swift) — TASK-104 AC-1: Widget extension strict concurrency, zero warnings.
-  # TASK-014: shared setup lives in the reusable ios-verify.yml; the four caller
-  # job names stay byte-identical so branch protection is untouched.
+  # TASK-014: shared setup lives in the composite action .github/workflows/ios-verify
+  # (kept inside .github/workflows/ per Allowed PR Scope); the four job check
+  # names stay byte-identical so branch protection is untouched.
   ios-widgets:
     name: iOS — Widget extension strict-concurrency build (zero warnings)
-    uses: ./.github/workflows/ios-verify.yml
-    with:
-      verify-script: client/apps/lifeos_app/ios/LifeOSWidgets/verify_strict_concurrency.sh
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/workflows/ios-verify
+        with:
+          verify-script: client/apps/lifeos_app/ios/LifeOSWidgets/verify_strict_concurrency.sh
 
   # Gate 1 (Swift) — TASK-105: Focus Shield extensions strict concurrency, zero warnings
   ios-focus-shield:
     name: iOS — Focus Shield extensions strict-concurrency build (zero warnings)
-    uses: ./.github/workflows/ios-verify.yml
-    with:
-      verify-script: client/apps/lifeos_app/ios/FocusShieldExtensions/verify_build.sh
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/workflows/ios-verify
+        with:
+          verify-script: client/apps/lifeos_app/ios/FocusShieldExtensions/verify_build.sh
 
   # Gate 1 (Swift) — TASK-204A: FinanceIntents strict concurrency, zero warnings
   ios-finance-intents:
     name: iOS — FinanceIntents strict-concurrency build (zero warnings)
-    uses: ./.github/workflows/ios-verify.yml
-    with:
-      verify-script: client/apps/lifeos_app/ios/FinanceIntents/verify_build.sh
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/workflows/ios-verify
+        with:
+          verify-script: client/apps/lifeos_app/ios/FinanceIntents/verify_build.sh
 
   # Gate 1 (Swift) — TASK-205B: CalendarBridge (EventKit) strict concurrency, zero warnings
   ios-calendar-bridge:
     name: iOS — CalendarBridge strict-concurrency build (zero warnings)
-    uses: ./.github/workflows/ios-verify.yml
-    with:
-      verify-script: client/apps/lifeos_app/ios/CalendarBridge/verify_build.sh
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/workflows/ios-verify
+        with:
+          verify-script: client/apps/lifeos_app/ios/CalendarBridge/verify_build.sh
 
   # Gate 4 — OpenAPI + Pigeon drift (activates when the first contract lands)
   contracts:
