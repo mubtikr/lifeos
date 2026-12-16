@@ -341,6 +341,7 @@ class _Stage3SeasonScreenState extends ConsumerState<Stage3SeasonScreen> {
                 message: switch (_failure) {
                   NetworkFailure() => l10n.onboardingNetwork,
                   ServerRejectedFailure() => l10n.onboardingServerRejected,
+                  CompletionFailedFailure() => l10n.onboardingCompleteFailed,
                   OnboardingFailure() => l10n.onboardingSubmitError,
                   null => l10n.onboardingSubmitError,
                 },
@@ -351,7 +352,11 @@ class _Stage3SeasonScreenState extends ConsumerState<Stage3SeasonScreen> {
               const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
             else
               LifeOsButton(
-                label: l10n.onboardingFinish,
+                // A calmer retry label when only the completion stamp is left
+                // (TASK-013): the primary CTA re-runs the idempotent call.
+                label: _failure is CompletionFailedFailure
+                    ? l10n.onboardingCompleteRetry
+                    : l10n.onboardingFinish,
                 onPressed: _finish,
               ),
           ],

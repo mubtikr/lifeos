@@ -399,6 +399,8 @@ class ApiClient {
           return MemoryAnchorDto.fromJson(value);
         case 'OAuthCallbackRequest':
           return OAuthCallbackRequest.fromJson(value);
+        case 'OnboardingStatusDto':
+          return OnboardingStatusDto.fromJson(value);
         case 'OwnedHitDto':
           return OwnedHitDto.fromJson(value);
         case 'PaidOptionDto':

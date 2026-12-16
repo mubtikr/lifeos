@@ -1154,6 +1154,18 @@ abstract class AppLocalizations {
   /// **'We couldn\'t save this stage. Try again.'**
   String get onboardingSubmitError;
 
+  /// No description provided for @onboardingCompleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your season is saved, but we couldn\'t confirm completion. Try again to finish.'**
+  String get onboardingCompleteFailed;
+
+  /// No description provided for @onboardingCompleteRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get onboardingCompleteRetry;
+
   /// No description provided for @onboardingFieldRequired.
   ///
   /// In en, this message translates to:

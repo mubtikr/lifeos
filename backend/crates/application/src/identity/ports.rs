@@ -145,6 +145,21 @@ pub trait IdentityStore: Send + Sync {
 
     /// The user's season goals (levels 2–3).
     async fn list_season_goals(&self, user_id: Uuid) -> Result<Vec<GoalRecord>, IdentityError>;
+
+    /// The account's onboarding completion stamp, when one is recorded
+    /// (TASK-013).
+    async fn onboarding_completed_at(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<DateTime<Utc>>, IdentityError>;
+
+    /// Stamps onboarding completion unless it is already stamped and returns
+    /// the stored stamp (idempotent; TASK-013).
+    async fn stamp_onboarding_complete(
+        &self,
+        user_id: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<DateTime<Utc>, IdentityError>;
 }
 
 /// Domain-event port for Module 1.

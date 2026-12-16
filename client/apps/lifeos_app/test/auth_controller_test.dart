@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:api_client/api.dart';
@@ -12,7 +13,16 @@ import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/core/realtime/lifeos_realtime.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
+import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart'
+    hide NetworkFailure;
 import 'package:shared_preferences/shared_preferences.dart';
+
+String _accessJwtFor(String sub) {
+  String encode(String payload) =>
+      base64Url.encode(utf8.encode(payload)).replaceAll('=', '');
+  return '${encode('{"alg":"EdDSA"}')}.${encode('{"sub":"$sub"}')}.sig';
+}
 
 TokenResponse _token(String access) => TokenResponse(
   accessToken: access,
@@ -116,10 +126,53 @@ class _FakePairing extends PairingGateway {
   }
 }
 
+class _FakeOnboardingGateway implements OnboardingGateway {
+  _FakeOnboardingGateway({this.error});
+
+  final Exception? error;
+  int statusCalls = 0;
+
+  @override
+  Future<OnboardingStatus> fetchOnboardingStatus() async {
+    statusCalls++;
+    if (error != null) throw error!;
+    return const OnboardingStatus(
+      completed: true,
+      completedAt: '2026-12-16T12:00:00Z',
+    );
+  }
+
+  @override
+  Future<OnboardingStatus> completeOnboarding() async =>
+      const OnboardingStatus(completed: true);
+
+  @override
+  Future<void> putProfile(Map<String, Object?> body) async {}
+
+  @override
+  Future<void> putPillars(List<Map<String, Object?>> pillars) async {}
+
+  @override
+  Future<void> putGoals({
+    required List<Map<String, Object?>> bossFights,
+    required List<Map<String, Object?>> dailyLevers,
+  }) async {}
+
+  @override
+  Future<Map<String, dynamic>> fetchProfile() async => {'id': 'profile'};
+
+  @override
+  Future<List<Object?>> fetchPillars() async => const [];
+
+  @override
+  Future<List<Object?>> fetchGoals() async => const [];
+}
+
 ProviderContainer _container({
   required _FakeAuthApi authApi,
   _FakePairRequest? pairRequest,
   _FakePairing? pairing,
+  _FakeOnboardingGateway? onboardingGateway,
 }) {
   final db = LifeOsDatabase(NativeDatabase.memory());
   return ProviderContainer(
@@ -131,6 +184,9 @@ ProviderContainer _container({
       ),
       pairingGatewayProvider.overrideWithValue(
         pairing ?? _FakePairing(null),
+      ),
+      onboardingGatewayProvider.overrideWithValue(
+        onboardingGateway ?? _FakeOnboardingGateway(),
       ),
     ],
   );
@@ -503,38 +559,108 @@ void main() {
     },
   );
 
-  test('acceptPairing signs the Mac in with its own tokens only', () async {
-    final container = _container(authApi: _FakeAuthApi(null));
-    addTearDown(container.dispose);
-    await container.read(authControllerProvider.future);
-    final notifier = container.read(authControllerProvider.notifier);
-    await notifier.acceptPairing(
-      const PairingCompletion(
-        deviceId: 'mac-1',
-        deviceName: 'MacBook Pro',
-        phoneDeviceName: "Hesham's iPhone",
-        accessToken: 'mac-access',
-        refreshToken: 'mac-refresh',
-        expiresIn: 900,
-      ),
-    );
-    final session = AuthSession();
-    final tokens = await session.read();
-    expect(tokens?.accessToken, 'mac-access');
-    expect(tokens?.refreshToken, 'mac-refresh');
-    expect(await session.pairedDeviceId(), 'mac-1');
-    expect(
-      container.read(authControllerProvider).value?.isSignedIn,
-      isTrue,
-    );
+  test(
+    'acceptPairing signs the Mac in with its own tokens and seeds the '
+    'server-backed completion cache (TASK-013)',
+    () async {
+      final gateway = _FakeOnboardingGateway();
+      final container = _container(
+        authApi: _FakeAuthApi(null),
+        onboardingGateway: gateway,
+      );
+      addTearDown(container.dispose);
+      await container.read(authControllerProvider.future);
+      final notifier = container.read(authControllerProvider.notifier);
+      final accessToken = _accessJwtFor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+      await notifier.acceptPairing(
+        PairingCompletion(
+          deviceId: 'mac-1',
+          deviceName: 'MacBook Pro',
+          phoneDeviceName: "Hesham's iPhone",
+          accessToken: accessToken,
+          refreshToken: 'mac-refresh',
+          expiresIn: 900,
+        ),
+      );
+      final session = AuthSession();
+      final tokens = await session.read();
+      expect(tokens?.accessToken, accessToken);
+      expect(tokens?.refreshToken, 'mac-refresh');
+      expect(await session.pairedDeviceId(), 'mac-1');
+      expect(
+        container.read(authControllerProvider).value?.isSignedIn,
+        isTrue,
+      );
+      expect(gateway.statusCalls, 1);
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getBool(
+          'onboarding.complete.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        ),
+        isTrue,
+        reason: 'the server confirmed completion seeds the offline cache',
+      );
 
-    // Remote revocation for this Mac signs it out; other ids are ignored.
-    expect(await notifier.handleDeviceRevoked('other-device'), isFalse);
-    expect(container.read(authControllerProvider).value?.isSignedIn, isTrue);
-    expect(await notifier.handleDeviceRevoked('mac-1'), isTrue);
-    expect(await session.read(), isNull);
-    expect(container.read(authControllerProvider).value?.isSignedIn, isFalse);
-  });
+      // Remote revocation for this Mac signs it out; other ids are ignored.
+      expect(await notifier.handleDeviceRevoked('other-device'), isFalse);
+      expect(
+        container.read(authControllerProvider).value?.isSignedIn,
+        isTrue,
+      );
+      expect(await notifier.handleDeviceRevoked('mac-1'), isTrue);
+      expect(await session.read(), isNull);
+      expect(
+        container.read(authControllerProvider).value?.isSignedIn,
+        isFalse,
+      );
+    },
+  );
+
+  test(
+    'acceptPairing never blocks sign-in when the status check fails '
+    '(TASK-013)',
+    () async {
+      final gateway = _FakeOnboardingGateway(
+        error: DioException(
+          requestOptions: RequestOptions(
+            path: '/api/v1/identity/onboarding-status',
+          ),
+          type: DioExceptionType.connectionError,
+        ),
+      );
+      final container = _container(
+        authApi: _FakeAuthApi(null),
+        onboardingGateway: gateway,
+      );
+      addTearDown(container.dispose);
+      await container.read(authControllerProvider.future);
+      final notifier = container.read(authControllerProvider.notifier);
+      await notifier.acceptPairing(
+        PairingCompletion(
+          deviceId: 'mac-2',
+          deviceName: 'MacBook Pro',
+          phoneDeviceName: "Hesham's iPhone",
+          accessToken: _accessJwtFor('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+          refreshToken: 'mac-refresh',
+          expiresIn: 900,
+        ),
+      );
+      expect(
+        container.read(authControllerProvider).value?.isSignedIn,
+        isTrue,
+        reason: 'a failed status check never blocks the paired sign-in',
+      );
+      expect(gateway.statusCalls, 1);
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getBool(
+          'onboarding.complete.bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        ),
+        isNot(isTrue),
+        reason: 'no completion is asserted without a server confirmation',
+      );
+    },
+  );
 
   test('signOut revokes the refresh token and wipes the Keychain', () async {
     final api = _FakeAuthApi(_token('access-1'));

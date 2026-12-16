@@ -23,6 +23,10 @@ pub enum IdentityError {
     /// A named entity does not exist for this user (tenancy-safe 404).
     #[error("{0} was not found")]
     NotFound(&'static str),
+    /// The three wizard stages are not all persisted yet, so the account
+    /// cannot be stamped complete (TASK-013, 409).
+    #[error("onboarding cannot be marked complete yet: {0} is missing")]
+    OnboardingIncomplete(&'static str),
     /// Persistence failure; the driver text is logged, never returned.
     #[error("identity persistence failure: {0}")]
     Store(String),

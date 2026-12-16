@@ -39,7 +39,7 @@ final class AuthControllerProvider
   AuthController create() => AuthController();
 }
 
-String _$authControllerHash() => r'47d701c26f0fb4efb3ac659dfc867766aa587c1e';
+String _$authControllerHash() => r'73b023de017162ae781a38b84694cc587df58c17';
 
 /// Session state plus the auth use-cases the first-run screens call
 /// (Doc 07 §6.1; backend contract shipped by TASK-003).

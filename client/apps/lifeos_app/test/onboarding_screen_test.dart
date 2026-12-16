@@ -27,6 +27,46 @@ class _StubGateway implements OnboardingGateway {
     required List<Map<String, Object?>> bossFights,
     required List<Map<String, Object?>> dailyLevers,
   }) async {}
+
+  @override
+  Future<OnboardingStatus> fetchOnboardingStatus() async =>
+      const OnboardingStatus(completed: true);
+
+  @override
+  Future<OnboardingStatus> completeOnboarding() async =>
+      const OnboardingStatus(completed: true);
+
+  @override
+  Future<Map<String, dynamic>> fetchProfile() async => {'id': 'profile'};
+
+  @override
+  Future<List<Object?>> fetchPillars() async => const [];
+
+  @override
+  Future<List<Object?>> fetchGoals() async => const [];
+}
+
+class _CompletionFailingController extends OnboardingController {
+  @override
+  Future<OnboardingState> build() async =>
+      OnboardingReady(draft: _stage3Draft(), stage: 2);
+
+  @override
+  Future<OnboardingFailure?> complete() async =>
+      const CompletionFailedFailure(UnknownOnboardingFailure());
+}
+
+OnboardingDraft _stage3Draft() {
+  final fight = OnboardingBossFight(
+    id: newUuid(),
+    pillar: 'health',
+    title: 'Run 100 km',
+  );
+  return _seededDraft().copyWith(
+    stage: 2,
+    seasonName: 'Seed Capitalisation Sprint',
+    bossFights: [fight],
+  );
 }
 
 class _StubController extends OnboardingController {
@@ -194,6 +234,39 @@ void main() {
     expect(find.textContaining('6.5'), findsOneWidget);
     expect(find.textContaining('54.5'), findsOneWidget);
   });
+
+  testWidgets(
+    'an unconfirmed server stamp shows calm completion copy and retries via '
+    'the primary CTA (TASK-013 AC2)',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          home: const OnboardingScreen(),
+          overrides: [
+            onboardingControllerProvider.overrideWith(
+              _CompletionFailingController.new,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Active season'), findsOneWidget);
+      final finish = find.text('Enter my season');
+      await tester.ensureVisible(finish);
+      await tester.pumpAndSettle();
+      await tester.tap(finish);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          "Your season is saved, but we couldn't confirm completion. "
+          'Try again to finish.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Enter my season'), findsNothing);
+    },
+  );
 
   testWidgets('Stage 1 survives Arabic RTL without overflow', (tester) async {
     await tester.pumpWidget(

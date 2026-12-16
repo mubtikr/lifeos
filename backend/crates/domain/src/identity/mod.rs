@@ -6,6 +6,7 @@ pub mod audit;
 pub mod chronotype;
 pub mod goal;
 pub mod hours;
+pub mod onboarding;
 pub mod pillar;
 pub mod season;
 pub mod vision;
@@ -19,6 +20,7 @@ pub use goal::{
     MAX_BOSS_FIGHTS, MAX_STARTER_HABITS,
 };
 pub use hours::{WeeklyHours, WeeklyHoursError, HOURS_PER_WEEK};
+pub use onboarding::OnboardingCompletion;
 pub use pillar::{PillarKey, ALL_PILLARS};
 pub use season::{season_changed, ActiveSeason, SeasonError};
 pub use vision::{validate_vision, PillarVision, VisionError};

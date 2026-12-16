@@ -25,6 +25,8 @@ fn openapi_document_is_31_and_lists_every_route() {
         "/api/v1/devices/pair/request",
         "/api/v1/devices/pair/confirm",
         "/api/v1/devices/{device_id}/revoke",
+        "/api/v1/identity/onboarding-status",
+        "/api/v1/identity/onboarding/complete",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
@@ -52,6 +54,7 @@ fn openapi_document_is_31_and_lists_every_route() {
         "ProblemDetails",
         "RegisterRequest",
         "PairConfirmResponse",
+        "OnboardingStatusDto",
     ] {
         assert!(schemas.contains_key(schema), "missing schema {schema}");
     }

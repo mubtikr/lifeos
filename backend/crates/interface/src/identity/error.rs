@@ -33,6 +33,9 @@ pub fn identity_problem(error: &IdentityError, instance: String) -> Response {
         ),
         IdentityError::Validation(_) => (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request"),
         IdentityError::NotFound(_) => (StatusCode::NOT_FOUND, "Not Found", "not_found"),
+        IdentityError::OnboardingIncomplete(_) => {
+            (StatusCode::CONFLICT, "Conflict", "onboarding_incomplete")
+        }
         IdentityError::Store(_) => {
             tracing::error!(%error, "identity persistence failure");
             return ProblemDetails::new(

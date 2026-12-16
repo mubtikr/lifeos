@@ -3731,6 +3731,108 @@
         ]
       }
     },
+    "/api/v1/identity/onboarding-status": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`GET /api/v1/identity/onboarding-status`: whether the signed-in account\nhas completed the 3-stage onboarding wizard (TASK-013, server source of\ntruth for the router gate).",
+        "operationId": "identity_get_onboarding_status",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/identity/onboarding/complete": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "`POST /api/v1/identity/onboarding/complete`: idempotently stamps the\naccount complete once profile, pillar floors and season goals are\npersisted (TASK-013 AC2).",
+        "operationId": "identity_complete_onboarding",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/identity/pillars": {
       "get": {
         "tags": [
@@ -9366,6 +9468,26 @@
           "state": {
             "type": "string",
             "description": "State nonce issued by the authorize-url endpoint (binds to the user)."
+          }
+        }
+      },
+      "OnboardingStatusDto": {
+        "type": "object",
+        "description": "`GET /api/v1/identity/onboarding-status` and\n`POST /api/v1/identity/onboarding/complete` body (TASK-013).",
+        "required": [
+          "completed"
+        ],
+        "properties": {
+          "completed": {
+            "type": "boolean",
+            "description": "True once the account has completed all three onboarding stages."
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When completion was stamped (RFC 3339), when known."
           }
         }
       },

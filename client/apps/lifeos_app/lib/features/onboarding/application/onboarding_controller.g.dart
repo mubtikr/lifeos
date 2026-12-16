@@ -53,9 +53,15 @@ final class OnboardingCompletionStoreProvider
 }
 
 String _$onboardingCompletionStoreHash() =>
-    r'1edd407421a0d43633a5e704c70a665f5a2cdc32';
+    r'786a99e6ee3fc3deff0111dad718d0ac6923c508';
 
 /// Whether the signed-in user has completed onboarding (router gate).
+///
+/// The server is the source of truth (TASK-013): a reinstall or a new device
+/// signs in with a clean local cache and the account's own completion state
+/// decides the landing route, and a second account never inherits a stale
+/// flag. The local flag is written through on every successful read and is
+/// only the offline fallback when the status request cannot be reached (AC5).
 ///
 /// Watches the session state so it rebuilds after sign-in: the provider is
 /// first read before authentication, when the completion key's user id is not
@@ -66,6 +72,12 @@ final onboardingCompleteProvider = OnboardingCompleteProvider._();
 
 /// Whether the signed-in user has completed onboarding (router gate).
 ///
+/// The server is the source of truth (TASK-013): a reinstall or a new device
+/// signs in with a clean local cache and the account's own completion state
+/// decides the landing route, and a second account never inherits a stale
+/// flag. The local flag is written through on every successful read and is
+/// only the offline fallback when the status request cannot be reached (AC5).
+///
 /// Watches the session state so it rebuilds after sign-in: the provider is
 /// first read before authentication, when the completion key's user id is not
 /// known yet.
@@ -74,6 +86,12 @@ final class OnboardingCompleteProvider
     extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
     with $FutureModifier<bool>, $FutureProvider<bool> {
   /// Whether the signed-in user has completed onboarding (router gate).
+  ///
+  /// The server is the source of truth (TASK-013): a reinstall or a new device
+  /// signs in with a clean local cache and the account's own completion state
+  /// decides the landing route, and a second account never inherits a stale
+  /// flag. The local flag is written through on every successful read and is
+  /// only the offline fallback when the status request cannot be reached (AC5).
   ///
   /// Watches the session state so it rebuilds after sign-in: the provider is
   /// first read before authentication, when the completion key's user id is not
@@ -104,7 +122,7 @@ final class OnboardingCompleteProvider
 }
 
 String _$onboardingCompleteHash() =>
-    r'307339729fc1ba0a7b0d2fbf3be2d1baadf19ad0';
+    r'cfa6043bc79e6b54144f9615ab8fea83bf421bad';
 
 /// The per-user draft store over the encrypted Drift cache.
 
@@ -151,7 +169,7 @@ final class OnboardingDraftStoreProvider
 }
 
 String _$onboardingDraftStoreHash() =>
-    r'd23df5b9b1db4f8db8e1421429c9cc6cba150f73';
+    r'7b503bcbba2cafa6fa3bc4b9255fa9ee60def987';
 
 /// The authenticated identity gateway.
 
@@ -237,7 +255,7 @@ final class OnboardingControllerProvider
 }
 
 String _$onboardingControllerHash() =>
-    r'b3c515593e4e22ef53eca10562c4303e04b00f13';
+    r'3438b3080e7bf03c5c7d1fd734035a2816e85c16';
 
 /// Drives the three-stage wizard: draft autosave (AC2), Stage 2 submission
 /// with the Over-Constraint 422 (AC1) and the idempotent completion sync.
