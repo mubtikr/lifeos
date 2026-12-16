@@ -173,7 +173,11 @@ platform :ios do
       output_directory: File.join(ROOT, "build/ios"),
       clean: true,
       export_options: {
-        provisioningProfiles: { IOS_BUNDLE_ID => profile.uuid }
+        # Manual export signing: provisioningProfiles is honored only for
+        # manual style (the archive itself signs automatically with the
+        # DEVELOPMENT_TEAM + the cert/profile installed above).
+        signingStyle: "manual",
+        provisioningProfiles: { IOS_BUNDLE_ID => profile }
       },
       xcargs: "DEVELOPMENT_TEAM=#{ENV.fetch("APPLE_TEAM_ID")}"
     )
