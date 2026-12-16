@@ -58,10 +58,10 @@ class FocusShieldStrings {
   /// Disabled state guidance while Apple reviews the entitlement request.
   String get disabledMessage => _t(
     'Focus Shield is awaiting Apple’s approval of the Family Controls '
-        'entitlement. Laser Mode still works — app blocking turns on '
-        'automatically once Apple approves it.',
+        'entitlement. Laser Mode still works — app blocking turns on in a '
+        'future update once Apple approves it.',
     'درع التركيز بانتظار موافقة آبل على صلاحية Family Controls. وضع الليزر '
-        'يعمل كما هو — سيُفعَّل حجب التطبيقات تلقائياً بعد موافقة آبل.',
+        'يعمل كما هو — سيُفعَّل حجب التطبيقات في تحديث قادم بعد موافقة آبل.',
   );
 
   /// Subtle Offline/Cached banner while bypass entries wait on-device.

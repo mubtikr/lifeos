@@ -91,7 +91,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Focus Shield is coming soon'), findsOneWidget);
-    expect(find.textContaining('Family Controls'), findsOneWidget);
+    expect(
+      find.textContaining('turns on in a future update'),
+      findsOneWidget,
+    );
     expect(find.text('Choose apps to shield'), findsNothing);
     expect(host.pickerCalls, 0);
   });

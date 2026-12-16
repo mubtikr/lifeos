@@ -34,16 +34,27 @@ IOS_EXTENSION_BUNDLE_IDS = [
   "#{IOS_BUNDLE_ID}.ShieldAction",
   "#{IOS_BUNDLE_ID}.DeviceActivityMonitor",
 ].freeze
-# Release (TestFlight/App Store) entitlements. Apple's Family Controls
-# (Distribution) request is pending review, so release builds omit the Family
-# Controls entitlement and ship Focus Shield disabled; Debug/Profile builds
-# keep the development entitlement for direct Xcode/USB installs.
-IOS_RELEASE_ENTITLEMENTS = [
-  "Runner/Runner.Release.entitlements",
-  "FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.Release.entitlements",
-  "FocusShieldExtensions/ShieldAction/ShieldAction.Release.entitlements",
-  "FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.Release.entitlements",
-].freeze
+# Debug/Profile vs Release entitlements per target. Apple's Family Controls
+# (Distribution) request is pending review, so Release (TestFlight/App Store)
+# builds omit the Family Controls entitlement and ship Focus Shield disabled;
+# Debug/Profile builds keep the development entitlement for direct Xcode/USB
+# installs.
+IOS_ENTITLEMENT_TARGETS = {
+  "Runner" => ["Runner/Runner.entitlements", "Runner/Runner.Release.entitlements"],
+  "ShieldConfigurationExtension" => [
+    "FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.entitlements",
+    "FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.Release.entitlements",
+  ],
+  "ShieldActionExtension" => [
+    "FocusShieldExtensions/ShieldAction/ShieldAction.entitlements",
+    "FocusShieldExtensions/ShieldAction/ShieldAction.Release.entitlements",
+  ],
+  "DeviceActivityMonitorExtension" => [
+    "FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.entitlements",
+    "FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.Release.entitlements",
+  ],
+}.freeze
+IOS_RELEASE_ENTITLEMENTS = IOS_ENTITLEMENT_TARGETS.values.map(&:last).freeze
 
 USAGE_KEYS = [
   "NSHealthShareUsageDescription",
@@ -115,7 +126,6 @@ platform :ios do
           "Runner.entitlements must keep the HealthKit entitlement.")
     check(plist_value(ios_entitlements, "com.apple.developer.family-controls.development") == "true",
           "Runner.entitlements must carry com.apple.developer.family-controls.development (direct installs).")
-    project_text = File.read(ios_project)
     IOS_RELEASE_ENTITLEMENTS.each do |relative|
       release_entitlements = File.join(IOS_ROOT, relative)
       lint_plist(release_entitlements)
@@ -124,8 +134,19 @@ platform :ios do
       check(plist_value(release_entitlements, "com.apple.developer.family-controls.development").nil? &&
             plist_value(release_entitlements, "com.apple.developer.family-controls").nil?,
             "#{relative} must not carry Family Controls until Apple approves the Distribution entitlement.")
-      check(project_text.include?("CODE_SIGN_ENTITLEMENTS = #{relative};"),
-            "Runner.xcodeproj Release configuration must use #{relative}.")
+    end
+    require "xcodeproj"
+    project = Xcodeproj::Project.open(File.join(IOS_ROOT, "Runner.xcodeproj"))
+    IOS_ENTITLEMENT_TARGETS.each do |target_name, (dev_entitlements, release_entitlements)|
+      target = project.targets.find { |t| t.name == target_name }
+      check(!target.nil?, "Runner.xcodeproj is missing target #{target_name}.")
+      configs = target.build_configurations.to_h { |c| [c.name, c.build_settings["CODE_SIGN_ENTITLEMENTS"]] }
+      check(configs["Release"] == release_entitlements,
+            "#{target_name} Release must use #{release_entitlements} (got #{configs["Release"].inspect}).")
+      %w[Debug Profile].each do |config_name|
+        check(configs[config_name] == dev_entitlements,
+              "#{target_name} #{config_name} must keep #{dev_entitlements} (got #{configs[config_name].inspect}).")
+      end
     end
     [macos_release, macos_debug].each { |path| lint_plist(path) }
 

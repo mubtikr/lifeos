@@ -79,6 +79,12 @@ class FocusShieldController extends _$FocusShieldController {
 
   /// Clears the shield when the Laser session ends or pauses.
   Future<bool> stopShield() async {
+    if (!_supported) {
+      // No native clear while the shield is disabled/unavailable: the host
+      // call would reach Screen Time APIs without the entitlement.
+      state = _unsupportedState;
+      return true;
+    }
     final cleared = await _host.clearShield();
     if (!cleared) {
       return false;
@@ -93,6 +99,10 @@ class FocusShieldController extends _$FocusShieldController {
     BypassReason reason, {
     required DateTime now,
   }) async {
+    if (!_supported) {
+      state = _unsupportedState;
+      return false;
+    }
     final granted = await _host.grantEmergencyPass(
       minutes: emergencyPassDuration.inMinutes,
       reason: reason.wireCode,

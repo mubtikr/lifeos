@@ -110,9 +110,19 @@ void main() {
 
       expect(await controller.startShield(), isFalse);
       expect(await controller.pickShieldedApps(), isFalse);
+      expect(await controller.stopShield(), isTrue);
+      expect(
+        await controller.grantEmergencyPass(
+          BypassReason.family,
+          now: fixtureNow,
+        ),
+        isFalse,
+      );
       expect(host.authorizationCalls, 0);
       expect(host.appliedShields, isEmpty);
       expect(host.pickerCalls, 0);
+      expect(host.clearCalls, 0);
+      expect(host.emergencyPasses, isEmpty);
       expect(
         container.read(focusShieldControllerProvider),
         isA<FocusShieldDisabled>(),
