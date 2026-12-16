@@ -132,6 +132,49 @@ class WidgetLiveActivityService {
     );
   }
 
+  /// Starts the Fasted Buffer Live Activity (TASK-304B, Doc 07 §6.7-60):
+  /// [regimenName] is the logged fasted medication and [safeAtIso] the exact
+  /// minute coffee/meal becomes safe.
+  Future<void> startRegimenBufferLiveActivity(
+    String regimenName,
+    String safeAtIso,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.native_bridge.WidgetLiveActivityService.startRegimenBufferLiveActivity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[regimenName, safeAtIso],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Ends the Fasted Buffer Live Activity.
+  Future<void> endRegimenBufferLiveActivity() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.native_bridge.WidgetLiveActivityService.endRegimenBufferLiveActivity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
   /// Returns and clears the AppIntents (pause/complete) the widget extension
   /// recorded while the app was in the background.
   Future<List<String>> drainPendingIntents() async {

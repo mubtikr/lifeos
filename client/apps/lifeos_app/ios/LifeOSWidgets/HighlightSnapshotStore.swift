@@ -138,6 +138,8 @@ enum LifeOSWidgetCopy {
   static let pauseButton = "Pause"
   static let completeButton = "Complete"
   static let laserTitle = "Laser Mode"
+  static let fastedWindowTitle = "Fasted window"
+  static let fastedWindowBody = "Coffee/meal safe in"
 
   static func protectingFocus(minutes: Int) -> String {
     "Protecting Focus (\(max(0, minutes))m left)"

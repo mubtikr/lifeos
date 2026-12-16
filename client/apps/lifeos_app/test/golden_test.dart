@@ -4,11 +4,13 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
+import 'health_habits/task304b_support.dart';
 import 'task103b_support.dart';
 
 /// Signed-in stub so the Today goldens render the shell, not the auth gate.
@@ -35,6 +37,9 @@ void main() {
             authControllerProvider.overrideWith(_SignedInAuthController.new),
             todayHomeProvider.overrideWith(
               () => FakeTodayHome(samplePopulatedDay()),
+            ),
+            regimenStackControllerProvider.overrideWith(
+              () => FixedRegimenStackController(emptyRegimenState()),
             ),
           ],
           child: LifeOsApp(

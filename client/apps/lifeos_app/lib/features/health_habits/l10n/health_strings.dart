@@ -9,6 +9,7 @@ library;
 import 'package:lifeos_app/features/health_habits/domain/habit_check_in.dart';
 import 'package:lifeos_app/features/health_habits/domain/habit_stage.dart';
 import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
+import 'package:lifeos_app/features/health_habits/domain/regimen_models.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Health & Habits copy in both supported languages.
@@ -596,6 +597,437 @@ class HealthStrings {
     'finance' => _t('Finance', 'المال'),
     _ => key,
   };
+
+  // ------------------------------------------- Regimen & Labs (TASK-304B)
+
+  /// Deep view section switch: overview tab.
+  String get sectionOverview => _t('Overview', 'نظرة عامة');
+
+  /// Deep view section switch: Regimen & Labs tab.
+  String get sectionRegimenLabs => _t('Regimen & Labs', 'الجدول والمختبرات');
+
+  /// Today Home Card 4 regimen section title.
+  String get regimenCardTitle => _t('Today’s regimen', 'جدول اليوم');
+
+  /// Take All in Slot CTA.
+  String get takeAllInSlot => _t('Take all', 'خذ الكل');
+
+  /// Slot group label for the wire/group key.
+  String slotGroupLabel(SlotGroupKey key) => switch (key) {
+    SlotGroupKey.morningFasted => _t('Morning Fasted', 'صباحاً فارغ'),
+    SlotGroupKey.withLunch => _t('With Lunch', 'مع الغداء'),
+    SlotGroupKey.beforeSleep => _t('Before Sleep', 'قبل النوم'),
+    SlotGroupKey.fixedTime => _t('Fixed time', 'وقت محدد'),
+    SlotGroupKey.unscheduled => _t('Unscheduled', 'غير مجدول'),
+  };
+
+  /// Dose status chip label.
+  String doseStatusLabel(DoseStatus status) => switch (status) {
+    DoseStatus.taken => _t('Taken', 'أُخذ'),
+    DoseStatus.late => _t('Taken · late', 'أُخذ · متأخر'),
+    DoseStatus.skipped => _t('Skipped', 'تم التخطي'),
+    DoseStatus.missed => _t('Missed', 'فائت'),
+    DoseStatus.pending => _t('Not taken', 'لم يُؤخذ'),
+  };
+
+  /// Taken timestamp caption (`Taken · 07:05`).
+  String doseTakenAt(String clock) => _t('Taken · $clock', 'أُخذ · $clock');
+
+  /// Slot pill semantics label.
+  String doseSemantics(String name, String statusLabel) =>
+      _t('$name, $statusLabel', '$name، $statusLabel');
+
+  /// Take All in Slot semantics label.
+  String takeAllSemantics(String groupLabel) =>
+      _t('Take all in $groupLabel', 'خذ الكل في $groupLabel');
+
+  /// Active regimen editor title (new).
+  String get addRegimenTitle => _t('Add regimen', 'إضافة دواء');
+
+  /// Active regimen editor title (edit).
+  String get editRegimenTitle => _t('Edit regimen', 'تعديل الدواء');
+
+  /// Fasted buffer countdown pill (Doc 07 §6.7-60 wording family).
+  String fastedBufferPill(int minutes) => _t(
+    'Fasted window · Coffee/meal safe in ${minutes}m',
+    'نافذة صيام · القهوة/الطعام آمن بعد $minutes د',
+  );
+
+  /// Fasted buffer pill semantics label.
+  String fastedBufferSemantics(String name, int minutes) => _t(
+    'Fasted window after $name. Coffee or meal safe in $minutes minutes.',
+    'نافذة صيام بعد $name. القهوة أو الطعام آمن بعد $minutes دقيقة.',
+  );
+
+  /// Regimen & Labs section title.
+  String get regimenTabTitle => _t('Regimen & Labs', 'الجدول والمختبرات');
+
+  /// Regimen section loading line.
+  String get regimenLoading =>
+      _t('Loading your regimen…', 'جارٍ تحميل الجدول…');
+
+  /// Regimen section empty title.
+  String get regimenEmptyTitle =>
+      _t('Add your first medication or supplement', 'أضف أول دواء أو مكمّل');
+
+  /// Regimen section empty guidance.
+  String get regimenEmptyMessage => _t(
+    'Build your daily stack and we’ll keep absorption spacing calm and safe.',
+    'أنشئ جدولك اليومي وسنحافظ على فواصل الامتصاص بهدوء وأمان.',
+  );
+
+  /// Regimen section empty CTA.
+  String get regimenEmptyCta => _t('Add regimen', 'أضف دواءً');
+
+  /// Regimen section error title.
+  String get regimenErrorTitle =>
+      _t('Couldn’t load your regimen', 'تعذر تحميل الجدول');
+
+  /// Regimen section generic guidance/error message.
+  String get regimenErrorMessage => _t(
+    'Check your connection and try again.',
+    'تحقق من اتصالك ثم أعد المحاولة.',
+  );
+
+  /// Mandatory non-diagnostic regimen disclaimer (Doc 07 §6.7-61,
+  /// Doc 03 §3.4-8).
+  String get regimenDisclaimer => _t(
+    'Educational tracking & standard spacing checks only — always confirm '
+        'medication or supplement changes with your doctor or pharmacist.',
+    'تتبع تعليمي وفحوصات تباعد قياسية فقط — راجع دائماً طبيبك أو صيدليك قبل '
+        'أي تغيير في الدواء أو المكمّل.',
+  );
+
+  /// Daily stack card title (sub-tab).
+  String get regimenStackCardTitle => _t('My daily stack', 'جدولي اليومي');
+
+  /// Add/quiet action for a new regimen.
+  String get regimenAddCta => _t('Add', 'إضافة');
+
+  /// 24-hour spacing timeline card title.
+  String get spacingTimelineTitle =>
+      _t('24-hour safe spacing', 'تباعد آمن على 24 ساعة');
+
+  /// Spacing timeline semantics summary.
+  String spacingTimelineSemantics(int conflicts) => conflicts == 0
+      ? _t(
+          '24-hour spacing timeline with no conflicts.',
+          'خط زمني للتباعد على 24 ساعة بدون تعارضات.',
+        )
+      : _t(
+          '24-hour spacing timeline with $conflicts conflicts.',
+          'خط زمني للتباعد على 24 ساعة مع $conflicts تعارضات.',
+        );
+
+  /// Timeline safe-window segment label.
+  String spacingWindowLabel(String name, String clock) =>
+      _t('$name · $clock', '$name · $clock');
+
+  /// Timeline conflict marker label.
+  String spacingConflictMarker(String a, String b) =>
+      _t('$a ↔ $b · conflict', '$a ↔ $b · تعارض');
+
+  /// Late-dose ripple shift note (fixture #35).
+  String rippleShiftLine(String name, String clock) => _t(
+    '$name shifted to $clock · auto-spaced',
+    'تم تأجيل $name إلى $clock · تباعد تلقائي',
+  );
+
+  /// Conflict alert card title.
+  String get conflictCardTitle =>
+      _t('Spacing conflict alerts', 'تنبيهات تعارض التباعد');
+
+  /// Conflict card error title.
+  String get conflictErrorTitle =>
+      _t('Couldn’t load spacing conflicts', 'تعذر تحميل تعارضات التباعد');
+
+  /// Quiet no-conflict line.
+  String get noConflictsTitle =>
+      _t('No spacing conflicts today', 'لا تعارضات في التباعد اليوم');
+
+  /// Quiet no-conflict guidance.
+  String get noConflictsMessage => _t(
+    'Safe buffers are respected between every item.',
+    'الفجوات الآمنة محفوظة بين كل العناصر.',
+  );
+
+  /// Conflict headline naming both items.
+  String conflictHeadline(String fastedName, String conflictingName) => _t(
+    '$fastedName ↔ $conflictingName',
+    '$fastedName ↔ $conflictingName',
+  );
+
+  /// Severity chip for a conflict.
+  String conflictSeverity(bool critical) => critical
+      ? _t('Prescription-critical conflict', 'تعارض مع دواء حرج')
+      : _t('Absorption conflict', 'تعارض امتصاص');
+
+  /// Required gap line.
+  String requiredGapLabel(int minutes) {
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    final gap = rest == 0 ? '${hours}h' : '${hours}h ${rest}m';
+    return _t('Needs ≥ $gap apart', 'يفصل بينهما ≥ $gap');
+  }
+
+  /// Safe-from proposal line.
+  String safeFromLabel(String clock) => _t('Safe from $clock', 'آمن من $clock');
+
+  /// Proposal arrow line (`Name → anchor · 14:30`).
+  String proposalLine(String name, String target, String? clock) =>
+      clock == null
+      ? _t('$name → $target', '$name → $target')
+      : _t('$name → $target · $clock', '$name → $target · $clock');
+
+  /// One-tap Auto-Space Safely CTA (Doc 07 §6.7-61).
+  String get autoSpaceCta => _t('Auto-Space Safely', 'تباعد آمن تلقائياً');
+
+  /// Safe-stack proposals heading.
+  String get proposalsHeading =>
+      _t('Proposed safe stack', 'الترتيب الآمن المقترح');
+
+  /// Anchor label for a timing-anchor wire value.
+  String timingAnchorOptionLabel(String wire) => switch (wire) {
+    'upon_waking_fasted' => _t('Upon waking (fasted)', 'عند الاستيقاظ (فارغ)'),
+    'after_fajr' => _t('After Fajr', 'بعد الفجر'),
+    'with_breakfast' => _t('With breakfast', 'مع الفطور'),
+    'with_main_meal' => _t('With main meal', 'مع الوجبة الرئيسية'),
+    'after_maghrib' => _t('After Maghrib', 'بعد المغرب'),
+    'before_sleep' => _t('Before sleep', 'قبل النوم'),
+    'fixed_time' => _t('Fixed time', 'وقت محدد'),
+    _ => wire.replaceAll('_', ' '),
+  };
+
+  /// Food-rule label for a wire value.
+  String foodRuleOptionLabel(String wire) => switch (wire) {
+    'empty_stomach' => _t('Empty stomach', 'على معدة فارغة'),
+    'with_meal' => _t('With meal', 'مع الأكل'),
+    'with_fatty_meal' => _t('With a fatty meal', 'مع وجبة دسمة'),
+    'any' => _t('Any', 'أي وقت'),
+    _ => wire.replaceAll('_', ' '),
+  };
+
+  /// Urgency-tier label for a wire value.
+  String regimenTypeOptionLabel(String wire) => switch (wire) {
+    'prescription_critical' => _t('Prescription critical', 'دواء حرج'),
+    'daily_supplement' => _t('Daily supplement', 'مكمل يومي'),
+    'temporary_course' => _t('Temporary course', 'كورس مؤقت'),
+    'as_needed_prn' => _t('As needed', 'عند الحاجة'),
+    _ => wire.replaceAll('_', ' '),
+  };
+
+  // ---------------------------------------------------- Stock & Refill
+
+  /// Stock card title.
+  String get stockTitle => _t('Stock & refill', 'المخزون وإعادة التعبئة');
+
+  /// Stock card error title.
+  String get stockErrorTitle =>
+      _t('Couldn’t load your stock', 'تعذر تحميل المخزون');
+
+  /// Stock empty line.
+  String get stockEmptyTitle =>
+      _t('No stock tracked yet', 'لا مخزون متتبع بعد');
+
+  /// Stock empty line guidance.
+  String get stockEmptyMessage => _t(
+    'Add pill counts when creating a regimen to see refill reminders.',
+    'أضف عدد الأقراص عند إنشاء الدواء لرؤية تذكيرات إعادة التعبئة.',
+  );
+
+  /// Pills left count.
+  String stockCount(int pills) => _t('$pills pills left', 'بقي $pills قرص');
+
+  /// Estimated days left.
+  String stockDaysLeft(int days) => _t('~$days days left', 'نحو $days يوماً');
+
+  /// Refill due pill label.
+  String get refillDuePill => _t('Refill due', 'إعادة التعبئة مستحقة');
+
+  /// Restock CTA label.
+  String restockCta(int pills) =>
+      _t('Restock (+$pills)', 'أعد التعبئة (+$pills)');
+
+  /// Estimated pack cost caption (exact decimal string, no math).
+  String stockCostLabel(String egp) => _t('Est. EGP $egp', 'التقدير $egp ج.م');
+
+  // ---------------------------------------------------- Lab panels
+
+  /// Labs card title.
+  String get labsTitle =>
+      _t('Lab panels & Doctor Summary', 'المختبرات وملخص الطبيب');
+
+  /// Labs error title.
+  String get labsErrorTitle =>
+      _t('Couldn’t load your lab results', 'تعذر تحميل نتائج المختبر');
+
+  /// Labs empty title.
+  String get labsEmptyTitle => _t('No lab results yet', 'لا نتائج مختبر بعد');
+
+  /// Labs empty guidance.
+  String get labsEmptyMessage => _t(
+    'Log a panel to track biomarkers against their reference ranges.',
+    'سجّل فحصاً لتتبع المؤشرات مقابل نطاقاتها المرجعية.',
+  );
+
+  /// Add lab result CTA.
+  String get labsAddCta => _t('Add lab result', 'أضف نتيجة مختبر');
+
+  /// In-range chip.
+  String get labInRange => _t('Within range', 'داخل النطاق');
+
+  /// Out-of-range chip.
+  String get labOutOfRange => _t('Outside range', 'خارج النطاق');
+
+  /// Reference band caption.
+  String labReferenceRange(String range) =>
+      _t('Reference $range', 'المرجع $range');
+
+  /// Delta line (`-0.9 vs previous`).
+  String labDelta(String delta) => _t('$delta vs previous', '$delta عن السابق');
+
+  /// Next-due caption.
+  String labNextDue(String date) =>
+      _t('Next test due $date', 'الفحص القادم $date');
+
+  /// Trend semantics summary.
+  String labTrendSemantics(
+    String name,
+    String value,
+    String unit,
+    String rangeState,
+  ) => _t(
+    '$name $value $unit, $rangeState',
+    '$name $value $unit، $rangeState',
+  );
+
+  // ---------------------------------------------------- Doctor Summary
+
+  /// Export Doctor Summary CTA.
+  String get doctorSummaryCta =>
+      _t('Export Doctor Summary', 'تصدير ملخص الطبيب');
+
+  /// Doctor Summary sheet title.
+  String get doctorSummaryTitle => _t('Doctor Summary', 'ملخص الطبيب');
+
+  /// Summary loading line.
+  String get doctorSummaryLoading =>
+      _t('Preparing your summary…', 'جارٍ تجهيز الملخص…');
+
+  /// Summary error title.
+  String get doctorSummaryErrorTitle =>
+      _t('Couldn’t load the summary', 'تعذر تحميل الملخص');
+
+  /// Copy summary CTA.
+  String get doctorSummaryCopy => _t('Copy summary', 'انسخ الملخص');
+
+  /// Copied confirmation.
+  String get doctorSummaryCopied => _t('Copied', 'تم النسخ');
+
+  // ---------------------------------------------------- Add/edit sheets
+
+  /// Regimen name field label.
+  String get regimenNameLabel => _t('Name', 'الاسم');
+
+  /// Regimen name validation error.
+  String get regimenNameError => _t('Enter a name', 'أدخل الاسم');
+
+  /// Regimen type field label.
+  String get regimenTypeFieldLabel => _t('Type', 'النوع');
+
+  /// Ingredients field label.
+  String get ingredientsLabel => _t('Active ingredients', 'المكونات الفعالة');
+
+  /// Ingredients hint.
+  String get ingredientsHint => _t(
+    'e.g. levothyroxine, calcium, magnesium',
+    'مثل: levothyroxine, calcium',
+  );
+
+  /// Dose amount field label.
+  String get dosageAmountLabel => _t('Dose amount', 'مقدار الجرعة');
+
+  /// Dose unit field label.
+  String get dosageUnitLabel => _t('Dose unit', 'وحدة الجرعة');
+
+  /// Timing anchor field label.
+  String get timingAnchorFieldLabel => _t('Timing', 'التوقيت');
+
+  /// Food rule field label.
+  String get foodRuleFieldLabel => _t('Food rule', 'قاعدة الطعام');
+
+  /// Fasted buffer field label.
+  String get fastedBufferLabel =>
+      _t('Fasted buffer (minutes)', 'فاصل الصيام (دقائق)');
+
+  /// Pills remaining field label.
+  String get pillsRemainingLabel => _t('Pills remaining', 'الأقراص المتبقية');
+
+  /// Pack size field label.
+  String get packSizeLabel => _t('Pack size', 'حجم العلبة');
+
+  /// Refill threshold field label.
+  String get refillThresholdLabel =>
+      _t('Refill threshold (days)', 'حد إعادة التعبئة (أيام)');
+
+  /// Pack cost field label.
+  String get packCostLabel => _t('Estimated pack cost', 'تكلفة تقديرية للعلبة');
+
+  /// Save regimen CTA.
+  String get saveRegimen => _t('Save regimen', 'حفظ الدواء');
+
+  /// Regimen save failure copy.
+  String get regimenSaveError => _t(
+    'Could not save the regimen. Try again.',
+    'تعذر حفظ الدواء. أعد المحاولة.',
+  );
+
+  /// Add lab result sheet title.
+  String get addLabTitle => _t('Add lab result', 'إضافة نتيجة مختبر');
+
+  /// Biomarker field label.
+  String get biomarkerLabel => _t('Biomarker', 'المؤشر');
+
+  /// Biomarker hint.
+  String get biomarkerHint => _t('e.g. tsh, vitamin_d', 'مثل: tsh, vitamin_d');
+
+  /// Biomarker validation error.
+  String get biomarkerError => _t('Enter a biomarker', 'أدخل المؤشر');
+
+  /// Panel name field label.
+  String get panelNameLabel => _t('Panel (optional)', 'الفحص (اختياري)');
+
+  /// Lab value field label.
+  String get labValueLabel => _t('Value', 'القيمة');
+
+  /// Lab value validation error.
+  String get labValueError => _t('Enter a number', 'أدخل رقماً');
+
+  /// Lab unit field label.
+  String get labUnitLabel => _t('Unit', 'الوحدة');
+
+  /// Reference low field label.
+  String get refLowLabel => _t('Reference low', 'الحد الأدنى');
+
+  /// Reference high field label.
+  String get refHighLabel => _t('Reference high', 'الحد الأعلى');
+
+  /// Tested date field label.
+  String get testedAtLabel =>
+      _t('Tested date (YYYY-MM-DD)', 'تاريخ الفحص (YYYY-MM-DD)');
+
+  /// Next due field label.
+  String get nextDueLabel =>
+      _t('Next due (YYYY-MM-DD)', 'الفحص القادم (YYYY-MM-DD)');
+
+  /// Save lab result CTA.
+  String get saveLab => _t('Save lab result', 'حفظ نتيجة المختبر');
+
+  /// Lab save failure copy.
+  String get labSaveError => _t(
+    'Could not save the lab result. Try again.',
+    'تعذر حفظ نتيجة المختبر. أعد المحاولة.',
+  );
 
   String _fmt(double value) {
     final rounded = (value * 10).round() / 10;

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -7,6 +8,8 @@ import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_app/today_home_shell.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'health_habits/task304b_support.dart';
 
 /// Deterministic horizon state so the shell tests never touch the prefs
 /// plugin or a live clock.
@@ -22,7 +25,12 @@ class _FixedHorizon extends PrayerHorizon {
 }
 
 Widget _wrap(Widget child) => ProviderScope(
-  overrides: [prayerHorizonProvider.overrideWith(_FixedHorizon.new)],
+  overrides: [
+    prayerHorizonProvider.overrideWith(_FixedHorizon.new),
+    regimenStackControllerProvider.overrideWith(
+      () => FixedRegimenStackController(emptyRegimenState()),
+    ),
+  ],
   child: MaterialApp(
     theme: LifeOsTheme.build(Brightness.dark),
     locale: const Locale('en'),
