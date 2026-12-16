@@ -296,6 +296,12 @@ class KnowledgeStrings {
   /// Register confirm label.
   String get registerConfirm => _t('Register', 'سجّل');
 
+  /// Register validation copy for a missing provider or invalid cost.
+  String get registerInvalid => _t(
+    'Add a platform name and a valid cost (e.g. 299.00).',
+    'أضف اسم المنصة وتكلفة صحيحة (مثل 299.00).',
+  );
+
   /// Register failure copy.
   String get registerFailed => _t(
     "Couldn't register that. Try again.",

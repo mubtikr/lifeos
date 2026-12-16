@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/knowledge/application/knowledge_controller.dart';
 import 'package:lifeos_app/features/knowledge/domain/knowledge_audit.dart';
 import 'package:lifeos_app/features/knowledge/domain/knowledge_models.dart';
@@ -60,6 +61,10 @@ class _KnowledgeDeepViewScreenState
     return showQuickIntakeSheet(
       context,
       onCreate: controller.createItem,
+      // Camera barcode scanning is mobile-only (Doc 09 v3.8; local review
+      // round 1): macOS has no camera entitlement and Windows no scanner
+      // implementation, so desktop shows typed ISBN entry only.
+      canScanIsbn: ref.read(platformCapabilitiesProvider).isMobile,
     );
   }
 

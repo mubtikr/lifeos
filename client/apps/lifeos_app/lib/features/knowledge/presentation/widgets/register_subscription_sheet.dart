@@ -59,6 +59,7 @@ class _RegisterSubscriptionSheetState extends State<RegisterSubscriptionSheet> {
   BillingCycle _cycle = BillingCycle.monthly;
   bool _busy = false;
   bool _failed = false;
+  bool _invalid = false;
 
   @override
   void dispose() {
@@ -70,12 +71,22 @@ class _RegisterSubscriptionSheetState extends State<RegisterSubscriptionSheet> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     final provider = _provider.text.trim();
     final cost = KnowledgeAmount.tryParse(_cost.text);
-    if (provider.isEmpty || cost == null || cost.isNegative || _busy) return;
+    if (provider.isEmpty || cost == null || cost.isNegative) {
+      // Never let the primary CTA look broken on missing/invalid input
+      // (TASK-402B review round 1 — same defect class as intake finding 7).
+      setState(() {
+        _invalid = true;
+        _failed = false;
+      });
+      return;
+    }
     setState(() {
       _busy = true;
       _failed = false;
+      _invalid = false;
     });
     final currencyText = _currency.text.trim();
     final renewalText = _renewal.text.trim();
@@ -135,6 +146,9 @@ class _RegisterSubscriptionSheetState extends State<RegisterSubscriptionSheet> {
                 TextField(
                   controller: _provider,
                   style: theme.textTheme.bodyMedium,
+                  onChanged: (_) {
+                    if (_invalid) setState(() => _invalid = false);
+                  },
                   decoration: InputDecoration(
                     hintText: strings.providerHint,
                     border: fieldBorder,
@@ -170,6 +184,9 @@ class _RegisterSubscriptionSheetState extends State<RegisterSubscriptionSheet> {
                     decimal: true,
                   ),
                   style: theme.textTheme.bodyMedium,
+                  onChanged: (_) {
+                    if (_invalid) setState(() => _invalid = false);
+                  },
                   decoration: InputDecoration(
                     hintText: strings.costHint,
                     border: fieldBorder,
@@ -193,6 +210,17 @@ class _RegisterSubscriptionSheetState extends State<RegisterSubscriptionSheet> {
                     border: fieldBorder,
                   ),
                 ),
+                if (_invalid) ...[
+                  const SizedBox(height: LifeOSTokens.spaceXs),
+                  Text(
+                    strings.registerInvalid,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: dark
+                          ? LifeOSTokens.statusWarning
+                          : LifeOSTokens.textPrimaryLight,
+                    ),
+                  ),
+                ],
                 if (_failed) ...[
                   const SizedBox(height: LifeOSTokens.spaceXs),
                   Text(

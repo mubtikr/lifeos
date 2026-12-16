@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/knowledge/application/knowledge_controller.dart';
 import 'package:lifeos_app/features/knowledge/data/knowledge_gateway.dart';
 import 'package:lifeos_app/features/knowledge/data/knowledge_repository.dart';
@@ -56,6 +57,7 @@ Future<void> _pumpWithRepository(
   GoldenVariant? variant,
   DateTime? today,
   Size surface = const Size(390, 2600),
+  TargetPlatform? platform,
 }) async {
   applyVariant(tester, variant ?? goldenVariants[0], surface: surface);
   await tester.pumpWidget(
@@ -65,6 +67,10 @@ Future<void> _pumpWithRepository(
       overrides: [
         knowledgeRepositoryProvider.overrideWith((ref) => repository),
         knowledgeNowProvider.overrideWithValue(today ?? sampleToday()),
+        if (platform != null)
+          platformCapabilitiesProvider.overrideWithValue(
+            PlatformCapabilities(platform: platform),
+          ),
       ],
     ),
   );
@@ -641,6 +647,92 @@ void main() {
         'next_renewal_date': '2027-01-05',
       });
       expect(find.text('Udemy'), findsOneWidget);
+    });
+
+    testWidgets('register subscription explains missing or invalid input', (
+      tester,
+    ) async {
+      final repository = FakeKnowledgeRepository(subscriptions: const []);
+      await _pumpWithRepository(tester, repository);
+      await _tapTab(tester, KnowledgeTab.activeSubscriptions);
+      await tester.tap(find.text('Register a subscription'));
+      await _settle(tester);
+      await tester.tap(find.widgetWithText(LifeOsButton, 'Register'));
+      await _settle(tester);
+      expect(
+        find.text('Add a platform name and a valid cost (e.g. 299.00).'),
+        findsOneWidget,
+      );
+      expect(repository.registerCalls, isEmpty);
+
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.hintText == 'Platform name (e.g. Coursera)',
+        ),
+        'Udemy',
+      );
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.hintText == 'Cost per cycle (e.g. 299.00)',
+        ),
+        'abc',
+      );
+      await tester.tap(find.widgetWithText(LifeOsButton, 'Register'));
+      await _settle(tester);
+      expect(
+        find.text('Add a platform name and a valid cost (e.g. 299.00).'),
+        findsOneWidget,
+      );
+      expect(repository.registerCalls, isEmpty);
+    });
+
+    testWidgets('ISBN barcode scan action is hidden on desktop platforms', (
+      tester,
+    ) async {
+      final repository = FakeKnowledgeRepository(
+        items: const [],
+        subscriptions: const [],
+        experiments: const [],
+      );
+      await _pumpWithRepository(
+        tester,
+        repository,
+        platform: TargetPlatform.macOS,
+      );
+      await tester.tap(find.text('Add a book or course'));
+      await _settle(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('intake-mode-isbn')),
+      );
+      await _settle(tester);
+      expect(find.text('Scan barcode'), findsNothing);
+      expect(find.text('ISBN (type or scan)'), findsOneWidget);
+    });
+
+    testWidgets('ISBN barcode scan action is shown on mobile platforms', (
+      tester,
+    ) async {
+      final repository = FakeKnowledgeRepository(
+        items: const [],
+        subscriptions: const [],
+        experiments: const [],
+      );
+      await _pumpWithRepository(
+        tester,
+        repository,
+        platform: TargetPlatform.android,
+      );
+      await tester.tap(find.text('Add a book or course'));
+      await _settle(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('intake-mode-isbn')),
+      );
+      await _settle(tester);
+      expect(find.text('Scan barcode'), findsOneWidget);
     });
 
     testWidgets(

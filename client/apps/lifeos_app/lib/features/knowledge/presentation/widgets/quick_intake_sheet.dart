@@ -17,6 +17,10 @@ import 'package:material_ui/material_ui.dart';
 enum _IntakeMode { isbn, url, manual }
 
 /// Opens the quick-intake sheet.
+///
+/// [canScanIsbn] gates the camera barcode scan to phone form factors only
+/// (Doc 09 v3.8: macOS has no camera entitlement and Windows has no
+/// `mobile_scanner` implementation — TASK-402B review round 1).
 Future<void> showQuickIntakeSheet(
   BuildContext context, {
   required Future<bool> Function({
@@ -25,17 +29,23 @@ Future<void> showQuickIntakeSheet(
     required List<String> topics,
   })
   onCreate,
+  required bool canScanIsbn,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
-  builder: (context) => QuickIntakeSheet(onCreate: onCreate),
+  builder: (context) =>
+      QuickIntakeSheet(onCreate: onCreate, canScanIsbn: canScanIsbn),
 );
 
 /// The sheet body rendered inside the modal bottom sheet.
 class QuickIntakeSheet extends StatefulWidget {
   /// Creates the quick-intake sheet.
-  const QuickIntakeSheet({required this.onCreate, super.key});
+  const QuickIntakeSheet({
+    required this.onCreate,
+    required this.canScanIsbn,
+    super.key,
+  });
 
   /// Persists the owned resource; `true` closes the sheet.
   final Future<bool> Function({
@@ -44,6 +54,9 @@ class QuickIntakeSheet extends StatefulWidget {
     required List<String> topics,
   })
   onCreate;
+
+  /// Whether the camera barcode scan action is available on this platform.
+  final bool canScanIsbn;
 
   @override
   State<QuickIntakeSheet> createState() => _QuickIntakeSheetState();
@@ -182,10 +195,11 @@ class _QuickIntakeSheetState extends State<QuickIntakeSheet> {
                       border: fieldBorder,
                     ),
                   ),
-                  LifeOsTextButton(
-                    label: strings.scanIsbn,
-                    onPressed: _busy ? null : _scanIsbn,
-                  ),
+                  if (widget.canScanIsbn)
+                    LifeOsTextButton(
+                      label: strings.scanIsbn,
+                      onPressed: _busy ? null : _scanIsbn,
+                    ),
                 ],
                 if (_mode == _IntakeMode.url) ...[
                   const SizedBox(height: LifeOSTokens.spaceSm),
