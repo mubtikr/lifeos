@@ -309,6 +309,10 @@ impl MemoryService {
             Some(value) => Some(validate_importance(value)?),
             None => None,
         };
+        let pinned_next = match fact_text.as_deref() {
+            Some(text) => self.pinned_rewrite(user_id, id, text).await?,
+            None => None,
+        };
         let edit = FactEdit {
             fact_text,
             pillar_key: command.pillar_key.as_ref().map(|p| p.trim().to_owned()),
@@ -318,6 +322,13 @@ impl MemoryService {
         let Some(fact) = self.ports.repo.update_fact(user_id, id, &edit).await? else {
             return Ok(None);
         };
+        if let Some(next) = pinned_next {
+            let tokens = i32::try_from(estimate_tokens(&next)).unwrap_or(i32::MAX);
+            self.ports
+                .repo
+                .save_core_block(user_id, &next, tokens)
+                .await?;
+        }
         let core = self.latest_core_content(user_id).await?;
         Ok(Some(FactView {
             pinned_in_core: is_pinned(&core, fact.id),
@@ -332,7 +343,11 @@ impl MemoryService {
     ///
     /// Propagates store failures.
     pub async fn delete_fact(&self, user_id: Uuid, id: Uuid) -> Result<bool, MemoryError> {
-        self.ports.repo.delete_fact(user_id, id).await
+        let removed = self.ports.repo.delete_fact(user_id, id).await?;
+        if removed {
+            self.remove_pinned_line(user_id, id).await?;
+        }
+        Ok(removed)
     }
 
     /// Pins one current fact into the Tier-1 core block (≤ 800 tokens).
@@ -387,28 +402,72 @@ impl MemoryService {
     ///
     /// [`MemoryError::NotFound`] when the fact is absent; store failures.
     pub async fn unpin_fact(&self, user_id: Uuid, id: Uuid) -> Result<FactView, MemoryError> {
+        self.remove_pinned_line(user_id, id).await?;
         let fact = self.require_fact(user_id, id).await?;
-        if let Some(block) = self.ports.repo.latest_core_block(user_id).await? {
-            let marker = pin_marker(id);
-            let kept: Vec<&str> = block
-                .content_md
-                .lines()
-                .filter(|line| !line.contains(&marker))
-                .collect();
-            let next = kept.join("\n");
-            if next != block.content_md {
-                let tokens = i32::try_from(estimate_tokens(&next)).unwrap_or(i32::MAX);
-                self.ports
-                    .repo
-                    .save_core_block(user_id, &next, tokens)
-                    .await?;
-            }
-        }
         Ok(FactView {
             fact,
             memory_rank: None,
             pinned_in_core: false,
         })
+    }
+
+    async fn remove_pinned_line(&self, user_id: Uuid, id: Uuid) -> Result<(), MemoryError> {
+        let Some(block) = self.ports.repo.latest_core_block(user_id).await? else {
+            return Ok(());
+        };
+        let marker = pin_marker(id);
+        if !block.content_md.contains(&marker) {
+            return Ok(());
+        }
+        let kept: Vec<&str> = block
+            .content_md
+            .lines()
+            .filter(|line| !line.contains(&marker))
+            .collect();
+        let next = kept.join("\n");
+        let tokens = i32::try_from(estimate_tokens(&next)).unwrap_or(i32::MAX);
+        self.ports
+            .repo
+            .save_core_block(user_id, &next, tokens)
+            .await?;
+        Ok(())
+    }
+
+    /// Rewrites the pinned line of an edited fact inside the Tier-1 core
+    /// block, enforcing the 800-token budget before the fact is updated.
+    async fn pinned_rewrite(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+        new_text: &str,
+    ) -> Result<Option<String>, MemoryError> {
+        let Some(block) = self.ports.repo.latest_core_block(user_id).await? else {
+            return Ok(None);
+        };
+        let marker = pin_marker(id);
+        if !block.content_md.lines().any(|line| line.contains(&marker)) {
+            return Ok(None);
+        }
+        let replacement = format!("- {marker} {new_text}");
+        let next = block
+            .content_md
+            .lines()
+            .map(|line| {
+                if line.contains(&marker) {
+                    replacement.clone()
+                } else {
+                    line.to_owned()
+                }
+            })
+            .collect::<Vec<String>>()
+            .join("\n");
+        let tokens = estimate_tokens(&next);
+        if tokens > CORE_BLOCK_TOKEN_BUDGET {
+            return Err(MemoryError::CoreBudgetExceeded(format!(
+                "editing this pinned fact would use {tokens} tokens (budget {CORE_BLOCK_TOKEN_BUDGET})"
+            )));
+        }
+        Ok(Some(next))
     }
 
     async fn require_fact(&self, user_id: Uuid, id: Uuid) -> Result<StoredFact, MemoryError> {

@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 use lifeos_domain::memory::fact::SourceModality;
 use lifeos_domain::memory::rank::{memory_rank, rrf_score};
+use lifeos_domain::memory::tokens::estimate_tokens;
 use lifeos_domain::memory::{MemoryError, Provenance};
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -654,6 +655,77 @@ async fn pin_and_unpin_manage_core_block_and_budget() {
         service.pin_fact(user, big.fact.id).await,
         Err(MemoryError::CoreBudgetExceeded(_))
     ));
+}
+
+#[tokio::test]
+async fn delete_and_edit_pinned_fact_keep_core_block_clean() {
+    let embedder = Arc::new(FakeEmbedder::new());
+    let repo = Arc::new(FakeRepo::new());
+    let service = service(embedder, repo);
+    let user = Uuid::new_v4();
+    let fact = service
+        .ingest_fact(user, command("Pinned truth text"))
+        .await
+        .unwrap();
+    service.pin_fact(user, fact.fact.id).await.unwrap();
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(core.content_md.contains("Pinned truth text"));
+
+    let edited = service
+        .edit_fact(
+            user,
+            fact.fact.id,
+            &EditFactCommand {
+                fact_text: Some("Updated pinned truth".to_owned()),
+                ..EditFactCommand::default()
+            },
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(edited.pinned_in_core);
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(core.content_md.contains("Updated pinned truth"));
+    assert!(!core.content_md.contains("Pinned truth text"));
+    assert_eq!(
+        core.token_count,
+        i32::try_from(estimate_tokens(&core.content_md)).unwrap()
+    );
+
+    assert!(service.delete_fact(user, fact.fact.id).await.unwrap());
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(core.content_md.trim().is_empty());
+    assert!(!core.content_md.contains("Updated pinned truth"));
+    assert!(matches!(
+        service.unpin_fact(user, fact.fact.id).await,
+        Err(MemoryError::NotFound(_))
+    ));
+
+    let second = service
+        .ingest_fact(user, command("Another pinned fact"))
+        .await
+        .unwrap();
+    service.pin_fact(user, second.fact.id).await.unwrap();
+    let huge = "expanded text ".repeat(240);
+    let error = service
+        .edit_fact(
+            user,
+            second.fact.id,
+            &EditFactCommand {
+                fact_text: Some(huge),
+                ..EditFactCommand::default()
+            },
+        )
+        .await;
+    assert!(matches!(error, Err(MemoryError::CoreBudgetExceeded(_))));
+    let stored = service
+        .get_fact(user, second.fact.id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.fact.fact_text, "Another pinned fact");
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(core.content_md.contains("Another pinned fact"));
 }
 
 #[tokio::test]

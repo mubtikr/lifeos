@@ -623,6 +623,68 @@ async fn ingest_persists_multimodal_provenance_roundtrip() {
 }
 
 #[tokio::test]
+async fn deleting_or_editing_pinned_fact_updates_core_block() {
+    let (_pg, pool) = start_db().await;
+    let (app, _) = build_harness(&pool, false);
+    let token = register(&app, "pinclean@example.com").await;
+    let user = user_id_by_email(&pool, "pinclean@example.com").await;
+    let fact = ingest(&app, &token, "Pinned original text").await;
+    let id = fact["id"].as_str().unwrap();
+    let (status, _, _) = send(
+        &app,
+        authorized(
+            Method::POST,
+            &format!("/api/v1/memory/facts/{id}/pin"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _, edited) = send(
+        &app,
+        authorized(
+            Method::PATCH,
+            &format!("/api/v1/memory/facts/{id}"),
+            &token,
+            Some(json!({"fact_text": "Pinned edited text"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{edited}");
+    let block: String = sqlx::query_scalar(
+        "SELECT content_md FROM memory_core_blocks WHERE user_id = $1::uuid ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(user)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(block.contains("Pinned edited text"), "{block}");
+    assert!(!block.contains("Pinned original text"), "{block}");
+
+    let (status, _, _) = send(
+        &app,
+        authorized(
+            Method::DELETE,
+            &format!("/api/v1/memory/facts/{id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let block: String = sqlx::query_scalar(
+        "SELECT content_md FROM memory_core_blocks WHERE user_id = $1::uuid ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(user)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(!block.contains("Pinned edited text"), "{block}");
+    assert!(!block.contains(&format!("[fact:{id}]")), "{block}");
+}
+
+#[tokio::test]
 async fn openapi_document_contains_memory_paths() {
     let (_pg, pool) = start_db().await;
     let (app, _) = build_harness(&pool, false);
