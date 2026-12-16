@@ -12,6 +12,7 @@ pub mod health_habits;
 pub mod identity;
 pub mod openapi;
 pub mod problem;
+pub mod spiritual_relations;
 pub mod time_focus;
 pub mod ws;
 
@@ -30,6 +31,7 @@ use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
+use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_application::DependencyProbe;
 use lifeos_domain::DependencyState;
@@ -50,6 +52,7 @@ pub struct AppState {
     habits: Option<Arc<HabitService>>,
     regimens: Option<Arc<RegimenService>>,
     identity: Option<Arc<IdentityService>>,
+    spiritual_relations: Option<Arc<SpiritualRelationsService>>,
     time_focus: Option<Arc<TimeFocusService>>,
     telemetry: Option<Arc<TelemetryService>>,
     laser: Option<Arc<LaserService>>,
@@ -71,6 +74,7 @@ impl AppState {
             habits: None,
             regimens: None,
             identity: None,
+            spiritual_relations: None,
             time_focus: None,
             telemetry: None,
             laser: None,
@@ -131,6 +135,16 @@ impl AppState {
     #[must_use]
     pub fn with_identity(mut self, identity: Arc<IdentityService>) -> Self {
         self.identity = Some(identity);
+        self
+    }
+
+    /// Attaches the Module 6 spiritual/relations use-case service (TASK-401).
+    #[must_use]
+    pub fn with_spiritual_relations(
+        mut self,
+        spiritual_relations: Arc<SpiritualRelationsService>,
+    ) -> Self {
+        self.spiritual_relations = Some(spiritual_relations);
         self
     }
 
@@ -211,6 +225,12 @@ impl AppState {
         self.identity.as_deref()
     }
 
+    /// Returns the Module 6 spiritual/relations service when configured.
+    #[must_use]
+    pub fn spiritual_relations(&self) -> Option<&SpiritualRelationsService> {
+        self.spiritual_relations.as_deref()
+    }
+
     /// Returns the Module 2 time/focus services when configured.
     #[must_use]
     pub fn time_focus(&self) -> Option<&TimeFocusService> {
@@ -258,6 +278,7 @@ pub fn router(state: AppState) -> Router {
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())
         .merge(identity::identity_routes())
+        .merge(spiritual_relations::spiritual_relations_routes())
         .merge(time_focus::time_focus_routes())
         .merge(time_focus::telemetry_routes())
         .merge(time_focus::laser_routes())

@@ -18,6 +18,7 @@ use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::notifications::PushDispatcher;
+use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_infrastructure::auth::{
@@ -47,6 +48,11 @@ use lifeos_infrastructure::health_habits::{
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
 use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
+use lifeos_infrastructure::spiritual_relations::{
+    spawn_spiritual_floor_runtime, spiritual_scan_interval_from_env, AesGcmNoteCipher,
+    PgPrayerLogRepository, PgRelationshipInteractionRepository, PgRelationshipRepository,
+    PgSleepSampleRepository, PgZakatSourceRepository, TracingSpiritualRelationsEventPublisher,
+};
 use lifeos_infrastructure::time_focus::{
     spawn_prayer_auto_pause_runtime, spawn_prayer_resume_runtime, PgTimeFocusStore,
     S3PhotoUploadSigner, SyncTimeFocusEventPublisher, TracingTimeFocusEventPublisher,
@@ -132,6 +138,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let regimens = Arc::new(build_regimen_service(pool.clone()));
     spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
+    let spiritual_relations = Arc::new(build_spiritual_relations_service(
+        &pool,
+        &connector_settings,
+    ));
+    spawn_spiritual_floor_runtime(
+        Arc::clone(&spiritual_relations),
+        spiritual_scan_interval_from_env(),
+    );
     let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
     let time_focus = build_time_focus_service(time_focus_store.clone());
     let telemetry = Arc::new(TelemetryService::new(time_focus_store.clone()));
@@ -175,6 +189,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_habits(habits)
     .with_regimens(regimens)
     .with_identity(Arc::new(identity))
+    .with_spiritual_relations(spiritual_relations)
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
     .with_laser(laser);
@@ -442,6 +457,24 @@ fn build_laser_sync_publisher(
         }
     };
     SyncTimeFocusEventPublisher::new(broadcaster, pushes, store)
+}
+
+/// Builds the TASK-401 Module 6 spiritual/relations service: SQLx repos, the
+/// AES-256-GCM care-note cipher (same `vault_key` master key), the finance/
+/// sleep read ports and the tracing `relationship.floor_dipped` publisher.
+fn build_spiritual_relations_service(
+    pool: &sqlx::PgPool,
+    settings: &ConnectorSettings,
+) -> SpiritualRelationsService {
+    SpiritualRelationsService::new(
+        Arc::new(PgPrayerLogRepository::new(pool.clone())),
+        Arc::new(PgRelationshipRepository::new(pool.clone())),
+        Arc::new(PgRelationshipInteractionRepository::new(pool.clone())),
+        Arc::new(AesGcmNoteCipher::new(settings.vault_key)),
+        Arc::new(PgZakatSourceRepository::new(pool.clone())),
+        Arc::new(PgSleepSampleRepository::new(pool.clone())),
+        Arc::new(TracingSpiritualRelationsEventPublisher),
+    )
 }
 
 /// Builds the Module 1 identity service (TASK-101) over the shared pool.

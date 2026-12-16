@@ -1,0 +1,174 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+// @dart=2.18
+
+// ignore_for_file: unused_element, unused_import
+// ignore_for_file: always_put_required_named_parameters_first
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: lines_longer_than_80_chars
+
+part of openapi.api;
+
+class UpdateRelationshipRequest {
+  /// Returns a new [UpdateRelationshipRequest] instance.
+  UpdateRelationshipRequest({
+    this.cadenceDays,
+    this.communicationStyle,
+    this.name,
+    this.notes,
+    this.ring,
+  });
+
+  /// New cadence (`null` clears it; omitted leaves it untouched).
+  int? cadenceDays;
+
+  /// New communication style; empty string clears.
+  String? communicationStyle;
+
+  /// New display name.
+  String? name;
+
+  /// Replacement plaintext notes; empty string clears.
+  String? notes;
+
+  /// New ring.
+  String? ring;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpdateRelationshipRequest &&
+          other.cadenceDays == cadenceDays &&
+          other.communicationStyle == communicationStyle &&
+          other.name == name &&
+          other.notes == notes &&
+          other.ring == ring;
+
+  @override
+  int get hashCode =>
+      // ignore: unnecessary_parenthesis
+      (cadenceDays == null ? 0 : cadenceDays!.hashCode) +
+      (communicationStyle == null ? 0 : communicationStyle!.hashCode) +
+      (name == null ? 0 : name!.hashCode) +
+      (notes == null ? 0 : notes!.hashCode) +
+      (ring == null ? 0 : ring!.hashCode);
+
+  @override
+  String toString() =>
+      'UpdateRelationshipRequest[cadenceDays=$cadenceDays, communicationStyle=$communicationStyle, name=$name, notes=$notes, ring=$ring]';
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+    if (this.cadenceDays != null) {
+      json[r'cadence_days'] = this.cadenceDays;
+    } else {
+      json[r'cadence_days'] = null;
+    }
+    if (this.communicationStyle != null) {
+      json[r'communication_style'] = this.communicationStyle;
+    } else {
+      json[r'communication_style'] = null;
+    }
+    if (this.name != null) {
+      json[r'name'] = this.name;
+    } else {
+      json[r'name'] = null;
+    }
+    if (this.notes != null) {
+      json[r'notes'] = this.notes;
+    } else {
+      json[r'notes'] = null;
+    }
+    if (this.ring != null) {
+      json[r'ring'] = this.ring;
+    } else {
+      json[r'ring'] = null;
+    }
+    return json;
+  }
+
+  /// Returns a new [UpdateRelationshipRequest] instance and imports its values from
+  /// [value] if it's a [Map], null otherwise.
+  // ignore: prefer_constructors_over_static_methods
+  static UpdateRelationshipRequest? fromJson(dynamic value) {
+    if (value is Map) {
+      final json = value.cast<String, dynamic>();
+
+      // Ensure that the map contains the required keys.
+      // Note 1: the values aren't checked for validity beyond being non-null.
+      // Note 2: this code is stripped in release mode!
+      assert(() {
+        requiredKeys.forEach((key) {
+          assert(json.containsKey(key),
+              'Required key "UpdateRelationshipRequest[$key]" is missing from JSON.');
+          assert(json[key] != null,
+              'Required key "UpdateRelationshipRequest[$key]" has a null value in JSON.');
+        });
+        return true;
+      }());
+
+      return UpdateRelationshipRequest(
+        cadenceDays: mapValueOfType<int>(json, r'cadence_days'),
+        communicationStyle:
+            mapValueOfType<String>(json, r'communication_style'),
+        name: mapValueOfType<String>(json, r'name'),
+        notes: mapValueOfType<String>(json, r'notes'),
+        ring: mapValueOfType<String>(json, r'ring'),
+      );
+    }
+    return null;
+  }
+
+  static List<UpdateRelationshipRequest> listFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
+    final result = <UpdateRelationshipRequest>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = UpdateRelationshipRequest.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+
+  static Map<String, UpdateRelationshipRequest> mapFromJson(dynamic json) {
+    final map = <String, UpdateRelationshipRequest>{};
+    if (json is Map && json.isNotEmpty) {
+      json = json.cast<String, dynamic>(); // ignore: parameter_assignments
+      for (final entry in json.entries) {
+        final value = UpdateRelationshipRequest.fromJson(entry.value);
+        if (value != null) {
+          map[entry.key] = value;
+        }
+      }
+    }
+    return map;
+  }
+
+  // maps a json object with a list of UpdateRelationshipRequest-objects as value to a dart map
+  static Map<String, List<UpdateRelationshipRequest>> mapListFromJson(
+    dynamic json, {
+    bool growable = false,
+  }) {
+    final map = <String, List<UpdateRelationshipRequest>>{};
+    if (json is Map && json.isNotEmpty) {
+      // ignore: parameter_assignments
+      json = json.cast<String, dynamic>();
+      for (final entry in json.entries) {
+        map[entry.key] = UpdateRelationshipRequest.listFromJson(
+          entry.value,
+          growable: growable,
+        );
+      }
+    }
+    return map;
+  }
+
+  /// The list of required keys that must be present in a JSON.
+  static const requiredKeys = <String>{};
+}
