@@ -231,6 +231,8 @@
   "onboardingNetwork": "You appear to be offline. Your answers are saved on this device; retry when you are connected.",
   "onboardingServerRejected": "The server could not save this stage. Check the fields and try again.",
   "onboardingSubmitError": "We couldn't save this stage. Try again.",
+  "onboardingCompleteFailed": "Your season is saved, but we couldn't confirm completion. Try again to finish.",
+  "onboardingCompleteRetry": "Try again",
   "onboardingFieldRequired": "This field is required.",
   "onboardingHoursInvalid": "Enter hours as a number, e.g. 6.5.",
   "onboardingSeasonRequired": "Name the season to continue.",

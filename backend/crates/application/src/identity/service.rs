@@ -4,10 +4,12 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use chrono::Utc;
 use lifeos_domain::identity::{
     enforce_floors, season_changed, validate_season_plan, validate_vision, ActiveSeason,
-    BossFightDraft, ChronotypePreset, DailyLeverDraft, HierarchyLevel, OverConstraintError,
-    PillarKey, PillarVision, RealityAudit, WeeklyHours, WeeklyHoursError, HOURS_PER_WEEK,
+    BossFightDraft, ChronotypePreset, DailyLeverDraft, HierarchyLevel, OnboardingCompletion,
+    OverConstraintError, PillarKey, PillarVision, RealityAudit, WeeklyHours, WeeklyHoursError,
+    HOURS_PER_WEEK,
 };
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -292,6 +294,66 @@ impl IdentityService {
         }
         self.store.replace_season_goals(user_id, goals).await
     }
+
+    /// The account's onboarding completion state (TASK-013: the server source
+    /// of truth behind the router gate, so a reinstall or new device never
+    /// replays the wizard for a completed account).
+    ///
+    /// Accounts that finished before the completion stamp existed derive as
+    /// complete: a profile carrying its Stage 2 reality audit plus at least
+    /// one pillar floor and at least one season goal is exactly what the
+    /// three wizard stages persist.
+    pub async fn onboarding_status(
+        &self,
+        user_id: Uuid,
+    ) -> Result<OnboardingCompletion, IdentityError> {
+        if let Some(stamp) = self.store.onboarding_completed_at(user_id).await? {
+            return Ok(OnboardingCompletion::completed(Some(stamp)));
+        }
+        let profile = self.store.find_profile(user_id).await?;
+        let has_profile = profile
+            .as_ref()
+            .is_some_and(|profile| profile.reality_audit.is_some());
+        let pillars = self.store.list_pillars(user_id).await?;
+        let goals = self.store.list_season_goals(user_id).await?;
+        if has_profile && !pillars.is_empty() && !goals.is_empty() {
+            return Ok(OnboardingCompletion::completed(None));
+        }
+        Ok(OnboardingCompletion::incomplete())
+    }
+
+    /// Stamps onboarding completion after proving all three stages are
+    /// persisted server-side (TASK-013 AC2).
+    ///
+    /// Idempotent: a replay on an already-stamped account returns the
+    /// original stamp unchanged. Missing stage artefacts are rejected with
+    /// [`IdentityError::OnboardingIncomplete`] instead of stamping early.
+    pub async fn complete_onboarding(
+        &self,
+        user_id: Uuid,
+    ) -> Result<OnboardingCompletion, IdentityError> {
+        if let Some(stamp) = self.store.onboarding_completed_at(user_id).await? {
+            return Ok(OnboardingCompletion::completed(Some(stamp)));
+        }
+        let profile = self.store.find_profile(user_id).await?;
+        let has_profile = profile
+            .as_ref()
+            .is_some_and(|profile| profile.reality_audit.is_some());
+        if !has_profile {
+            return Err(IdentityError::OnboardingIncomplete("the identity profile"));
+        }
+        if self.store.list_pillars(user_id).await?.is_empty() {
+            return Err(IdentityError::OnboardingIncomplete("the pillar floors"));
+        }
+        if self.store.list_season_goals(user_id).await?.is_empty() {
+            return Err(IdentityError::OnboardingIncomplete("the season goals"));
+        }
+        let stamp = self
+            .store
+            .stamp_onboarding_complete(user_id, Utc::now())
+            .await?;
+        Ok(OnboardingCompletion::completed(Some(stamp)))
+    }
 }
 
 fn validate_stage1(command: &PutProfileCommand) -> Result<(), IdentityError> {
@@ -428,6 +490,7 @@ mod tests {
         profiles: Mutex<HashMap<Uuid, IdentityProfile>>,
         pillars: Mutex<HashMap<Uuid, Vec<PillarState>>>,
         goals: Mutex<HashMap<Uuid, Vec<GoalRecord>>>,
+        onboarding_stamps: Mutex<HashMap<Uuid, chrono::DateTime<Utc>>>,
     }
 
     #[async_trait]
@@ -537,6 +600,28 @@ mod tests {
                 .get(&user_id)
                 .cloned()
                 .unwrap_or_default())
+        }
+
+        async fn onboarding_completed_at(
+            &self,
+            user_id: Uuid,
+        ) -> Result<Option<chrono::DateTime<Utc>>, IdentityError> {
+            Ok(self
+                .onboarding_stamps
+                .lock()
+                .unwrap()
+                .get(&user_id)
+                .copied())
+        }
+
+        async fn stamp_onboarding_complete(
+            &self,
+            user_id: Uuid,
+            at: chrono::DateTime<Utc>,
+        ) -> Result<chrono::DateTime<Utc>, IdentityError> {
+            let mut stamps = self.onboarding_stamps.lock().unwrap();
+            let stamp = *stamps.entry(user_id).or_insert(at);
+            Ok(stamp)
         }
     }
 
@@ -807,6 +892,127 @@ mod tests {
             stable(&service.goals(user).await.expect("read goals")),
             stable(&first),
             "no duplicates after replay"
+        );
+    }
+
+    #[tokio::test]
+    async fn onboarding_status_requires_all_three_stages_and_stamps_idempotently() {
+        let (service, _store, _publisher) = service();
+        let user = Uuid::new_v4();
+        let fresh = service.onboarding_status(user).await.expect("status");
+        assert!(!fresh.completed, "a brand-new account is not onboarded");
+        assert!(fresh.completed_at.is_none());
+        assert!(matches!(
+            service.complete_onboarding(user).await,
+            Err(IdentityError::OnboardingIncomplete("the identity profile"))
+        ));
+
+        service
+            .submit_profile(user, profile_command())
+            .await
+            .expect("valid profile");
+        assert!(
+            !service
+                .onboarding_status(user)
+                .await
+                .expect("status")
+                .completed,
+            "profile alone does not complete the wizard"
+        );
+        assert!(matches!(
+            service.complete_onboarding(user).await,
+            Err(IdentityError::OnboardingIncomplete("the pillar floors"))
+        ));
+
+        service
+            .put_pillars(user, floors(&[(PillarKey::Health, "10")]))
+            .await
+            .expect("within budget");
+        assert!(matches!(
+            service.complete_onboarding(user).await,
+            Err(IdentityError::OnboardingIncomplete("the season goals"))
+        ));
+
+        service
+            .put_goals(
+                user,
+                PutGoalsCommand {
+                    boss_fights: vec![BossFightDraft {
+                        id: Uuid::new_v4(),
+                        pillar: PillarKey::Health,
+                        title: "Run 100 km".to_owned(),
+                    }],
+                    daily_levers: Vec::new(),
+                },
+            )
+            .await
+            .expect("valid season");
+
+        // Accounts that finished before the stamp existed derive as complete.
+        let derived = service.onboarding_status(user).await.expect("status");
+        assert!(derived.completed);
+        assert!(
+            derived.completed_at.is_none(),
+            "a derived completion carries no stamp"
+        );
+
+        let first = service.complete_onboarding(user).await.expect("stamp");
+        assert!(first.completed);
+        let stamp = first.completed_at.expect("stamping records a time");
+        let replay = service
+            .complete_onboarding(user)
+            .await
+            .expect("idempotent replay");
+        assert_eq!(replay.completed_at, Some(stamp), "replay keeps the stamp");
+        assert_eq!(
+            service.onboarding_status(user).await.expect("status"),
+            first
+        );
+    }
+
+    #[tokio::test]
+    async fn onboarding_completion_is_tenanted_per_account() {
+        let (service, _store, _publisher) = service();
+        let completed = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        service
+            .submit_profile(completed, profile_command())
+            .await
+            .expect("valid profile");
+        service
+            .put_pillars(completed, floors(&[(PillarKey::Health, "10")]))
+            .await
+            .expect("within budget");
+        service
+            .put_goals(
+                completed,
+                PutGoalsCommand {
+                    boss_fights: vec![BossFightDraft {
+                        id: Uuid::new_v4(),
+                        pillar: PillarKey::Health,
+                        title: "Run 100 km".to_owned(),
+                    }],
+                    daily_levers: Vec::new(),
+                },
+            )
+            .await
+            .expect("valid season");
+        service.complete_onboarding(completed).await.expect("stamp");
+
+        assert!(
+            service
+                .onboarding_status(completed)
+                .await
+                .expect("status")
+                .completed
+        );
+        assert!(
+            !service
+                .onboarding_status(other)
+                .await
+                .expect("status")
+                .completed,
+            "another account never inherits completion"
         );
     }
 }

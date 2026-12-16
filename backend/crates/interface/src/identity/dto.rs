@@ -7,7 +7,7 @@ use lifeos_application::identity::ports::{GoalRecord, IdentityProfile, PillarSta
 use lifeos_application::identity::service::{
     PutGoalsCommand, PutProfileCommand, RealityAuditInput,
 };
-use lifeos_application::identity::IdentityError;
+use lifeos_application::identity::{IdentityError, OnboardingCompletion};
 use lifeos_domain::identity::{
     BossFightDraft, ChronotypePreset, DailyLeverDraft, HierarchyLevel, PillarKey, PillarVision,
 };
@@ -148,6 +148,25 @@ fn unknown_chronotype(value: &str) -> IdentityError {
     IdentityError::Validation(format!(
         "unknown chronotype preset: {value} (expected post_fajr, mid_morning or evening)"
     ))
+}
+
+/// `GET /api/v1/identity/onboarding-status` and
+/// `POST /api/v1/identity/onboarding/complete` body (TASK-013).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct OnboardingStatusDto {
+    /// True once the account has completed all three onboarding stages.
+    pub completed: bool,
+    /// When completion was stamped (RFC 3339), when known.
+    pub completed_at: Option<String>,
+}
+
+impl From<OnboardingCompletion> for OnboardingStatusDto {
+    fn from(completion: OnboardingCompletion) -> Self {
+        Self {
+            completed: completion.completed,
+            completed_at: completion.completed_at.map(|at| at.to_rfc3339()),
+        }
+    }
 }
 
 /// One pillar row.

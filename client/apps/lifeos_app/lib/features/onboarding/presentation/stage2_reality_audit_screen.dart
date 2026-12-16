@@ -296,6 +296,12 @@ class _Stage2RealityAuditScreenState
         title: l10n.onboardingErrorTitle,
         message: l10n.onboardingSubmitError,
       ),
+      // Stage 2 never stamps completion; a wrapper here is still a calm
+      // submit failure (TASK-013 keeps the sealed hierarchy exhaustive).
+      CompletionFailedFailure() => CalmErrorView(
+        title: l10n.onboardingErrorTitle,
+        message: l10n.onboardingSubmitError,
+      ),
     };
   }
 }

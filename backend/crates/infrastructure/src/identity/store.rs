@@ -291,4 +291,37 @@ impl IdentityStore for PgIdentityStore {
     async fn list_season_goals(&self, user_id: Uuid) -> Result<Vec<GoalRecord>, IdentityError> {
         self.read_goals(user_id).await
     }
+
+    async fn onboarding_completed_at(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<DateTime<Utc>>, IdentityError> {
+        let row: Option<(Option<DateTime<Utc>>,)> =
+            sqlx::query_as("SELECT onboarding_completed_at FROM users WHERE id = $1::uuid")
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(IdentityError::store)?;
+        // An unknown account has no stamp (tenancy-safe: never leaks whether
+        // the id exists).
+        Ok(row.and_then(|(stamp,)| stamp))
+    }
+
+    async fn stamp_onboarding_complete(
+        &self,
+        user_id: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<DateTime<Utc>, IdentityError> {
+        let row: Option<(DateTime<Utc>,)> = sqlx::query_as(
+            "UPDATE users SET onboarding_completed_at = COALESCE(onboarding_completed_at, $2) \
+             WHERE id = $1::uuid RETURNING onboarding_completed_at",
+        )
+        .bind(user_id)
+        .bind(at)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(IdentityError::store)?;
+        row.map(|(stamp,)| stamp)
+            .ok_or(IdentityError::NotFound("user account"))
+    }
 }

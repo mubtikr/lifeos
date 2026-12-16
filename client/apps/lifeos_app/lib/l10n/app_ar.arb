@@ -175,6 +175,8 @@
   "onboardingNetwork": "يبدو أنك غير متصل. إجاباتك محفوظة على هذا الجهاز؛ أعد المحاولة عند الاتصال.",
   "onboardingServerRejected": "تعذّر على الخادم حفظ هذه المرحلة. تحقق من الحقول ثم أعد المحاولة.",
   "onboardingSubmitError": "تعذّر حفظ هذه المرحلة. أعد المحاولة.",
+  "onboardingCompleteFailed": "تم حفظ موسمك، لكن تعذّر تأكيد الإكمال. أعد المحاولة للإنهاء.",
+  "onboardingCompleteRetry": "أعد المحاولة",
   "onboardingFieldRequired": "هذا الحقل مطلوب.",
   "onboardingHoursInvalid": "أدخل الساعات كرقم، مثال 6.5.",
   "onboardingSeasonRequired": "سمِّ الموسم للمتابعة.",

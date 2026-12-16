@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:lifeos_app/core/api/lifeos_api.dart';
@@ -5,6 +6,7 @@ import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart';
+import 'package:lifeos_app/features/onboarding/data/identity_answers_cache.dart';
 import 'package:lifeos_app/features/onboarding/data/onboarding_draft_store.dart';
 import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -28,10 +30,12 @@ String? userIdFromAccessToken(String accessToken) {
   }
 }
 
-/// Records that the signed-in user finished the excavation wizard.
+/// Offline cache of the server's onboarding completion flag (TASK-013).
 ///
-/// Scoped per user id so a second account on the same device is not handed a
-/// stale completed flag (plan decision D12).
+/// The server (`/api/v1/identity/onboarding-status`) is the source of truth;
+/// this per-user flag only backs the router gate when the status request
+/// cannot be reached. Scoped per user id so a second account on the same
+/// device is not handed a stale completed flag (plan decision D12).
 class OnboardingCompletionStore {
   /// Creates the store.
   ///
@@ -51,6 +55,11 @@ class OnboardingCompletionStore {
 
   /// Marks the wizard complete (idempotent).
   Future<void> markComplete() async => _preferences.setBool(await _key(), true);
+
+  /// Clears the cached flag after the server reported the account incomplete
+  /// (idempotent).
+  Future<void> markIncomplete() async =>
+      _preferences.setBool(await _key(), false);
 }
 
 /// The completion store bound to the signed-in session.
@@ -65,6 +74,12 @@ Future<OnboardingCompletionStore> onboardingCompletionStore(Ref ref) async {
 }
 
 /// Whether the signed-in user has completed onboarding (router gate).
+///
+/// The server is the source of truth (TASK-013): a reinstall or a new device
+/// signs in with a clean local cache and the account's own completion state
+/// decides the landing route, and a second account never inherits a stale
+/// flag. The local flag is written through on every successful read and is
+/// only the offline fallback when the status request cannot be reached (AC5).
 ///
 /// Watches the session state so it rebuilds after sign-in: the provider is
 /// first read before authentication, when the completion key's user id is not
@@ -83,7 +98,27 @@ Future<bool> onboardingComplete(Ref ref) async {
     preferences,
     () async => userIdFromAccessToken(tokens.accessToken),
   );
-  return store.isComplete();
+  final gateway = ref.read(onboardingGatewayProvider);
+  try {
+    final status = await gateway.fetchOnboardingStatus();
+    if (!status.completed) {
+      await store.markIncomplete();
+      return false;
+    }
+    await store.markComplete();
+    // AC1: the saved onboarding answers hydrate from the backend so a
+    // reinstalled device has the account's data. It runs off the gate path so
+    // extra round trips never hold the landing screen; a transient failure
+    // keeps the cached answers (AC5).
+    final cache = await ref.read(identityAnswersCacheProvider.future);
+    unawaited(refreshIdentityAnswers(gateway, cache));
+    return true;
+  } on Object {
+    // Transient network/server failure: the cached flag decides, so a
+    // completed device lands on Today and never replays the wizard (AC5),
+    // while an incomplete account resumes its draft on the wizard (AC6).
+    return store.isComplete();
+  }
 }
 
 /// The per-user draft store over the encrypted Drift cache.
@@ -214,7 +249,8 @@ class OnboardingController extends _$OnboardingController {
   }
 
   /// Completes Stage 3: names the season, replaces the goal tree (idempotent),
-  /// marks the wizard complete and clears the draft (AC2).
+  /// stamps completion server-side (TASK-013 AC2), caches the flag locally and
+  /// clears the draft.
   Future<OnboardingFailure?> complete() async {
     final ready = _ready;
     if (ready == null) return const UnknownOnboardingFailure();
@@ -226,6 +262,14 @@ class OnboardingController extends _$OnboardingController {
         bossFights: bossFightBody(ready.draft),
         dailyLevers: dailyLeverBody(ready.draft),
       );
+      try {
+        // The wizard is only complete once the server stamps it (AC2); the
+        // draft stays on this device so a retry re-runs the idempotent call.
+        await gateway.completeOnboarding();
+      } on Object catch (error) {
+        state = AsyncData(OnboardingReady(draft: ready.draft, stage: 2));
+        return CompletionFailedFailure(mapOnboardingFailure(error));
+      }
       final completion = await ref.read(
         onboardingCompletionStoreProvider.future,
       );

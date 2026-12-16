@@ -125,6 +125,7 @@ part 'model/login_request.dart';
 part 'model/me_response.dart';
 part 'model/memory_anchor_dto.dart';
 part 'model/o_auth_callback_request.dart';
+part 'model/onboarding_status_dto.dart';
 part 'model/owned_hit_dto.dart';
 part 'model/paid_option_dto.dart';
 part 'model/pair_confirm_request.dart';

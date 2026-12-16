@@ -10,6 +10,7 @@ import 'package:lifeos_app/features/auth/application/auth_controller.dart'
     hide NetworkFailure;
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart';
+import 'package:lifeos_app/features/onboarding/data/identity_answers_cache.dart';
 import 'package:lifeos_app/features/onboarding/data/onboarding_draft_store.dart';
 import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,13 +19,31 @@ class _FakeGateway implements OnboardingGateway {
   final profileCalls = <Map<String, Object?>>[];
   final pillarCalls = <List<Map<String, Object?>>>[];
   final goalCalls = <List<Map<String, Object?>>>[];
+  final callOrder = <String>[];
   Exception? profileError;
   Exception? pillarError;
   Exception? goalError;
+  Exception? statusError;
+  Exception? completeError;
+  Exception? hydrateError;
+  bool serverCompleted = true;
+  int statusCalls = 0;
+  int completeCalls = 0;
+  Map<String, dynamic> profileResponse = {
+    'id': 'profile-1',
+    'active_season_name': 'Seed Capitalisation Sprint',
+  };
+  List<Object?> pillarsResponse = [
+    {'pillar_key': 'health', 'weekly_floor_hours': '10'},
+  ];
+  List<Object?> goalsResponse = [
+    {'id': 'goal-1', 'title': 'Run 100 km'},
+  ];
 
   @override
   Future<void> putProfile(Map<String, Object?> body) async {
     if (profileError != null) throw profileError!;
+    callOrder.add('profile');
     profileCalls.add(body);
   }
 
@@ -40,7 +59,49 @@ class _FakeGateway implements OnboardingGateway {
     required List<Map<String, Object?>> dailyLevers,
   }) async {
     if (goalError != null) throw goalError!;
+    callOrder.add('goals');
     goalCalls.add([...bossFights, ...dailyLevers]);
+  }
+
+  @override
+  Future<OnboardingStatus> fetchOnboardingStatus() async {
+    statusCalls++;
+    if (statusError != null) throw statusError!;
+    return OnboardingStatus(
+      completed: serverCompleted,
+      completedAt: serverCompleted ? '2026-12-16T12:00:00Z' : null,
+    );
+  }
+
+  @override
+  Future<OnboardingStatus> completeOnboarding() async {
+    completeCalls++;
+    callOrder.add('complete');
+    if (completeError != null) throw completeError!;
+    serverCompleted = true;
+    return const OnboardingStatus(
+      completed: true,
+      completedAt: '2026-12-16T12:00:00Z',
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchProfile() async {
+    callOrder.add('hydrate');
+    if (hydrateError != null) throw hydrateError!;
+    return profileResponse;
+  }
+
+  @override
+  Future<List<Object?>> fetchPillars() async {
+    if (hydrateError != null) throw hydrateError!;
+    return pillarsResponse;
+  }
+
+  @override
+  Future<List<Object?>> fetchGoals() async {
+    if (hydrateError != null) throw hydrateError!;
+    return goalsResponse;
   }
 }
 
@@ -142,6 +203,31 @@ void main() {
     return container;
   }
 
+  /// A container wired like a real signed-in app launch so the router gate
+  /// provider (`onboardingCompleteProvider`) runs its real server-first body.
+  Future<ProviderContainer> gateContainer(
+    _FakeGateway gateway, {
+    required String userSub,
+  }) async {
+    final session = _FakeSession()
+      ..tokens = AuthTokens(
+        accessToken: _tokenFor(userSub),
+        refreshToken: 'refresh-$userSub',
+      );
+    final container = ProviderContainer(
+      overrides: [
+        authSessionProvider.overrideWithValue(session),
+        authControllerProvider.overrideWith(_SignedInController.new),
+        lifeOsDatabaseProvider.overrideWith((ref) async => database),
+        onboardingGatewayProvider.overrideWithValue(gateway),
+      ],
+    );
+    addTearDown(container.dispose);
+    // The app router always resolves the session before reading the gate.
+    await container.read(authControllerProvider.future);
+    return container;
+  }
+
   test('draft restores after a pause (AC2)', () async {
     final gateway = _FakeGateway();
     final first = await containerWith(gateway);
@@ -223,7 +309,8 @@ void main() {
   });
 
   test(
-    'completion syncs idempotently and marks the wizard done (AC2)',
+    'completion syncs idempotently and stamps server-side before marking done '
+    '(AC2)',
     () async {
       final gateway = _FakeGateway();
       final first = await containerWith(gateway);
@@ -239,6 +326,12 @@ void main() {
         'Seed Capitalisation Sprint',
       );
       expect(gateway.goalCalls.single, hasLength(2));
+      expect(
+        gateway.callOrder,
+        ['profile', 'goals', 'complete'],
+        reason: 'the server stamp follows the saved stages (AC2)',
+      );
+      expect(gateway.completeCalls, 1);
 
       final store = await first.read(onboardingDraftStoreProvider.future);
       expect(
@@ -264,6 +357,156 @@ void main() {
       expect(await retry.complete(), isNull);
       expect(gateway.profileCalls[1], gateway.profileCalls[0]);
       expect(gateway.goalCalls[1], gateway.goalCalls[0]);
+      expect(gateway.completeCalls, 2);
+    },
+  );
+
+  test(
+    'a rejected completion stamp keeps the draft on Stage 3 for a retry (AC2)',
+    () async {
+      final gateway = _FakeGateway()
+        ..completeError = const OnboardingApiException(
+          status: 409,
+          code: 'onboarding_incomplete',
+          detail:
+              'onboarding cannot be marked complete yet: '
+              'season goals is missing',
+        );
+      final container = await containerWith(gateway);
+      await container.read(onboardingControllerProvider.future);
+      final controller = container.read(onboardingControllerProvider.notifier);
+      await controller.patch((_) => _readyToFinish(_seededDraft()));
+
+      final failure = await controller.complete();
+      expect(failure, isA<CompletionFailedFailure>());
+      expect(
+        (failure! as CompletionFailedFailure).cause,
+        isA<ServerRejectedFailure>(),
+      );
+      final state = container.read(onboardingControllerProvider).value;
+      expect(state, isA<OnboardingReady>());
+      expect((state! as OnboardingReady).stage, 2);
+      final store = await container.read(onboardingDraftStoreProvider.future);
+      expect(
+        (await store.read())?.stage,
+        2,
+        reason: 'the draft survives an unconfirmed stamp',
+      );
+      final completion = await container.read(
+        onboardingCompletionStoreProvider.future,
+      );
+      expect(
+        await completion.isComplete(),
+        isFalse,
+        reason: 'the local flag is never set without the server stamp',
+      );
+
+      // The retry re-runs the idempotent completion call and succeeds.
+      gateway.completeError = null;
+      expect(await controller.complete(), isNull);
+      expect(
+        await completion.isComplete(),
+        isTrue,
+      );
+      expect(
+        container.read(onboardingControllerProvider).value,
+        isA<OnboardingCompleted>(),
+      );
+    },
+  );
+
+  test(
+    'the router gate takes completion from the server and hydrates answers '
+    '(AC1)',
+    () async {
+      final gateway = _FakeGateway()..serverCompleted = true;
+      final container = await gateContainer(gateway, userSub: 'user-b');
+
+      expect(await container.read(onboardingCompleteProvider.future), isTrue);
+      final preferences = await SharedPreferences.getInstance();
+      expect(
+        preferences.getBool('onboarding.complete.user-b'),
+        isTrue,
+        reason: 'the local flag is a cache of the server truth',
+      );
+      final cache = await container.read(identityAnswersCacheProvider.future);
+      // Hydration is off the gate path; wait for it to land in the cache.
+      IdentityAnswers? answers;
+      for (var i = 0; i < 100 && answers == null; i++) {
+        answers = await cache.read();
+        if (answers == null) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+      expect(answers, isNotNull);
+      expect(
+        answers!.profile?['active_season_name'],
+        'Seed Capitalisation Sprint',
+      );
+      expect(answers.pillars, hasLength(1));
+      expect(answers.goals, hasLength(1));
+      expect(gateway.callOrder, contains('hydrate'));
+    },
+  );
+
+  test(
+    'server truth clears a stale cached flag for an account that has not '
+    'onboarded (AC3)',
+    () async {
+      final gateway = _FakeGateway()..serverCompleted = false;
+      final container = await gateContainer(gateway, userSub: 'user-b');
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('onboarding.complete.user-b', true);
+
+      expect(await container.read(onboardingCompleteProvider.future), isFalse);
+      expect(
+        preferences.getBool('onboarding.complete.user-b'),
+        isFalse,
+        reason: 'a stale cached flag never leaks across accounts',
+      );
+      final cache = await container.read(identityAnswersCacheProvider.future);
+      expect(await cache.read(), isNull);
+    },
+  );
+
+  test(
+    'a cached-complete account with an unreachable server never replays '
+    'onboarding (AC5)',
+    () async {
+      final gateway = _FakeGateway()
+        ..statusError = DioException(
+          requestOptions: RequestOptions(
+            path: '/api/v1/identity/onboarding-status',
+          ),
+          type: DioExceptionType.connectionError,
+        );
+      final container = await gateContainer(gateway, userSub: 'user-a');
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('onboarding.complete.user-a', true);
+
+      expect(
+        await container.read(onboardingCompleteProvider.future),
+        isTrue,
+        reason: 'calm fallback to the cached completed state',
+      );
+      expect(gateway.statusCalls, 1);
+    },
+  );
+
+  test(
+    'an unreachable server keeps an incomplete account on the wizard with '
+    'its draft (AC6)',
+    () async {
+      final gateway = _FakeGateway()
+        ..statusError = DioException(
+          requestOptions: RequestOptions(
+            path: '/api/v1/identity/onboarding-status',
+          ),
+          type: DioExceptionType.connectionError,
+        );
+      final container = await gateContainer(gateway, userSub: 'user-c');
+
+      expect(await container.read(onboardingCompleteProvider.future), isFalse);
     },
   );
 

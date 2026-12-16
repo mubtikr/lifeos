@@ -345,6 +345,11 @@ class AuthController extends _$AuthController {
 
   /// Signs this Mac in with the token pair delivered over the pairing channel
   /// (TASK-010 Edit 1): stores only the Mac's own tokens, never credentials.
+  ///
+  /// Replaces the old local `markComplete()` assumption with the server-backed
+  /// check (TASK-013 change 3): the account's completion state comes from
+  /// `GET /identity/onboarding-status` and only seeds the offline cache. A
+  /// status failure never blocks the sign-in; the router gate fetches again.
   Future<void> acceptPairing(PairingCompletion completion) async {
     await _session.save(
       AuthTokens(
@@ -353,15 +358,19 @@ class AuthController extends _$AuthController {
       ),
     );
     await _session.savePairedDeviceId(completion.deviceId);
-    // Pairing-confirm is only reachable from a phone that already finished
-    // the excavation wizard (Settings lives behind the /onboarding gate), so
-    // this account is onboarded: the Mac lands straight in the live companion
-    // instead of replaying the wizard on a brand-new device (TASK-010 AC7).
     try {
+      final status = await ref
+          .read(onboardingGatewayProvider)
+          .fetchOnboardingStatus();
       final store = await ref.read(onboardingCompletionStoreProvider.future);
-      await store.markComplete();
+      if (status.completed) {
+        await store.markComplete();
+      } else {
+        await store.markIncomplete();
+      }
     } on Object {
-      // Never block a completed sign-in on a local preference write.
+      // Never block a completed sign-in on the status check; the server-backed
+      // router gate retries it on the next redirect.
     }
     state = const AsyncData(AuthSignedIn());
   }

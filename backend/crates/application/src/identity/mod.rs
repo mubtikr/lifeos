@@ -13,3 +13,5 @@ pub use ports::{
     NewIdentityProfile, NewPillarFloor, PillarState,
 };
 pub use service::{IdentityService, PutGoalsCommand, PutProfileCommand};
+
+pub use lifeos_domain::identity::OnboardingCompletion;

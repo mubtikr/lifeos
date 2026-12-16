@@ -57,6 +57,35 @@ class _FakeGateway implements OnboardingGateway {
     required List<Map<String, Object?>> bossFights,
     required List<Map<String, Object?>> dailyLevers,
   }) async {}
+
+  @override
+  Future<OnboardingStatus> fetchOnboardingStatus() async =>
+      const OnboardingStatus(completed: true);
+
+  @override
+  Future<OnboardingStatus> completeOnboarding() async {
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(
+          path: '/api/v1/identity/onboarding/complete',
+        ),
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return const OnboardingStatus(
+      completed: true,
+      completedAt: '2026-12-16T12:00:00Z',
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchProfile() async => {'id': 'profile'};
+
+  @override
+  Future<List<Object?>> fetchPillars() async => const [];
+
+  @override
+  Future<List<Object?>> fetchGoals() async => const [];
 }
 
 Future<void> _settle(WidgetTester tester) async {
