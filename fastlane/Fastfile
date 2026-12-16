@@ -26,6 +26,14 @@ ROOT = File.expand_path("..", __dir__)
 IOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/ios")
 MACOS_ROOT = File.join(ROOT, "client/apps/lifeos_app/macos")
 IOS_BUNDLE_ID = "com.lifeos.lifeosApp"
+# The Runner embeds four app extensions (Embed Foundation Extensions); manual
+# export signing needs a provisioning profile for every embedded bundle id.
+IOS_EXTENSION_BUNDLE_IDS = [
+  "#{IOS_BUNDLE_ID}.LifeOSWidgets",
+  "#{IOS_BUNDLE_ID}.ShieldConfiguration",
+  "#{IOS_BUNDLE_ID}.ShieldAction",
+  "#{IOS_BUNDLE_ID}.DeviceActivityMonitor",
+].freeze
 
 USAGE_KEYS = [
   "NSHealthShareUsageDescription",
@@ -158,13 +166,16 @@ platform :ios do
     ensure
       File.delete(cert_path) if File.exist?(cert_path)
     end
-    profile = sigh(
-      app_identifier: IOS_BUNDLE_ID,
-      platform: "ios",
-      api_key: api_key,
-      skip_certificate_verification: true,
-      force: false
-    )
+    provisioning_profiles = ([IOS_BUNDLE_ID] + IOS_EXTENSION_BUNDLE_IDS).to_h do |bundle_id|
+      uuid = sigh(
+        app_identifier: bundle_id,
+        platform: "ios",
+        api_key: api_key,
+        skip_certificate_verification: true,
+        force: false
+      )
+      [bundle_id, uuid]
+    end
 
     build_app(
       workspace: File.join(IOS_ROOT, "Runner.xcworkspace"),
@@ -177,7 +188,7 @@ platform :ios do
         # manual style (the archive itself signs automatically with the
         # DEVELOPMENT_TEAM + the cert/profile installed above).
         signingStyle: "manual",
-        provisioningProfiles: { IOS_BUNDLE_ID => profile }
+        provisioningProfiles: provisioning_profiles
       },
       xcargs: "DEVELOPMENT_TEAM=#{ENV.fetch("APPLE_TEAM_ID")}"
     )

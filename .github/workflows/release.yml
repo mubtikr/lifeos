@@ -358,6 +358,7 @@ jobs:
           HAS_ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID != '' }}
           HAS_IOS_CERT: ${{ secrets.IOS_DIST_CERT_P12 != '' }}
           HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          HAS_IOS_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD != '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -366,7 +367,7 @@ jobs:
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ "${HAS_ASC_KEY:-false}" != "true" ] || [ "${HAS_IOS_CERT:-false}" != "true" ] || [ "${HAS_APPLE_TEAM_ID:-false}" != "true" ]; then
+          if [ "${HAS_ASC_KEY:-false}" != "true" ] || [ "${HAS_IOS_CERT:-false}" != "true" ] || [ "${HAS_APPLE_TEAM_ID:-false}" != "true" ] || [ "${HAS_IOS_CERT_PASSWORD:-false}" != "true" ]; then
             echo "uploaded=false" >> "$GITHUB_OUTPUT"
             echo "::warning::App Store Connect API key or iOS distribution certificate secrets are not configured — skipping the private TestFlight upload (add APP_STORE_CONNECT_*, IOS_DIST_CERT_P12/PASSWORD and APPLE_TEAM_ID)."
             exit 0
