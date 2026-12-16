@@ -4,8 +4,9 @@
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::health_habits::{
-    AnomalySeverity, AnomalyTrigger, HabitLogStatus, HabitStage, HealthCondition, MetricType,
-    ReadinessWindow, RoutingDecision,
+    AnomalySeverity, AnomalyTrigger, FoodRule, HabitLogStatus, HabitStage, HealthCondition,
+    LabResult, MetricType, ReadinessWindow, Regimen, RegimenLog, RegimenLogStatus, RegimenType,
+    RoutingDecision, TimingAnchor,
 };
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -415,8 +416,251 @@ pub trait HabitLogRepository: Send + Sync {
     ) -> Result<Vec<(Uuid, NaiveDate, HabitLogStatus)>, HealthError>;
 }
 
+/// Input for one `health_regimens` row (TASK-304A, Doc 03 §3.4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewRegimen {
+    /// Human label.
+    pub name: String,
+    /// Urgency tier.
+    pub regimen_type: RegimenType,
+    /// Normalized active-ingredient tags.
+    pub active_ingredients: Vec<String>,
+    /// Dose amount (`NUMERIC(10,3)`).
+    pub dosage_amount: Option<Decimal>,
+    /// Dose unit.
+    pub dosage_unit: Option<String>,
+    /// When the dose is anchored.
+    pub timing_anchor: Option<TimingAnchor>,
+    /// Food rule.
+    pub food_rule: Option<FoodRule>,
+    /// Fasted buffer minutes (30–60, default 45).
+    pub fasted_buffer_min: Option<i16>,
+    /// Brand-consistency flag.
+    pub brand_consistency_required: bool,
+    /// Remaining pills.
+    pub pills_remaining: Option<i16>,
+    /// Pack size.
+    pub pack_size: Option<i16>,
+    /// Refill threshold in days (default 7).
+    pub refill_threshold_days: Option<i16>,
+    /// Estimated pack cost in EGP (`NUMERIC(18,4)`).
+    pub estimated_pack_cost_egp: Option<Decimal>,
+    /// Optional category tag.
+    pub primary_category_id: Option<Uuid>,
+    /// Active flag.
+    pub active: bool,
+}
+
+/// Partial update for one `health_regimens` row (PATCH semantics: `None`
+/// leaves a field untouched; `Some(None)` clears a nullable column).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UpdateRegimen {
+    /// New human label.
+    pub name: Option<String>,
+    /// New urgency tier.
+    pub regimen_type: Option<RegimenType>,
+    /// Replacement ingredient tags.
+    pub active_ingredients: Option<Vec<String>>,
+    /// New dose amount.
+    pub dosage_amount: Option<Option<Decimal>>,
+    /// New dose unit.
+    pub dosage_unit: Option<Option<String>>,
+    /// New timing anchor.
+    pub timing_anchor: Option<Option<TimingAnchor>>,
+    /// New food rule.
+    pub food_rule: Option<Option<FoodRule>>,
+    /// New fasted buffer.
+    pub fasted_buffer_min: Option<Option<i16>>,
+    /// New brand-consistency flag.
+    pub brand_consistency_required: Option<bool>,
+    /// New remaining pills.
+    pub pills_remaining: Option<Option<i16>>,
+    /// New pack size.
+    pub pack_size: Option<Option<i16>>,
+    /// New refill threshold.
+    pub refill_threshold_days: Option<Option<i16>>,
+    /// New estimated pack cost.
+    pub estimated_pack_cost_egp: Option<Option<Decimal>>,
+    /// New category tag.
+    pub primary_category_id: Option<Option<Uuid>>,
+    /// Activate / deactivate.
+    pub active: Option<bool>,
+}
+
+/// Input for one `regimen_logs` row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewRegimenLog {
+    /// Owning regimen.
+    pub regimen_id: Uuid,
+    /// Scheduled dose instant.
+    pub scheduled_for: DateTime<Utc>,
+    /// Actual intake instant.
+    pub taken_at: Option<DateTime<Utc>>,
+    /// Logged outcome.
+    pub status: RegimenLogStatus,
+    /// True when a conflict shifted this slot.
+    pub shifted_by_conflict: bool,
+    /// Free-form notes.
+    pub notes: Option<String>,
+    /// Producer-generated idempotency key.
+    pub client_event_id: String,
+}
+
+/// Outcome of one idempotent regimen-log insert.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegimenLogInsertOutcome {
+    /// `false` when `(user_id, client_event_id)` already existed.
+    pub persisted: bool,
+    /// The inserted row or the previously stored row on replay.
+    pub log: RegimenLog,
+}
+
+/// Outcome of one atomic stock decrement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StockDecrement {
+    /// Remaining pills after decrement.
+    pub pills_remaining: Option<i16>,
+    /// Effective refill threshold in days.
+    pub refill_threshold_days: i16,
+    /// True when remaining stock is at or below the threshold.
+    pub refill_due: bool,
+}
+
+/// Persists and reads `health_regimens`, always tenanted by `user_id`.
+#[async_trait]
+pub trait RegimenRepository: Send + Sync {
+    /// Tenanted check that `category_id` belongs to this user.
+    async fn category_owned(&self, user_id: Uuid, category_id: Uuid) -> Result<bool, HealthError>;
+
+    /// Creates one regimen row.
+    async fn create(&self, user_id: Uuid, new: &NewRegimen) -> Result<Regimen, HealthError>;
+
+    /// Lists this user's regimens; `active_only` restricts to active rows.
+    async fn list(&self, user_id: Uuid, active_only: bool) -> Result<Vec<Regimen>, HealthError>;
+
+    /// Finds one regimen by id (tenancy-safe `None`).
+    async fn find(&self, user_id: Uuid, regimen_id: Uuid) -> Result<Option<Regimen>, HealthError>;
+
+    /// Applies a partial update and returns the stored row.
+    async fn update(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+        changes: &UpdateRegimen,
+    ) -> Result<Regimen, HealthError>;
+
+    /// Soft-deletes (deactivates) one regimen; `false` when it did not exist.
+    async fn deactivate(&self, user_id: Uuid, regimen_id: Uuid) -> Result<bool, HealthError>;
+
+    /// Atomically decrements `pills_remaining` under a per-user advisory lock;
+    /// `None` when the regimen does not exist for this user.
+    async fn decrement_stock(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+    ) -> Result<Option<StockDecrement>, HealthError>;
+
+    /// Adds pills (1-tap restock); `None` when the regimen does not exist.
+    async fn restock(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+        pills_added: i16,
+    ) -> Result<Option<Regimen>, HealthError>;
+
+    /// Maintenance enumeration: one keyset page of active
+    /// `prescription_critical` regimens `(user_id, regimen)` ordered by id.
+    async fn list_active_critical_page(
+        &self,
+        after: Option<Uuid>,
+        limit: i64,
+    ) -> Result<Vec<(Uuid, Regimen)>, HealthError>;
+}
+
+/// Persists and reads `regimen_logs`, always tenanted by `user_id`.
+#[async_trait]
+pub trait RegimenLogRepository: Send + Sync {
+    /// Inserts one log idempotently; `(user_id, client_event_id)` conflicts
+    /// return the stored row with `persisted = false`.
+    async fn insert(
+        &self,
+        user_id: Uuid,
+        log: &NewRegimenLog,
+    ) -> Result<RegimenLogInsertOutcome, HealthError>;
+
+    /// Finds one log by its producer idempotency key.
+    async fn find_by_client_event(
+        &self,
+        user_id: Uuid,
+        client_event_id: &str,
+    ) -> Result<Option<RegimenLog>, HealthError>;
+
+    /// Lists logs scheduled inside `[from, to)` ordered by scheduled instant.
+    async fn list_for_range(
+        &self,
+        user_id: Uuid,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<RegimenLog>, HealthError>;
+
+    /// Shifts one log's schedule and marks `shifted_by_conflict = true`.
+    async fn update_schedule(
+        &self,
+        user_id: Uuid,
+        log_id: Uuid,
+        new_scheduled_for: DateTime<Utc>,
+    ) -> Result<bool, HealthError>;
+
+    /// True when any log exists for this regimen inside `[from, to)`.
+    async fn has_log_in_range(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<bool, HealthError>;
+}
+
+/// Input for one `health_lab_results` row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewLabResult {
+    /// Panel name.
+    pub panel_name: Option<String>,
+    /// Biomarker key.
+    pub biomarker_key: String,
+    /// Measured value (`NUMERIC(12,4)`).
+    pub value: Option<Decimal>,
+    /// Unit label.
+    pub unit: Option<String>,
+    /// Lower reference bound.
+    pub ref_low: Option<Decimal>,
+    /// Upper reference bound.
+    pub ref_high: Option<Decimal>,
+    /// Test instant.
+    pub tested_at: Option<DateTime<Utc>>,
+    /// Next test due date.
+    pub next_due_date: Option<NaiveDate>,
+    /// Notes.
+    pub notes: Option<String>,
+}
+
+/// Persists and reads `health_lab_results`, always tenanted by `user_id`.
+#[async_trait]
+pub trait LabResultRepository: Send + Sync {
+    /// Creates one lab result row.
+    async fn create(&self, user_id: Uuid, new: &NewLabResult) -> Result<LabResult, HealthError>;
+
+    /// Lists lab results optionally filtered by biomarker key / panel name.
+    async fn list(
+        &self,
+        user_id: Uuid,
+        biomarker_key: Option<&str>,
+        panel_name: Option<&str>,
+    ) -> Result<Vec<LabResult>, HealthError>;
+}
+
 /// Domain events emitted by Module 3 (TASK-301 ingestion, TASK-302 readiness,
-/// TASK-303A gradual habit engine).
+/// TASK-303A gradual habit engine, TASK-304A medication protocol).
 #[derive(Debug, Clone, PartialEq)]
 pub enum HealthEvent {
     /// `biometric.synced` — emitted once per batch that persisted rows.
@@ -456,6 +700,58 @@ pub enum HealthEvent {
         /// Length of the missed run when it reached day two.
         consecutive_days: u32,
         /// Calendar day of the second consecutive miss.
+        date: NaiveDate,
+    },
+    /// `regimen.taken` — emitted when a Taken/Late log is persisted
+    /// (Doc 07 §3.3, Doc 03 §3.4-13).
+    RegimenTaken {
+        /// Owning regimen.
+        regimen_id: Uuid,
+        /// Human label.
+        regimen_name: String,
+        /// Logged outcome (`taken` or `late`).
+        status: RegimenLogStatus,
+        /// Actual intake instant.
+        taken_at: DateTime<Utc>,
+        /// Exact minute coffee/meal becomes safe after a fasted dose.
+        safe_coffee_meal_at: Option<DateTime<Utc>>,
+        /// Remaining stock after decrement.
+        pills_remaining: Option<i16>,
+    },
+    /// `regimen.interaction_warning` — an `ABSORPTION_CONFLICT` was detected
+    /// (Doc 07 §3.3, Doc 03 §3.4-10).
+    RegimenInteractionWarning {
+        /// Regimen whose mutation exposed the conflict.
+        regimen_id: Uuid,
+        /// The other side of the conflicting pair.
+        conflicting_regimen_id: Uuid,
+        /// Machine code (`ABSORPTION_CONFLICT`).
+        code: String,
+        /// Educational message including the mandatory disclaimer.
+        message: String,
+    },
+    /// `regimen.refill_due` — remaining stock reached the threshold
+    /// (Doc 07 §3.3, Doc 03 §3.4-13).
+    RegimenRefillDue {
+        /// Owning regimen.
+        regimen_id: Uuid,
+        /// Human label.
+        regimen_name: String,
+        /// Remaining pills after decrement.
+        pills_remaining: i16,
+        /// Effective threshold in days.
+        refill_threshold_days: i16,
+        /// Estimated pack cost in EGP.
+        estimated_pack_cost_egp: Option<Decimal>,
+    },
+    /// `regimen.missed_critical` — a prescription-critical dose was not logged
+    /// for the day (Tier 3 Urgent, Doc 04 alert note 13).
+    RegimenMissedCritical {
+        /// Owning regimen.
+        regimen_id: Uuid,
+        /// Human label.
+        regimen_name: String,
+        /// Missed calendar day.
         date: NaiveDate,
     },
 }

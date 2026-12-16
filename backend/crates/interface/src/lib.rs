@@ -28,7 +28,7 @@ use lifeos_application::auth::AuthService;
 use lifeos_application::connectors::calendar::CalendarService;
 use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
-use lifeos_application::health_habits::{HabitService, HealthHabitsService};
+use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_application::DependencyProbe;
@@ -48,6 +48,7 @@ pub struct AppState {
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
     habits: Option<Arc<HabitService>>,
+    regimens: Option<Arc<RegimenService>>,
     identity: Option<Arc<IdentityService>>,
     time_focus: Option<Arc<TimeFocusService>>,
     telemetry: Option<Arc<TelemetryService>>,
@@ -68,6 +69,7 @@ impl AppState {
             finance: None,
             health_habits: None,
             habits: None,
+            regimens: None,
             identity: None,
             time_focus: None,
             telemetry: None,
@@ -115,6 +117,13 @@ impl AppState {
     #[must_use]
     pub fn with_habits(mut self, habits: Arc<HabitService>) -> Self {
         self.habits = Some(habits);
+        self
+    }
+
+    /// Attaches the smart medication/supplement/lab protocol service (TASK-304A).
+    #[must_use]
+    pub fn with_regimens(mut self, regimens: Arc<RegimenService>) -> Self {
+        self.regimens = Some(regimens);
         self
     }
 
@@ -188,6 +197,12 @@ impl AppState {
     #[must_use]
     pub fn habits(&self) -> Option<&HabitService> {
         self.habits.as_deref()
+    }
+
+    /// Returns the medication/supplement/lab protocol service when configured.
+    #[must_use]
+    pub fn regimens(&self) -> Option<&RegimenService> {
+        self.regimens.as_deref()
     }
 
     /// Returns the Module 1 identity services when configured.

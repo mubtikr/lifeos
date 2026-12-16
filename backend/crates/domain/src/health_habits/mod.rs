@@ -4,7 +4,9 @@
 
 pub mod conditions;
 pub mod habits;
+pub mod pharmacokinetics;
 pub mod readiness;
+pub mod regimens;
 pub mod sample;
 
 pub use conditions::{
@@ -22,6 +24,14 @@ pub use habits::{
     SPROUT_VOLUME_INCREASE_MAX_PCT, SPROUT_VOLUME_INCREASE_MIN_PCT,
     SUCCESS_RECOVERY_RATE_HUNDREDTHS,
 };
+pub use pharmacokinetics::{
+    adapt_for_ramadan, classify_taken_status, detect_conflicts, is_fasted_slot,
+    mineral_ingredients, propose_safe_stack, restock_pills, ripple_shift, safe_coffee_meal_at,
+    stack_group, take_stock, InteractionConflict, RamadanAdaptation, RegimenSlot, RippleShift,
+    StackProposal, StockOutcome, ABSORPTION_CONFLICT_CODE, DEFAULT_FASTED_BUFFER_MINUTES,
+    LATE_DOSE_WINDOW_MINUTES, MAX_FASTED_BUFFER_MINUTES, MINERAL_CONFLICT_INGREDIENTS,
+    MINERAL_SEPARATION_MINUTES, MIN_FASTED_BUFFER_MINUTES,
+};
 pub use readiness::{
     compute, gaussian_weights, highlight_scale_for, scaled_highlight_minutes, AnomalySeverity,
     AnomalyTrigger, DailyHrv, DailyRhr, ReadinessComponents, ReadinessOutcome, ReadinessWindow,
@@ -29,5 +39,12 @@ pub use readiness::{
     DOWNSCALED_HIGHLIGHT_MINUTES, HRV_WEIGHT, READINESS_SCALE_THRESHOLD, RHR_SPIKE_BPM, RHR_WEIGHT,
     SLEEP_ARCHITECTURE_WEIGHT, SLEEP_DEPRIVATION_THRESHOLD_MIN, SLEEP_DURATION_WEIGHT,
     SUBJECTIVE_WEIGHT,
+};
+pub use regimens::{
+    normalize_ingredient, normalize_ingredients, validate_regimen, FoodRule, LabResult, Regimen,
+    RegimenLog, RegimenLogStatus, RegimenType, TimingAnchor, DEFAULT_REFILL_THRESHOLD_DAYS,
+    EDUCATIONAL_DISCLAIMER, INGREDIENT_CAFFEINE, INGREDIENT_CALCIUM, INGREDIENT_IRON,
+    INGREDIENT_LEVOTHYROXINE, INGREDIENT_MAGNESIUM, INGREDIENT_OMEGA_3, INGREDIENT_VITAMIN_D,
+    INGREDIENT_ZINC,
 };
 pub use sample::{BiometricSample, MetricType, MAX_BATCH_SIZE};
