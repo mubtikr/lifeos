@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/memory_filmstrip/presentation/filmstrip_view.dart';
 import 'package:lifeos_app/features/rituals/application/evening_ritual_controller.dart';
@@ -22,6 +23,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
+import 'health_habits/task304b_support.dart';
 import 'task103b_support.dart';
 
 /// Every scene renders the six canonical variants (Dark EN, Light EN, Dark
@@ -52,6 +54,11 @@ Widget _todayScaffold(TodayHomeState state) => ProviderScope(
   overrides: [
     todayHomeProvider.overrideWith(() => FakeTodayHome(state)),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
+    // Empty regimen stack: Card 4 self-hides so the existing Today scenes
+    // render unchanged (TASK-304B plan D18).
+    regimenStackControllerProvider.overrideWith(
+      () => FixedRegimenStackController(emptyRegimenState()),
+    ),
   ],
   child: Scaffold(body: TodayScreen(now: fixtureNow)),
 );
@@ -258,6 +265,9 @@ void main() {
           prayerHorizonProvider.overrideWith(FixedHorizon.new),
           filmstripProvider.overrideWith(
             () => FakeFilmstrip(const FilmstripEmpty()),
+          ),
+          regimenStackControllerProvider.overrideWith(
+            () => FixedRegimenStackController(emptyRegimenState()),
           ),
         ],
       );

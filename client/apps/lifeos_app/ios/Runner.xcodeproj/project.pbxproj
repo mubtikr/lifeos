@@ -36,6 +36,9 @@
 		A31000000000000000000037 /* LaserLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000009 /* LaserLiveActivityView.swift */; };
 		A31000000000000000000038 /* LaserActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000A /* LaserActivityIntents.swift */; };
 		A31000000000000000000039 /* LifeOSTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000E /* LifeOSTokens.swift */; };
+		A35000000000000000000011 /* RegimenBufferActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35000000000000000000001 /* RegimenBufferActivityAttributes.swift */; };
+		A35000000000000000000012 /* RegimenBufferLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35000000000000000000002 /* RegimenBufferLiveActivityView.swift */; };
+		A35000000000000000000021 /* RegimenBufferActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35000000000000000000001 /* RegimenBufferActivityAttributes.swift */; };
 		A31000000000000000000041 /* HighlightSnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */; };
 		A31000000000000000000042 /* LaserWidgetStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000F2 /* LaserWidgetStateTests.swift */; };
 		A31000000000000000000051 /* LifeOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3100000000000000000000F /* LifeOSWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -182,6 +185,8 @@
 		A3100000000000000000000C /* LifeOSWidgetSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeOSWidgetSetup.swift; sourceTree = "<group>"; };
 		A3100000000000000000000D /* WidgetLiveActivityService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/WidgetLiveActivityService.g.swift"; sourceTree = "<group>"; };
 		A3100000000000000000000E /* LifeOSTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LifeOSTokens.swift; path = "../../../../../packages/design-tokens/swift/LifeOSTokens.swift"; sourceTree = "<group>"; };
+		A35000000000000000000001 /* RegimenBufferActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegimenBufferActivityAttributes.swift; sourceTree = "<group>"; };
+		A35000000000000000000002 /* RegimenBufferLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegimenBufferLiveActivityView.swift; sourceTree = "<group>"; };
 		A3100000000000000000000F /* LifeOSWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LifeOSWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A310000000000000000000F1 /* HighlightSnapshotStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightSnapshotStoreTests.swift; sourceTree = "<group>"; };
 		A310000000000000000000F2 /* LaserWidgetStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserWidgetStateTests.swift; sourceTree = "<group>"; };
@@ -335,6 +340,8 @@
 				A3100000000000000000000B /* WidgetLiveActivityHost.swift */,
 				A3100000000000000000000C /* LifeOSWidgetSetup.swift */,
 				A3100000000000000000000E /* LifeOSTokens.swift */,
+				A35000000000000000000001 /* RegimenBufferActivityAttributes.swift */,
+				A35000000000000000000002 /* RegimenBufferLiveActivityView.swift */,
 			);
 			path = LifeOSWidgets;
 			sourceTree = "<group>";
@@ -758,6 +765,8 @@
 				A31000000000000000000037 /* LaserLiveActivityView.swift in Sources */,
 				A31000000000000000000038 /* LaserActivityIntents.swift in Sources */,
 				A31000000000000000000039 /* LifeOSTokens.swift in Sources */,
+				A35000000000000000000011 /* RegimenBufferActivityAttributes.swift in Sources */,
+				A35000000000000000000012 /* RegimenBufferLiveActivityView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -795,6 +804,7 @@
 				A30100000000000000000014 /* HealthBridgeSetup.swift in Sources */,
 				A31000000000000000000021 /* HighlightSnapshotStore.swift in Sources */,
 				A31000000000000000000022 /* LaserActivityAttributes.swift in Sources */,
+				A35000000000000000000021 /* RegimenBufferActivityAttributes.swift in Sources */,
 				A31000000000000000000023 /* LaserActivityIntents.swift in Sources */,
 				A31000000000000000000024 /* WidgetLiveActivityHost.swift in Sources */,
 				A31000000000000000000025 /* LifeOSWidgetSetup.swift in Sources */,

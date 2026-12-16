@@ -9,6 +9,7 @@ import 'package:api_client/api.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/regimen_slot_section.dart';
 import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
@@ -267,6 +268,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               ),
               const SizedBox(height: LifeOSTokens.spaceSm),
             ],
+            // Regimen slots (TASK-304B, Doc 07 §6.7-59) render INSIDE this
+            // existing Card 4 and self-hide when the stack is empty — the
+            // four-card cap stays intact (Today Home <= 4 top-level cards).
+            const RegimenSlotSection(),
             NextUpList(
               items: nextUp,
               onPlan: () => showMorningRitual(context),

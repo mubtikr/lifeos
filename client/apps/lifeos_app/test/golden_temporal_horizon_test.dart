@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -12,6 +13,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
+import 'health_habits/task304b_support.dart';
 
 class _FakeHorizon extends PrayerHorizon {
   _FakeHorizon(this.value);
@@ -48,6 +50,9 @@ Widget _scene({
     overrides: [
       prayerHorizonProvider.overrideWith(
         () => pending ? _PendingHorizon() : _FakeHorizon(state),
+      ),
+      regimenStackControllerProvider.overrideWith(
+        () => FixedRegimenStackController(emptyRegimenState()),
       ),
     ],
     home: Scaffold(
