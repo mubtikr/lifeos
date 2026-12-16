@@ -49,26 +49,52 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          cache-on-failure: true
       - name: Gate 1 — formatting
         run: cargo fmt --check
       - name: Gate 1 — clippy (zero warnings, denied lints)
         run: cargo clippy --all-targets --all-features -- -D warnings
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-llvm-cov
+          tool: cargo-llvm-cov,cargo-nextest
+      # TASK-014: sqlx-cli 0.8.6 has no prebuilt distribution (no binstall
+      # metadata, no release assets, no quickinstall binary), so pin a stable
+      # cache keyed only on version + features. It survives rust-cache
+      # evictions; `cargo install` runs only on a true cache miss.
+      - name: Cache sqlx-cli 0.8.6 (rustls, postgres)
+        id: sqlx-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/sqlx
+          key: sqlx-cli-0.8.6-rustls-postgres-linux-x64-v1
       - name: Install sqlx-cli (rustls, postgres only)
-        run: cargo install sqlx-cli --version 0.8.6 --no-default-features --features rustls,postgres --locked
+        if: steps.sqlx-cli-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          if command -v sqlx >/dev/null 2>&1 && sqlx --version | grep -q "0\.8\.6"; then
+            # Reuse the pinned binary already restored by rust-cache (~/.cargo/bin).
+            cp "$(command -v sqlx)" "$HOME/.local/bin/sqlx"
+          else
+            cargo install sqlx-cli --version 0.8.6 --no-default-features --features rustls,postgres --locked --root "$RUNNER_TEMP/sqlx-cli"
+            install -m 0755 "$RUNNER_TEMP/sqlx-cli/bin/sqlx" "$HOME/.local/bin/sqlx"
+          fi
+      - name: Add sqlx-cli to PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Gate 1 — sqlx offline metadata is current
         run: cargo sqlx prepare --check --workspace
-      - name: Gate 2 — Testcontainers integration tests
-        run: cargo test --workspace
-      - name: Gate 2 — coverage artifact
-        run: cargo llvm-cov --workspace --lcov --output-path lcov.info
+      # TASK-014: one instrumented pass replaces the old `cargo test --workspace`
+      # + `cargo llvm-cov` double run (same test suite, Gate 2 still fails on any
+      # test failure, same rust-coverage lcov.info artifact). nextest runs all
+      # test binaries concurrently instead of one binary at a time; the backend
+      # has zero doctests, so nothing is dropped.
+      - name: Gate 2 — full test suite with coverage (single pass, nextest)
+        run: cargo llvm-cov nextest --workspace --lcov --output-path lcov.info
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rust-coverage
           path: backend/lcov.info
+          if-no-files-found: error
 
   # Gate 1 (Flutter) + Gate 2 (Flutter tests) + Gate 3 (goldens)
   client:
@@ -84,7 +110,7 @@ jobs:
           cache: true
       - name: Bootstrap pub workspace
         run: flutter pub get
-      - run: dart pub global activate melos
+      - run: dart pub global activate melos 8.10.2
       - run: echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
       - name: Gate 1 — formatting
         run: melos run format
@@ -113,7 +139,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: dart pub global activate melos
+      - run: dart pub global activate melos 8.10.2
       - run: echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
       - name: Gate 3 — 3-variant golden tests
         run: melos run test:goldens
@@ -124,24 +150,19 @@ jobs:
           name: golden-failures
           path: client/apps/lifeos_app/test/failures/**
 
-  # Gate 1 (Swift) — TASK-104 AC-1: Widget extension strict concurrency, zero warnings
+  # Gate 1 (Swift) — TASK-104 AC-1: Widget extension strict concurrency, zero warnings.
+  # TASK-014: shared setup lives in the composite action .github/workflows/ios-verify
+  # (kept inside .github/workflows/ per Allowed PR Scope); the four job check
+  # names stay byte-identical so branch protection is untouched.
   ios-widgets:
     name: iOS — Widget extension strict-concurrency build (zero warnings)
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: ./.github/workflows/ios-verify
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Resolve workspace and generate Flutter xcconfig
-        run: |
-          flutter pub get
-          (cd client/apps/lifeos_app && flutter pub get)
-      - name: Gate 1 — xcodebuild strict concurrency, zero warnings
-        run: bash client/apps/lifeos_app/ios/LifeOSWidgets/verify_strict_concurrency.sh
+          verify-script: client/apps/lifeos_app/ios/LifeOSWidgets/verify_strict_concurrency.sh
 
   # Gate 1 (Swift) — TASK-105: Focus Shield extensions strict concurrency, zero warnings
   ios-focus-shield:
@@ -150,17 +171,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: ./.github/workflows/ios-verify
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Resolve workspace and generate Flutter xcconfig
-        run: |
-          flutter pub get
-          (cd client/apps/lifeos_app && flutter pub get)
-      - name: Gate 1 — xcodebuild strict concurrency, zero warnings
-        run: bash client/apps/lifeos_app/ios/FocusShieldExtensions/verify_build.sh
+          verify-script: client/apps/lifeos_app/ios/FocusShieldExtensions/verify_build.sh
 
   # Gate 1 (Swift) — TASK-204A: FinanceIntents strict concurrency, zero warnings
   ios-finance-intents:
@@ -169,17 +182,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: ./.github/workflows/ios-verify
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Resolve workspace and generate Flutter xcconfig
-        run: |
-          flutter pub get
-          (cd client/apps/lifeos_app && flutter pub get)
-      - name: Gate 1 — xcodebuild strict concurrency, zero warnings
-        run: bash client/apps/lifeos_app/ios/FinanceIntents/verify_build.sh
+          verify-script: client/apps/lifeos_app/ios/FinanceIntents/verify_build.sh
 
   # Gate 1 (Swift) — TASK-205B: CalendarBridge (EventKit) strict concurrency, zero warnings
   ios-calendar-bridge:
@@ -188,17 +193,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: ./.github/workflows/ios-verify
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Resolve workspace and generate Flutter xcconfig
-        run: |
-          flutter pub get
-          (cd client/apps/lifeos_app && flutter pub get)
-      - name: Gate 1 — xcodebuild strict concurrency, zero warnings
-        run: bash client/apps/lifeos_app/ios/CalendarBridge/verify_build.sh
+          verify-script: client/apps/lifeos_app/ios/CalendarBridge/verify_build.sh
 
   # Gate 4 — OpenAPI + Pigeon drift (activates when the first contract lands)
   contracts:
