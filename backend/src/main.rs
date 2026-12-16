@@ -15,7 +15,7 @@ use lifeos_application::connectors::{
     ConnectorService, TokenVault,
 };
 use lifeos_application::finance::service::FinanceService;
-use lifeos_application::health_habits::{HabitService, HealthHabitsService};
+use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
@@ -39,9 +39,10 @@ use lifeos_infrastructure::finance::{
     TracingFinanceEventPublisher,
 };
 use lifeos_infrastructure::health_habits::{
-    habit_scan_interval_from_env, spawn_habit_momentum_runtime, PgBiometricSampleRepository,
-    PgHabitLogRepository, PgHabitRepository, PgHealthConditionRepository,
-    TracingHealthEventPublisher,
+    habit_scan_interval_from_env, regimen_scan_interval_from_env, spawn_habit_momentum_runtime,
+    spawn_regimen_runtime, PgBiometricSampleRepository, PgHabitLogRepository, PgHabitRepository,
+    PgHealthConditionRepository, PgLabResultRepository, PgRegimenLogRepository,
+    PgRegimenRepository, TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
@@ -96,6 +97,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let health_habits = build_health_habits_service(pool.clone());
     let habits = Arc::new(build_habit_service(pool.clone()));
     spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
+    let regimens = Arc::new(build_regimen_service(pool.clone()));
+    spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
     let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
     let time_focus = build_time_focus_service(time_focus_store.clone());
@@ -138,6 +141,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
     .with_habits(habits)
+    .with_regimens(regimens)
     .with_identity(Arc::new(identity))
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
@@ -288,6 +292,18 @@ fn build_health_habits_service(pool: sqlx::PgPool) -> HealthHabitsService {
     HealthHabitsService::new(
         Arc::new(PgBiometricSampleRepository::new(pool.clone())),
         Arc::new(PgHealthConditionRepository::new(pool)),
+        Arc::new(TracingHealthEventPublisher),
+    )
+}
+
+/// Builds the TASK-304A medication/supplement/lab protocol service: SQLx
+/// regimen, regimen-log and lab-result repositories with the tracing
+/// `regimen.*` publisher.
+fn build_regimen_service(pool: sqlx::PgPool) -> RegimenService {
+    RegimenService::new(
+        Arc::new(PgRegimenRepository::new(pool.clone())),
+        Arc::new(PgRegimenLogRepository::new(pool.clone())),
+        Arc::new(PgLabResultRepository::new(pool)),
         Arc::new(TracingHealthEventPublisher),
     )
 }

@@ -32,11 +32,13 @@ transactions users";
 const FINANCE_TABLES: &str = "accounts asset_goals asset_maintenance_schedules asset_valuations \
 assets budgets finance_recurring_schedules transactions";
 
-/// `table.column` pairs that must be `NUMERIC(18,4)` (Doc 07 §2 Module 4).
+/// `table.column` pairs that must be `NUMERIC(18,4)` (Doc 07 §2 Module 4 and
+/// the health_regimens pack cost added for TASK-304A).
 const MONEY_COLUMNS: &str = "accounts.balance transactions.amount transactions.egp_equivalent \
 budgets.monthly_limit assets.purchase_price assets.market_value_low assets.market_value_median \
 assets.market_value_high asset_valuations.low asset_valuations.median asset_valuations.high \
-asset_goals.target_median_price finance_recurring_schedules.amount";
+asset_goals.target_median_price finance_recurring_schedules.amount \
+health_regimens.estimated_pack_cost_egp";
 
 fn names(manifest: &str) -> Vec<String> {
     manifest.split_whitespace().map(str::to_owned).collect()

@@ -47,6 +47,7 @@ pub fn health_habits_routes() -> axum::Router<AppState> {
         .route("/habits/{habit_id}", get(get_habit))
         .route("/habits/{habit_id}/logs", post(log_habit))
         .route("/habits/{habit_id}/activate", post(activate_habit))
+        .merge(crate::health_habits::regimen_routes::regimen_routes())
 }
 
 fn header_is_present(headers: &HeaderMap, name: &str) -> bool {

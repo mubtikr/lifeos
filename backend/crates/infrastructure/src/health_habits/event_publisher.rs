@@ -15,6 +15,7 @@ pub struct TracingHealthEventPublisher;
 
 #[async_trait]
 impl HealthEventPublisher for TracingHealthEventPublisher {
+    #[allow(clippy::too_many_lines)] // one exhaustive match over every health event
     async fn publish(&self, user_id: Uuid, event: HealthEvent) {
         match event {
             HealthEvent::BiometricSynced {
@@ -73,6 +74,74 @@ impl HealthEventPublisher for TracingHealthEventPublisher {
                     consecutive_days,
                     date = %date,
                     "health domain event — friction audit / micro-downgrade prompt"
+                );
+            }
+            HealthEvent::RegimenTaken {
+                regimen_id,
+                regimen_name,
+                status,
+                taken_at,
+                safe_coffee_meal_at,
+                pills_remaining,
+            } => {
+                tracing::info!(
+                    event = "regimen.taken",
+                    user_id = %user_id,
+                    regimen_id = %regimen_id,
+                    regimen_name = %regimen_name,
+                    status = status.as_str(),
+                    taken_at = %taken_at,
+                    safe_coffee_meal_at = safe_coffee_meal_at.map(|at| at.to_rfc3339()),
+                    pills_remaining = pills_remaining.unwrap_or(-1),
+                    "health domain event"
+                );
+            }
+            HealthEvent::RegimenInteractionWarning {
+                regimen_id,
+                conflicting_regimen_id,
+                code,
+                message,
+            } => {
+                tracing::warn!(
+                    event = "regimen.interaction_warning",
+                    user_id = %user_id,
+                    regimen_id = %regimen_id,
+                    conflicting_regimen_id = %conflicting_regimen_id,
+                    code = %code,
+                    message = %message,
+                    "health domain event — educational interaction alert"
+                );
+            }
+            HealthEvent::RegimenRefillDue {
+                regimen_id,
+                regimen_name,
+                pills_remaining,
+                refill_threshold_days,
+                estimated_pack_cost_egp,
+            } => {
+                tracing::warn!(
+                    event = "regimen.refill_due",
+                    user_id = %user_id,
+                    regimen_id = %regimen_id,
+                    regimen_name = %regimen_name,
+                    pills_remaining,
+                    refill_threshold_days,
+                    estimated_pack_cost_egp = estimated_pack_cost_egp.map(|cost| cost.to_string()),
+                    "health domain event — Tier 1/2 refill alert"
+                );
+            }
+            HealthEvent::RegimenMissedCritical {
+                regimen_id,
+                regimen_name,
+                date,
+            } => {
+                tracing::warn!(
+                    event = "regimen.missed_critical",
+                    user_id = %user_id,
+                    regimen_id = %regimen_id,
+                    regimen_name = %regimen_name,
+                    date = %date,
+                    "health domain event — Tier 3 urgent missed critical dose"
                 );
             }
         }
