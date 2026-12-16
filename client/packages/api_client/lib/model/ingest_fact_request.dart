@@ -17,6 +17,7 @@ class IngestFactRequest {
     this.importance,
     this.participants = const [],
     this.pillarKey,
+    this.rawMediaPurgedAt,
     this.sourceDeviceId,
     this.sourceModality,
   });
@@ -33,6 +34,9 @@ class IngestFactRequest {
   /// Optional pillar key (`deen`, `health`, …).
   String? pillarKey;
 
+  /// RFC 3339 instant when raw media was purged after distillation (zero-raw-audio retention provenance, Doc 04 §5.9).
+  String? rawMediaPurgedAt;
+
   /// Originating device id.
   String? sourceDeviceId;
 
@@ -47,6 +51,7 @@ class IngestFactRequest {
           other.importance == importance &&
           _deepEquality.equals(other.participants, participants) &&
           other.pillarKey == pillarKey &&
+          other.rawMediaPurgedAt == rawMediaPurgedAt &&
           other.sourceDeviceId == sourceDeviceId &&
           other.sourceModality == sourceModality;
 
@@ -57,12 +62,13 @@ class IngestFactRequest {
       (importance == null ? 0 : importance!.hashCode) +
       (participants.hashCode) +
       (pillarKey == null ? 0 : pillarKey!.hashCode) +
+      (rawMediaPurgedAt == null ? 0 : rawMediaPurgedAt!.hashCode) +
       (sourceDeviceId == null ? 0 : sourceDeviceId!.hashCode) +
       (sourceModality == null ? 0 : sourceModality!.hashCode);
 
   @override
   String toString() =>
-      'IngestFactRequest[factText=$factText, importance=$importance, participants=$participants, pillarKey=$pillarKey, sourceDeviceId=$sourceDeviceId, sourceModality=$sourceModality]';
+      'IngestFactRequest[factText=$factText, importance=$importance, participants=$participants, pillarKey=$pillarKey, rawMediaPurgedAt=$rawMediaPurgedAt, sourceDeviceId=$sourceDeviceId, sourceModality=$sourceModality]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -77,6 +83,11 @@ class IngestFactRequest {
       json[r'pillar_key'] = this.pillarKey;
     } else {
       json[r'pillar_key'] = null;
+    }
+    if (this.rawMediaPurgedAt != null) {
+      json[r'raw_media_purged_at'] = this.rawMediaPurgedAt;
+    } else {
+      json[r'raw_media_purged_at'] = null;
     }
     if (this.sourceDeviceId != null) {
       json[r'source_device_id'] = this.sourceDeviceId;
@@ -120,6 +131,7 @@ class IngestFactRequest {
                 .toList(growable: false)
             : const [],
         pillarKey: mapValueOfType<String>(json, r'pillar_key'),
+        rawMediaPurgedAt: mapValueOfType<String>(json, r'raw_media_purged_at'),
         sourceDeviceId: mapValueOfType<String>(json, r'source_device_id'),
         sourceModality: mapValueOfType<String>(json, r'source_modality'),
       );

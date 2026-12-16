@@ -156,6 +156,7 @@ impl Embedder for TestEmbedder {
                 "candidate reinforce" => similar_to(1, 2, 0.88),
                 "candidate noop" => similar_to(3, 4, 0.88),
                 "candidate add" => unit(5),
+                "candidate fresh newer" => unit(6),
                 other => {
                     let sum: usize = other.bytes().map(usize::from).sum();
                     seed_vector(sum % 500 + 1)
@@ -213,7 +214,7 @@ async fn seed_bilingual_corpus(pool: &PgPool, user_id: Uuid) -> (Uuid, Vec<f32>)
     let target_literal = vector_literal(&target_vector);
     let target_id: Uuid = sqlx::query_scalar(
         "INSERT INTO memory_facts (user_id, pillar_key, fact_text, importance, embedding, source_modality) \
-         VALUES ($1::uuid, 'finance', 'zakat savings target is 20000 EGP this year', 0.9, $2::vector, 'finance') RETURNING id",
+         VALUES ($1::uuid, 'finance', 'zakat savings target is 20000 EGP this year — زكاة الفطر للعيد', 0.9, $2::vector, 'finance') RETURNING id",
     )
     .bind(user_id)
     .bind(&target_literal)
@@ -256,8 +257,8 @@ async fn hybrid_rrf_returns_relevant_facts_bilingual() {
     let semantic = repo
         .search_facts(&FactSearchQuery {
             user_id: user,
-            query_text: Some("زكاة savings".to_owned()),
-            query_embedding: Some(target_vector),
+            query_text: Some("zakat savings EGP".to_owned()),
+            query_embedding: Some(target_vector.clone()),
             scope: FactScope::Current,
             pillar_key: None,
             source_modality: None,
@@ -266,17 +267,21 @@ async fn hybrid_rrf_returns_relevant_facts_bilingual() {
         .await
         .unwrap();
     assert!(!semantic.is_empty());
-    assert!(
-        semantic.iter().any(|hit| hit.fact.id == target_id),
-        "semantic+lexical query must return the zakat fact in top-10"
+    assert_eq!(
+        semantic[0].fact.id, target_id,
+        "the exact vector + lexical match must rank first"
     );
     assert!(semantic[0].memory_rank > Decimal::ZERO);
 
+    // Arabic lexical path alone: the query vector is the negation of the
+    // target embedding (the farthest possible point), so the target can only
+    // surface through the Arabic tsvector GIN match on "زكاة الفطر".
+    let farthest: Vec<f32> = target_vector.iter().map(|value| -value).collect();
     let lexical_arabic = repo
         .search_facts(&FactSearchQuery {
             user_id: user,
-            query_text: Some("الزكاة".to_owned()),
-            query_embedding: Some(seed_vector(7)),
+            query_text: Some("زكاة الفطر".to_owned()),
+            query_embedding: Some(farthest),
             scope: FactScope::Current,
             pillar_key: None,
             source_modality: None,
@@ -285,10 +290,14 @@ async fn hybrid_rrf_returns_relevant_facts_bilingual() {
         .await
         .unwrap();
     assert!(
-        lexical_arabic.iter().all(
-            |hit| hit.fact.fact_text.contains("الزكاة") || hit.fact.fact_text.contains("zakat")
-        ),
-        "Arabic lexical match must surface Arabic zakat facts"
+        lexical_arabic.iter().any(|hit| hit.fact.id == target_id),
+        "Arabic lexical match must return the target zakat fact"
+    );
+    assert!(
+        lexical_arabic
+            .iter()
+            .any(|hit| hit.fact.fact_text.contains("زكاة")),
+        "Arabic lexical surface must include Arabic zakat facts"
     );
 }
 
@@ -770,6 +779,28 @@ async fn insert_old_meeting_transcript(pool: &PgPool, user: Uuid) {
     .execute(pool)
     .await
     .unwrap();
+}
+
+#[tokio::test]
+async fn consolidation_older_fresh_duplicate_is_superseded_by_newer() {
+    let (_pg, pool) = start_db().await;
+    let user = insert_user(&pool, "freshdup@example.com").await;
+    let service = service(&pool, Arc::new(TestEmbedder));
+    let repo = PgMemoryRepository::new(pool.clone());
+    let older_id = seed_fact_direct(&pool, user, "fresh duplicate older", &unit(6), "0.500").await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let newer = service
+        .ingest_fact(user, command("candidate fresh newer"))
+        .await
+        .unwrap();
+    let report = service.consolidate_once(user, Utc::now()).await.unwrap();
+    assert_eq!(report.superseded, 1, "{report:?}");
+    let older = repo.get_fact(user, older_id).await.unwrap().unwrap();
+    assert!(older.valid_until.is_some());
+    assert_eq!(older.superseded_by, Some(newer.fact.id));
+    let newer_row = repo.get_fact(user, newer.fact.id).await.unwrap().unwrap();
+    assert!(newer_row.is_current());
+    assert!(newer_row.superseded_by.is_none());
 }
 
 #[tokio::test]

@@ -43,6 +43,11 @@ pub struct AssemblerInput {
     pub recent_turns: Vec<String>,
 }
 
+/// Fixed markdown scaffold wrapped around the four sections. Its token
+/// estimate is reserved from the recent-turns budget so the rendered context
+/// (not just the section sum) stays within the 5,500-token contract.
+const RENDER_TEMPLATE: &str = "## Core Persona Block\n\n\n## Active Module Snapshot\n\n\n## Hybrid Facts\n\n\n## Recent Conversation Turns\n";
+
 /// Output of [`assemble`] with per-section tokens and the rendered markdown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssembledContext {
@@ -62,7 +67,8 @@ pub struct AssembledContext {
     pub fact_tokens: u32,
     /// Estimated tokens of `recent_turns`.
     pub recent_tokens: u32,
-    /// Sum of the four section budgets — never above 5,500.
+    /// Estimated tokens of the full rendered context (sections + scaffold) —
+    /// never above 5,500.
     pub total_tokens: u32,
 }
 
@@ -113,44 +119,58 @@ pub fn assemble(input: &AssemblerInput) -> AssembledContext {
             .then_with(|| normalize_fact_key(&a.fact_text).cmp(&normalize_fact_key(&b.fact_text)))
     });
 
+    // Packing measures the joined markdown (not the sum of per-line
+    // estimates) so the newline separators between lines are counted too.
     let mut seen: HashSet<String> = HashSet::new();
-    let mut fact_lines: Vec<String> = Vec::new();
-    let mut fact_tokens: u32 = 0;
+    let mut facts = String::new();
     for fact in ordered {
         let key = normalize_fact_key(&fact.fact_text);
         if key.is_empty() || !seen.insert(key) {
             continue;
         }
-        let line_tokens = estimate_tokens(&format_fact_line(fact));
-        if fact_tokens + line_tokens > HYBRID_FACTS_TOKEN_BUDGET {
+        let line = format_fact_line(fact);
+        let candidate = if facts.is_empty() {
+            line
+        } else {
+            format!("{facts}\n{line}")
+        };
+        if estimate_tokens(&candidate) > HYBRID_FACTS_TOKEN_BUDGET {
             break;
         }
-        fact_tokens += line_tokens;
-        fact_lines.push(format_fact_line(fact));
+        facts = candidate;
     }
 
+    // Reserve the rendered markdown scaffold from the recent-turns budget so
+    // `estimate_tokens(render())` never exceeds the 5,500-token contract.
+    let recent_budget = RECENT_TURNS_TOKEN_BUDGET.saturating_sub(estimate_tokens(RENDER_TEMPLATE));
     let mut recent_selected: Vec<&str> = Vec::new();
-    let mut recent_tokens: u32 = 0;
     for turn in input.recent_turns.iter().rev() {
         let trimmed = turn.trim();
         if trimmed.is_empty() {
             continue;
         }
-        let turn_tokens = estimate_tokens(trimmed);
-        if recent_tokens + turn_tokens > RECENT_TURNS_TOKEN_BUDGET {
+        let mut candidate_turns = Vec::with_capacity(recent_selected.len() + 1);
+        candidate_turns.push(trimmed);
+        candidate_turns.extend(recent_selected.iter().copied());
+        let candidate = candidate_turns
+            .iter()
+            .rev()
+            .copied()
+            .collect::<Vec<&str>>()
+            .join("\n");
+        if estimate_tokens(&candidate) > recent_budget {
             break;
         }
-        recent_tokens += turn_tokens;
         recent_selected.push(trimmed);
     }
     recent_selected.reverse();
 
-    let facts = fact_lines.join("\n");
     let recent_turns = recent_selected.join("\n");
     let core_tokens = estimate_tokens(&core);
     let module_tokens = estimate_tokens(&module_snapshot);
-
-    AssembledContext {
+    let fact_tokens = estimate_tokens(&facts);
+    let recent_tokens = estimate_tokens(&recent_turns);
+    let mut context = AssembledContext {
         core,
         module_snapshot,
         facts,
@@ -159,6 +179,8 @@ pub fn assemble(input: &AssemblerInput) -> AssembledContext {
         module_tokens,
         fact_tokens,
         recent_tokens,
-        total_tokens: core_tokens + module_tokens + fact_tokens + recent_tokens,
-    }
+        total_tokens: 0,
+    };
+    context.total_tokens = estimate_tokens(&context.render());
+    context
 }

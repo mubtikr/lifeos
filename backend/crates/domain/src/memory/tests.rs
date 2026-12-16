@@ -146,14 +146,50 @@ fn assembler_never_exceeds_5500_tokens() {
         recent_turns: turns,
     });
     assert!(context.total_tokens <= TOTAL_CONTEXT_TOKEN_BUDGET);
+    assert_eq!(context.total_tokens, estimate_tokens(&context.render()));
+    assert!(estimate_tokens(&context.render()) <= TOTAL_CONTEXT_TOKEN_BUDGET);
     assert!(context.core_tokens <= CORE_BLOCK_TOKEN_BUDGET);
     assert!(context.module_tokens <= 1_200);
     assert!(context.fact_tokens <= 2_000);
     assert!(context.recent_tokens <= 1_500);
+    assert_eq!(context.fact_tokens, estimate_tokens(&context.facts));
     assert_eq!(
-        context.total_tokens,
-        context.core_tokens + context.module_tokens + context.fact_tokens + context.recent_tokens
+        context.recent_tokens,
+        estimate_tokens(&context.recent_turns)
     );
+}
+
+#[test]
+fn assembler_counts_newline_separators_between_lines() {
+    // 100 lines of 80 chars each: 8,000 chars => 2,000 tokens ignoring the
+    // 99 newline separators. The joined string must still fit the 2,000
+    // budget (at least one line is dropped), and the rendered context stays
+    // within 5,500 tokens.
+    let now = ts(1_700_000_000);
+    let facts: Vec<RankedFact> = (0..100)
+        .map(|i| {
+            let body = format!("fact {i:03} {}", "x".repeat(71));
+            assert_eq!(body.len(), 80);
+            sample_fact(Decimal::from(500 - i), &body, Decimal::new(5, 1), now)
+        })
+        .collect();
+    let context = assemble(&AssemblerInput {
+        core_block: "core ".repeat(1_000),
+        module_snapshot: "snapshot ".repeat(1_000),
+        facts,
+        recent_turns: (0..60)
+            .map(|i| format!("turn {i} {}", "word ".repeat(12)))
+            .collect(),
+    });
+    assert!(context.fact_tokens <= 2_000);
+    assert_eq!(context.fact_tokens, estimate_tokens(&context.facts));
+    assert_eq!(
+        context.recent_tokens,
+        estimate_tokens(&context.recent_turns)
+    );
+    assert!(context.recent_tokens <= 1_500);
+    assert!(estimate_tokens(&context.render()) <= 5_500);
+    assert_eq!(context.total_tokens, estimate_tokens(&context.render()));
 }
 
 #[test]
@@ -200,7 +236,10 @@ fn assembler_eviction_order_is_deterministic() {
         facts: Vec::new(),
         recent_turns: Vec::new(),
     });
-    assert_eq!(again.total_tokens, 0);
+    assert!(again.facts.is_empty());
+    assert!(again.recent_turns.is_empty());
+    assert!(again.total_tokens <= TOTAL_CONTEXT_TOKEN_BUDGET);
+    assert_eq!(again.total_tokens, estimate_tokens(&again.render()));
 }
 
 #[test]

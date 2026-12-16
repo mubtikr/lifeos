@@ -323,10 +323,15 @@ impl MemoryRepository for FakeRepo {
         let Some(target) = state.embeddings.get(&fact_id) else {
             return Ok(Vec::new());
         };
+        let Some(target_fact) = state.facts.iter().find(|fact| fact.id == fact_id) else {
+            return Ok(Vec::new());
+        };
+        let target_order = (target_fact.created_at, target_fact.id);
         let mut scored: Vec<SimilarFact> = state
             .facts
             .iter()
             .filter(|fact| fact.user_id == user_id && fact.id != fact_id && fact.is_current())
+            .filter(|fact| (fact.created_at, fact.id) < target_order)
             .filter_map(|fact| {
                 state.embeddings.get(&fact.id).map(|embedding| {
                     let sim = cosine(target, embedding);
@@ -716,6 +721,40 @@ async fn assemble_context_respects_budgets_and_merges_tiers() {
     assert!(context.fact_tokens <= 2_000);
     let rendered = context.render();
     assert!(rendered.contains("## Core Persona Block"));
+}
+
+#[tokio::test]
+async fn consolidate_two_fresh_near_duplicates_supersedes_older_with_newer() {
+    let embedder = Arc::new(FakeEmbedder::new());
+    let repo = Arc::new(FakeRepo::new());
+    let service = service(embedder, repo.clone());
+    let user = Uuid::new_v4();
+    let now = ts(1_700_000_000);
+    let older = repo.seed_fact(
+        user,
+        "shared fresh truth",
+        Decimal::new(5, 1),
+        unit(9),
+        now - Duration::hours(1),
+    );
+    let newer = repo.seed_fact(
+        user,
+        "shared fresh truth updated",
+        Decimal::new(6, 1),
+        unit(9),
+        now - Duration::minutes(1),
+    );
+    let report = service.consolidate_once(user, now).await.unwrap();
+    assert_eq!(report.superseded, 1, "{report:?}");
+    let old_fact = repo.fact(older);
+    assert!(
+        old_fact.valid_until.is_some(),
+        "older duplicate is superseded"
+    );
+    assert_eq!(old_fact.superseded_by, Some(newer));
+    let new_fact = repo.fact(newer);
+    assert!(new_fact.is_current(), "newer truth must stay current");
+    assert!(new_fact.superseded_by.is_none());
 }
 
 #[tokio::test]

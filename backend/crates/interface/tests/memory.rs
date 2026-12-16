@@ -568,6 +568,61 @@ async fn validation_errors_are_rfc7807() {
 }
 
 #[tokio::test]
+async fn ingest_persists_multimodal_provenance_roundtrip() {
+    let (_pg, pool) = start_db().await;
+    let (app, _) = build_harness(&pool, false);
+    let token = register(&app, "provenance@example.com").await;
+    let (status, _, body) = send(
+        &app,
+        authorized(
+            Method::POST,
+            "/api/v1/memory/facts",
+            &token,
+            Some(json!({
+                "fact_text": "Meeting noted the Q1 launch plan",
+                "source_modality": "call_audio",
+                "participants": ["Ali", "Mona"],
+                "raw_media_purged_at": "2026-12-01T09:00:00Z"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "ingest: {body}");
+    assert_eq!(body["source_modality"], "call_audio");
+    assert_eq!(body["participants"], json!(["Ali", "Mona"]));
+    assert_eq!(body["raw_media_purged_at"], "2026-12-01T09:00:00+00:00");
+    let id = body["id"].as_str().unwrap();
+    let (status, _, detail) = send(
+        &app,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/memory/facts/{id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(detail["raw_media_purged_at"], "2026-12-01T09:00:00+00:00");
+
+    let (status, _, problem) = send(
+        &app,
+        authorized(
+            Method::POST,
+            "/api/v1/memory/facts",
+            &token,
+            Some(json!({
+                "fact_text": "bad provenance timestamp",
+                "raw_media_purged_at": "yesterday"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(problem["code"], "invalid_request");
+}
+
+#[tokio::test]
 async fn openapi_document_contains_memory_paths() {
     let (_pg, pool) = start_db().await;
     let (app, _) = build_harness(&pool, false);

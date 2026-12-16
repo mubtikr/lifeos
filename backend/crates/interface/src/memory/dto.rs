@@ -26,6 +26,9 @@ pub struct IngestFactRequest {
     /// Participants of the captured moment.
     #[serde(default)]
     pub participants: Vec<String>,
+    /// RFC 3339 instant when raw media was purged after distillation
+    /// (zero-raw-audio retention provenance, Doc 04 §5.9).
+    pub raw_media_purged_at: Option<String>,
 }
 
 /// `GET /api/v1/memory/facts` query parameters.
@@ -142,6 +145,18 @@ pub fn parse_ingest(body: &IngestFactRequest) -> Result<IngestFactCommand, Memor
             .ok_or_else(|| MemoryError::UnknownModality(raw.to_owned()))?,
         None => SourceModality::Chat,
     };
+    let raw_media_purged_at = match body.raw_media_purged_at.as_deref() {
+        Some(raw) => Some(
+            chrono::DateTime::parse_from_rfc3339(raw.trim())
+                .map_err(|_| {
+                    MemoryError::InvalidFact(
+                        "raw_media_purged_at must be an RFC 3339 timestamp".to_owned(),
+                    )
+                })?
+                .with_timezone(&chrono::Utc),
+        ),
+        None => None,
+    };
     Ok(IngestFactCommand {
         pillar_key: body.pillar_key.clone(),
         fact_text: body.fact_text.clone(),
@@ -149,7 +164,7 @@ pub fn parse_ingest(body: &IngestFactRequest) -> Result<IngestFactCommand, Memor
         source_modality: modality,
         source_device_id: body.source_device_id,
         participants: body.participants.clone(),
-        raw_media_purged_at: None,
+        raw_media_purged_at,
     })
 }
 

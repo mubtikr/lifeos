@@ -493,18 +493,22 @@ impl MemoryRepository for PgMemoryRepository {
         fact_id: Uuid,
         limit: i64,
     ) -> Result<Vec<SimilarFact>, MemoryError> {
+        // Only facts predating the candidate (by transaction time, id as
+        // tiebreak) are consolidation neighbours: a newer fact must never be
+        // superseded or reinforced by an older near-duplicate processed first.
         let sql = "WITH cand AS ( \
-                     SELECT embedding FROM memory_facts \
+                     SELECT embedding, created_at, id FROM memory_facts \
                      WHERE user_id = $1::uuid AND id = $2::uuid AND embedding IS NOT NULL \
                    ) \
                    SELECT f.id, f.user_id, f.pillar_key, f.fact_text, f.importance, f.valid_from, \
                           f.valid_until, f.superseded_by, f.source_modality, f.source_device_id, \
                           f.participants, f.raw_media_purged_at, f.created_at, f.updated_at, \
-                          (1.0 - (f.embedding <=> (SELECT embedding FROM cand)))::numeric(9,6) AS similarity \
-                   FROM memory_facts f, cand \
+                          (1.0 - (f.embedding <=> c.embedding))::numeric(9,6) AS similarity \
+                   FROM memory_facts f JOIN cand c ON TRUE \
                    WHERE f.user_id = $1::uuid AND f.id <> $2::uuid \
                      AND f.valid_until IS NULL AND f.embedding IS NOT NULL \
-                   ORDER BY f.embedding <=> (SELECT embedding FROM cand) ASC, f.id ASC \
+                     AND (f.created_at < c.created_at OR (f.created_at = c.created_at AND f.id < c.id)) \
+                   ORDER BY f.embedding <=> c.embedding ASC, f.id ASC \
                    LIMIT $3";
         let rows: Vec<SimilarRow> = sqlx::query_as(sql)
             .bind(user_id)

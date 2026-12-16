@@ -9401,6 +9401,13 @@
             ],
             "description": "Optional pillar key (`deen`, `health`, …)."
           },
+          "raw_media_purged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RFC 3339 instant when raw media was purged after distillation\n(zero-raw-audio retention provenance, Doc 04 §5.9)."
+          },
           "source_device_id": {
             "type": [
               "string",
