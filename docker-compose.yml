@@ -50,19 +50,21 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      PORT: 8080
-      RUST_LOG: ${RUST_LOG:-info}
-      LIFEOS_ENV: ${LIFEOS_ENV:-production}
-      DATABASE_URL: postgres://lifeos:${POSTGRES_PASSWORD}@postgres:5432/lifeos
-      VALKEY_URL: redis://valkey:6379
+      - PORT=8080
+      - RUST_LOG=${RUST_LOG:-info}
+      - LIFEOS_ENV=${LIFEOS_ENV:-development}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-lifeos}:${POSTGRES_PASSWORD:-lifeos}@postgres:5432/${POSTGRES_DB:-lifeos}
+      - VALKEY_URL=redis://valkey:6379
       # Coolify injects app-level envs into compose interpolation ONLY — every
-      # runtime env must be passed through here to reach the container.
-      LIFEOS_JWT_SECRET: ${LIFEOS_JWT_SECRET}
-      ARGON2_PEPPER: ${ARGON2_PEPPER}
-      CONNECTORS_VAULT_KEY: ${CONNECTORS_VAULT_KEY}
-      BREVO_API_KEY: ${BREVO_API_KEY}
-      EMAIL_FROM: ${EMAIL_FROM:-no-reply@raqemi.com}
-      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://api.lifeos.raqemi.com}
+      # runtime env must be passed through here to reach the container. Bare
+      # names forward the value when the compose env defines it and omit it
+      # otherwise, so a clean checkout (dev/CI) behaves exactly like no env set.
+      - LIFEOS_JWT_SECRET
+      - ARGON2_PEPPER
+      - CONNECTORS_VAULT_KEY
+      - BREVO_API_KEY
+      - EMAIL_FROM
+      - PUBLIC_APP_URL
     ports:
       - "${LIFEOS_API_HOST_PORT:-8080}:8080"
     depends_on:
