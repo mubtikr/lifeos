@@ -190,6 +190,53 @@ void main() {
     expect(find.text('Auto-Space Safely'), findsNothing);
   });
 
+  testWidgets('Warm Paper Light uses dark text tokens on pills and switches', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 3200)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      goldenApp(
+        home: const HealthDeepViewScreen(),
+        variant: goldenVariants[1],
+        overrides: [
+          healthHabitsControllerProvider.overrideWith(
+            () => FixedHealthHabitsController(samplePopulatedState()),
+          ),
+          regimenStackControllerProvider.overrideWith(
+            () => FixedRegimenStackController(sampleRegimenState()),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Regimen & Labs').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    // Pending dose pill text is the dark light-mode primary token (Doc 01
+    // §8-15 contrast), never the near-white dark-mode token.
+    final pillText = tester.widget<Text>(
+      find
+          .descendant(
+            of: find.byType(DosePill).first,
+            matching: find.byType(Text),
+          )
+          .first,
+    );
+    expect(pillText.style?.color, LifeOSTokens.textPrimaryLight);
+    // The selected switch segment also uses the dark token in light mode.
+    final switchWidget = tester.widget<SegmentedButton<HealthDeepViewSection>>(
+      find.byType(SegmentedButton<HealthDeepViewSection>),
+    );
+    final style = switchWidget.style;
+    expect(
+      style?.foregroundColor?.resolve({WidgetState.selected}),
+      LifeOSTokens.textPrimaryLight,
+    );
+  });
+
   testWidgets('RTL Arabic renders fully localized with no overflow', (
     tester,
   ) async {

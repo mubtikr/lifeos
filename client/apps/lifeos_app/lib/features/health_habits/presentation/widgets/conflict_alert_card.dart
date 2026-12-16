@@ -260,7 +260,11 @@ class _SeverityPill extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: theme.textTheme.labelSmall?.copyWith(color: color),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.brightness == Brightness.dark
+                ? color
+                : LifeOSTokens.textPrimaryLight,
+          ),
         ),
       ),
     );

@@ -66,7 +66,9 @@ class HealthSectionSwitch extends StatelessWidget {
           minimumSize: const Size(0, LifeOSTokens.spaceTouchTarget),
           textStyle: theme.textTheme.labelMedium,
           foregroundColor: LifeOsTheme.secondaryText(theme.brightness),
-          selectedForegroundColor: LifeOSTokens.textPrimaryDark,
+          selectedForegroundColor: theme.brightness == Brightness.dark
+              ? LifeOSTokens.textPrimaryDark
+              : LifeOSTokens.textPrimaryLight,
           selectedBackgroundColor: LifeOSTokens.pillarHealth.withValues(
             alpha: LifeOSTokens.pillarTintAlpha,
           ),

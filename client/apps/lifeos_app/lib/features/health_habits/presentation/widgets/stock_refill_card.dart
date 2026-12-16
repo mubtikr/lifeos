@@ -253,7 +253,9 @@ class _RefillPill extends StatelessWidget {
         child: Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: LifeOSTokens.statusWarning,
+            color: theme.brightness == Brightness.dark
+                ? LifeOSTokens.statusWarning
+                : LifeOSTokens.textPrimaryLight,
           ),
         ),
       ),

@@ -30,7 +30,7 @@ class SelectablePill extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final color = selected
-        ? LifeOSTokens.pillarHealth
+        ? (dark ? LifeOSTokens.pillarHealth : LifeOSTokens.textPrimaryLight)
         : LifeOsTheme.secondaryText(theme.brightness);
     return Semantics(
       button: true,

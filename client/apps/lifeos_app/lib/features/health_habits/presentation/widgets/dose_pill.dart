@@ -71,7 +71,7 @@ class DosePill extends StatelessWidget {
           )
         : surface;
     final textColor = active
-        ? LifeOSTokens.textPrimaryDark
+        ? (dark ? LifeOSTokens.textPrimaryDark : LifeOSTokens.textPrimaryLight)
         : LifeOsTheme.mutedText(theme.brightness);
     final borderColor = accentFasted && active
         ? LifeOSTokens.pillarHealth

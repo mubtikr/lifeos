@@ -111,7 +111,9 @@ class _FastedBufferPillState extends State<FastedBufferPill> {
             child: LifeOsTabularText(
               label,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: LifeOSTokens.pillarHealth,
+                color: theme.brightness == Brightness.dark
+                    ? LifeOSTokens.pillarHealth
+                    : LifeOSTokens.textPrimaryLight,
               ),
             ),
           ),
