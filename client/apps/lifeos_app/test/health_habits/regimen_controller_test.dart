@@ -140,8 +140,39 @@ void main() {
         .take(lunch);
     expect(ok, isTrue);
     expect(host.starts, isEmpty);
-    expect(host.endCalls, 1);
+    // One end from the initial load (no active buffer) + one from the dose.
+    expect(host.endCalls, 2);
   });
+
+  test(
+    'initial load starts the Live Activity for an active fasted buffer',
+    () async {
+      final takenAt = DateTime.now().subtract(const Duration(minutes: 10));
+      gateway.stack = sampleDayStack(
+        withTakenFasted: true,
+        fastedTakenAt: takenAt,
+      );
+      final state = await load() as RegimenStackPopulated;
+      expect(state.buffer, isNotNull);
+      expect(host.starts, hasLength(1));
+      expect(host.starts.single.regimenName, 'Levothyroxine');
+      expect(host.starts.single.safeAt, state.buffer!.safeAt);
+    },
+  );
+
+  test(
+    'initial load ends a stale Live Activity when the buffer lapsed',
+    () async {
+      gateway.stack = sampleDayStack(
+        withTakenFasted: true,
+        fastedTakenAt: DateTime.now().subtract(const Duration(hours: 2)),
+      );
+      final state = await load() as RegimenStackPopulated;
+      expect(state.buffer, isNull);
+      expect(host.starts, isEmpty);
+      expect(host.endCalls, 1);
+    },
+  );
 
   test('takeAll logs every pending slot in the group', () async {
     final state = await load() as RegimenStackPopulated;

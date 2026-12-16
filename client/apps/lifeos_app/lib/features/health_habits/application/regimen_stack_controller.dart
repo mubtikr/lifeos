@@ -202,7 +202,20 @@ class RegimenStackController extends _$RegimenStackController {
   final Set<String> _refillDueIds = {};
 
   @override
-  Future<RegimenStackState> build() => _load();
+  Future<RegimenStackState> build() async {
+    final next = await _load();
+    // Reconcile the Fasted Buffer Live Activity with the stack on load: start
+    // or refresh it when a buffer is active, otherwise end any stale activity
+    // left from an earlier launch (safeAt lapsed while the app was closed).
+    // A failed stack load keeps whatever activity the system shows rather
+    // than cancelling an active countdown on a transient network error.
+    if (next is! RegimenStackError) {
+      await _syncBufferActivityFor(
+        next is RegimenStackData ? next.buffer : null,
+      );
+    }
+    return next;
+  }
 
   Future<RegimenStackState> _load() async {
     final repository = await ref.watch(regimenRepositoryProvider.future);
@@ -276,7 +289,10 @@ class RegimenStackController extends _$RegimenStackController {
   Future<void> _syncBufferActivity() async {
     final current = state.value;
     if (current is! RegimenStackData) return;
-    final buffer = current.buffer;
+    await _syncBufferActivityFor(current.buffer);
+  }
+
+  Future<void> _syncBufferActivityFor(RegimenBufferView? buffer) async {
     final host = ref.read(regimenBufferActivityHostProvider);
     if (buffer == null) {
       await host.endRegimenBuffer();
