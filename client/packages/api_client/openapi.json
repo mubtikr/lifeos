@@ -338,6 +338,316 @@
         }
       }
     },
+    "/api/v1/calendar/busy": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`GET /api/v1/calendar/busy?start_iso=&end_iso=`: read-through freebusy\nblocks plus events for the Horizon timeline.",
+        "operationId": "list_calendar_window",
+        "parameters": [
+          {
+            "name": "start_iso",
+            "in": "query",
+            "description": "Window start (RFC3339)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_iso",
+            "in": "query",
+            "description": "Window end (RFC3339)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarWindowResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/cleanup": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/cleanup`: automated cleanup of expired blocks.\nAttempting to mutate an external event without `lifeos_event_id` fails\nwith 403 `guardrail_not_owner` (TASK-205B AC-1).",
+        "operationId": "cleanup_calendar_blocks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/events": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/events`: write one approved proposal to Google\nCalendar with the deterministic `lifeos_event_id` tag.",
+        "operationId": "schedule_calendar_proposal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/events/{event_id}": {
+      "delete": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`DELETE /api/v1/calendar/events/{event_id}`: delete a LifeOS-owned event.\nExternal events without `lifeos_event_id` are refused with 403\n`guardrail_not_owner` (TASK-205B AC-1).",
+        "operationId": "delete_calendar_event",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "description": "Provider event id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteEventResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`PATCH /api/v1/calendar/events/{event_id}`: update a LifeOS-owned event.\nExternal events without `lifeos_event_id` are refused with 403\n`guardrail_not_owner` (TASK-205B AC-1).",
+        "operationId": "patch_calendar_event",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "description": "Provider event id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchCalendarEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/connectors/clickup/webhook/{connector_id}": {
       "post": {
         "tags": [
@@ -737,6 +1047,144 @@
             }
           },
           "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/google-calendar/authorize-url": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`GET /api/v1/connectors/google-calendar/authorize-url`: build the Google\nconsent URL with a state nonce bound to the authenticated user.",
+        "operationId": "google_calendar_authorize_url",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeUrlResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/google-calendar/callback": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/connectors/google-calendar/callback`: exchange the Google\nauthorization code, store the encrypted credentials, and report connected.",
+        "operationId": "google_calendar_callback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthCallbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleCalendarStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/connectors/google-calendar/status": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`GET /api/v1/connectors/google-calendar/status`: report whether the user's\nGoogle Calendar credentials are stored.",
+        "operationId": "google_calendar_status",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleCalendarStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -1319,6 +1767,349 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/habits": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/habits`: every habit with fresh in-memory snapshots.",
+        "operationId": "list_habits",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "description": "Evaluation date; defaults to today (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HabitDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/habits`: create a BJ Fogg tiny habit; the Capacity Cap\nroutes it to `seed` or `incubator` with unlock criteria (AC1).",
+        "operationId": "create_habit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHabitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/habits/{habit_id}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`GET /api/v1/habits/{habit_id}`: one habit with its fresh snapshot.",
+        "operationId": "get_habit",
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "description": "Habit UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "description": "Evaluation date; defaults to today (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/habits/{habit_id}/activate": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/habits/{habit_id}/activate`: move an incubated habit into\n`seed` when a Capacity Cap slot is free; otherwise returns the unchanged\nincubator snapshot with its unlock explanation.",
+        "operationId": "activate_habit",
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "description": "Habit UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "description": "Evaluation date; defaults to today (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/habits/{habit_id}/logs": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "`POST /api/v1/habits/{habit_id}/logs`: idempotent check-in; replays the\n21-day exponential momentum and emits `habit.missed_consecutive` (AC2).",
+        "operationId": "log_habit",
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "description": "Habit UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogHabitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "",
             "content": {
               "application/json": {
@@ -3254,6 +4045,24 @@
           }
         }
       },
+      "AuthorizeUrlResponse": {
+        "type": "object",
+        "description": "Consent URL plus the state nonce.",
+        "required": [
+          "url",
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "CSRF state token to echo back on the callback."
+          },
+          "url": {
+            "type": "string",
+            "description": "Google consent URL to open in the client."
+          }
+        }
+      },
       "BiometricSampleRequest": {
         "type": "object",
         "description": "One normalised biometric sample on the wire.",
@@ -3318,6 +4127,127 @@
           "title": {
             "type": "string",
             "description": "The measurable 30-day outcome."
+          }
+        }
+      },
+      "BusyIntervalDto": {
+        "type": "object",
+        "description": "One busy block reported by `freebusy.query`.",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "calendar_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Calendar that owns the block."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Block end (UTC)."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Block start (UTC)."
+          }
+        }
+      },
+      "CalendarEventDto": {
+        "type": "object",
+        "description": "One calendar event (owned or external).",
+        "required": [
+          "title",
+          "start",
+          "end",
+          "all_day",
+          "is_owned"
+        ],
+        "properties": {
+          "all_day": {
+            "type": "boolean",
+            "description": "All-day flag."
+          },
+          "calendar_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Calendar id (`primary` for Google)."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End instant (UTC)."
+          },
+          "is_owned": {
+            "type": "boolean",
+            "description": "True when LifeOS created the event (carries `lifeos_event_id`)."
+          },
+          "lifeos_event_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ownership tag (`lifeos:<uuid>`), absent on external events."
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional location."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional notes."
+          },
+          "provider_event_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Provider-native event id."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start instant (UTC)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Event title."
+          }
+        }
+      },
+      "CalendarWindowResponse": {
+        "type": "object",
+        "description": "Horizon window: busy blocks plus events in the requested range.",
+        "required": [
+          "events",
+          "busy"
+        ],
+        "properties": {
+          "busy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyIntervalDto"
+            },
+            "description": "Busy blocks in the window."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarEventDto"
+            },
+            "description": "Events in the window."
           }
         }
       },
@@ -3462,6 +4392,34 @@
           }
         ],
         "description": "One capture source, tagged by `source_kind`."
+      },
+      "CleanupRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/calendar/cleanup` body.",
+        "properties": {
+          "cutoff_iso": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Blocks ending before this RFC3339 instant are expired (defaults to now)."
+          }
+        }
+      },
+      "CleanupSummaryResponse": {
+        "type": "object",
+        "description": "Outcome of one automated cleanup run.",
+        "required": [
+          "deleted"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Expired LifeOS-owned events deleted.",
+            "minimum": 0
+          }
+        }
       },
       "ConditionDto": {
         "type": "object",
@@ -3614,6 +4572,48 @@
           }
         }
       },
+      "CreateHabitRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/habits` body (TASK-303A).",
+        "required": [
+          "pillar_id",
+          "title",
+          "anchor_event",
+          "seed_action",
+          "target_action"
+        ],
+        "properties": {
+          "anchor_event": {
+            "type": "string",
+            "description": "BJ Fogg anchor event, e.g. \"Immediately after Fajr\"."
+          },
+          "pillar_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning life pillar UUID."
+          },
+          "primary_category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional cross-module category tag."
+          },
+          "seed_action": {
+            "type": "string",
+            "description": "Micro-action under 2 minutes (Seed phase)."
+          },
+          "target_action": {
+            "type": "string",
+            "description": "Full operational volume (Rooted / Maintenance)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Habit name."
+          }
+        }
+      },
       "CreateRecurringRequest": {
         "type": "object",
         "description": "`POST /api/v1/finance/recurring` body.",
@@ -3690,6 +4690,19 @@
           "title": {
             "type": "string",
             "description": "The gradual micro-habit."
+          }
+        }
+      },
+      "DeleteEventResponse": {
+        "type": "object",
+        "description": "Result of deleting a LifeOS-owned event.",
+        "required": [
+          "deleted"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "description": "Always true on a successful delete."
           }
         }
       },
@@ -4048,6 +5061,99 @@
           }
         }
       },
+      "GoogleCalendarStatusResponse": {
+        "type": "object",
+        "description": "Google Calendar connection status.",
+        "required": [
+          "connected"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "description": "Whether encrypted credentials are stored for this user."
+          }
+        }
+      },
+      "HabitDto": {
+        "type": "object",
+        "description": "One habit with fresh momentum and progression (TASK-303A).",
+        "required": [
+          "id",
+          "pillar_id",
+          "title",
+          "stage",
+          "momentum_score",
+          "progression"
+        ],
+        "properties": {
+          "anchor_event": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stored anchor event."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "momentum_score": {
+            "type": "string",
+            "description": "0-100 momentum score as a decimal string, e.g. `\"81.73\"`."
+          },
+          "pillar_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning life pillar."
+          },
+          "primary_category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional category tag."
+          },
+          "progression": {
+            "$ref": "#/components/schemas/ProgressionDto",
+            "description": "Progression projection."
+          },
+          "seed_action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stored micro-action."
+          },
+          "stage": {
+            "type": "string",
+            "description": "`incubator` | `seed` | `sprout` | `rooted` | `maintenance`."
+          },
+          "target_action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stored full operational action."
+          },
+          "title": {
+            "type": "string",
+            "description": "Habit name."
+          },
+          "unlock_explanation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnlockCriteriaDto",
+                "description": "Present when the habit waits in the incubator."
+              }
+            ]
+          }
+        }
+      },
       "HighlightDto": {
         "type": "object",
         "description": "One stored Daily Highlight.",
@@ -4302,6 +5408,29 @@
           }
         }
       },
+      "LogHabitRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/habits/{habit_id}/logs` body.",
+        "required": [
+          "date",
+          "status",
+          "client_event_id"
+        ],
+        "properties": {
+          "client_event_id": {
+            "type": "string",
+            "description": "Producer-generated idempotency key (`client_event_id`)."
+          },
+          "date": {
+            "type": "string",
+            "description": "ISO date `YYYY-MM-DD` being logged."
+          },
+          "status": {
+            "type": "string",
+            "description": "`done` | `skipped` | `grace`."
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/login` body.",
@@ -4389,6 +5518,24 @@
             "type": "integer",
             "format": "int64",
             "description": "Optimistic version."
+          }
+        }
+      },
+      "OAuthCallbackRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/connectors/google-calendar/callback` body.",
+        "required": [
+          "code",
+          "state"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Authorization code returned by Google."
+          },
+          "state": {
+            "type": "string",
+            "description": "State nonce issued by the authorize-url endpoint (binds to the user)."
           }
         }
       },
@@ -4496,6 +5643,49 @@
             "type": "string",
             "format": "uuid",
             "description": "Session id carried in the QR alongside the code."
+          }
+        }
+      },
+      "PatchCalendarEventRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/calendar/events/{event_id}` body (partial update).",
+        "properties": {
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "New end instant (RFC3339), when changing it."
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New location, when changing it."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New notes, when changing them."
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "New start instant (RFC3339), when changing it."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New title, when changing it."
           }
         }
       },
@@ -4765,6 +5955,60 @@
           "vision_3yr": {
             "type": "object",
             "description": "The 3-Year Vision keyed by pillar."
+          }
+        }
+      },
+      "ProgressionDto": {
+        "type": "object",
+        "description": "Progression projection on the habit ladder.",
+        "required": [
+          "consecutive_misses",
+          "continuous_target_days"
+        ],
+        "properties": {
+          "consecutive_misses": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Consecutive missed days at the evaluation date.",
+            "minimum": 0
+          },
+          "consistency_14d_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Trailing 14-day execution consistency as a decimal string, e.g. `\"85.71\"`."
+          },
+          "continuous_target_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Continuous target-volume days accumulated in Rooted.",
+            "minimum": 0
+          },
+          "next_stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Next lifecycle stage the ladder can reach."
+          },
+          "sprout_volume_increase_max_pct": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Advisory sprout volume expansion upper bound (+50%).",
+            "minimum": 0
+          },
+          "sprout_volume_increase_min_pct": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Advisory sprout volume expansion lower bound (+25%).",
+            "minimum": 0
           }
         }
       },
@@ -5176,6 +6420,39 @@
           }
         }
       },
+      "ScheduleProposalRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/calendar/events` body: write one approved proposal.",
+        "required": [
+          "proposal_id"
+        ],
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved `calendar_proposals` id."
+          }
+        }
+      },
+      "ScheduledEventResponse": {
+        "type": "object",
+        "description": "Result of writing an approved proposal.",
+        "required": [
+          "event",
+          "proposal_id"
+        ],
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/CalendarEventDto",
+            "description": "The created (or idempotently reused) event."
+          },
+          "proposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Source proposal id."
+          }
+        }
+      },
       "SyncSummaryDto": {
         "type": "object",
         "description": "Outcome counts of one ingest / delta-sync run.",
@@ -5460,6 +6737,32 @@
           "triage_status": {
             "type": "string",
             "description": "`auto`, `pending_review` or `confirmed`."
+          }
+        }
+      },
+      "UnlockCriteriaDto": {
+        "type": "object",
+        "description": "Explicit unlocking criteria for an incubated habit.",
+        "required": [
+          "active_building",
+          "stability_threshold_pct",
+          "criteria"
+        ],
+        "properties": {
+          "active_building": {
+            "type": "integer",
+            "description": "Active building habits occupying the Capacity Cap.",
+            "minimum": 0
+          },
+          "criteria": {
+            "type": "string",
+            "description": "Human-readable unlocking explanation."
+          },
+          "stability_threshold_pct": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Automaticity threshold (%) the criteria refer to.",
+            "minimum": 0
           }
         }
       },

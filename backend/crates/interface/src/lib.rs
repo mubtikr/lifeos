@@ -28,7 +28,7 @@ use lifeos_application::auth::AuthService;
 use lifeos_application::connectors::calendar::CalendarService;
 use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
-use lifeos_application::health_habits::HealthHabitsService;
+use lifeos_application::health_habits::{HabitService, HealthHabitsService};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_application::DependencyProbe;
@@ -47,6 +47,7 @@ pub struct AppState {
     calendar: Option<Arc<CalendarService>>,
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
+    habits: Option<Arc<HabitService>>,
     identity: Option<Arc<IdentityService>>,
     time_focus: Option<Arc<TimeFocusService>>,
     telemetry: Option<Arc<TelemetryService>>,
@@ -66,6 +67,7 @@ impl AppState {
             calendar: None,
             finance: None,
             health_habits: None,
+            habits: None,
             identity: None,
             time_focus: None,
             telemetry: None,
@@ -106,6 +108,13 @@ impl AppState {
     #[must_use]
     pub fn with_health_habits(mut self, health_habits: Arc<HealthHabitsService>) -> Self {
         self.health_habits = Some(health_habits);
+        self
+    }
+
+    /// Attaches the Gradual Habit Engine use-case service (TASK-303A).
+    #[must_use]
+    pub fn with_habits(mut self, habits: Arc<HabitService>) -> Self {
+        self.habits = Some(habits);
         self
     }
 
@@ -173,6 +182,12 @@ impl AppState {
     #[must_use]
     pub fn health_habits(&self) -> Option<&HealthHabitsService> {
         self.health_habits.as_deref()
+    }
+
+    /// Returns the Gradual Habit Engine service when configured.
+    #[must_use]
+    pub fn habits(&self) -> Option<&HabitService> {
+        self.habits.as_deref()
     }
 
     /// Returns the Module 1 identity services when configured.
