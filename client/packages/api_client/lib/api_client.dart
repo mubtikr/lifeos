@@ -233,6 +233,14 @@ class ApiClient {
           return AccountDto.fromJson(value);
         case 'AckDto':
           return AckDto.fromJson(value);
+        case 'AcquireResearchRequest':
+          return AcquireResearchRequest.fromJson(value);
+        case 'AcquireResearchResponse':
+          return AcquireResearchResponse.fromJson(value);
+        case 'AcquisitionRecordDto':
+          return AcquisitionRecordDto.fromJson(value);
+        case 'AddChunkRequest':
+          return AddChunkRequest.fromJson(value);
         case 'AnchorResponse':
           return AnchorResponse.fromJson(value);
         case 'AuthorizeUrlResponse':
@@ -243,6 +251,8 @@ class ApiClient {
           return BiometricSampleRequest.fromJson(value);
         case 'BossFightRequest':
           return BossFightRequest.fromJson(value);
+        case 'BudgetDto':
+          return BudgetDto.fromJson(value);
         case 'BusyIntervalDto':
           return BusyIntervalDto.fromJson(value);
         case 'CadenceEntryDto':
@@ -263,6 +273,12 @@ class ApiClient {
           return CaptureSourceOneOf1.fromJson(value);
         case 'CaptureSourceOneOf2':
           return CaptureSourceOneOf2.fromJson(value);
+        case 'CatalogHitDto':
+          return CatalogHitDto.fromJson(value);
+        case 'CatalogItemDto':
+          return CatalogItemDto.fromJson(value);
+        case 'ChunkDto':
+          return ChunkDto.fromJson(value);
         case 'CleanupRequest':
           return CleanupRequest.fromJson(value);
         case 'CleanupSummaryResponse':
@@ -271,12 +287,18 @@ class ApiClient {
           return ConditionDto.fromJson(value);
         case 'ContraindicationDto':
           return ContraindicationDto.fromJson(value);
+        case 'ConvertExperimentRequest':
+          return ConvertExperimentRequest.fromJson(value);
+        case 'ConvertExperimentResponse':
+          return ConvertExperimentResponse.fromJson(value);
         case 'CreateAccountRequest':
           return CreateAccountRequest.fromJson(value);
         case 'CreateConditionRequest':
           return CreateConditionRequest.fromJson(value);
         case 'CreateHabitRequest':
           return CreateHabitRequest.fromJson(value);
+        case 'CreateItemRequest':
+          return CreateItemRequest.fromJson(value);
         case 'CreateLabResultRequest':
           return CreateLabResultRequest.fromJson(value);
         case 'CreateRecurringRequest':
@@ -303,6 +325,8 @@ class ApiClient {
           return DeviceResponse.fromJson(value);
         case 'DriftContextDto':
           return DriftContextDto.fromJson(value);
+        case 'ExperimentDto':
+          return ExperimentDto.fromJson(value);
         case 'ExternalTaskDto':
           return ExternalTaskDto.fromJson(value);
         case 'ExternalTaskListResponse':
@@ -339,6 +363,8 @@ class ApiClient {
           return InteractionDto.fromJson(value);
         case 'InteractionWarningDto':
           return InteractionWarningDto.fromJson(value);
+        case 'ItemDto':
+          return ItemDto.fromJson(value);
         case 'LabResultDto':
           return LabResultDto.fromJson(value);
         case 'LabSummaryResponse':
@@ -373,6 +399,10 @@ class ApiClient {
           return MemoryAnchorDto.fromJson(value);
         case 'OAuthCallbackRequest':
           return OAuthCallbackRequest.fromJson(value);
+        case 'OwnedHitDto':
+          return OwnedHitDto.fromJson(value);
+        case 'PaidOptionDto':
+          return PaidOptionDto.fromJson(value);
         case 'PairConfirmRequest':
           return PairConfirmRequest.fromJson(value);
         case 'PairConfirmResponse':
@@ -437,6 +467,8 @@ class ApiClient {
           return RegimenMutationResponse.fromJson(value);
         case 'RegisterRequest':
           return RegisterRequest.fromJson(value);
+        case 'RegisterSubscriptionRequest':
+          return RegisterSubscriptionRequest.fromJson(value);
         case 'RegisterWorkspaceRequest':
           return RegisterWorkspaceRequest.fromJson(value);
         case 'RejectedMutationDto':
@@ -455,10 +487,18 @@ class ApiClient {
           return ScheduleProposalRequest.fromJson(value);
         case 'ScheduledEventResponse':
           return ScheduledEventResponse.fromJson(value);
+        case 'SearchHitDto':
+          return SearchHitDto.fromJson(value);
         case 'StackProposalDto':
           return StackProposalDto.fromJson(value);
         case 'StackSlotDto':
           return StackSlotDto.fromJson(value);
+        case 'SubscriptionDto':
+          return SubscriptionDto.fromJson(value);
+        case 'SubscriptionSummaryDto':
+          return SubscriptionSummaryDto.fromJson(value);
+        case 'SyncResponse':
+          return SyncResponse.fromJson(value);
         case 'SyncSummaryDto':
           return SyncSummaryDto.fromJson(value);
         case 'TelemetryBatchRequest':
@@ -481,6 +521,8 @@ class ApiClient {
           return UpdateConditionRequest.fromJson(value);
         case 'UpdateHighlightRequest':
           return UpdateHighlightRequest.fromJson(value);
+        case 'UpdateItemRequest':
+          return UpdateItemRequest.fromJson(value);
         case 'UpdateLabResultRequest':
           return UpdateLabResultRequest.fromJson(value);
         case 'UpdateRegimenRequest':
