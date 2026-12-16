@@ -33,8 +33,10 @@ class TrendSeries {
   /// First value, when any.
   double? get first => points.isEmpty ? null : points.first.value;
 
-  /// Percent change between first and latest, when both exist and first > 0.
+  /// Percent change between first and latest; null when fewer than two
+  /// points exist or the baseline is zero (no delta to report).
   double? get changePct {
+    if (points.length < 2) return null;
     final start = first;
     final end = latest;
     if (start == null || end == null || start == 0) return null;
@@ -67,8 +69,8 @@ class HealthTrends {
 /// Maps raw Pigeon sample maps into the sleep/HRV trend bundle.
 ///
 /// Recognized wire metric types (backend `MetricType::as_str`):
-/// `sleep_stage_core`, `sleep_stage_deep`, `sleep_stage_rem`,
-/// `sleep_stage_awake` (hours) and `hrv_rmssd` / `hrv_sdnn` (milliseconds).
+/// `sleep_stage_core`, `sleep_stage_deep`, `sleep_stage_rem` (hours — awake
+/// excluded) and `hrv_rmssd` / `hrv_sdnn` (milliseconds).
 HealthTrends? mapSamplesToTrends(List<Map<String, Object?>> samples) {
   final sleepByNight = <DateTime, double>{};
   final hrvPoints = <TrendPoint>[];
@@ -87,9 +89,15 @@ HealthTrends? mapSamplesToTrends(List<Map<String, Object?>> samples) {
     }
     if (metric == 'hrv_rmssd' || metric == 'hrv_sdnn') {
       hrvPoints.add(TrendPoint(at: at.toUtc(), value: parsed));
-    } else if (metric.startsWith('sleep_stage_')) {
-      final noon = DateTime.utc(at.year, at.month, at.day, 12);
-      final night = at.isBefore(noon)
+    } else if (metric == 'sleep_stage_core' ||
+        metric == 'sleep_stage_deep' ||
+        metric == 'sleep_stage_rem') {
+      // Awake stages are excluded (sleep = core + deep + rem only, matching
+      // the backend readiness query); nights are grouped noon-to-noon in the
+      // user's local time zone so a night is never split across dates.
+      final local = at.toLocal();
+      final noon = DateTime(local.year, local.month, local.day, 12);
+      final night = local.isBefore(noon)
           ? noon.subtract(const Duration(days: 1))
           : noon;
       sleepByNight[night] = (sleepByNight[night] ?? 0) + parsed;

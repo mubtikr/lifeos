@@ -375,6 +375,50 @@ void main() {
       expect(find.byType(MomentumRing), findsWidgets);
     });
 
+    testWidgets('single-sample trends show no fabricated delta percentage', (
+      tester,
+    ) async {
+      host.samples = [
+        {
+          'metricType': 'hrv_rmssd',
+          'recordedAtIso': '2026-12-15T06:00:00Z',
+          'value': '48.5',
+        },
+      ];
+      await pumpWithRepository(
+        tester,
+        repository: repository,
+        platform: TargetPlatform.iOS,
+      );
+      expect(find.text('HRV (ms)'), findsOneWidget);
+      expect(find.textContaining('+0%'), findsNothing);
+      expect(find.text('Not enough recent samples yet.'), findsOneWidget);
+    });
+
+    testWidgets('editing a condition preserves a non-preset stored category', (
+      tester,
+    ) async {
+      gateway.conditions = [
+        sampleCondition(category: 'musculoskeletal'),
+      ];
+      await pumpWithRepository(
+        tester,
+        repository: repository,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ConditionEditorSheet(condition: gateway.conditions.first),
+          ),
+        ),
+      );
+      expect(find.text('musculoskeletal'), findsOneWidget);
+      await tester.tap(find.byType(LifeOsButton));
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(gateway.conditions.first.category, 'musculoskeletal');
+    });
+
     testWidgets('conditions editor validates the name inline before saving', (
       tester,
     ) async {

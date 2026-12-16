@@ -48,9 +48,10 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
     text: widget.condition?.severity ?? '',
   );
   final TextEditingController _customRule = TextEditingController();
-  late String? _category = _categories.contains(widget.condition?.category)
-      ? widget.condition?.category
-      : null;
+  // Preserve whatever category the backend stored, including non-preset
+  // values such as `musculoskeletal` or `transient`; only an explicit user
+  // clear sends an empty string.
+  late String? _category = widget.condition?.category;
   late bool _active = widget.condition?.active ?? true;
   late final Set<String> _selectedRules = {
     ...?widget.condition?.safetyConstraints,
@@ -167,7 +168,10 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
                 spacing: LifeOSTokens.spaceXs,
                 runSpacing: LifeOSTokens.spaceXs,
                 children: [
-                  for (final category in _categories)
+                  for (final category in {
+                    ..._categories,
+                    if (_category != null && _category!.isNotEmpty) _category!,
+                  })
                     _SelectablePill(
                       label: strings.categoryOptionLabel(category),
                       selected: _category == category,

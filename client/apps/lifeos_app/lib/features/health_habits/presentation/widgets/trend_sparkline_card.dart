@@ -150,7 +150,7 @@ class TrendSparklineCard extends StatelessWidget {
     required String label,
     required TrendSeries series,
     required String unit,
-    required String Function(String latest, String change) semantics,
+    required String Function(String latest, String? change) semantics,
   }) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
@@ -162,9 +162,11 @@ class TrendSparklineCard extends StatelessWidget {
       );
     }
     final latest = series.latest ?? 0;
-    final change = series.changePct ?? 0;
+    final change = series.changePct;
     final latestText = latest.toStringAsFixed(1);
-    final changeText = '${change >= 0 ? '+' : ''}${change.toStringAsFixed(0)}';
+    final changeText = change == null
+        ? null
+        : '${change >= 0 ? '+' : ''}${change.toStringAsFixed(0)}%';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -178,11 +180,13 @@ class TrendSparklineCard extends StatelessWidget {
               '$latestText $unit',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(width: LifeOSTokens.spaceXs),
-            HealthNumerals(
-              '$changeText%',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
+            if (changeText != null) ...[
+              const SizedBox(width: LifeOSTokens.spaceXs),
+              HealthNumerals(
+                changeText,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),

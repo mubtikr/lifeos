@@ -238,6 +238,54 @@ void main() {
       expect(trends.hasData, isTrue);
     });
 
+    test('excludes awake stages and groups nights by local noon', () {
+      final lateLocal = DateTime(2026, 12, 14, 23, 10);
+      final earlyLocal = DateTime(2026, 12, 15, 1, 20);
+      final trends = mapSamplesToTrends([
+        {
+          'metricType': 'sleep_stage_core',
+          'recordedAtIso': lateLocal.toIso8601String(),
+          'value': '2.0',
+        },
+        {
+          'metricType': 'sleep_stage_awake',
+          'recordedAtIso': lateLocal
+              .add(const Duration(minutes: 30))
+              .toIso8601String(),
+          'value': '0.5',
+        },
+        {
+          'metricType': 'sleep_stage_rem',
+          'recordedAtIso': earlyLocal.toIso8601String(),
+          'value': '1.5',
+        },
+      ])!;
+      expect(trends.sleepHours.points, hasLength(1));
+      // Awake (0.5 h) is excluded; core 2.0 + rem 1.5 = 3.5 h.
+      expect(trends.sleepHours.latest, closeTo(3.5, 0.001));
+    });
+
+    test('changePct is null for single-sample series and zero baseline', () {
+      final single = TrendSeries(
+        points: [TrendPoint(at: DateTime.utc(2026, 12, 15), value: 7)],
+      );
+      expect(single.changePct, isNull);
+      final zeroBaseline = TrendSeries(
+        points: [
+          TrendPoint(at: DateTime.utc(2026, 12, 14), value: 0),
+          TrendPoint(at: DateTime.utc(2026, 12, 15), value: 5),
+        ],
+      );
+      expect(zeroBaseline.changePct, isNull);
+      final rising = TrendSeries(
+        points: [
+          TrendPoint(at: DateTime.utc(2026, 12, 14), value: 50),
+          TrendPoint(at: DateTime.utc(2026, 12, 15), value: 55),
+        ],
+      );
+      expect(rising.changePct, closeTo(10, 0.001));
+    });
+
     test('returns null when nothing recognizable exists', () {
       expect(mapSamplesToTrends(const []), isNull);
       expect(

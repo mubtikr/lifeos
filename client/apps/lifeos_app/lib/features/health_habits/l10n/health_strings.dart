@@ -219,18 +219,24 @@ class HealthStrings {
   );
 
   /// Sleep semantics summary.
-  String trendsSemanticsSleep(String latest, String change) => _t(
-    'Sleep latest $latest hours, $change percent change over the recent '
-        'window',
-    'أحدث نوم $latest ساعة، تغير $change بالمئة خلال الفترة الأخيرة',
-  );
+  String trendsSemanticsSleep(String latest, String? change) => change == null
+      ? _t('Sleep latest $latest hours', 'أحدث نوم $latest ساعة')
+      : _t(
+          'Sleep latest $latest hours, $change percent change over the recent '
+              'window',
+          'أحدث نوم $latest ساعة، تغير $change بالمئة خلال الفترة '
+              'الأخيرة',
+        );
 
   /// HRV semantics summary.
-  String trendsSemanticsHrv(String latest, String change) => _t(
-    'HRV latest $latest milliseconds, $change percent change over the '
-        'recent window',
-    'أحدث HRV $latest مللي ثانية، تغير $change بالمئة خلال الفترة الأخيرة',
-  );
+  String trendsSemanticsHrv(String latest, String? change) => change == null
+      ? _t('HRV latest $latest milliseconds', 'أحدث HRV $latest مللي ثانية')
+      : _t(
+          'HRV latest $latest milliseconds, $change percent change over the '
+              'recent window',
+          'أحدث HRV $latest مللي ثانية، تغير $change بالمئة خلال الفترة '
+              'الأخيرة',
+        );
 
   /// Trends error title.
   String get trendsErrorTitle =>
