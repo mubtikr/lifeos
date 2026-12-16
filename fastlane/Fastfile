@@ -34,6 +34,16 @@ IOS_EXTENSION_BUNDLE_IDS = [
   "#{IOS_BUNDLE_ID}.ShieldAction",
   "#{IOS_BUNDLE_ID}.DeviceActivityMonitor",
 ].freeze
+# Release (TestFlight/App Store) entitlements. Apple's Family Controls
+# (Distribution) request is pending review, so release builds omit the Family
+# Controls entitlement and ship Focus Shield disabled; Debug/Profile builds
+# keep the development entitlement for direct Xcode/USB installs.
+IOS_RELEASE_ENTITLEMENTS = [
+  "Runner/Runner.Release.entitlements",
+  "FocusShieldExtensions/ShieldConfiguration/ShieldConfiguration.Release.entitlements",
+  "FocusShieldExtensions/ShieldAction/ShieldAction.Release.entitlements",
+  "FocusShieldExtensions/DeviceActivityMonitor/DeviceActivityMonitor.Release.entitlements",
+].freeze
 
 USAGE_KEYS = [
   "NSHealthShareUsageDescription",
@@ -104,7 +114,19 @@ platform :ios do
     check(plist_value(ios_entitlements, "com.apple.developer.healthkit") == "true",
           "Runner.entitlements must keep the HealthKit entitlement.")
     check(plist_value(ios_entitlements, "com.apple.developer.family-controls.development") == "true",
-          "Runner.entitlements must carry com.apple.developer.family-controls.development (Stage 1).")
+          "Runner.entitlements must carry com.apple.developer.family-controls.development (direct installs).")
+    project_text = File.read(ios_project)
+    IOS_RELEASE_ENTITLEMENTS.each do |relative|
+      release_entitlements = File.join(IOS_ROOT, relative)
+      lint_plist(release_entitlements)
+      check(plist_value(release_entitlements, "com.apple.security.application-groups:0") == "group.com.lifeos.lifeosApp",
+            "#{relative} must keep the shared App Group.")
+      check(plist_value(release_entitlements, "com.apple.developer.family-controls.development").nil? &&
+            plist_value(release_entitlements, "com.apple.developer.family-controls").nil?,
+            "#{relative} must not carry Family Controls until Apple approves the Distribution entitlement.")
+      check(project_text.include?("CODE_SIGN_ENTITLEMENTS = #{relative};"),
+            "Runner.xcodeproj Release configuration must use #{relative}.")
+    end
     [macos_release, macos_debug].each { |path| lint_plist(path) }
 
     UI.header("4/5 — Family Controls Distribution manifest")

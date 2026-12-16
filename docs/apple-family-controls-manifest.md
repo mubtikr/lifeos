@@ -18,6 +18,29 @@ entitlements:
 The development entitlement is configured in `client/apps/lifeos_app/ios/Runner/Runner.entitlements`.
 The distribution tier **must not** be added to the entitlement file until Apple approves it.
 
+### Current status — 2026-12-16
+
+- **Part 1 portal setup (done):** App Group `group.com.lifeos.lifeosApp` registered and assigned to
+  all five App IDs (`com.lifeos.lifeosApp` + the four extensions); Family Controls (development)
+  capability enabled on the main app and the three Screen Time extensions.
+- **Distribution request (submitted, pending Apple review):** Request ID `QX2Y2SD8T6`.
+  Apple reviews per App ID — follow up in *Identifiers → App ID → Capability Requests* that
+  `com.lifeos.lifeosApp.DeviceActivityMonitor`, `.ShieldConfiguration` and `.ShieldAction`
+  each have their own request on file.
+- **Release builds are gated off until approval:** the TestFlight/App Store build uses
+  `*.Release.entitlements`, which omit Family Controls and keep HealthKit + App Groups, so the
+  archive/export/upload succeeds without the distribution entitlement. In Dart,
+  `kFocusShieldDistributionApproved = false` in
+  `client/apps/lifeos_app/lib/features/focus_shield/data/native_focus_shield_host.dart` keeps
+  Focus Shield disabled on iOS Release builds (the bypass screen shows the calm "coming soon"
+  state). Debug/Profile builds still carry the development entitlement, so direct Xcode/USB
+  installs (`flutter run`) have the full Focus Shield today.
+- **To re-enable after Apple approves:** add `com.apple.developer.family-controls` to the four
+  `*.Release.entitlements` files (and enable the approved capability on the 4 App IDs), set
+  `kFocusShieldDistributionApproved = true`, update the `validate_config` check in
+  `fastlane/Fastfile` (it currently asserts the Release entitlements carry no Family Controls),
+  and let the next release regenerate profiles via `sigh`.
+
 ## 2. Bundle IDs to submit — each one separately
 
 Apple requires the request for the **main app bundle ID AND separately for every Screen Time
@@ -64,5 +87,8 @@ creates them. Each reserved ID must be re-verified against the real target's
 
 `bundle exec fastlane ios validate_config` (CI job `ios-signing-validate`) asserts that this
 manifest exists and lists all four bundle IDs, that both privacy manifests are valid and wired
-into the targets, that all five Info.plist usage strings are present, and that the Family
-Controls development entitlement plus both signing lanes are in place.
+into the targets, that all five Info.plist usage strings are present, that the Debug/Profile
+entitlements carry the Family Controls development entitlement, that the Release entitlements
+keep the shared App Group and carry **no** Family Controls entitlement while approval is
+pending (and are wired into the Xcode Release configurations), and that both signing lanes are
+in place.

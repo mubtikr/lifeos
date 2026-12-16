@@ -21,6 +21,14 @@ final class FocusShieldUnavailable extends FocusShieldState {
   const FocusShieldUnavailable();
 }
 
+/// This iOS Release build ships without the Family Controls (Distribution)
+/// entitlement while Apple reviews the request (TestFlight); the shield is
+/// disabled until approval.
+final class FocusShieldDisabled extends FocusShieldState {
+  /// Creates the disabled state.
+  const FocusShieldDisabled();
+}
+
 /// The user has not granted FamilyControls authorization yet.
 final class FocusShieldNotAuthorized extends FocusShieldState {
   /// Creates the not-authorized state.

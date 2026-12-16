@@ -78,6 +78,24 @@ void main() {
     expect(host.pickerCalls, 1);
   });
 
+  testWidgets('disabled state explains the Apple approval wait without a '
+      'picker CTA', (tester) async {
+    final host = FakeFocusShieldHost();
+    await tester.pumpWidget(
+      app(
+        shield: const FocusShieldDisabled(),
+        host: host,
+        outbox: MemoryBypassOutbox(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Focus Shield is coming soon'), findsOneWidget);
+    expect(find.textContaining('Family Controls'), findsOneWidget);
+    expect(find.text('Choose apps to shield'), findsNothing);
+    expect(host.pickerCalls, 0);
+  });
+
   testWidgets('populated channel sheet lists all three channels', (
     tester,
   ) async {

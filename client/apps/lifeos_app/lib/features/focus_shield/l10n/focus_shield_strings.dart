@@ -50,6 +50,20 @@ class FocusShieldStrings {
   /// Empty state CTA (opens the native app/domain picker on iOS).
   String get emptyCta => _t('Choose apps to shield', 'اختر التطبيقات المحمية');
 
+  /// Disabled state title: iOS Release builds waiting for Apple's Family
+  /// Controls (Distribution) approval.
+  String get disabledTitle =>
+      _t('Focus Shield is coming soon', 'درع التركيز قريباً');
+
+  /// Disabled state guidance while Apple reviews the entitlement request.
+  String get disabledMessage => _t(
+    'Focus Shield is awaiting Apple’s approval of the Family Controls '
+        'entitlement. Laser Mode still works — app blocking turns on '
+        'automatically once Apple approves it.',
+    'درع التركيز بانتظار موافقة آبل على صلاحية Family Controls. وضع الليزر '
+        'يعمل كما هو — سيُفعَّل حجب التطبيقات تلقائياً بعد موافقة آبل.',
+  );
+
   /// Subtle Offline/Cached banner while bypass entries wait on-device.
   String get offlineBanner => _t(
     'Saved on this device — queued for backend sync',

@@ -23,14 +23,20 @@ class FocusShieldController extends _$FocusShieldController {
 
   bool get _supported => ref.read(focusShieldSupportedProvider);
 
+  /// Calm unsupported state: Disabled on iOS Release builds awaiting Apple's
+  /// Family Controls (Distribution) approval, Unavailable everywhere else.
+  FocusShieldState get _unsupportedState =>
+      ref.read(focusShieldPendingApprovalProvider)
+      ? const FocusShieldDisabled()
+      : const FocusShieldUnavailable();
+
   /// Resolves the initial state without prompting: off iOS the shield
-  /// degrades to the calm Unavailable state; on iOS the FamilyControls
-  /// permission is requested contextually on first use (Doc 01 §9.1
-  /// progressive permissions — never at app launch).
+  /// degrades to the calm Unavailable state (Disabled on iOS Release builds
+  /// while the distribution entitlement is pending); on iOS the
+  /// FamilyControls permission is requested contextually on first use
+  /// (Doc 01 §9.1 progressive permissions — never at app launch).
   Future<void> initialize() async {
-    state = _supported
-        ? const FocusShieldIdle()
-        : const FocusShieldUnavailable();
+    state = _supported ? const FocusShieldIdle() : _unsupportedState;
   }
 
   /// Requests FamilyControls `.individual` authorization once, on the first
@@ -54,7 +60,7 @@ class FocusShieldController extends _$FocusShieldController {
     String mode = 'standard',
   }) async {
     if (!_supported) {
-      state = const FocusShieldUnavailable();
+      state = _unsupportedState;
       return false;
     }
     if (!await _ensureAuthorized()) {
@@ -77,9 +83,7 @@ class FocusShieldController extends _$FocusShieldController {
     if (!cleared) {
       return false;
     }
-    state = _supported
-        ? const FocusShieldIdle()
-        : const FocusShieldUnavailable();
+    state = _supported ? const FocusShieldIdle() : _unsupportedState;
     return true;
   }
 
