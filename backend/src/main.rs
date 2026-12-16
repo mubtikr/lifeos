@@ -19,6 +19,7 @@ use lifeos_application::health_habits::{HabitService, HealthHabitsService, Regim
 use lifeos_application::identity::IdentityService;
 use lifeos_application::knowledge::ports::{CatalogResearchQueue, SearchProvider};
 use lifeos_application::knowledge::{KnowledgePorts, KnowledgeService};
+use lifeos_application::memory::service::{MemoryPorts, MemoryService};
 use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
@@ -56,6 +57,10 @@ use lifeos_infrastructure::knowledge::{
     SearchRouter, TracingKnowledgeEventPublisher, UnavailablePrivateTaskCreator,
 };
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
+use lifeos_infrastructure::memory::{
+    spawn_memory_consolidation_runtime, EmbedderClientConfig, EmbedderSettings, HttpEmbedder,
+    MemorySettings, PgMemoryRepository, PgModuleSnapshotReader, PgRecentTurnsReader,
+};
 use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
 use lifeos_infrastructure::spiritual_relations::{
     spawn_spiritual_floor_runtime, spiritual_scan_interval_from_env, AesGcmNoteCipher,
@@ -145,6 +150,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let habits = Arc::new(build_habit_service(pool.clone()));
     spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
     let knowledge = build_knowledge(&pool, &habits, &valkey_url).await?;
+    let memory = start_memory(&pool, &valkey_url).await?;
     let regimens = Arc::new(build_regimen_service(pool.clone()));
     spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
@@ -200,6 +206,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_regimens(regimens)
     .with_identity(Arc::new(identity))
     .with_knowledge(knowledge)
+    .with_memory(memory)
     .with_spiritual_relations(spiritual_relations)
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
@@ -565,4 +572,45 @@ fn build_identity_service(pool: sqlx::PgPool) -> IdentityService {
         Arc::new(PgIdentityStore::new(pool)),
         Arc::new(TracingIdentityEventPublisher),
     )
+}
+
+/// Builds the 3-tier memory service over the local embedding worker and PostgreSQL.
+fn build_memory(
+    pool: &sqlx::PgPool,
+) -> Result<Arc<MemoryService>, lifeos_application::memory::MemoryError> {
+    let settings = EmbedderSettings::from_env();
+    let embedder = HttpEmbedder::new(EmbedderClientConfig {
+        base_url: settings.base_url,
+        api_key: settings.api_key,
+        timeout: settings.timeout,
+        breaker: settings.breaker,
+    })?;
+    Ok(Arc::new(MemoryService::new(MemoryPorts {
+        repo: Arc::new(PgMemoryRepository::new(pool.clone())),
+        embedder: Arc::new(embedder),
+        snapshots: Arc::new(PgModuleSnapshotReader::new(pool.clone())),
+        turns: Arc::new(PgRecentTurnsReader::new(pool.clone())),
+    })))
+}
+
+/// Builds the memory engine and spawns its nightly off-peak consolidation
+/// runtime; a missing Valkey only disables the background pass with a warning.
+async fn start_memory(
+    pool: &sqlx::PgPool,
+    valkey_url: &str,
+) -> Result<Arc<MemoryService>, Box<dyn std::error::Error>> {
+    let memory = build_memory(pool)?;
+    if let Err(error) = spawn_memory_consolidation_runtime(
+        MemorySettings::from_env()?,
+        valkey_url,
+        Arc::clone(&memory),
+    )
+    .await
+    {
+        tracing::warn!(
+            %error,
+            "memory consolidation runtime unavailable; nightly consolidation disabled"
+        );
+    }
+    Ok(memory)
 }

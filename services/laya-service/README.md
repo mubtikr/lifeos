@@ -19,3 +19,16 @@ Tests: `pip install -r requirements-dev.txt && python -m pytest tests -q`; the s
 suite measures the <150 ms budget against the laya agent when
 `LAYA_MODEL_BACKEND=laya` on the model host (the `laya[serve]` runtime is in
 `requirements.txt`).
+
+## Local embedding worker (TASK-406)
+
+`POST /v1/embed` (same `X-API-Key` auth) takes `{inputs: string[]}` (1–64
+non-empty texts, Arabic + English) and returns `{model, dim: 1024, embeddings}`.
+It backs the 3-tier memory engine's vector side (`VECTOR(1024)` columns):
+$0 API cost, zero cloud leakage — inference is local ONNX (`fastembed`).
+
+Env: `LAYA_EMBED_BACKEND` (`mock` default | `fastembed`),
+`EMBEDDING_MODEL` (default `BAAI/bge-m3`; `Qwen/Qwen3-Embedding-0.6B` is the
+documented 1024-dim alternative). When the live model files are unavailable the
+endpoint answers `503 application/problem+json`. Embedding tests live in
+`tests/test_embeddings.py` and run with the same pytest command above.

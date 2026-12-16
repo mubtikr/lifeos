@@ -5678,6 +5678,509 @@
         ]
       }
     },
+    "/api/v1/memory/facts": {
+      "get": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`GET /api/v1/memory/facts`: hybrid search / list, current truth by default.",
+        "operationId": "memory_list_facts",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "path",
+            "description": "Optional hybrid search query (vector + lexical RRF when present).",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "description": "`current` (default, `valid_until IS NULL`) or `historical`.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "pillar_key",
+            "in": "path",
+            "description": "Optional pillar filter.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "source_modality",
+            "in": "path",
+            "description": "Optional provenance modality filter.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "Optional page size (1–100, default 50).",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`POST /api/v1/memory/facts`: ingest one fact (validated, embedded locally).",
+        "operationId": "memory_ingest_fact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/memory/facts/{id}": {
+      "get": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`GET /api/v1/memory/facts/{id}`: one fact with provenance and pin flag.",
+        "operationId": "memory_get_fact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Fact id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`DELETE /api/v1/memory/facts/{id}`: forget one fact.",
+        "operationId": "memory_delete_fact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Fact id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`PATCH /api/v1/memory/facts/{id}`: edit text, pillar or importance.",
+        "operationId": "memory_edit_fact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Fact id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/memory/facts/{id}/pin": {
+      "post": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`POST /api/v1/memory/facts/{id}/pin`: 1-tap Tier-1 pin (≤ 800 tokens).",
+        "operationId": "memory_pin_fact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Fact id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "`DELETE /api/v1/memory/facts/{id}/pin`: remove a fact from the core block.",
+        "operationId": "memory_unpin_fact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Fact id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/spiritual/deen/tiny-habits": {
       "get": {
         "tags": [
@@ -8172,6 +8675,37 @@
           }
         }
       },
+      "EditFactRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/memory/facts/{id}` body (all fields optional).",
+        "properties": {
+          "clear_pillar": {
+            "type": "boolean",
+            "description": "When true, clears `pillar_key` (unless `pillar_key` is present)."
+          },
+          "fact_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New fact text."
+          },
+          "importance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New importance decimal string in `0..=1`."
+          },
+          "pillar_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New pillar key."
+          }
+        }
+      },
       "ExperimentDto": {
         "type": "object",
         "description": "One experiment row.",
@@ -8292,6 +8826,107 @@
               "$ref": "#/components/schemas/ExternalTaskDto"
             },
             "description": "Synced tasks."
+          }
+        }
+      },
+      "FactDto": {
+        "type": "object",
+        "description": "One memory fact with provenance and inspector view flags.",
+        "required": [
+          "id",
+          "fact_text",
+          "importance",
+          "valid_from",
+          "source_modality",
+          "participants",
+          "created_at",
+          "updated_at",
+          "pinned_in_core"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "description": "RFC 3339 creation instant."
+          },
+          "fact_text": {
+            "type": "string",
+            "description": "Fact content."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Primary key."
+          },
+          "importance": {
+            "type": "string",
+            "description": "Importance decimal string."
+          },
+          "memory_rank": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Weighted memory rank decimal string (list/search hits only)."
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Provenance participants."
+          },
+          "pillar_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional pillar key."
+          },
+          "pinned_in_core": {
+            "type": "boolean",
+            "description": "True when pinned inside the Tier-1 core persona block."
+          },
+          "raw_media_purged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RFC 3339 purge instant for raw media."
+          },
+          "source_device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Provenance device id."
+          },
+          "source_modality": {
+            "type": "string",
+            "description": "Provenance modality wire value."
+          },
+          "superseded_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Successor fact id when superseded."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "RFC 3339 update instant."
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "RFC 3339 valid-time start."
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RFC 3339 valid-time end (`None` for current truth)."
           }
         }
       },
@@ -8731,6 +9366,55 @@
           "replayed": {
             "type": "boolean",
             "description": "True when the `Idempotency-Key` had already been used."
+          }
+        }
+      },
+      "IngestFactRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/memory/facts` body.",
+        "required": [
+          "fact_text"
+        ],
+        "properties": {
+          "fact_text": {
+            "type": "string",
+            "description": "Fact content."
+          },
+          "importance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Importance decimal string in `0..=1` (default `0.5`)."
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Participants of the captured moment."
+          },
+          "pillar_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional pillar key (`deen`, `health`, …)."
+          },
+          "source_device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Originating device id."
+          },
+          "source_modality": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Provenance modality wire value (`chat`, `room_mic`, `call_audio`,\n`smart_glasses`, `mcp_tool`, `telemetry`, `finance`; default `chat`)."
           }
         }
       },

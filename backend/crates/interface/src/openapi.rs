@@ -126,7 +126,14 @@ use utoipa::OpenApi;
         crate::knowledge::routes::register_subscription,
         crate::knowledge::routes::sync_subscriptions,
         crate::knowledge::routes::get_subscription_catalog,
-        crate::knowledge::routes::acquire_research
+        crate::knowledge::routes::acquire_research,
+        crate::memory::routes::ingest_fact,
+        crate::memory::routes::list_facts,
+        crate::memory::routes::get_fact,
+        crate::memory::routes::edit_fact,
+        crate::memory::routes::delete_fact,
+        crate::memory::routes::pin_fact,
+        crate::memory::routes::unpin_fact
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -282,6 +289,9 @@ use utoipa::OpenApi;
         crate::knowledge::dto::ConvertExperimentRequest,
         crate::knowledge::dto::ExperimentDto,
         crate::knowledge::dto::ConvertExperimentResponse,
+        crate::memory::dto::IngestFactRequest,
+        crate::memory::dto::EditFactRequest,
+        crate::memory::dto::FactDto,
         crate::problem::ProblemDetails
     ))
 )]

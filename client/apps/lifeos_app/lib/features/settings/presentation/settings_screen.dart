@@ -11,6 +11,8 @@ import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/settings/memory_inspector/l10n/memory_inspector_strings.dart';
+import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
@@ -327,6 +329,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: Text(l10n.settingsDeleteTitle),
                 subtitle: Text(l10n.settingsDeleteSubtitle),
                 onTap: _busy ? null : _confirmDelete,
+              ),
+              ListTile(
+                key: const ValueKey<String>('settings-memory-inspector'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.psychology_outlined,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                title: Text(MemoryInspectorStrings.of(context).title),
+                subtitle: Text(
+                  MemoryInspectorStrings.of(context).settingsSubtitle,
+                ),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                onTap: () => context.push(MemoryInspectorScreen.routePath),
               ),
             ],
           ),
