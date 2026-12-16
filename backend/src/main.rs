@@ -17,6 +17,8 @@ use lifeos_application::connectors::{
 use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
+use lifeos_application::knowledge::ports::{CatalogResearchQueue, SearchProvider};
+use lifeos_application::knowledge::{KnowledgePorts, KnowledgeService};
 use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
@@ -46,6 +48,13 @@ use lifeos_infrastructure::health_habits::{
     PgRegimenRepository, TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
+use lifeos_infrastructure::knowledge::{
+    build_search_provider, knowledge_audit_interval_from_env, spawn_knowledge_audit_runtime,
+    spawn_knowledge_catalog_runtime, DeferredCatalogResearchQueue, HabitServiceHabitCreator,
+    KnowledgeSettings, PgAcquisitionRepository, PgBudgetReader, PgFinanceLedgerReader,
+    PgKnowledgeItemRepository, PgSeasonReader, PgSubscriptionRepository, PgUsageTelemetryReader,
+    SearchRouter, TracingKnowledgeEventPublisher, UnavailablePrivateTaskCreator,
+};
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
 use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
 use lifeos_infrastructure::spiritual_relations::{
@@ -135,6 +144,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let health_habits = build_health_habits_service(pool.clone());
     let habits = Arc::new(build_habit_service(pool.clone()));
     spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
+    let knowledge = build_knowledge(&pool, &habits, &valkey_url).await?;
     let regimens = Arc::new(build_regimen_service(pool.clone()));
     spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
@@ -189,6 +199,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_habits(habits)
     .with_regimens(regimens)
     .with_identity(Arc::new(identity))
+    .with_knowledge(knowledge)
     .with_spiritual_relations(spiritual_relations)
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
@@ -353,6 +364,77 @@ fn build_regimen_service(pool: sqlx::PgPool) -> RegimenService {
         Arc::new(PgLabResultRepository::new(pool)),
         Arc::new(TracingHealthEventPublisher),
     )
+}
+
+/// Builds the TASK-402A Module 5 service, attaches the apalis catalog
+/// research worker (warn-and-continue when Valkey is unavailable) and spawns
+/// the daily unused-renewal audit runtime.
+async fn build_knowledge(
+    pool: &sqlx::PgPool,
+    habits: &Arc<HabitService>,
+    valkey_url: &str,
+) -> Result<Arc<KnowledgeService>, Box<dyn std::error::Error>> {
+    let settings = KnowledgeSettings::from_env()?;
+    let deferred_queue = Arc::new(DeferredCatalogResearchQueue::default());
+    let knowledge_queue: Arc<dyn CatalogResearchQueue> = deferred_queue.clone();
+    let knowledge = Arc::new(build_knowledge_service(
+        pool.clone(),
+        Arc::clone(habits),
+        &settings,
+        knowledge_queue,
+    ));
+    match spawn_knowledge_catalog_runtime(
+        valkey_url,
+        Arc::clone(&knowledge),
+        settings.catalog_retry_attempts,
+    )
+    .await
+    {
+        Ok((queue, _handles)) => deferred_queue.attach(queue),
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "knowledge catalog research runtime unavailable; research stays manual"
+            );
+        }
+    }
+    spawn_knowledge_audit_runtime(Arc::clone(&knowledge), knowledge_audit_interval_from_env());
+    Ok(knowledge)
+}
+
+/// Builds the TASK-402A Module 5 knowledge service: SQLx repos, telemetry /
+/// budget / ledger / season readers, the Brave->SearXNG search chain, the
+/// trace-only event publisher and the habit creator (the ClickUp task
+/// exporter is the typed capability-unavailable adapter).
+fn build_knowledge_service(
+    pool: sqlx::PgPool,
+    habits: Arc<HabitService>,
+    settings: &KnowledgeSettings,
+    research_queue: Arc<dyn CatalogResearchQueue>,
+) -> KnowledgeService {
+    let items = Arc::new(PgKnowledgeItemRepository::new(pool.clone()));
+    let search: Arc<dyn SearchProvider> = match build_search_provider(settings) {
+        Ok(provider) => provider,
+        Err(error) => {
+            tracing::warn!(%error, "knowledge search provider unavailable; Tier 3/4 disabled");
+            Arc::new(SearchRouter::new(None, None))
+        }
+    };
+    KnowledgeService::new(KnowledgePorts {
+        items: items.clone(),
+        experiments: items,
+        subscriptions: Arc::new(PgSubscriptionRepository::new(pool.clone())),
+        acquisitions: Arc::new(PgAcquisitionRepository::new(pool.clone())),
+        seasons: Arc::new(PgSeasonReader::new(pool.clone())),
+        ledger: Arc::new(PgFinanceLedgerReader::new(pool.clone())),
+        telemetry: Arc::new(PgUsageTelemetryReader::new(pool.clone())),
+        budgets: Arc::new(PgBudgetReader::new(pool.clone())),
+        habits: Arc::new(HabitServiceHabitCreator::new(habits, pool)),
+        tasks: Arc::new(UnavailablePrivateTaskCreator),
+        search,
+        events: Arc::new(TracingKnowledgeEventPublisher),
+        research_queue,
+    })
 }
 
 /// Builds the TASK-303A Gradual Habit Engine service: SQLx habit and

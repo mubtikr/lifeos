@@ -7,6 +7,7 @@ pub mod connectors;
 pub mod finance;
 pub mod health_habits;
 pub mod identity;
+pub mod knowledge;
 pub mod laya;
 pub mod notifications;
 pub mod spiritual_relations;
