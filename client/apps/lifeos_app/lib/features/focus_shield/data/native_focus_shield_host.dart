@@ -114,14 +114,15 @@ class PigeonFocusShieldHost implements FocusShieldHost {
 }
 
 /// Whether Apple has approved the Family Controls (Distribution) entitlement
-/// (request QX2Y2SD8T6, submitted 2026-12-16) for the app + Screen Time
+/// (request QX2Y2SD8T6, approved 2026-12-16) for the app + Screen Time
 /// extensions.
 ///
-/// Until approval, Release builds (TestFlight/App Store) use
-/// `*.Release.entitlements`, which omit Family Controls, so the shield is
-/// disabled there. Debug/Profile builds keep the development entitlement and
-/// run the full shield for direct Xcode/USB installs.
-const bool kFocusShieldDistributionApproved = false;
+/// Release builds (TestFlight/App Store) use `*.Release.entitlements`, which
+/// carry `com.apple.developer.family-controls`; Debug/Profile builds keep
+/// `com.apple.developer.family-controls.development` for direct Xcode/USB
+/// installs. Flip this to false (and strip the Release entitlement) if the
+/// shield ever needs to ship disabled again.
+const bool kFocusShieldDistributionApproved = true;
 
 /// Whether the Screen Time shield is available on this platform and build
 /// (iOS only — Android parity arrives post-V1, Doc 02 §2.2; Release builds
@@ -133,15 +134,15 @@ bool focusShieldAvailable({
 }) => isIOS && (!isRelease || distributionApproved);
 
 /// True on iOS Release builds that ship without the distribution entitlement
-/// while Apple reviews the Family Controls request.
+/// (shield disabled until Apple approves it).
 bool focusShieldPendingApproval({
   required bool isIOS,
   required bool isRelease,
   required bool distributionApproved,
 }) => isIOS && isRelease && !distributionApproved;
 
-/// Whether this build is an iOS release build awaiting Apple's Family
-/// Controls (Distribution) approval.
+/// Whether this build is an iOS release build without the Family Controls
+/// (Distribution) entitlement.
 final focusShieldPendingApprovalProvider = Provider<bool>(
   (ref) => focusShieldPendingApproval(
     isIOS: Platform.isIOS,
