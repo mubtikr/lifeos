@@ -54,6 +54,7 @@ USAGE_KEYS = [
   "NSLocationWhenInUseUsageDescription",
   "NSPhotoLibraryUsageDescription",
   "NSFaceIDUsageDescription",
+  "NSCalendarsUsageDescription",
   "NSCalendarsFullAccessUsageDescription",
   "NSCalendarsWriteOnlyAccessUsageDescription",
 ].freeze
@@ -111,6 +112,9 @@ platform :ios do
       check(!value.nil?, "Info.plist is missing #{key}.")
       check(value.length >= 20, "#{key} must be a human-friendly explanation (got #{value.inspect}).")
     end
+
+    check(plist_value(ios_plist, "ITSAppUsesNonExemptEncryption") == "false",
+          "Info.plist must declare ITSAppUsesNonExemptEncryption=false (export compliance).")
 
     UI.header("3/5 — Entitlements")
     lint_plist(ios_entitlements)

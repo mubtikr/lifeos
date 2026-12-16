@@ -28,7 +28,7 @@ enum FinanceTriageDialogue {
 struct CaptureWalletTransactionIntent: AppIntent {
   static let title: LocalizedStringResource = "Capture Wallet Transaction"
   static let description = IntentDescription(
-    "Captures an Apple Pay wallet transaction and sends it to LifeOS finance triage."
+    "Captures a tap-to-pay wallet transaction and sends it to LifeOS finance triage."
   )
   static let openAppWhenRun: Bool = false
 
