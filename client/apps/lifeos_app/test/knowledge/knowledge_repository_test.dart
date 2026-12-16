@@ -1,0 +1,131 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/knowledge/data/knowledge_gateway.dart';
+import 'package:lifeos_app/features/knowledge/data/knowledge_repository.dart';
+import 'package:lifeos_app/features/knowledge/domain/knowledge_models.dart';
+
+import 'knowledge_support.dart';
+
+void main() {
+  late FakeKnowledgeGateway gateway;
+  late MemoryKnowledgeCache cache;
+  late CachedKnowledgeRepository repository;
+
+  setUp(() {
+    gateway = FakeKnowledgeGateway();
+    cache = MemoryKnowledgeCache();
+    repository = CachedKnowledgeRepository(gateway: gateway, cache: cache);
+  });
+
+  test(
+    'online snapshot ranks items, loads all three lists and writes cache',
+    () async {
+      final snapshot = await repository.loadSnapshot();
+      expect(gateway.calls, [
+        'list_items:',
+        'list_subscriptions',
+        'list_experiments',
+      ]);
+      expect(snapshot.offline, isFalse);
+      expect(snapshot.items.map((item) => item.id).toList(), [
+        'item-lean',
+        'item-persuasion',
+        'item-chess',
+      ]);
+      expect(snapshot.subscriptions, hasLength(3));
+      expect(snapshot.experiments.single.id, 'exp-1');
+      final cached = cache.values['snapshot'];
+      expect(cached, isNotNull);
+      expect(cached, contains('The Lean Startup'));
+      expect(cached, contains('almentor.net'));
+      expect(cached, contains('seven_day_experiment'));
+    },
+  );
+
+  test(
+    'network failure falls back to the cached snapshot with offline flag',
+    () async {
+      // Prime the cache with one good online load.
+      await repository.loadSnapshot();
+      gateway.readFailure = const KnowledgeFailure(
+        'connectionError',
+        kind: KnowledgeFailureKind.offline,
+      );
+      final snapshot = await repository.loadSnapshot();
+      expect(snapshot.offline, isTrue);
+      expect(snapshot.items.first.title, 'The Lean Startup');
+      expect(snapshot.subscriptions.first.providerName, 'almentor.net');
+      expect(
+        snapshot.experiments.single.experimentType,
+        'seven_day_experiment',
+      );
+    },
+  );
+
+  test(
+    'no network and no cache surfaces KnowledgeFailure for the error face',
+    () async {
+      gateway.readFailure = const KnowledgeFailure(
+        'connectionError',
+        kind: KnowledgeFailureKind.offline,
+      );
+      await expectLater(
+        repository.loadSnapshot(),
+        throwsA(isA<KnowledgeFailure>()),
+      );
+    },
+  );
+
+  test('malformed cached payload surfaces KnowledgeFailure', () async {
+    cache.values['snapshot'] = '{not-json';
+    gateway.readFailure = const KnowledgeFailure('offline');
+    await expectLater(
+      repository.loadSnapshot(),
+      throwsA(isA<KnowledgeFailure>()),
+    );
+    cache.values['snapshot'] = '[]';
+    await expectLater(
+      repository.loadSnapshot(),
+      throwsA(isA<KnowledgeFailure>()),
+    );
+  });
+
+  test('a failing cache write does not fail an online load', () async {
+    final offlineable = CachedKnowledgeRepository(
+      gateway: gateway,
+      cache: ThrowingKnowledgeCache(),
+    );
+    final snapshot = await offlineable.loadSnapshot();
+    expect(snapshot.offline, isFalse);
+    expect(snapshot.items.first.title, 'The Lean Startup');
+  });
+
+  test('acquireResearch and mutations pass through to the gateway', () async {
+    final roi = await repository.acquireResearch('persuasion');
+    expect(roi.queryTopic, 'persuasion and pricing');
+    expect(gateway.calls.last, 'acquire:persuasion');
+
+    await repository.createItem(
+      title: 'New Book',
+      itemType: KnowledgeItemType.book,
+      topics: const ['isbn:123'],
+    );
+    expect(gateway.calls.last, 'create_item:New Book:book');
+
+    final conversion = await repository.convertExperiment(
+      knowledgeItemId: 'item-lean',
+      target: ConvertTarget.microHabit,
+      title: 'The Lean Startup',
+    );
+    expect(gateway.calls.last, 'convert:item-lean:micro_habit');
+    expect(conversion.experiment.target, ConvertTarget.microHabit);
+
+    final registered = await repository.registerSubscription(
+      providerName: 'Coursera',
+      billingCycle: BillingCycle.yearly,
+      cost: '399.0000',
+      currency: 'USD',
+    );
+    expect(gateway.calls.last, 'register:Coursera:yearly:399.0000');
+    expect(registered.providerName, 'almentor.net');
+  });
+}

@@ -40,6 +40,7 @@ class BypassFlowScreen extends ConsumerWidget {
 
     final body = switch (shield) {
       FocusShieldInitializing() => _LoadingView(strings: strings),
+      FocusShieldDisabled() => _disabledState(context, strings),
       FocusShieldUnavailable() ||
       FocusShieldNotAuthorized() ||
       FocusShieldIdle() => _emptyState(context, ref, strings, shield),
@@ -93,6 +94,23 @@ class BypassFlowScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _disabledState(BuildContext context, FocusShieldStrings strings) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(strings.disabledTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: LifeOSTokens.spaceXs),
+        Text(
+          strings.disabledMessage,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: LifeOsTheme.secondaryText(theme.brightness),
+          ),
+        ),
+      ],
     );
   }
 

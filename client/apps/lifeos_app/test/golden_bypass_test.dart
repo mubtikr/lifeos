@@ -115,6 +115,12 @@ void main() {
           pending: false,
           settle: true,
         ),
+        'bypass_disabled': (
+          shield: const FocusShieldDisabled(),
+          flow: const BypassChoosingChannel(),
+          pending: false,
+          settle: true,
+        ),
         'bypass_loading': (
           shield: const FocusShieldInitializing(),
           flow: const BypassChoosingChannel(),
