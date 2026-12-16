@@ -99,3 +99,8 @@ struct HighlightCircularWidgetView: View {
     .accessibilityLabel(LifeOSWidgetCopy.emptyHighlight)
   }
 }
+
+// TASK-014 gate proof (temporary): deliberate warning to prove the zero-warning gate fails.
+func task014GateProofWarning() {
+  let unusedProofValue = 1
+}
