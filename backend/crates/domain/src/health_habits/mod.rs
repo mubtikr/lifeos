@@ -41,10 +41,10 @@ pub use readiness::{
     SUBJECTIVE_WEIGHT,
 };
 pub use regimens::{
-    normalize_ingredient, normalize_ingredients, validate_regimen, FoodRule, LabResult, Regimen,
-    RegimenLog, RegimenLogStatus, RegimenType, TimingAnchor, DEFAULT_REFILL_THRESHOLD_DAYS,
-    EDUCATIONAL_DISCLAIMER, INGREDIENT_CAFFEINE, INGREDIENT_CALCIUM, INGREDIENT_IRON,
-    INGREDIENT_LEVOTHYROXINE, INGREDIENT_MAGNESIUM, INGREDIENT_OMEGA_3, INGREDIENT_VITAMIN_D,
-    INGREDIENT_ZINC,
+    local_date, local_day_bounds, normalize_ingredient, normalize_ingredients, resolve_timezone,
+    validate_regimen, zoned_instant, FoodRule, LabResult, Regimen, RegimenLog, RegimenLogStatus,
+    RegimenType, TimingAnchor, DEFAULT_REFILL_THRESHOLD_DAYS, EDUCATIONAL_DISCLAIMER,
+    INGREDIENT_CAFFEINE, INGREDIENT_CALCIUM, INGREDIENT_IRON, INGREDIENT_LEVOTHYROXINE,
+    INGREDIENT_MAGNESIUM, INGREDIENT_OMEGA_3, INGREDIENT_VITAMIN_D, INGREDIENT_ZINC,
 };
 pub use sample::{BiometricSample, MetricType, MAX_BATCH_SIZE};

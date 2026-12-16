@@ -15,8 +15,8 @@ use uuid::Uuid;
 
 use super::ports::{
     HealthEvent, HealthEventPublisher, LabResultRepository, NewLabResult, NewRegimen,
-    NewRegimenLog, RegimenLogInsertOutcome, RegimenLogRepository, RegimenRepository,
-    StockDecrement, UpdateRegimen,
+    NewRegimenLog, RegimenLogInsertOutcome, RegimenLogRepository, RegimenLogWriteOutcome,
+    RegimenRepository, StockDecrement, UpdateLabResult, UpdateRegimen,
 };
 use super::regimen_service::RegimenService;
 use super::HealthError;
@@ -52,6 +52,16 @@ impl FakeRegimens {
             .find(|(owner, regimen)| *owner == user_id && regimen.id == id)
             .map(|(_, regimen)| regimen.clone())
     }
+
+    fn backdate(&self, user_id: Uuid, id: Uuid, created_at: DateTime<Utc>) {
+        let mut rows = self.rows.lock().unwrap();
+        if let Some((_, regimen)) = rows
+            .iter_mut()
+            .find(|(owner, regimen)| *owner == user_id && regimen.id == id)
+        {
+            regimen.created_at = created_at;
+        }
+    }
 }
 
 #[async_trait]
@@ -62,6 +72,10 @@ impl RegimenRepository for FakeRegimens {
         _category_id: Uuid,
     ) -> Result<bool, HealthError> {
         Ok(true)
+    }
+
+    async fn user_timezone(&self, _user_id: Uuid) -> Result<String, HealthError> {
+        Ok("UTC".to_owned())
     }
 
     async fn create(&self, user_id: Uuid, new: &NewRegimen) -> Result<Regimen, HealthError> {
@@ -82,6 +96,7 @@ impl RegimenRepository for FakeRegimens {
             estimated_pack_cost_egp: new.estimated_pack_cost_egp,
             primary_category_id: new.primary_category_id,
             active: new.active,
+            created_at: Utc::now(),
         };
         self.insert(user_id, regimen.clone());
         Ok(regimen)
@@ -247,6 +262,16 @@ impl RegimenRepository for FakeRegimens {
 #[derive(Clone, Default)]
 struct FakeLogs {
     rows: Arc<Mutex<Vec<(Uuid, RegimenLog)>>>,
+    regimens: Option<Arc<Mutex<Vec<(Uuid, Regimen)>>>>,
+}
+
+impl FakeLogs {
+    fn with_regimens(regimens: Arc<Mutex<Vec<(Uuid, Regimen)>>>) -> Self {
+        Self {
+            rows: Arc::new(Mutex::new(Vec::new())),
+            regimens: Some(regimens),
+        }
+    }
 }
 
 #[async_trait]
@@ -256,31 +281,10 @@ impl RegimenLogRepository for FakeLogs {
         user_id: Uuid,
         log: &NewRegimenLog,
     ) -> Result<RegimenLogInsertOutcome, HealthError> {
-        let mut rows = self.rows.lock().unwrap();
-        if let Some((_, existing)) = rows
-            .iter()
-            .find(|(owner, row)| *owner == user_id && row.client_event_id == log.client_event_id)
-        {
-            return Ok(RegimenLogInsertOutcome {
-                persisted: false,
-                log: existing.clone(),
-            });
-        }
-        let created = RegimenLog {
-            id: Uuid::new_v4(),
-            regimen_id: log.regimen_id,
-            scheduled_for: log.scheduled_for,
-            taken_at: log.taken_at,
-            status: log.status,
-            shifted_by_conflict: log.shifted_by_conflict,
-            notes: log.notes.clone(),
-            client_event_id: log.client_event_id.clone(),
-        };
-        rows.push((user_id, created.clone()));
-        Ok(RegimenLogInsertOutcome {
-            persisted: true,
-            log: created,
-        })
+        Ok(self
+            .insert_with_stock(user_id, log, false, &[])
+            .await?
+            .into_insert())
     }
 
     async fn find_by_client_event(
@@ -347,6 +351,104 @@ impl RegimenLogRepository for FakeLogs {
                 && row.scheduled_for < to
         }))
     }
+
+    async fn insert_with_stock(
+        &self,
+        user_id: Uuid,
+        log: &NewRegimenLog,
+        decrement_stock: bool,
+        ripple_updates: &[(Uuid, DateTime<Utc>)],
+    ) -> Result<RegimenLogWriteOutcome, HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        if let Some((_, existing)) = rows
+            .iter()
+            .find(|(owner, row)| *owner == user_id && row.client_event_id == log.client_event_id)
+        {
+            return Ok(RegimenLogWriteOutcome {
+                persisted: false,
+                log: existing.clone(),
+                stock: None,
+                previous_pills_remaining: None,
+            });
+        }
+        let created = RegimenLog {
+            id: Uuid::new_v4(),
+            regimen_id: log.regimen_id,
+            scheduled_for: log.scheduled_for,
+            taken_at: log.taken_at,
+            status: log.status,
+            shifted_by_conflict: log.shifted_by_conflict,
+            notes: log.notes.clone(),
+            client_event_id: log.client_event_id.clone(),
+        };
+        rows.push((user_id, created.clone()));
+        let mut stock = None;
+        let mut previous_pills_remaining = None;
+        if decrement_stock {
+            if let Some(regimens) = &self.regimens {
+                let mut regimens = regimens.lock().unwrap();
+                if let Some((_, regimen)) = regimens
+                    .iter_mut()
+                    .find(|(owner, regimen)| *owner == user_id && regimen.id == log.regimen_id)
+                {
+                    let threshold = regimen.refill_threshold_days.unwrap_or(7).max(0);
+                    previous_pills_remaining = regimen.pills_remaining;
+                    let remaining = regimen.pills_remaining.map(|current| {
+                        let next = if current > 0 { current - 1 } else { 0 };
+                        regimen.pills_remaining = Some(next);
+                        next
+                    });
+                    stock = Some(StockDecrement {
+                        pills_remaining: remaining,
+                        refill_threshold_days: threshold,
+                        refill_due: remaining.is_some_and(|value| value <= threshold),
+                    });
+                }
+            }
+        }
+        for (log_id, new_scheduled_for) in ripple_updates {
+            if let Some((_, row)) = rows
+                .iter_mut()
+                .find(|(owner, row)| *owner == user_id && row.id == *log_id)
+            {
+                row.scheduled_for = *new_scheduled_for;
+                row.shifted_by_conflict = true;
+            }
+        }
+        Ok(RegimenLogWriteOutcome {
+            persisted: true,
+            log: created,
+            stock,
+            previous_pills_remaining,
+        })
+    }
+
+    async fn delete(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+        log_id: Uuid,
+    ) -> Result<bool, HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        let before = rows.len();
+        rows.retain(|(owner, row)| {
+            !(*owner == user_id && row.regimen_id == regimen_id && row.id == log_id)
+        });
+        Ok(rows.len() != before)
+    }
+}
+
+trait InsertOutcomeExt {
+    fn into_insert(self) -> RegimenLogInsertOutcome;
+}
+
+impl InsertOutcomeExt for RegimenLogWriteOutcome {
+    fn into_insert(self) -> RegimenLogInsertOutcome {
+        RegimenLogInsertOutcome {
+            persisted: self.persisted,
+            log: self.log,
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -392,6 +494,66 @@ impl LabResultRepository for FakeLabs {
             .map(|(_, row)| row.clone())
             .collect())
     }
+
+    async fn find(&self, user_id: Uuid, lab_id: Uuid) -> Result<Option<LabResult>, HealthError> {
+        Ok(self
+            .rows
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(owner, row)| *owner == user_id && row.id == lab_id)
+            .map(|(_, row)| row.clone()))
+    }
+
+    async fn update(
+        &self,
+        user_id: Uuid,
+        lab_id: Uuid,
+        changes: &UpdateLabResult,
+    ) -> Result<LabResult, HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        let Some((_, row)) = rows
+            .iter_mut()
+            .find(|(owner, row)| *owner == user_id && row.id == lab_id)
+        else {
+            return Err(HealthError::NotFound("lab result"));
+        };
+        if let Some(value) = &changes.panel_name {
+            row.panel_name.clone_from(value);
+        }
+        if let Some(key) = &changes.biomarker_key {
+            row.biomarker_key.clone_from(key);
+        }
+        if let Some(value) = &changes.value {
+            row.value = *value;
+        }
+        if let Some(value) = &changes.unit {
+            row.unit.clone_from(value);
+        }
+        if let Some(value) = &changes.ref_low {
+            row.ref_low = *value;
+        }
+        if let Some(value) = &changes.ref_high {
+            row.ref_high = *value;
+        }
+        if let Some(value) = &changes.tested_at {
+            row.tested_at = *value;
+        }
+        if let Some(value) = &changes.next_due_date {
+            row.next_due_date = *value;
+        }
+        if let Some(value) = &changes.notes {
+            row.notes.clone_from(value);
+        }
+        Ok(row.clone())
+    }
+
+    async fn delete(&self, user_id: Uuid, lab_id: Uuid) -> Result<bool, HealthError> {
+        let mut rows = self.rows.lock().unwrap();
+        let before = rows.len();
+        rows.retain(|(owner, row)| !(*owner == user_id && row.id == lab_id));
+        Ok(rows.len() != before)
+    }
 }
 
 #[derive(Clone, Default)]
@@ -428,7 +590,7 @@ struct Harness {
 
 fn harness() -> Harness {
     let regimens = FakeRegimens::default();
-    let logs = FakeLogs::default();
+    let logs = FakeLogs::with_regimens(regimens.rows.clone());
     let labs = FakeLabs::default();
     let publisher = FakePublisher::default();
     let service = RegimenService::new(
@@ -587,6 +749,35 @@ async fn log_taken_decrements_stock_and_emits_refill_due_once_at_threshold() {
         1
     );
 
+    // A second distinct dose below the threshold still decrements but does
+    // not re-emit the refill alert (crossing-only semantics).
+    let mut second = taken(at(8, 0), at(8, 0), "evt-b");
+    second.regimen_id = t4.regimen.id;
+    let second_result = h
+        .service
+        .log_dose(USER, t4.regimen.id, second)
+        .await
+        .unwrap();
+    assert!(second_result.persisted);
+    assert_eq!(second_result.pills_remaining, Some(6));
+    assert!(second_result.refill_due);
+    let events_after_second = h.publisher.events_for(USER);
+    assert_eq!(
+        events_after_second
+            .iter()
+            .filter(|event| matches!(event, HealthEvent::RegimenRefillDue { .. }))
+            .count(),
+        1,
+        "refill_due must fire only on the threshold crossing"
+    );
+    assert_eq!(
+        events_after_second
+            .iter()
+            .filter(|event| matches!(event, HealthEvent::RegimenTaken { .. }))
+            .count(),
+        2
+    );
+
     // Idempotent replay: same client_event_id, no double decrement, no new events.
     let mut replay = taken(at(7, 0), at(7, 0), "evt-a");
     replay.regimen_id = t4.regimen.id;
@@ -599,11 +790,15 @@ async fn log_taken_decrements_stock_and_emits_refill_due_once_at_threshold() {
     assert_eq!(replayed.log.id, result.log.id);
     assert_eq!(
         h.regimens.get(USER, t4.regimen.id).unwrap().pills_remaining,
-        Some(7),
+        Some(6),
         "replay must not decrement twice"
     );
     let events_after = h.publisher.events_for(USER);
-    assert_eq!(events_after.len(), events.len(), "replay emits nothing");
+    assert_eq!(
+        events_after.len(),
+        events_after_second.len(),
+        "replay emits nothing"
+    );
 }
 
 #[tokio::test]
@@ -660,12 +855,25 @@ async fn late_taken_log_shifts_todays_conflicting_logs_and_sets_shifted_by_confl
         .unwrap();
     assert_eq!(logged.log.scheduled_for, at(14, 30));
     assert!(logged.log.shifted_by_conflict);
+    assert_eq!(
+        logged.log.status,
+        RegimenLogStatus::Taken,
+        "a dose taken at its engine-adjusted safe time is on time, not late"
+    );
 }
 
 #[tokio::test]
 async fn daily_scan_marks_past_window_critical_doses_missed_and_emits_once() {
     let h = harness();
     let t4 = h.service.create_regimen(USER, new_t4()).await.unwrap();
+    h.regimens.backdate(
+        USER,
+        t4.regimen.id,
+        NaiveDate::from_ymd_opt(2026, 12, 1)
+            .unwrap()
+            .and_time(NaiveTime::MIN)
+            .and_utc(),
+    );
     let _supplement = h
         .service
         .create_regimen(USER, new_multivitamin())
@@ -818,4 +1026,188 @@ async fn regimen_tenancy_is_enforced_across_users() {
         .is_empty());
     assert!(h.labs.list(USER, None, None).await.unwrap().len() == 1);
     let _ = NaiveTime::MIN;
+}
+
+#[tokio::test]
+async fn daily_scan_skips_regimen_created_after_scanned_day() {
+    let h = harness();
+    let t4 = h.service.create_regimen(USER, new_t4()).await.unwrap();
+    // created_at defaults to now (after yesterday's end) -> no false miss.
+    assert_eq!(h.service.run_daily_regimen_scan(date()).await.unwrap(), 0);
+    assert!(h
+        .logs
+        .list_for_range(USER, at(0, 0), at(0, 0) + Duration::days(1))
+        .await
+        .unwrap()
+        .is_empty());
+    let _ = t4;
+}
+
+#[tokio::test]
+async fn update_regimen_rejects_negative_inventory_and_cost() {
+    let h = harness();
+    let t4 = h.service.create_regimen(USER, new_t4()).await.unwrap();
+    for changes in [
+        UpdateRegimen {
+            pills_remaining: Some(Some(-1)),
+            ..UpdateRegimen::default()
+        },
+        UpdateRegimen {
+            pack_size: Some(Some(-1)),
+            ..UpdateRegimen::default()
+        },
+        UpdateRegimen {
+            refill_threshold_days: Some(Some(-3)),
+            ..UpdateRegimen::default()
+        },
+        UpdateRegimen {
+            estimated_pack_cost_egp: Some(Some(Decimal::new(-10, 0))),
+            ..UpdateRegimen::default()
+        },
+        UpdateRegimen {
+            dosage_amount: Some(Some(Decimal::new(-50, 0))),
+            ..UpdateRegimen::default()
+        },
+    ] {
+        assert!(
+            matches!(
+                h.service
+                    .update_regimen(USER, t4.regimen.id, &changes)
+                    .await,
+                Err(HealthError::Validation(_))
+            ),
+            "update must reject {changes:?}"
+        );
+    }
+    let ok = h
+        .service
+        .update_regimen(
+            USER,
+            t4.regimen.id,
+            &UpdateRegimen {
+                pills_remaining: Some(Some(20)),
+                ..UpdateRegimen::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(ok.regimen.pills_remaining, Some(20));
+}
+
+#[tokio::test]
+async fn day_stack_detects_conflict_against_actual_late_t4_time() {
+    let h = harness();
+    let t4 = h.service.create_regimen(USER, new_t4()).await.unwrap();
+    let mut multi_input = new_multivitamin();
+    multi_input.timing_anchor = Some(TimingAnchor::WithMainMeal);
+    let multi = h.service.create_regimen(USER, multi_input).await.unwrap();
+
+    let mut late = taken(at(7, 0), at(10, 30), "evt-t4-late");
+    late.regimen_id = t4.regimen.id;
+    h.service.log_dose(USER, t4.regimen.id, late).await.unwrap();
+
+    let stack = h.service.day_stack(USER, date()).await.unwrap();
+    let conflict = stack
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.conflicting_regimen_id == multi.regimen.id)
+        .expect("mineral at 13:00 vs late T4 at 10:30 is an ABSORPTION_CONFLICT");
+    assert_eq!(conflict.safe_from, at(14, 30));
+    let proposal = stack
+        .proposals
+        .iter()
+        .find(|proposal| proposal.regimen_id == multi.regimen.id)
+        .expect("lunch proposal after 14:30");
+    assert_eq!(proposal.proposed_time, Some(at(14, 30)));
+    assert_eq!(stack.ripple_shifts.len(), 1);
+    assert_eq!(stack.ripple_shifts[0].new_scheduled_for, at(14, 30));
+}
+
+#[tokio::test]
+async fn labs_update_and_delete_roundtrip() {
+    let h = harness();
+    let created = h
+        .service
+        .create_lab_result(
+            USER,
+            NewLabResult {
+                panel_name: Some("Thyroid Panel".to_owned()),
+                biomarker_key: "TSH".to_owned(),
+                value: Some(Decimal::new(25, 1)),
+                unit: Some("mIU/L".to_owned()),
+                ref_low: Some(Decimal::new(4, 1)),
+                ref_high: Some(Decimal::new(40, 1)),
+                tested_at: Some(at(8, 0)),
+                next_due_date: None,
+                notes: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        h.service.get_lab_result(USER, created.id).await.unwrap().id,
+        created.id
+    );
+    assert!(matches!(
+        h.service.get_lab_result(OTHER_USER, created.id).await,
+        Err(HealthError::NotFound(_))
+    ));
+    // Invalid merged range rejected.
+    assert!(matches!(
+        h.service
+            .update_lab_result(
+                USER,
+                created.id,
+                &UpdateLabResult {
+                    ref_low: Some(Some(Decimal::new(50, 1))),
+                    ..UpdateLabResult::default()
+                }
+            )
+            .await,
+        Err(HealthError::Validation(_))
+    ));
+    let updated = h
+        .service
+        .update_lab_result(
+            USER,
+            created.id,
+            &UpdateLabResult {
+                value: Some(Some(Decimal::new(30, 1))),
+                notes: Some(Some("  repeat in 3 months  ".to_owned())),
+                ..UpdateLabResult::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(updated.value, Some(Decimal::new(30, 1)));
+    assert_eq!(updated.notes.as_deref(), Some("repeat in 3 months"));
+    assert!(matches!(
+        h.service.delete_lab_result(OTHER_USER, created.id).await,
+        Err(HealthError::NotFound(_))
+    ));
+    h.service.delete_lab_result(USER, created.id).await.unwrap();
+    assert!(matches!(
+        h.service.get_lab_result(USER, created.id).await,
+        Err(HealthError::NotFound(_))
+    ));
+}
+
+#[tokio::test]
+async fn delete_log_removes_log_tenantly() {
+    let h = harness();
+    let t4 = h.service.create_regimen(USER, new_t4()).await.unwrap();
+    let mut log = taken(at(7, 0), at(7, 0), "evt-del");
+    log.regimen_id = t4.regimen.id;
+    let logged = h.service.log_dose(USER, t4.regimen.id, log).await.unwrap();
+    assert!(matches!(
+        h.service
+            .delete_log(OTHER_USER, t4.regimen.id, logged.log.id)
+            .await,
+        Err(HealthError::NotFound(_))
+    ));
+    h.service
+        .delete_log(USER, t4.regimen.id, logged.log.id)
+        .await
+        .unwrap();
+    assert!(h.service.list_logs(USER, date()).await.unwrap().is_empty());
 }

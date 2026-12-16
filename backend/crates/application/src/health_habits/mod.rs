@@ -20,13 +20,14 @@ pub use ports::{
     HealthConditionRepository, HealthEvent, HealthEventPublisher, InsertOutcome,
     LabResultRepository, NewBiometricSample, NewDailyReadiness, NewHabit, NewHabitLog,
     NewHealthCondition, NewLabResult, NewRegimen, NewRegimenLog, ReadinessWindowPort,
-    RegimenCompliancePort, RegimenLogInsertOutcome, RegimenLogRepository, RegimenMiss,
-    RegimenRepository, RoutingDecider, ScheduledHabit, StockDecrement, StoredDailyReadiness,
-    StoredHabit, UpdateHealthCondition, UpdateRegimen, UserHabitState,
+    RegimenCompliancePort, RegimenLogInsertOutcome, RegimenLogRepository, RegimenLogWriteOutcome,
+    RegimenMiss, RegimenRepository, RoutingDecider, ScheduledHabit, StockDecrement,
+    StoredDailyReadiness, StoredHabit, UpdateHealthCondition, UpdateLabResult, UpdateRegimen,
+    UserHabitState,
 };
 pub use regimen_service::{
     DayStack, InteractionWarning, RamadanResult, RegimenLogResult, RegimenMutationResult,
-    RegimenService, StackSlot, REGIMEN_SCAN_PAGE_SIZE,
+    RegimenService, StackSlot, MAX_RESTOCK_PILLS, REGIMEN_SCAN_PAGE_SIZE,
 };
 pub use service::{
     HabitLogResult, HabitService, HabitSnapshot, HealthHabitsService, NewHabitInput,

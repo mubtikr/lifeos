@@ -1,30 +1,34 @@
 //! Smart Medication, Supplement & Lab Protocol Engine use cases (TASK-304A,
 //! Doc 03 §3.4; Doc 07 §4.5 fixtures #33–#36).
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use lifeos_domain::health_habits::{
-    adapt_for_ramadan, classify_taken_status, detect_conflicts, mineral_ingredients,
-    normalize_ingredients, propose_safe_stack, ripple_shift, safe_coffee_meal_at, stack_group,
-    validate_regimen, FoodRule, InteractionConflict, LabResult, RamadanAdaptation, Regimen,
-    RegimenLog, RegimenLogStatus, RegimenSlot, RegimenType, RippleShift, StackProposal,
-    TimingAnchor, EDUCATIONAL_DISCLAIMER, INGREDIENT_LEVOTHYROXINE, MINERAL_SEPARATION_MINUTES,
+    adapt_for_ramadan, classify_taken_status, detect_conflicts, local_date, local_day_bounds,
+    mineral_ingredients, normalize_ingredients, propose_safe_stack, ripple_shift,
+    safe_coffee_meal_at, stack_group, validate_regimen, FoodRule, InteractionConflict, LabResult,
+    RamadanAdaptation, Regimen, RegimenLog, RegimenLogStatus, RegimenSlot, RegimenType,
+    RippleShift, StackProposal, TimingAnchor, DEFAULT_REFILL_THRESHOLD_DAYS,
+    EDUCATIONAL_DISCLAIMER, INGREDIENT_LEVOTHYROXINE, MINERAL_SEPARATION_MINUTES,
 };
 use lifeos_domain::prayer::schedule::PrayerSchedule;
 use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use super::error::HealthError;
-use super::ports::{HealthEvent, HealthEventPublisher};
 use super::ports::{
-    LabResultRepository, NewLabResult, NewRegimen, NewRegimenLog, RegimenLogRepository,
-    RegimenRepository, StockDecrement, UpdateRegimen,
+    HealthEvent, HealthEventPublisher, LabResultRepository, NewLabResult, NewRegimen,
+    NewRegimenLog, RegimenLogRepository, RegimenRepository, UpdateLabResult, UpdateRegimen,
 };
 
 /// Page size for the daily missed-critical scan.
 pub const REGIMEN_SCAN_PAGE_SIZE: i64 = 100;
+
+/// Maximum pills accepted by one restock call (keeps `SMALLINT` safe).
+pub const MAX_RESTOCK_PILLS: i16 = 1000;
 
 /// One deterministic absorption warning surfaced to the client or event bus.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -213,8 +217,10 @@ impl RegimenService {
             ..input
         };
         let regimen = self.regimens.create(user_id, &new).await?;
+        let timezone = self.regimens.user_timezone(user_id).await?;
+        let date = local_date(Utc::now(), &timezone);
         let (warnings, proposals) = self
-            .evaluate_guard(user_id, Some(regimen.id), Utc::now().date_naive())
+            .evaluate_guard(user_id, Some(regimen.id), date, &timezone)
             .await?;
         Ok(RegimenMutationResult {
             regimen,
@@ -265,16 +271,6 @@ impl RegimenService {
             }
             cleaned.name = Some(trimmed.to_owned());
         }
-        let next_buffer = cleaned
-            .fasted_buffer_min
-            .unwrap_or(existing.fasted_buffer_min);
-        let next_dosage = cleaned.dosage_amount.unwrap_or(existing.dosage_amount);
-        let _ = validate_regimen(
-            cleaned.name.as_deref().unwrap_or(&existing.name),
-            next_buffer,
-            next_dosage,
-        )
-        .map_err(HealthError::Validation)?;
         if let Some(ingredients) = cleaned.active_ingredients.take() {
             cleaned.active_ingredients = Some(normalize_ingredients(
                 ingredients.iter().map(String::as_str),
@@ -287,9 +283,28 @@ impl RegimenService {
                 ));
             }
         }
+        let next_name = cleaned.name.as_deref().unwrap_or(&existing.name);
+        let next_buffer = cleaned
+            .fasted_buffer_min
+            .unwrap_or(existing.fasted_buffer_min);
+        let next_dosage = cleaned.dosage_amount.unwrap_or(existing.dosage_amount);
+        validate_regimen(next_name, next_buffer, next_dosage).map_err(HealthError::Validation)?;
+        validate_inventory(
+            cleaned.pills_remaining.unwrap_or(existing.pills_remaining),
+            cleaned.pack_size.unwrap_or(existing.pack_size),
+            cleaned
+                .refill_threshold_days
+                .unwrap_or(existing.refill_threshold_days),
+            cleaned
+                .estimated_pack_cost_egp
+                .unwrap_or(existing.estimated_pack_cost_egp),
+        )
+        .map_err(HealthError::Validation)?;
         let regimen = self.regimens.update(user_id, regimen_id, &cleaned).await?;
+        let timezone = self.regimens.user_timezone(user_id).await?;
+        let date = local_date(Utc::now(), &timezone);
         let (warnings, proposals) = self
-            .evaluate_guard(user_id, Some(regimen.id), Utc::now().date_naive())
+            .evaluate_guard(user_id, Some(regimen.id), date, &timezone)
             .await?;
         Ok(RegimenMutationResult {
             regimen,
@@ -307,10 +322,11 @@ impl RegimenService {
         Ok(())
     }
 
-    /// Records one dose: idempotent insert, auto-decrement with
-    /// `regimen.refill_due`, fasted buffer target and late-dose ripple shift
-    /// (fixtures #33, #35, #36).
-    #[allow(clippy::too_many_lines)] // single cohesive transaction: pre-check → insert → stock/events → ripple
+    /// Records one dose: atomic idempotent log + stock decrement + ripple
+    /// schedule updates, then emits `regimen.taken` and `regimen.refill_due`
+    /// only on a new row and only on the threshold crossing (fixtures #33,
+    /// #35, #36).
+    #[allow(clippy::too_many_lines)] // single dose use case: pre-check → atomic write → events
     pub async fn log_dose(
         &self,
         user_id: Uuid,
@@ -333,21 +349,25 @@ impl RegimenService {
                 "missed logs are produced by the daily scan, not the log endpoint".to_owned(),
             ));
         }
-        let mut status = input.status;
-        let mut taken_at = input.taken_at;
-        if status == RegimenLogStatus::Skipped {
-            taken_at = None;
+        let timezone = self.regimens.user_timezone(user_id).await?;
+        let mut taken_instant: Option<DateTime<Utc>> = None;
+        if input.status == RegimenLogStatus::Skipped {
+            if input.taken_at.is_some() {
+                return Err(HealthError::Validation(
+                    "skipped doses cannot carry taken_at".to_owned(),
+                ));
+            }
         } else {
-            let Some(instant) = taken_at else {
+            let Some(instant) = input.taken_at else {
                 return Err(HealthError::Validation(
                     "taken_at is required for a taken dose".to_owned(),
                 ));
             };
-            status = classify_taken_status(input.scheduled_for, instant);
+            taken_instant = Some(instant);
         }
 
-        let day = input.scheduled_for.date_naive();
-        let (day_start, day_end) = day_bounds(day);
+        let day = local_date(input.scheduled_for, &timezone);
+        let (day_start, day_end) = local_day_bounds(day, &timezone);
         let today_logs = self
             .logs
             .list_for_range(user_id, day_start, day_end)
@@ -358,11 +378,11 @@ impl RegimenService {
         // and persist `shifted_by_conflict = true` (fixture #35).
         let mut scheduled_for = input.scheduled_for;
         let mut shifted_by_conflict = input.shifted_by_conflict;
-        if status != RegimenLogStatus::Skipped
+        if input.status != RegimenLogStatus::Skipped
             && !mineral_ingredients(&regimen.active_ingredients).is_empty()
         {
-            let active = self.regimens.list(user_id, false).await?;
-            if let Some((late_taken_at, _)) = latest_late_fasted(&today_logs, &active, day) {
+            let all_regimens = self.regimens.list(user_id, false).await?;
+            if let Some((late_taken_at, _)) = latest_late_fasted(&today_logs, &all_regimens) {
                 let cutoff = late_taken_at + Duration::minutes(MINERAL_SEPARATION_MINUTES);
                 if scheduled_for >= late_taken_at && scheduled_for < cutoff {
                     scheduled_for = cutoff;
@@ -370,91 +390,110 @@ impl RegimenService {
                 }
             }
         }
+        let status = match (input.status, taken_instant) {
+            (RegimenLogStatus::Skipped, _) => RegimenLogStatus::Skipped,
+            (_, Some(instant)) => classify_taken_status(scheduled_for, instant),
+            (_, None) => input.status,
+        };
 
-        let outcome = self
-            .logs
-            .insert(
-                user_id,
-                &NewRegimenLog {
-                    regimen_id,
-                    scheduled_for,
-                    taken_at,
-                    status,
-                    shifted_by_conflict,
-                    notes: input.notes,
-                    client_event_id,
-                },
-            )
-            .await?;
-        let persisted = outcome.persisted;
-        let log = outcome.log;
-
-        let threshold = regimen.refill_threshold_days.unwrap_or(7).max(0);
-        let mut pills_remaining = regimen.pills_remaining;
-        let mut refill_due = is_refill_due(pills_remaining, threshold);
+        // Prospective ripple shifts for a late fasted dose (persisted inside
+        // the atomic write alongside the log and stock decrement).
         let mut ripple_shifts = Vec::new();
-
-        let is_taken = matches!(log.status, RegimenLogStatus::Taken | RegimenLogStatus::Late);
-        if persisted {
-            if is_taken {
-                if let Some(StockDecrement {
-                    pills_remaining: remaining,
-                    refill_threshold_days: effective_threshold,
-                    refill_due: due,
-                }) = self.regimens.decrement_stock(user_id, regimen_id).await?
-                {
-                    pills_remaining = remaining;
-                    refill_due = due;
-                    let taken_instant = log.taken_at.unwrap_or(log.scheduled_for);
-                    let safe_at = is_fasted_regimen(&regimen)
-                        .then(|| safe_coffee_meal_at(taken_instant, regimen.fasted_buffer_min));
-                    self.events
-                        .publish(
-                            user_id,
-                            HealthEvent::RegimenTaken {
-                                regimen_id,
-                                regimen_name: regimen.name.clone(),
-                                status: log.status,
-                                taken_at: taken_instant,
-                                safe_coffee_meal_at: safe_at,
-                                pills_remaining,
-                            },
-                        )
-                        .await;
-                    if refill_due {
-                        let remaining = pills_remaining.unwrap_or(0);
-                        self.events
-                            .publish(
-                                user_id,
-                                HealthEvent::RegimenRefillDue {
-                                    regimen_id,
-                                    regimen_name: regimen.name.clone(),
-                                    pills_remaining: remaining,
-                                    refill_threshold_days: effective_threshold,
-                                    estimated_pack_cost_egp: regimen.estimated_pack_cost_egp,
-                                },
-                            )
-                            .await;
-                    }
-                    let _ = effective_threshold;
-                }
-            }
-            if log.status == RegimenLogStatus::Late && is_fasted_regimen(&regimen) {
-                let taken_instant = log.taken_at.unwrap_or(log.scheduled_for);
+        let mut ripple_updates: Vec<(Uuid, DateTime<Utc>)> = Vec::new();
+        if status == RegimenLogStatus::Late && is_fasted_regimen(&regimen) {
+            if let Some(instant) = taken_instant {
                 let active = self.regimens.list(user_id, true).await?;
-                let slots =
-                    slots_for_day(&active, &today_logs, day, Some((log.id, log.scheduled_for)));
-                ripple_shifts = ripple_shift(&slots, taken_instant, day, regimen_id);
+                let slots = slots_for_day(&active, &today_logs, day, &timezone, None);
+                ripple_shifts = ripple_shift(&slots, instant, day, regimen_id);
                 for shift in &ripple_shifts {
                     for existing in &today_logs {
                         if existing.regimen_id == shift.regimen_id
                             && existing.scheduled_for != shift.new_scheduled_for
                         {
-                            self.logs
-                                .update_schedule(user_id, existing.id, shift.new_scheduled_for)
-                                .await?;
+                            ripple_updates.push((existing.id, shift.new_scheduled_for));
                         }
                     }
+                }
+                ripple_updates.sort_by_key(|(id, _)| *id);
+                ripple_updates.dedup_by_key(|(id, _)| *id);
+            }
+        }
+
+        let decrement_stock = input.status != RegimenLogStatus::Skipped;
+        let outcome = self
+            .logs
+            .insert_with_stock(
+                user_id,
+                &NewRegimenLog {
+                    regimen_id,
+                    scheduled_for,
+                    taken_at: taken_instant,
+                    status,
+                    shifted_by_conflict,
+                    notes: input.notes,
+                    client_event_id,
+                },
+                decrement_stock,
+                &ripple_updates,
+            )
+            .await?;
+        let persisted = outcome.persisted;
+        let log = outcome.log;
+        let is_taken = matches!(log.status, RegimenLogStatus::Taken | RegimenLogStatus::Late);
+        let fallback_threshold = regimen
+            .refill_threshold_days
+            .unwrap_or(DEFAULT_REFILL_THRESHOLD_DAYS)
+            .max(0);
+        let (pills_remaining, refill_threshold_days, refill_due) =
+            if let Some(stock) = outcome.stock {
+                (
+                    stock.pills_remaining,
+                    stock.refill_threshold_days,
+                    stock.refill_due,
+                )
+            } else {
+                let remaining = regimen.pills_remaining;
+                (
+                    remaining,
+                    fallback_threshold,
+                    remaining.is_some_and(|value| value <= fallback_threshold),
+                )
+            };
+
+        if persisted && is_taken {
+            if let Some(stock) = outcome.stock {
+                let taken_at = log.taken_at.unwrap_or(log.scheduled_for);
+                let safe_at = is_fasted_regimen(&regimen)
+                    .then(|| safe_coffee_meal_at(taken_at, regimen.fasted_buffer_min));
+                self.events
+                    .publish(
+                        user_id,
+                        HealthEvent::RegimenTaken {
+                            regimen_id,
+                            regimen_name: regimen.name.clone(),
+                            status: log.status,
+                            taken_at,
+                            safe_coffee_meal_at: safe_at,
+                            pills_remaining: stock.pills_remaining,
+                        },
+                    )
+                    .await;
+                let crossed_threshold = outcome
+                    .previous_pills_remaining
+                    .is_none_or(|previous| previous > stock.refill_threshold_days);
+                if stock.refill_due && crossed_threshold {
+                    self.events
+                        .publish(
+                            user_id,
+                            HealthEvent::RegimenRefillDue {
+                                regimen_id,
+                                regimen_name: regimen.name.clone(),
+                                pills_remaining: stock.pills_remaining.unwrap_or(0),
+                                refill_threshold_days: stock.refill_threshold_days,
+                                estimated_pack_cost_egp: regimen.estimated_pack_cost_egp,
+                            },
+                        )
+                        .await;
                 }
             }
         }
@@ -470,10 +509,10 @@ impl RegimenService {
             log,
             persisted,
             pills_remaining,
-            refill_threshold_days: threshold,
+            refill_threshold_days,
             refill_due,
             safe_coffee_meal_at,
-            ripple_shifts,
+            ripple_shifts: if persisted { ripple_shifts } else { Vec::new() },
             disclaimer: EDUCATIONAL_DISCLAIMER.to_owned(),
         })
     }
@@ -481,18 +520,19 @@ impl RegimenService {
     /// Deterministic daily stack for the Today Home Card 4 and the Regimen &
     /// Labs Sub-Tab consumer (Doc 07 §6.7-59/61).
     pub async fn day_stack(&self, user_id: Uuid, date: NaiveDate) -> Result<DayStack, HealthError> {
+        let timezone = self.regimens.user_timezone(user_id).await?;
         let active = self.regimens.list(user_id, true).await?;
-        let (day_start, day_end) = day_bounds(date);
+        let (day_start, day_end) = local_day_bounds(date, &timezone);
         let today_logs = self
             .logs
             .list_for_range(user_id, day_start, day_end)
             .await?;
-        let slots = slots_for_day(&active, &today_logs, date, None);
+        let slots = slots_for_day(&active, &today_logs, date, &timezone, None);
         let conflicts = detect_conflicts(&slots, date);
         let proposals = propose_safe_stack(&slots, &conflicts, date);
 
         let mut ripple_shifts = Vec::new();
-        if let Some((late_taken_at, fasted_id)) = latest_late_fasted(&today_logs, &active, date) {
+        if let Some((late_taken_at, fasted_id)) = latest_late_fasted(&today_logs, &active) {
             ripple_shifts = ripple_shift(&slots, late_taken_at, date, fasted_id);
         }
 
@@ -503,7 +543,7 @@ impl RegimenService {
                 let mut instant = log.map(|log| log.scheduled_for).or_else(|| {
                     regimen
                         .timing_anchor
-                        .and_then(|anchor| anchor.nominal_instant(date))
+                        .and_then(|anchor| anchor.nominal_instant_in_timezone(date, &timezone))
                 });
                 let mut shifted = log.is_some_and(|log| log.shifted_by_conflict);
                 if let Some(shift) = ripple_shifts
@@ -549,14 +589,33 @@ impl RegimenService {
         })
     }
 
-    /// Lists this user's dose logs scheduled on `date`.
+    /// Lists this user's dose logs scheduled on `date` in their timezone.
     pub async fn list_logs(
         &self,
         user_id: Uuid,
         date: NaiveDate,
     ) -> Result<Vec<RegimenLog>, HealthError> {
-        let (start, end) = day_bounds(date);
+        let timezone = self.regimens.user_timezone(user_id).await?;
+        let (start, end) = local_day_bounds(date, &timezone);
         self.logs.list_for_range(user_id, start, end).await
+    }
+
+    /// Deletes one regimen log (adherence correction); `false`/404 when it
+    /// does not exist for this user and regimen.
+    pub async fn delete_log(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+        log_id: Uuid,
+    ) -> Result<(), HealthError> {
+        self.regimens
+            .find(user_id, regimen_id)
+            .await?
+            .ok_or(HealthError::NotFound("regimen"))?;
+        if !self.logs.delete(user_id, regimen_id, log_id).await? {
+            return Err(HealthError::NotFound("regimen log"));
+        }
+        Ok(())
     }
 
     /// Adds pills to a regimen's remaining stock (fixture #36 restock half).
@@ -570,6 +629,11 @@ impl RegimenService {
             return Err(HealthError::Validation(
                 "pills_added must be greater than zero".to_owned(),
             ));
+        }
+        if pills_added > MAX_RESTOCK_PILLS {
+            return Err(HealthError::Validation(format!(
+                "pills_added cannot exceed {MAX_RESTOCK_PILLS}"
+            )));
         }
         self.regimens
             .restock(user_id, regimen_id, pills_added)
@@ -626,9 +690,7 @@ impl RegimenService {
         user_id: Uuid,
         input: NewLabResult,
     ) -> Result<LabResult, HealthError> {
-        let biomarker_key =
-            lifeos_domain::health_habits::normalize_ingredient(&input.biomarker_key)
-                .ok_or_else(|| HealthError::Validation("biomarker_key is required".to_owned()))?;
+        let biomarker_key = normalize_biomarker(&input.biomarker_key)?;
         if let (Some(low), Some(high)) = (input.ref_low, input.ref_high) {
             if low > high {
                 return Err(HealthError::Validation(
@@ -646,6 +708,63 @@ impl RegimenService {
         self.labs.create(user_id, &cleaned).await
     }
 
+    /// Reads one lab result (tenancy-safe 404).
+    pub async fn get_lab_result(
+        &self,
+        user_id: Uuid,
+        lab_id: Uuid,
+    ) -> Result<LabResult, HealthError> {
+        self.labs
+            .find(user_id, lab_id)
+            .await?
+            .ok_or(HealthError::NotFound("lab result"))
+    }
+
+    /// Applies a partial lab-result update with the same validation as create.
+    pub async fn update_lab_result(
+        &self,
+        user_id: Uuid,
+        lab_id: Uuid,
+        changes: &UpdateLabResult,
+    ) -> Result<LabResult, HealthError> {
+        let existing = self
+            .labs
+            .find(user_id, lab_id)
+            .await?
+            .ok_or(HealthError::NotFound("lab result"))?;
+        let mut cleaned = changes.clone();
+        if let Some(raw) = cleaned.biomarker_key.as_deref() {
+            cleaned.biomarker_key = Some(normalize_biomarker(raw)?);
+        }
+        if let Some(panel) = cleaned.panel_name.as_ref() {
+            cleaned.panel_name = Some(clean_optional(panel.as_deref()));
+        }
+        if let Some(unit) = cleaned.unit.as_ref() {
+            cleaned.unit = Some(clean_optional(unit.as_deref()));
+        }
+        if let Some(notes) = cleaned.notes.as_ref() {
+            cleaned.notes = Some(clean_optional(notes.as_deref()));
+        }
+        let next_low = cleaned.ref_low.unwrap_or(existing.ref_low);
+        let next_high = cleaned.ref_high.unwrap_or(existing.ref_high);
+        if let (Some(low), Some(high)) = (next_low, next_high) {
+            if low > high {
+                return Err(HealthError::Validation(
+                    "ref_low cannot exceed ref_high".to_owned(),
+                ));
+            }
+        }
+        self.labs.update(user_id, lab_id, &cleaned).await
+    }
+
+    /// Deletes one lab result.
+    pub async fn delete_lab_result(&self, user_id: Uuid, lab_id: Uuid) -> Result<(), HealthError> {
+        if !self.labs.delete(user_id, lab_id).await? {
+            return Err(HealthError::NotFound("lab result"));
+        }
+        Ok(())
+    }
+
     /// Lists lab results optionally filtered by biomarker key / panel name.
     pub async fn list_lab_results(
         &self,
@@ -654,9 +773,8 @@ impl RegimenService {
         panel_name: Option<&str>,
     ) -> Result<Vec<LabResult>, HealthError> {
         let key = biomarker_key.and_then(lifeos_domain::health_habits::normalize_ingredient);
-        self.labs
-            .list(user_id, key.as_deref(), panel_name.map(str::trim))
-            .await
+        let panel = panel_name.map(str::trim).filter(|value| !value.is_empty());
+        self.labs.list(user_id, key.as_deref(), panel).await
     }
 
     /// Doctor-ready Markdown summary (Doc 03 §3.4-15) with the mandatory
@@ -691,10 +809,10 @@ impl RegimenService {
                 let _ = writeln!(
                     out,
                     "| {} | {} | {} | {} | {} | {} | {} |",
-                    result.biomarker_key,
-                    result.panel_name.as_deref().unwrap_or("—"),
+                    md_cell(&result.biomarker_key),
+                    md_cell(result.panel_name.as_deref().unwrap_or("—")),
                     value,
-                    result.unit.as_deref().unwrap_or("—"),
+                    md_cell(result.unit.as_deref().unwrap_or("—")),
                     reference,
                     tested,
                     due,
@@ -702,12 +820,12 @@ impl RegimenService {
             }
             out.push('\n');
             for result in results.iter().filter(|result| result.notes.is_some()) {
-                let _ = writeln!(
-                    out,
-                    "- **{}**: {}",
-                    result.biomarker_key,
-                    result.notes.as_deref().unwrap_or_default()
-                );
+                let note = result
+                    .notes
+                    .as_deref()
+                    .unwrap_or_default()
+                    .replace(['\n', '\r'], " ");
+                let _ = writeln!(out, "- **{}**: {note}", md_cell(&result.biomarker_key));
             }
             out.push('\n');
         }
@@ -716,16 +834,18 @@ impl RegimenService {
     }
 
     /// Daily missed-critical scan: pages active `prescription_critical`
-    /// regimens and records a `missed` log for yesterday when no log exists,
-    /// emitting `regimen.missed_critical` once per regimen/day (durable via
-    /// the `(user_id, client_event_id)` unique constraint).
+    /// regimens and records a `missed` log for the last completed day when no
+    /// log exists, emitting `regimen.missed_critical` once per regimen/day
+    /// (durable via the unique `client_event_id`). The evaluated day window
+    /// and synthetic dose slot are resolved in each user's IANA timezone, and
+    /// regimens created after the evaluated day are skipped.
     pub async fn run_daily_regimen_scan(&self, today: NaiveDate) -> Result<usize, HealthError> {
         let Some(yesterday) = today.pred_opt() else {
             return Ok(0);
         };
-        let (start, end) = day_bounds(yesterday);
         let mut after: Option<Uuid> = None;
         let mut published = 0_usize;
+        let mut timezones: HashMap<Uuid, String> = HashMap::new();
         loop {
             let page = self
                 .regimens
@@ -736,8 +856,15 @@ impl RegimenService {
             };
             let page_len = page.len();
             for (user_id, regimen) in page {
+                let timezone = if let Some(cached) = timezones.get(&user_id) {
+                    cached.clone()
+                } else {
+                    let fetched = self.regimens.user_timezone(user_id).await?;
+                    timezones.insert(user_id, fetched.clone());
+                    fetched
+                };
                 match self
-                    .scan_critical_regimen(user_id, &regimen, yesterday, start, end)
+                    .scan_critical_regimen(user_id, &regimen, yesterday, &timezone)
                     .await
                 {
                     Ok(true) => published += 1,
@@ -765,9 +892,12 @@ impl RegimenService {
         user_id: Uuid,
         regimen: &Regimen,
         yesterday: NaiveDate,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
+        timezone: &str,
     ) -> Result<bool, HealthError> {
+        let (start, end) = local_day_bounds(yesterday, timezone);
+        if regimen.created_at >= end {
+            return Ok(false);
+        }
         if self
             .logs
             .has_log_in_range(user_id, regimen.id, start, end)
@@ -775,7 +905,10 @@ impl RegimenService {
         {
             return Ok(false);
         }
-        let missed_slot = start + Duration::hours(10);
+        let missed_slot = regimen
+            .timing_anchor
+            .and_then(|anchor| anchor.nominal_instant_in_timezone(yesterday, timezone))
+            .unwrap_or_else(|| start + Duration::hours(10));
         let outcome = self
             .logs
             .insert(
@@ -807,7 +940,8 @@ impl RegimenService {
         Ok(true)
     }
 
-    /// Runs the deterministic guard against all active regimens and returns
+    /// Runs the deterministic guard against all active regimens (including
+    /// today's logs and a late levothyroxine taken instant) and returns
     /// conflicts/proposals involving `target_id`, publishing
     /// `regimen.interaction_warning` for that target.
     async fn evaluate_guard(
@@ -815,12 +949,15 @@ impl RegimenService {
         user_id: Uuid,
         target_id: Option<Uuid>,
         date: NaiveDate,
+        timezone: &str,
     ) -> Result<(Vec<InteractionWarning>, Vec<StackProposal>), HealthError> {
         let active = self.regimens.list(user_id, true).await?;
-        let slots: Vec<RegimenSlot> = active
-            .iter()
-            .map(|regimen| RegimenSlot::from_regimen(regimen, date))
-            .collect();
+        let (day_start, day_end) = local_day_bounds(date, timezone);
+        let today_logs = self
+            .logs
+            .list_for_range(user_id, day_start, day_end)
+            .await?;
+        let slots = slots_for_day(&active, &today_logs, date, timezone, None);
         let all_conflicts = detect_conflicts(&slots, date);
         let relevant: Vec<InteractionConflict> = all_conflicts
             .into_iter()
@@ -864,30 +1001,40 @@ impl RegimenService {
 fn validate_new(input: &NewRegimen) -> Result<String, HealthError> {
     let name = validate_regimen(&input.name, input.fasted_buffer_min, input.dosage_amount)
         .map_err(HealthError::Validation)?;
-    if input.pills_remaining.is_some_and(|value| value < 0) {
-        return Err(HealthError::Validation(
-            "pills_remaining cannot be negative".to_owned(),
-        ));
-    }
-    if input.pack_size.is_some_and(|value| value < 0) {
-        return Err(HealthError::Validation(
-            "pack_size cannot be negative".to_owned(),
-        ));
-    }
-    if input.refill_threshold_days.is_some_and(|value| value < 0) {
-        return Err(HealthError::Validation(
-            "refill_threshold_days cannot be negative".to_owned(),
-        ));
-    }
-    if input
-        .estimated_pack_cost_egp
-        .is_some_and(|value| value < Decimal::ZERO)
-    {
-        return Err(HealthError::Validation(
-            "estimated_pack_cost_egp cannot be negative".to_owned(),
-        ));
-    }
+    validate_inventory(
+        input.pills_remaining,
+        input.pack_size,
+        input.refill_threshold_days,
+        input.estimated_pack_cost_egp,
+    )
+    .map_err(HealthError::Validation)?;
     Ok(name)
+}
+
+fn validate_inventory(
+    pills_remaining: Option<i16>,
+    pack_size: Option<i16>,
+    refill_threshold_days: Option<i16>,
+    estimated_pack_cost_egp: Option<Decimal>,
+) -> Result<(), String> {
+    if pills_remaining.is_some_and(|value| value < 0) {
+        return Err("pills_remaining cannot be negative".to_owned());
+    }
+    if pack_size.is_some_and(|value| value < 0) {
+        return Err("pack_size cannot be negative".to_owned());
+    }
+    if refill_threshold_days.is_some_and(|value| value < 0) {
+        return Err("refill_threshold_days cannot be negative".to_owned());
+    }
+    if estimated_pack_cost_egp.is_some_and(|value| value < Decimal::ZERO) {
+        return Err("estimated_pack_cost_egp cannot be negative".to_owned());
+    }
+    Ok(())
+}
+
+fn normalize_biomarker(raw: &str) -> Result<String, HealthError> {
+    lifeos_domain::health_habits::normalize_ingredient(raw)
+        .ok_or_else(|| HealthError::Validation("biomarker_key is required".to_owned()))
 }
 
 fn clean_optional(value: Option<&str>) -> Option<String> {
@@ -897,9 +1044,8 @@ fn clean_optional(value: Option<&str>) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn day_bounds(date: NaiveDate) -> (DateTime<Utc>, DateTime<Utc>) {
-    let start = date.and_time(NaiveTime::MIN).and_utc();
-    (start, start + Duration::days(1))
+fn md_cell(raw: &str) -> String {
+    raw.replace(['|', '\n', '\r'], " ")
 }
 
 fn is_fasted_regimen(regimen: &Regimen) -> bool {
@@ -910,18 +1056,22 @@ fn is_fasted_regimen(regimen: &Regimen) -> bool {
             .any(|tag| tag == INGREDIENT_LEVOTHYROXINE)
 }
 
+/// Builds the day's slots for the interaction guard, using today's logs when
+/// present and the actual intake instant of a late levothyroxine dose so the
+/// four-hour separation is checked against real timing (Doc 03 §3.4-11).
 fn slots_for_day(
     active: &[Regimen],
     today_logs: &[RegimenLog],
     date: NaiveDate,
+    timezone: &str,
     override_this: Option<(Uuid, DateTime<Utc>)>,
 ) -> Vec<RegimenSlot> {
-    active
+    let mut slots: Vec<RegimenSlot> = active
         .iter()
         .map(|regimen| {
-            let mut slot = RegimenSlot::from_regimen(regimen, date);
-            if let Some((log_id, scheduled)) = override_this {
-                if regimen.id == log_id {
+            let mut slot = RegimenSlot::from_regimen(regimen, date, timezone);
+            if let Some((regimen_id, scheduled)) = override_this {
+                if regimen.id == regimen_id {
                     slot.scheduled_for = Some(scheduled);
                     return slot;
                 }
@@ -931,15 +1081,19 @@ fn slots_for_day(
             }
             slot
         })
-        .collect()
+        .collect();
+    if let Some((late_taken_at, fasted_id)) = latest_late_fasted(today_logs, active) {
+        for slot in &mut slots {
+            if slot.regimen_id == fasted_id {
+                slot.scheduled_for = Some(late_taken_at);
+            }
+        }
+    }
+    slots
 }
 
-/// Latest taken/late levothyroxine log on `date`, if any.
-fn latest_late_fasted(
-    logs: &[RegimenLog],
-    regimens: &[Regimen],
-    date: NaiveDate,
-) -> Option<(DateTime<Utc>, Uuid)> {
+/// Latest taken/late levothyroxine log in the day's log slice, if any.
+fn latest_late_fasted(logs: &[RegimenLog], regimens: &[Regimen]) -> Option<(DateTime<Utc>, Uuid)> {
     let mut latest: Option<(DateTime<Utc>, Uuid)> = None;
     for log in logs {
         let Some(regimen) = regimens.iter().find(|regimen| regimen.id == log.regimen_id) else {
@@ -951,18 +1105,11 @@ fn latest_late_fasted(
         let Some(taken_at) = log.taken_at else {
             continue;
         };
-        if taken_at.date_naive() != date {
-            continue;
-        }
         if latest.is_none_or(|(current, _)| taken_at > current) {
             latest = Some((taken_at, regimen.id));
         }
     }
     latest
-}
-
-fn is_refill_due(pills_remaining: Option<i16>, threshold: i16) -> bool {
-    pills_remaining.is_some_and(|remaining| remaining <= threshold)
 }
 
 fn group_order(group: &str) -> u8 {

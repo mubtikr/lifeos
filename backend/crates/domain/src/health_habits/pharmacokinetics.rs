@@ -56,16 +56,17 @@ pub struct RegimenSlot {
 }
 
 impl RegimenSlot {
-    /// Projects a stored regimen onto a day.
+    /// Projects a stored regimen onto a day, resolving the nominal anchor
+    /// instant in the user's IANA timezone.
     #[must_use]
-    pub fn from_regimen(regimen: &Regimen, date: NaiveDate) -> Self {
+    pub fn from_regimen(regimen: &Regimen, date: NaiveDate, timezone: &str) -> Self {
         Self {
             regimen_id: regimen.id,
             name: regimen.name.clone(),
             active_ingredients: regimen.active_ingredients.clone(),
             food_rule: regimen.food_rule,
             timing_anchor: regimen.timing_anchor,
-            scheduled_for: scheduled_date(regimen, date),
+            scheduled_for: scheduled_date(regimen, date, timezone),
         }
     }
 
@@ -79,13 +80,13 @@ impl RegimenSlot {
     }
 }
 
-fn scheduled_date(regimen: &Regimen, date: NaiveDate) -> Option<DateTime<Utc>> {
+fn scheduled_date(regimen: &Regimen, date: NaiveDate, timezone: &str) -> Option<DateTime<Utc>> {
     // Health regimens store no clock column; the anchor supplies the nominal
-    // instant. Callers may override via `scheduled_for` when a day's log
-    // exists.
+    // instant in the user's timezone. Callers may override via `scheduled_for`
+    // when a day's log exists.
     regimen
         .timing_anchor
-        .and_then(|anchor| anchor.nominal_instant(date))
+        .and_then(|anchor| anchor.nominal_instant_in_timezone(date, timezone))
 }
 
 /// One deterministic absorption conflict between a fasted levothyroxine

@@ -8,7 +8,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::health_habits::ports::{
-    NewLabResult, NewRegimen, NewRegimenLog, UpdateRegimen,
+    NewLabResult, NewRegimen, NewRegimenLog, UpdateLabResult, UpdateRegimen,
 };
 use lifeos_application::health_habits::HealthError;
 use lifeos_domain::health_habits::{
@@ -25,7 +25,8 @@ use crate::health_habits::regimen_dto::{
     CreateLabResultRequest, CreateRegimenRequest, DayStackResponse, LabListQuery, LabResultDto,
     LabSummaryResponse, ListLabResultsResponse, LogDoseRequest, LogDoseResponse,
     RamadanModeRequest, RamadanModeResponse, RegimenDto, RegimenListQuery, RegimenLogDto,
-    RegimenMutationResponse, RestockRequest, StackDateQuery, UpdateRegimenRequest,
+    RegimenMutationResponse, RestockRequest, StackDateQuery, UpdateLabResultRequest,
+    UpdateRegimenRequest,
 };
 use crate::AppState;
 
@@ -43,12 +44,42 @@ pub fn regimen_routes() -> Router<AppState> {
                 .delete(delete_regimen),
         )
         .route("/health/regimens/{regimen_id}/logs", post(log_dose))
+        .route(
+            "/health/regimens/{regimen_id}/logs/{log_id}",
+            axum::routing::delete(delete_log),
+        )
         .route("/health/regimens/{regimen_id}/restock", post(restock))
         .route(
             "/health/labs/results",
             get(list_lab_results).post(create_lab_result),
         )
+        .route(
+            "/health/labs/results/{lab_id}",
+            get(get_lab_result)
+                .patch(update_lab_result)
+                .delete(delete_lab_result),
+        )
         .route("/health/labs/summary", get(lab_summary))
+}
+
+#[allow(clippy::option_option)] // PATCH tri-state: absent, clear, set
+fn parse_optional_decimal_change(
+    field: &str,
+    raw: Option<String>,
+) -> Result<Option<Option<Decimal>>, HealthError> {
+    match raw {
+        None => Ok(None),
+        Some(value) if value.trim().is_empty() => Ok(Some(None)),
+        Some(value) => parse_decimal(field, Some(value)).map(Some),
+    }
+}
+
+#[allow(clippy::option_option)] // PATCH tri-state: absent, clear, set
+fn parse_optional_text_change(raw: Option<String>) -> Option<Option<String>> {
+    raw.map(|value| {
+        let trimmed = value.trim();
+        (!trimmed.is_empty()).then(|| trimmed.to_owned())
+    })
 }
 
 fn parse_regimen_id(raw: &str) -> Result<Uuid, HealthError> {
@@ -733,6 +764,191 @@ pub async fn lab_summary(
             disclaimer: EDUCATIONAL_DISCLAIMER.to_owned(),
         })
         .into_response(),
+        Err(error) => health_problem(&error, instance),
+    }
+}
+
+/// `DELETE /api/v1/health/regimens/{regimen_id}/logs/{log_id}`: adherence
+/// correction; tenancy-safe 404.
+#[utoipa::path(
+    delete,
+    tag = "Health",
+    operation_id = "delete_health_regimen_log",
+    path = "/api/v1/health/regimens/{regimen_id}/logs/{log_id}",
+    security(("bearer" = [])),
+    params(
+        ("regimen_id" = String, Path, description = "Regimen UUID"),
+        ("log_id" = String, Path, description = "Regimen log UUID")
+    ),
+    responses(
+        (status = 204, description = "Deleted"),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn delete_log(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path((regimen_id, log_id)): Path<(String, String)>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.regimens() else {
+        return health_unavailable(instance);
+    };
+    let regimen_id = match parse_regimen_id(&regimen_id) {
+        Ok(id) => id,
+        Err(error) => return health_problem(&error, instance),
+    };
+    let Ok(log_id) = Uuid::parse_str(log_id.trim()) else {
+        return health_problem(
+            &HealthError::Validation("log id must be a UUID".to_owned()),
+            instance,
+        );
+    };
+    match service.delete_log(user.user_id, regimen_id, log_id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(error) => health_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/health/labs/results/{lab_id}`: one lab result.
+#[utoipa::path(
+    get,
+    tag = "Health",
+    operation_id = "get_lab_result",
+    path = "/api/v1/health/labs/results/{lab_id}",
+    security(("bearer" = [])),
+    params(("lab_id" = String, Path, description = "Lab result UUID")),
+    responses(
+        (status = 200, body = LabResultDto),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_lab_result(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path(lab_id): Path<String>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.regimens() else {
+        return health_unavailable(instance);
+    };
+    let Ok(lab_id) = Uuid::parse_str(lab_id.trim()) else {
+        return health_problem(
+            &HealthError::Validation("lab id must be a UUID".to_owned()),
+            instance,
+        );
+    };
+    match service.get_lab_result(user.user_id, lab_id).await {
+        Ok(result) => Json(LabResultDto::from(&result)).into_response(),
+        Err(error) => health_problem(&error, instance),
+    }
+}
+
+/// `PATCH /api/v1/health/labs/results/{lab_id}`: partial lab-result update.
+#[utoipa::path(
+    patch,
+    tag = "Health",
+    operation_id = "update_lab_result",
+    path = "/api/v1/health/labs/results/{lab_id}",
+    security(("bearer" = [])),
+    request_body = UpdateLabResultRequest,
+    params(("lab_id" = String, Path, description = "Lab result UUID")),
+    responses(
+        (status = 200, body = LabResultDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn update_lab_result(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path(lab_id): Path<String>,
+    ApiJson(body): ApiJson<UpdateLabResultRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.regimens() else {
+        return health_unavailable(instance);
+    };
+    let Ok(lab_id) = Uuid::parse_str(lab_id.trim()) else {
+        return health_problem(
+            &HealthError::Validation("lab id must be a UUID".to_owned()),
+            instance,
+        );
+    };
+    let parsed = (|| -> Result<UpdateLabResult, HealthError> {
+        let tested_at = match body.tested_at {
+            None => None,
+            Some(value) if value.trim().is_empty() => Some(None),
+            Some(value) => Some(Some(parse_instant("tested_at", &value)?)),
+        };
+        let next_due_date = match body.next_due_date {
+            None => None,
+            Some(value) if value.trim().is_empty() => Some(None),
+            Some(value) => Some(Some(parse_date("next_due_date", &value)?)),
+        };
+        Ok(UpdateLabResult {
+            panel_name: parse_optional_text_change(body.panel_name),
+            biomarker_key: body.biomarker_key,
+            value: parse_optional_decimal_change("value", body.value)?,
+            unit: parse_optional_text_change(body.unit),
+            ref_low: parse_optional_decimal_change("ref_low", body.ref_low)?,
+            ref_high: parse_optional_decimal_change("ref_high", body.ref_high)?,
+            tested_at,
+            next_due_date,
+            notes: parse_optional_text_change(body.notes),
+        })
+    })();
+    let changes = match parsed {
+        Ok(changes) => changes,
+        Err(error) => return health_problem(&error, instance),
+    };
+    match service
+        .update_lab_result(user.user_id, lab_id, &changes)
+        .await
+    {
+        Ok(result) => Json(LabResultDto::from(&result)).into_response(),
+        Err(error) => health_problem(&error, instance),
+    }
+}
+
+/// `DELETE /api/v1/health/labs/results/{lab_id}`: delete one lab result.
+#[utoipa::path(
+    delete,
+    tag = "Health",
+    operation_id = "delete_lab_result",
+    path = "/api/v1/health/labs/results/{lab_id}",
+    security(("bearer" = [])),
+    params(("lab_id" = String, Path, description = "Lab result UUID")),
+    responses(
+        (status = 204, description = "Deleted"),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn delete_lab_result(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path(lab_id): Path<String>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.regimens() else {
+        return health_unavailable(instance);
+    };
+    let Ok(lab_id) = Uuid::parse_str(lab_id.trim()) else {
+        return health_problem(
+            &HealthError::Validation("lab id must be a UUID".to_owned()),
+            instance,
+        );
+    };
+    match service.delete_lab_result(user.user_id, lab_id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(error) => health_problem(&error, instance),
     }
 }

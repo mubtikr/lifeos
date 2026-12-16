@@ -135,6 +135,30 @@ pub struct CreateLabResultRequest {
     pub notes: Option<String>,
 }
 
+/// `PATCH /api/v1/health/labs/results/{lab_id}` body; empty strings clear
+/// nullable fields.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateLabResultRequest {
+    /// New panel name.
+    pub panel_name: Option<String>,
+    /// New biomarker key.
+    pub biomarker_key: Option<String>,
+    /// New value as decimal string; empty clears it.
+    pub value: Option<String>,
+    /// New unit; empty clears it.
+    pub unit: Option<String>,
+    /// New lower reference bound; empty clears it.
+    pub ref_low: Option<String>,
+    /// New upper reference bound; empty clears it.
+    pub ref_high: Option<String>,
+    /// New test instant; empty clears it.
+    pub tested_at: Option<String>,
+    /// New next due date; empty clears it.
+    pub next_due_date: Option<String>,
+    /// New notes; empty clears them.
+    pub notes: Option<String>,
+}
+
 /// Query for `GET /api/v1/health/regimens`.
 #[derive(Debug, Deserialize, Default, IntoParams)]
 #[into_params(parameter_in = Query)]

@@ -526,11 +526,28 @@ pub struct StockDecrement {
     pub refill_due: bool,
 }
 
+/// Outcome of the atomic dose-log write: log row, optional stock decrement
+/// (with pre-decrement stock for threshold-crossing alerts) and ripple state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegimenLogWriteOutcome {
+    /// `false` when `(user_id, client_event_id)` already existed.
+    pub persisted: bool,
+    /// The inserted row or the previously stored row on replay.
+    pub log: RegimenLog,
+    /// Stock decrement result when this call inserted a Taken/Late log.
+    pub stock: Option<StockDecrement>,
+    /// Stock before the decrement (to detect the threshold crossing).
+    pub previous_pills_remaining: Option<i16>,
+}
+
 /// Persists and reads `health_regimens`, always tenanted by `user_id`.
 #[async_trait]
 pub trait RegimenRepository: Send + Sync {
     /// Tenanted check that `category_id` belongs to this user.
     async fn category_owned(&self, user_id: Uuid, category_id: Uuid) -> Result<bool, HealthError>;
+
+    /// Returns the user's IANA timezone (falls back to `UTC`).
+    async fn user_timezone(&self, user_id: Uuid) -> Result<String, HealthError>;
 
     /// Creates one regimen row.
     async fn create(&self, user_id: Uuid, new: &NewRegimen) -> Result<Regimen, HealthError>;
@@ -619,6 +636,26 @@ pub trait RegimenLogRepository: Send + Sync {
         from: DateTime<Utc>,
         to: DateTime<Utc>,
     ) -> Result<bool, HealthError>;
+
+    /// Atomically inserts the log, optionally decrements the regimen stock
+    /// under a per-user advisory lock and applies the late-dose ripple
+    /// schedule updates; a replay changes nothing.
+    async fn insert_with_stock(
+        &self,
+        user_id: Uuid,
+        log: &NewRegimenLog,
+        decrement_stock: bool,
+        ripple_updates: &[(Uuid, DateTime<Utc>)],
+    ) -> Result<RegimenLogWriteOutcome, HealthError>;
+
+    /// Deletes one log row that belongs to `regimen_id` (tenanted); `false`
+    /// when it did not exist.
+    async fn delete(
+        &self,
+        user_id: Uuid,
+        regimen_id: Uuid,
+        log_id: Uuid,
+    ) -> Result<bool, HealthError>;
 }
 
 /// Input for one `health_lab_results` row.
@@ -644,6 +681,30 @@ pub struct NewLabResult {
     pub notes: Option<String>,
 }
 
+/// Partial update for one `health_lab_results` row (PATCH semantics:
+/// `None` leaves the column untouched; `Some(None)` clears it).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UpdateLabResult {
+    /// New panel name.
+    pub panel_name: Option<Option<String>>,
+    /// New normalized biomarker key.
+    pub biomarker_key: Option<String>,
+    /// New value.
+    pub value: Option<Option<Decimal>>,
+    /// New unit.
+    pub unit: Option<Option<String>>,
+    /// New lower reference bound.
+    pub ref_low: Option<Option<Decimal>>,
+    /// New upper reference bound.
+    pub ref_high: Option<Option<Decimal>>,
+    /// New test instant.
+    pub tested_at: Option<Option<DateTime<Utc>>>,
+    /// New next due date.
+    pub next_due_date: Option<Option<NaiveDate>>,
+    /// New notes.
+    pub notes: Option<Option<String>>,
+}
+
 /// Persists and reads `health_lab_results`, always tenanted by `user_id`.
 #[async_trait]
 pub trait LabResultRepository: Send + Sync {
@@ -657,6 +718,20 @@ pub trait LabResultRepository: Send + Sync {
         biomarker_key: Option<&str>,
         panel_name: Option<&str>,
     ) -> Result<Vec<LabResult>, HealthError>;
+
+    /// Finds one lab result (tenancy-safe `None`).
+    async fn find(&self, user_id: Uuid, lab_id: Uuid) -> Result<Option<LabResult>, HealthError>;
+
+    /// Applies a partial update and returns the stored row.
+    async fn update(
+        &self,
+        user_id: Uuid,
+        lab_id: Uuid,
+        changes: &UpdateLabResult,
+    ) -> Result<LabResult, HealthError>;
+
+    /// Deletes one lab result; `false` when it did not exist.
+    async fn delete(&self, user_id: Uuid, lab_id: Uuid) -> Result<bool, HealthError>;
 }
 
 /// Domain events emitted by Module 3 (TASK-301 ingestion, TASK-302 readiness,

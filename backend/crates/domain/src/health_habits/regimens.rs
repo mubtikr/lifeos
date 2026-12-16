@@ -4,7 +4,8 @@
 
 use std::collections::BTreeSet;
 
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, NaiveTime, TimeZone, Utc};
+use chrono_tz::Tz;
 use rust_decimal::Decimal;
 use uuid::Uuid;
 
@@ -176,6 +177,18 @@ impl TimingAnchor {
         let naive = date.and_hms_opt(minute / 60, minute % 60, 0)?;
         Some(naive.and_utc())
     }
+
+    /// Resolves the nominal instant for `date` interpreted in the user's IANA
+    /// timezone (falls back to UTC for unknown zones).
+    #[must_use]
+    pub fn nominal_instant_in_timezone(
+        self,
+        date: NaiveDate,
+        timezone: &str,
+    ) -> Option<DateTime<Utc>> {
+        let minute = self.nominal_minute_of_day()?;
+        zoned_instant(date, minute, timezone)
+    }
 }
 
 /// Food rules (Doc 03 §3.4-7; matches the SQL CHECK vocabulary).
@@ -294,6 +307,8 @@ pub struct Regimen {
     pub primary_category_id: Option<Uuid>,
     /// Inactive regimens never enter the timing guard.
     pub active: bool,
+    /// Creation instant (used by the missed-dose scan to avoid pre-creation days).
+    pub created_at: DateTime<Utc>,
 }
 
 impl Regimen {
@@ -401,6 +416,51 @@ pub fn validate_regimen(
         return Err("dosage_amount cannot be negative".to_owned());
     }
     Ok(trimmed.to_owned())
+}
+
+/// Parses an IANA timezone name, falling back to UTC when unknown.
+#[must_use]
+pub fn resolve_timezone(raw: &str) -> Tz {
+    raw.trim().parse::<Tz>().unwrap_or(Tz::UTC)
+}
+
+/// Converts a local calendar date + minute-of-day in `timezone` to a UTC
+/// instant. Ambiguous DST instants resolve to the earliest occurrence.
+#[must_use]
+pub fn zoned_instant(date: NaiveDate, minute_of_day: u32, timezone: &str) -> Option<DateTime<Utc>> {
+    let naive = date.and_hms_opt(minute_of_day / 60, minute_of_day % 60, 0)?;
+    let tz = resolve_timezone(timezone);
+    Some(
+        tz.from_local_datetime(&naive)
+            .earliest()
+            .map_or_else(|| naive.and_utc(), |local| local.with_timezone(&Utc)),
+    )
+}
+
+/// UTC bounds `[start, end)` of the local calendar day `date` in `timezone`.
+#[must_use]
+pub fn local_day_bounds(date: NaiveDate, timezone: &str) -> (DateTime<Utc>, DateTime<Utc>) {
+    let tz = resolve_timezone(timezone);
+    let start_naive = date.and_time(NaiveTime::MIN);
+    let end_date = date.succ_opt().unwrap_or(date);
+    let end_naive = end_date.and_time(NaiveTime::MIN);
+    let start = tz
+        .from_local_datetime(&start_naive)
+        .earliest()
+        .map_or_else(|| start_naive.and_utc(), |local| local.with_timezone(&Utc));
+    let end = tz
+        .from_local_datetime(&end_naive)
+        .earliest()
+        .map_or_else(|| end_naive.and_utc(), |local| local.with_timezone(&Utc));
+    (start, end)
+}
+
+/// Local calendar date of `instant` in `timezone`.
+#[must_use]
+pub fn local_date(instant: DateTime<Utc>, timezone: &str) -> NaiveDate {
+    instant
+        .with_timezone(&resolve_timezone(timezone))
+        .date_naive()
 }
 
 #[cfg(test)]

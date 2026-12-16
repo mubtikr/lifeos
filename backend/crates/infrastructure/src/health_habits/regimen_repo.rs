@@ -2,6 +2,7 @@
 //! (TASK-304A, Doc 07 §2); every statement is tenanted on `user_id`.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use lifeos_application::health_habits::ports::{
     NewRegimen, RegimenRepository, StockDecrement, UpdateRegimen,
 };
@@ -44,6 +45,7 @@ struct RegimenRow {
     estimated_pack_cost_egp: Option<Decimal>,
     primary_category_id: Option<Uuid>,
     active: bool,
+    created_at: DateTime<Utc>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -65,6 +67,7 @@ struct ScopedRegimenRow {
     estimated_pack_cost_egp: Option<Decimal>,
     primary_category_id: Option<Uuid>,
     active: bool,
+    created_at: DateTime<Utc>,
 }
 
 impl ScopedRegimenRow {
@@ -86,6 +89,7 @@ impl ScopedRegimenRow {
             estimated_pack_cost_egp: self.estimated_pack_cost_egp,
             primary_category_id: self.primary_category_id,
             active: self.active,
+            created_at: self.created_at,
         })
     }
 }
@@ -126,6 +130,7 @@ impl TryFrom<RegimenRow> for Regimen {
             estimated_pack_cost_egp: row.estimated_pack_cost_egp,
             primary_category_id: row.primary_category_id,
             active: row.active,
+            created_at: row.created_at,
         })
     }
 }
@@ -161,8 +166,23 @@ impl RegimenRepository for PgRegimenRepository {
         Ok(owned.is_some_and(|(exists,)| exists))
     }
 
+    async fn user_timezone(&self, user_id: Uuid) -> Result<String, HealthError> {
+        let timezone: Option<(String,)> =
+            sqlx::query_as("SELECT timezone FROM users WHERE id = $1::uuid")
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(HealthError::store)?;
+        Ok(timezone
+            .map(|(value,)| value)
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "UTC".to_owned()))
+    }
+
     async fn create(&self, user_id: Uuid, new: &NewRegimen) -> Result<Regimen, HealthError> {
-        let row: RegimenRow = sqlx::query_as("INSERT INTO health_regimens (user_id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active")
+        let row: RegimenRow = sqlx::query_as(
+            "INSERT INTO health_regimens (user_id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at",
+        )
         .bind(user_id)
         .bind(new.name.trim())
         .bind(new.regimen_type.as_str())
@@ -186,7 +206,9 @@ impl RegimenRepository for PgRegimenRepository {
     }
 
     async fn list(&self, user_id: Uuid, active_only: bool) -> Result<Vec<Regimen>, HealthError> {
-        let rows: Vec<RegimenRow> = sqlx::query_as("SELECT id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active FROM health_regimens WHERE user_id = $1::uuid AND ($2::boolean = FALSE OR active = TRUE) ORDER BY created_at DESC, id DESC")
+        let rows: Vec<RegimenRow> = sqlx::query_as(
+            "SELECT id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at FROM health_regimens WHERE user_id = $1::uuid AND ($2::boolean = FALSE OR active = TRUE) ORDER BY created_at DESC, id DESC",
+        )
         .bind(user_id)
         .bind(active_only)
         .fetch_all(&self.pool)
@@ -196,7 +218,9 @@ impl RegimenRepository for PgRegimenRepository {
     }
 
     async fn find(&self, user_id: Uuid, regimen_id: Uuid) -> Result<Option<Regimen>, HealthError> {
-        let row: Option<RegimenRow> = sqlx::query_as("SELECT id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active FROM health_regimens WHERE user_id = $1::uuid AND id = $2::uuid")
+        let row: Option<RegimenRow> = sqlx::query_as(
+            "SELECT id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at FROM health_regimens WHERE user_id = $1::uuid AND id = $2::uuid",
+        )
         .bind(user_id)
         .bind(regimen_id)
         .fetch_optional(&self.pool)
@@ -211,10 +235,24 @@ impl RegimenRepository for PgRegimenRepository {
         regimen_id: Uuid,
         changes: &UpdateRegimen,
     ) -> Result<Regimen, HealthError> {
-        let current = self
-            .find(user_id, regimen_id)
-            .await?
-            .ok_or(HealthError::NotFound("regimen"))?;
+        // Serialize with stock decrements/restocks under the per-user stock
+        // advisory lock and merge inside one transaction so a concurrent
+        // Taken log can never be overwritten by a stale full-row write.
+        let mut tx = self.pool.begin().await.map_err(HealthError::store)?;
+        acquire_stock_lock(&mut tx, user_id).await?;
+        let current_row: Option<RegimenRow> = sqlx::query_as(
+            "SELECT id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at FROM health_regimens WHERE user_id = $1::uuid AND id = $2::uuid FOR UPDATE",
+        )
+        .bind(user_id)
+        .bind(regimen_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(HealthError::store)?;
+        let Some(current_row) = current_row else {
+            let _ = tx.rollback().await;
+            return Err(HealthError::NotFound("regimen"));
+        };
+        let current = Regimen::try_from(current_row)?;
         let name = changes
             .name
             .as_deref()
@@ -252,7 +290,9 @@ impl RegimenRepository for PgRegimenRepository {
             .unwrap_or(current.primary_category_id);
         let active = changes.active.unwrap_or(current.active);
 
-        let row: RegimenRow = sqlx::query_as("UPDATE health_regimens SET name = $3, regimen_type = $4, active_ingredients = $5, dosage_amount = $6, dosage_unit = $7, timing_anchor = $8, food_rule = $9, fasted_buffer_min = $10, brand_consistency_required = $11, pills_remaining = $12, pack_size = $13, refill_threshold_days = $14, estimated_pack_cost_egp = $15, primary_category_id = $16, active = $17, updated_at = NOW() WHERE user_id = $1::uuid AND id = $2::uuid RETURNING id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active")
+        let row: RegimenRow = sqlx::query_as(
+            "UPDATE health_regimens SET name = $3, regimen_type = $4, active_ingredients = $5, dosage_amount = $6, dosage_unit = $7, timing_anchor = $8, food_rule = $9, fasted_buffer_min = $10, brand_consistency_required = $11, pills_remaining = $12, pack_size = $13, refill_threshold_days = $14, estimated_pack_cost_egp = $15, primary_category_id = $16, active = $17, updated_at = NOW() WHERE user_id = $1::uuid AND id = $2::uuid RETURNING id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at",
+        )
         .bind(user_id)
         .bind(regimen_id)
         .bind(name)
@@ -270,22 +310,26 @@ impl RegimenRepository for PgRegimenRepository {
         .bind(estimated_pack_cost_egp)
         .bind(primary_category_id)
         .bind(active)
-        .fetch_one(&self.pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(HealthError::store)?;
+        tx.commit().await.map_err(HealthError::store)?;
         Regimen::try_from(row)
     }
 
     async fn deactivate(&self, user_id: Uuid, regimen_id: Uuid) -> Result<bool, HealthError> {
+        let mut tx = self.pool.begin().await.map_err(HealthError::store)?;
+        acquire_stock_lock(&mut tx, user_id).await?;
         let updated: Option<(Uuid,)> = sqlx::query_as(
             "UPDATE health_regimens SET active = FALSE, updated_at = NOW() \
              WHERE user_id = $1::uuid AND id = $2::uuid RETURNING id",
         )
         .bind(user_id)
         .bind(regimen_id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(HealthError::store)?;
+        tx.commit().await.map_err(HealthError::store)?;
         Ok(updated.is_some())
     }
 
@@ -339,7 +383,9 @@ impl RegimenRepository for PgRegimenRepository {
         regimen_id: Uuid,
         pills_added: i16,
     ) -> Result<Option<Regimen>, HealthError> {
-        let row: Option<RegimenRow> = sqlx::query_as("UPDATE health_regimens SET pills_remaining = COALESCE(pills_remaining, 0) + $3, updated_at = NOW() WHERE user_id = $1::uuid AND id = $2::uuid RETURNING id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active")
+        let row: Option<RegimenRow> = sqlx::query_as(
+            "UPDATE health_regimens SET pills_remaining = LEAST(COALESCE(pills_remaining, 0) + $3, 32767), updated_at = NOW() WHERE user_id = $1::uuid AND id = $2::uuid RETURNING id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at",
+        )
         .bind(user_id)
         .bind(regimen_id)
         .bind(pills_added.max(0))
@@ -354,7 +400,9 @@ impl RegimenRepository for PgRegimenRepository {
         after: Option<Uuid>,
         limit: i64,
     ) -> Result<Vec<(Uuid, Regimen)>, HealthError> {
-        let rows: Vec<ScopedRegimenRow> = sqlx::query_as("SELECT user_id, id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active FROM health_regimens WHERE active = TRUE AND regimen_type = 'prescription_critical' AND ($1::uuid IS NULL OR id > $1::uuid) ORDER BY id ASC LIMIT $2")
+        let rows: Vec<ScopedRegimenRow> = sqlx::query_as(
+            "SELECT user_id, id, name, regimen_type, active_ingredients, dosage_amount, dosage_unit, timing_anchor, food_rule, fasted_buffer_min, brand_consistency_required, pills_remaining, pack_size, refill_threshold_days, estimated_pack_cost_egp, primary_category_id, active, created_at FROM health_regimens WHERE active = TRUE AND regimen_type = 'prescription_critical' AND ($1::uuid IS NULL OR id > $1::uuid) ORDER BY id ASC LIMIT $2",
+        )
         .bind(after)
         .bind(limit)
         .fetch_all(&self.pool)

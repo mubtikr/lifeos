@@ -14,7 +14,7 @@ use axum::{
     http::{header, Method, Request, StatusCode},
     Router,
 };
-use chrono::Utc;
+use chrono::{Datelike, Utc};
 use lifeos_application::auth::{
     AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
     TokenIssuer,
@@ -231,7 +231,7 @@ async fn user_id_by_email(pool: &PgPool, email: &str) -> Uuid {
         .unwrap()
 }
 
-async fn register(app: &Router, email: &str) -> String {
+async fn register_in(app: &Router, pool: &PgPool, email: &str, timezone: &str) -> String {
     let (status, body) = send(
         app,
         Request::builder()
@@ -245,7 +245,17 @@ async fn register(app: &Router, email: &str) -> String {
     )
     .await;
     assert_eq!(status, StatusCode::CREATED, "register: {body}");
+    sqlx::query("UPDATE users SET timezone = $2 WHERE email = $1")
+        .bind(email)
+        .bind(timezone)
+        .execute(pool)
+        .await
+        .unwrap();
     body["access_token"].as_str().unwrap().to_owned()
+}
+
+async fn register(app: &Router, pool: &PgPool, email: &str) -> String {
+    register_in(app, pool, email, "UTC").await
 }
 
 fn json_request(method: Method, uri: &str, token: &str, body: Option<Value>) -> Request<Body> {
@@ -315,7 +325,7 @@ async fn create_t4_then_limitless_man_returns_conflict_warning_and_safe_stack_pr
     apply_up_migrations(&pool).await;
     let publisher = RecordingPublisher::default();
     let app = app(&pool, &publisher);
-    let token = register(&app, "fixture34@lifeos.local").await;
+    let token = register(&app, &pool, "fixture34@lifeos.local").await;
     let user_id = user_id_by_email(&pool, "fixture34@lifeos.local").await;
 
     let t4 = create_regimen(&app, &token, t4_payload()).await;
@@ -358,7 +368,7 @@ async fn log_taken_returns_safe_time_decrements_stock_and_replays_idempotently()
     apply_up_migrations(&pool).await;
     let publisher = RecordingPublisher::default();
     let app = app(&pool, &publisher);
-    let token = register(&app, "fixture33@lifeos.local").await;
+    let token = register(&app, &pool, "fixture33@lifeos.local").await;
     let user_id = user_id_by_email(&pool, "fixture33@lifeos.local").await;
     let t4 = create_regimen(&app, &token, t4_payload()).await;
     let regimen_id = t4["regimen"]["id"].as_str().unwrap().to_owned();
@@ -449,7 +459,7 @@ async fn late_log_response_contains_shifted_slot_with_shifted_by_conflict_true()
     apply_up_migrations(&pool).await;
     let publisher = RecordingPublisher::default();
     let app = app(&pool, &publisher);
-    let token = register(&app, "fixture35@lifeos.local").await;
+    let token = register(&app, &pool, "fixture35@lifeos.local").await;
     let t4 = create_regimen(&app, &token, t4_payload()).await;
     let multi = create_regimen(&app, &token, multivitamin_payload()).await;
     let t4_id = t4["regimen"]["id"].as_str().unwrap().to_owned();
@@ -516,6 +526,10 @@ async fn late_log_response_contains_shifted_slot_with_shifted_by_conflict_true()
         "2026-12-16T14:30:00+00:00"
     );
     assert!(multi_log["log"]["shifted_by_conflict"].as_bool().unwrap());
+    assert_eq!(
+        multi_log["log"]["status"], "taken",
+        "a dose taken at its shifted safe time is on time"
+    );
 
     // The stack endpoint reflects the shifted slot too.
     let (status, stack) = send(
@@ -545,8 +559,8 @@ async fn ramadan_mode_and_lab_tracking_roundtrip_over_http() {
     apply_up_migrations(&pool).await;
     let publisher = RecordingPublisher::default();
     let app = app(&pool, &publisher);
-    let token = register(&app, "ramadan-labs@lifeos.local").await;
-    let _t4 = create_regimen(&app, &token, t4_payload()).await;
+    let token = register(&app, &pool, "ramadan-labs@lifeos.local").await;
+    let t4_regimen = create_regimen(&app, &token, t4_payload()).await;
     let _multi = create_regimen(&app, &token, multivitamin_payload()).await;
 
     let (status, body) = send(
@@ -635,6 +649,98 @@ async fn ramadan_mode_and_lab_tracking_roundtrip_over_http() {
         markdown.contains("always confirm dosing changes"),
         "{markdown}"
     );
+
+    // Lab detail / patch / delete CRUD.
+    let lab_id = lab["id"].as_str().unwrap();
+    let (status, detail) = send(
+        &app,
+        json_request(
+            Method::GET,
+            &format!("/api/v1/health/labs/results/{lab_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{detail}");
+    assert_eq!(detail["biomarker_key"], "tsh");
+    let (status, patched) = send(
+        &app,
+        json_request(
+            Method::PATCH,
+            &format!("/api/v1/health/labs/results/{lab_id}"),
+            &token,
+            Some(json!({"value": "3.1", "notes": "  recheck  "})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{patched}");
+    assert_eq!(patched["value"], "3.1");
+    assert_eq!(patched["notes"], "recheck");
+    let (status, bad_patch) = send(
+        &app,
+        json_request(
+            Method::PATCH,
+            &format!("/api/v1/health/labs/results/{lab_id}"),
+            &token,
+            Some(json!({"ref_low": "9.0"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{bad_patch}");
+    let (status, _) = send(
+        &app,
+        json_request(
+            Method::DELETE,
+            &format!("/api/v1/health/labs/results/{lab_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+
+    // Log delete (adherence correction).
+    let regimen_id = t4_regimen["regimen"]["id"].as_str().unwrap();
+    let (status, t4_log) = send(
+        &app,
+        json_request(
+            Method::POST,
+            &format!("/api/v1/health/regimens/{regimen_id}/logs"),
+            &token,
+            Some(json!({
+                "scheduled_for": "2026-12-17T07:00:00Z",
+                "taken_at": "2026-12-17T07:00:00Z",
+                "action": "taken",
+                "client_event_id": "evt-del"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{t4_log}");
+    let log_id = t4_log["log"]["id"].as_str().unwrap();
+    let (status, _) = send(
+        &app,
+        json_request(
+            Method::DELETE,
+            &format!("/api/v1/health/regimens/{regimen_id}/logs/{log_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, missing) = send(
+        &app,
+        json_request(
+            Method::DELETE,
+            &format!("/api/v1/health/regimens/{regimen_id}/logs/{log_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
 }
 
 #[tokio::test]
@@ -644,8 +750,8 @@ async fn regimens_are_tenant_isolated_across_two_registered_users() {
     apply_up_migrations(&pool).await;
     let publisher = RecordingPublisher::default();
     let app = app(&pool, &publisher);
-    let owner = register(&app, "regimen-owner@lifeos.local").await;
-    let other = register(&app, "regimen-other@lifeos.local").await;
+    let owner = register(&app, &pool, "regimen-owner@lifeos.local").await;
+    let other = register(&app, &pool, "regimen-other@lifeos.local").await;
     let t4 = create_regimen(&app, &owner, t4_payload()).await;
     let id = t4["regimen"]["id"].as_str().unwrap().to_owned();
 
@@ -707,7 +813,7 @@ async fn unauthenticated_and_malformed_requests_return_rfc7807_problem_json() {
     apply_up_migrations(&pool).await;
     let publisher = RecordingPublisher::default();
     let app = app(&pool, &publisher);
-    let token = register(&app, "rfc7807@lifeos.local").await;
+    let token = register(&app, &pool, "rfc7807@lifeos.local").await;
 
     // Missing bearer token.
     let (status, content_type, body) = send_raw(
@@ -802,6 +908,63 @@ async fn unauthenticated_and_malformed_requests_return_rfc7807_problem_json() {
     )
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+
+    // PATCH rejects negative inventory/cost values just like create.
+    let created = create_regimen(&app, &token, t4_payload()).await;
+    let id = created["regimen"]["id"].as_str().unwrap();
+    for patch in [
+        json!({"pills_remaining": -5}),
+        json!({"pack_size": -1}),
+        json!({"refill_threshold_days": -3}),
+        json!({"estimated_pack_cost_egp": "-10"}),
+    ] {
+        let (status, body) = send(
+            &app,
+            json_request(
+                Method::PATCH,
+                &format!("/api/v1/health/regimens/{id}"),
+                &token,
+                Some(patch),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(body["code"], "invalid_request");
+    }
+}
+
+#[tokio::test]
+async fn cairo_user_nominal_anchor_and_day_bounds_are_timezone_aware() {
+    use chrono::TimeZone;
+    use chrono_tz::Africa::Cairo;
+
+    let (_container, url) = start_pg().await;
+    let pool = connect(&url).await;
+    apply_up_migrations(&pool).await;
+    let publisher = RecordingPublisher::default();
+    let app = app(&pool, &publisher);
+    let token = register_in(&app, &pool, "cairo@lifeos.local", "Africa/Cairo").await;
+    let _t4 = create_regimen(&app, &token, t4_payload()).await;
+    let multi = create_regimen(&app, &token, multivitamin_payload()).await;
+    let warnings = multi["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{multi}");
+    let proposals = multi["proposals"].as_array().unwrap();
+    assert_eq!(proposals.len(), 1, "{multi}");
+    // 07:00 Africa/Cairo + 4h = 11:00 Africa/Cairo expressed in UTC.
+    let today_cairo = Utc::now().with_timezone(&Cairo).date_naive();
+    let expected_local = Cairo
+        .with_ymd_and_hms(
+            today_cairo.year(),
+            today_cairo.month(),
+            today_cairo.day(),
+            11,
+            0,
+            0,
+        )
+        .single()
+        .unwrap();
+    let expected_utc = expected_local.with_timezone(&Utc).to_rfc3339();
+    assert_eq!(proposals[0]["proposed_time"], expected_utc);
 }
 
 #[tokio::test]
@@ -817,7 +980,9 @@ async fn openapi_contract_includes_all_new_health_regimen_paths() {
         "/api/v1/health/regimens/{regimen_id}",
         "/api/v1/health/regimens/{regimen_id}/logs",
         "/api/v1/health/regimens/{regimen_id}/restock",
+        "/api/v1/health/regimens/{regimen_id}/logs/{log_id}",
         "/api/v1/health/labs/results",
+        "/api/v1/health/labs/results/{lab_id}",
         "/api/v1/health/labs/summary",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
@@ -834,6 +999,7 @@ async fn openapi_contract_includes_all_new_health_regimen_paths() {
         "LabResultDto",
         "ListLabResultsResponse",
         "LabSummaryResponse",
+        "UpdateLabResultRequest",
     ] {
         assert!(schemas.contains_key(schema), "missing schema {schema}");
     }
