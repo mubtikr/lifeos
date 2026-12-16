@@ -128,6 +128,31 @@ platform :ios do
     )
 
     increment_build_number(xcodeproj: File.join(IOS_ROOT, "Runner.xcodeproj"))
+
+    # Code signing on CI: the Apple Distribution certificate arrives as a
+    # base64 .p12 secret (IOS_DIST_CERT_P12 / IOS_DIST_CERT_PASSWORD); the
+    # App Store provisioning profile is fetched/created via the ASC API key
+    # (sigh — profiles are ASC resources, so no Apple-ID session needed).
+    require "base64"
+    require "tmpdir"
+    keychain_name = "lifeos-ci-#{ENV["BUILD_NUMBER"] || Time.now.to_i}.keychain-db"
+    keychain_pass = SecureRandom.base64(32)
+    cert_path = File.join(Dir.tmpdir, "ios-dist.p12")
+    File.write(cert_path, Base64.decode64(ENV.fetch("IOS_DIST_CERT_P12")))
+    create_keychain(name: keychain_name, password: keychain_pass, unlock: true, set_default: false)
+    import_certificate(
+      certificate_path: cert_path,
+      keychain_path: keychain_name,
+      keychain_password: keychain_pass
+    )
+    sigh(
+      app_identifier: IOS_BUNDLE_ID,
+      platform: "ios",
+      api_key: api_key,
+      skip_certificate_verification: true,
+      force: false
+    )
+
     build_app(
       workspace: File.join(IOS_ROOT, "Runner.xcworkspace"),
       scheme: "Runner",
