@@ -63,6 +63,7 @@ services:
       - ARGON2_PEPPER
       - CONNECTORS_VAULT_KEY
       - BREVO_API_KEY
+      - RESEND_API_KEY
       - EMAIL_FROM
       - PUBLIC_APP_URL
     ports:
