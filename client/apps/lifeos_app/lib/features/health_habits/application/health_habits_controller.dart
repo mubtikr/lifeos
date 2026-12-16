@@ -202,6 +202,7 @@ class HealthHabitsController extends _$HealthHabitsController {
     try {
       final snapshot = await repository.loadSnapshot();
       final readiness = await repository.readiness();
+      final permission = await repository.wearablePermission();
       HealthTrends? trends;
       if (support.usesHealthKit) {
         try {
@@ -225,7 +226,7 @@ class HealthHabitsController extends _$HealthHabitsController {
           readiness: readiness,
           trends: trends,
           usesHealthKit: support.usesHealthKit,
-          wearablePermissionGranted: null,
+          wearablePermissionGranted: permission,
         );
       }
       return HealthHabitsPopulated(
@@ -235,7 +236,7 @@ class HealthHabitsController extends _$HealthHabitsController {
         readiness: readiness,
         trends: trends,
         usesHealthKit: support.usesHealthKit,
-        wearablePermissionGranted: null,
+        wearablePermissionGranted: permission,
       );
     } on HealthFailure {
       return const HealthHabitsError();
@@ -332,6 +333,7 @@ class HealthHabitsController extends _$HealthHabitsController {
     try {
       final repository = await _repository();
       final granted = await repository.requestHealthPermissions();
+      await repository.saveWearablePermission(granted);
       final current = state.value;
       if (current is HealthHabitsData) {
         state = AsyncData(

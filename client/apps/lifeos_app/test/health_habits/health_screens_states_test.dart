@@ -7,6 +7,7 @@ import 'package:lifeos_app/features/health_habits/domain/habit_stage.dart';
 import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
 import 'package:lifeos_app/features/health_habits/presentation/health_deep_view_screen.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/condition_editor_sheet.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/contraindications_card.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/health_card_face.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/readiness_ring_card.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
@@ -14,6 +15,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../golden_shared.dart';
 import 'task303b_support.dart';
+
+void _noop() {}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -196,8 +199,9 @@ void main() {
       expect(find.text('Short sleep — rest suggested'), findsOneWidget);
     });
 
-    testWidgets('empty card shows guidance and CTA calls back', (tester) async {
-      var called = -1;
+    testWidgets('empty readiness shows an interactive slider, never a '
+        'fabricated rating', (tester) async {
+      final committed = <int>[];
       tester.view
         ..physicalSize = const Size(390, 1000)
         ..devicePixelRatio = 1;
@@ -205,11 +209,13 @@ void main() {
       await tester.pumpWidget(
         goldenApp(
           home: Scaffold(
-            body: ReadinessRingCard(
-              face: HealthCardFace.populated,
-              readiness: null,
-              onSubjectiveCommitted: (value) async => called = value,
-              onRetry: () {},
+            body: SingleChildScrollView(
+              child: ReadinessRingCard(
+                face: HealthCardFace.populated,
+                readiness: null,
+                onSubjectiveCommitted: (value) async => committed.add(value),
+                onRetry: () {},
+              ),
             ),
           ),
           variant: goldenVariants[0],
@@ -217,9 +223,50 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('No energy reading yet'), findsOneWidget);
-      await tester.tap(find.text('Rate energy'));
+      expect(find.byType(Slider), findsOneWidget);
+      // Nothing persisted before the user interacts with the slider.
+      expect(committed, isEmpty);
+      await tester.drag(find.byType(Slider), const Offset(160, 0));
       await tester.pump();
-      expect(called, 3);
+      expect(committed, isNotEmpty);
+      expect(committed.last, greaterThanOrEqualTo(3));
+    });
+
+    testWidgets('contraindications card implements loading and error faces', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(390, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var retried = 0;
+      await tester.pumpWidget(
+        goldenApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const ContraindicationsCard(
+                  face: HealthCardFace.loading,
+                  contraindications: [],
+                  onRetry: _noop,
+                ),
+                ContraindicationsCard(
+                  face: HealthCardFace.error,
+                  contraindications: const [],
+                  onRetry: () => retried += 1,
+                ),
+              ],
+            ),
+          ),
+          variant: goldenVariants[0],
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(LoadingShimmer), findsWidgets);
+      expect(find.text("Couldn't load safety rules"), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(retried, 1);
     });
   });
 
@@ -403,6 +450,15 @@ void main() {
       }
       expect(host.permissionCalls, 1);
       expect(find.text('Connected via Apple Health'), findsOneWidget);
+      // A later refresh (habit check-in) must keep the granted verdict.
+      await tester.tap(find.text('Done').first);
+      await tester.pump();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(gateway.loggedStatuses, ['done']);
+      expect(find.text('Connected via Apple Health'), findsOneWidget);
+      expect(find.text('HealthKit access needed'), findsNothing);
     });
 
     testWidgets('non-iOS platform shows guidance faces, never fake trends', (

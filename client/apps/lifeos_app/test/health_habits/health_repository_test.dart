@@ -87,6 +87,14 @@ void main() {
       },
     );
 
+    test('records the HealthKit permission verdict across reloads', () async {
+      expect(await repository.wearablePermission(), isNull);
+      await repository.saveWearablePermission(true);
+      expect(await repository.wearablePermission(), isTrue);
+      await repository.saveWearablePermission(false);
+      expect(await repository.wearablePermission(), isFalse);
+    });
+
     test('clamps out-of-range ratings to 1–5', () async {
       final saved = await repository.saveSubjective(subjective: 9);
       expect(saved.subjective, 5);

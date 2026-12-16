@@ -283,7 +283,11 @@ class _HealthDataView extends StatelessWidget {
           onRetry: retry,
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        ContraindicationsCard(contraindications: data.contraindications),
+        ContraindicationsCard(
+          face: face,
+          contraindications: data.contraindications,
+          onRetry: retry,
+        ),
         const SizedBox(height: LifeOSTokens.spaceSm),
         WearableStatusCard(
           face: face,

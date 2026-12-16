@@ -5,6 +5,7 @@ import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
 import 'package:lifeos_app/features/health_habits/l10n/health_strings.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/calibrating_badge.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/health_card_face.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/health_numerals.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/readiness_ring.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/subjective_energy_slider.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
@@ -73,6 +74,10 @@ class ReadinessRingCard extends StatelessWidget {
   Widget _readinessEmpty(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
+    final muted = LifeOsTheme.secondaryText(theme.brightness);
+    // Empty face: guidance plus the interactive 1–5 manual slider, seeded at
+    // the neutral midpoint. Nothing is persisted until the user releases the
+    // slider thumb (the card never fabricates a rating on the user's behalf).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -83,14 +88,17 @@ class ReadinessRingCard extends StatelessWidget {
         const SizedBox(height: LifeOSTokens.spaceXs),
         Text(
           strings.readinessEmptyMessage,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: LifeOsTheme.secondaryText(theme.brightness),
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsTextButton(
-          label: strings.readinessEmptyCta,
-          onPressed: () => onSubjectiveCommitted(3),
+        SubjectiveEnergySlider(
+          value: 3,
+          onChanged: onSubjectiveCommitted,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceXs),
+        Text(
+          strings.readinessManualHint,
+          style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
       ],
     );
@@ -213,7 +221,7 @@ class ReadinessRingCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: LifeOSTokens.spaceXs),
-                              LifeOsTabularText(
+                              HealthNumerals(
                                 '${component.weightPct}%',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: muted,

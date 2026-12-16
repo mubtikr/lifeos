@@ -4,6 +4,7 @@ library;
 import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
 import 'package:lifeos_app/features/health_habits/l10n/health_strings.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/health_card_face.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/health_numerals.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -161,7 +162,7 @@ class _IncubatorRow extends StatelessWidget {
         ],
         if (unlock != null) ...[
           const SizedBox(height: LifeOSTokens.spaceXs),
-          LifeOsTabularText(
+          HealthNumerals(
             strings.unlockLabel(unlock.stabilityThresholdPct),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),

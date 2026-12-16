@@ -96,9 +96,6 @@ class HealthStrings {
     'قيّم طاقة صباحك لترى جاهزية اليوم.',
   );
 
-  /// Readiness empty CTA.
-  String get readinessEmptyCta => _t('Rate energy', 'قيّم الطاقة');
-
   /// Manual mode caption.
   String readinessManualCaption(int subjective) => _t(
     'Subjective · you rated $subjective/5',
@@ -383,6 +380,10 @@ class HealthStrings {
   /// Contraindications title.
   String get contraindicationsTitle =>
       _t('Active safety rules today', 'قواعد السلامة النشطة اليوم');
+
+  /// Contraindications error title.
+  String get contraindicationsErrorTitle =>
+      _t("Couldn't load safety rules", 'تعذر تحميل قواعد السلامة');
 
   /// Contraindications empty copy.
   String get contraindicationsEmpty =>

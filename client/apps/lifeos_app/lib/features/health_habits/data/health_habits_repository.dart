@@ -67,6 +67,13 @@ abstract interface class HealthHabitsRepository {
   /// Whether the host currently holds HealthKit read permission.
   Future<bool> requestHealthPermissions();
 
+  /// Last recorded HealthKit authorization verdict (null = never asked).
+  Future<bool?> wearablePermission();
+
+  /// Persists the HealthKit authorization verdict locally so rebuilds keep
+  /// showing the connected face instead of reverting to "needs access".
+  Future<void> saveWearablePermission(bool granted);
+
   /// Creates a habit (backend routes it to seed or incubator).
   Future<HabitCard> createHabit({
     required String title,
@@ -136,6 +143,7 @@ class CachedHealthHabitsRepository implements HealthHabitsRepository {
   static const _conditionsKey = 'conditions';
   static const _contraindicationsKey = 'contraindications';
   static const _subjectiveKey = 'readiness.subjective';
+  static const _wearablePermissionKey = 'wearable.permission';
 
   @override
   Future<HealthSnapshot> loadSnapshot() async {
@@ -230,6 +238,18 @@ class CachedHealthHabitsRepository implements HealthHabitsRepository {
       throw HealthFailure('permission request failed: $error');
     }
   }
+
+  @override
+  Future<bool?> wearablePermission() async {
+    final raw = await cache.read(_wearablePermissionKey);
+    if (raw == 'true') return true;
+    if (raw == 'false') return false;
+    return null;
+  }
+
+  @override
+  Future<void> saveWearablePermission(bool granted) =>
+      cache.write(_wearablePermissionKey, granted ? 'true' : 'false');
 
   @override
   Future<HabitCard> createHabit({

@@ -3,6 +3,7 @@
 library;
 
 import 'package:lifeos_app/features/health_habits/l10n/health_strings.dart';
+import 'package:lifeos_app/features/health_habits/presentation/widgets/health_numerals.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,7 +55,7 @@ class _SubjectiveEnergySliderState extends State<SubjectiveEnergySlider> {
               ),
             ),
             const SizedBox(width: LifeOSTokens.spaceXs),
-            LifeOsTabularText(
+            HealthNumerals(
               strings.sliderValue(_value),
               style: theme.textTheme.titleSmall?.copyWith(
                 color: LifeOSTokens.pillarHealth,
