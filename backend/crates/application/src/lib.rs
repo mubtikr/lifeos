@@ -10,6 +10,7 @@ pub mod identity;
 pub mod knowledge;
 pub mod laya;
 pub mod notifications;
+pub mod priority;
 pub mod spiritual_relations;
 pub mod time_focus;
 
