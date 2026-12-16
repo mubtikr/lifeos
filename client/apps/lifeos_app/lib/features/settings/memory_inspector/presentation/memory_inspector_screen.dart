@@ -398,6 +398,12 @@ class _EditMemoryDialogState extends State<_EditMemoryDialog> {
   @override
   Widget build(BuildContext context) {
     final strings = widget.strings;
+    // pillar_key is free-form in the backend contract: keep an unknown stored
+    // value selectable so the dropdown never asserts on its initial value.
+    final pillarOptions = [
+      ...memoryPillars,
+      if (_pillar.isNotEmpty && !memoryPillars.contains(_pillar)) _pillar,
+    ];
     return AlertDialog(
       title: Text(strings.editDialogTitle),
       content: SingleChildScrollView(
@@ -418,7 +424,7 @@ class _EditMemoryDialogState extends State<_EditMemoryDialog> {
               decoration: InputDecoration(labelText: strings.editPillarLabel),
               items: [
                 const DropdownMenuItem<String>(value: '', child: Text('—')),
-                for (final pillar in memoryPillars)
+                for (final pillar in pillarOptions)
                   DropdownMenuItem<String>(
                     value: pillar,
                     child: Text(strings.pillar(pillar)),

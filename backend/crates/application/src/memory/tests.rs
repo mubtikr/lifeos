@@ -729,6 +729,75 @@ async fn delete_and_edit_pinned_fact_keep_core_block_clean() {
 }
 
 #[tokio::test]
+async fn pinned_multiline_fact_is_collapsed_and_cleaned() {
+    let embedder = Arc::new(FakeEmbedder::new());
+    let repo = Arc::new(FakeRepo::new());
+    let service = service(embedder, repo);
+    let user = Uuid::new_v4();
+    let fact = service
+        .ingest_fact(user, command("first line\nsecond line"))
+        .await
+        .unwrap();
+    service.pin_fact(user, fact.fact.id).await.unwrap();
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert_eq!(core.content_md.lines().count(), 1);
+    assert!(core.content_md.contains("first line second line"));
+    assert!(!core.content_md.contains("\nsecond line"));
+
+    service
+        .edit_fact(
+            user,
+            fact.fact.id,
+            &EditFactCommand {
+                fact_text: Some("edited first\nedited second".to_owned()),
+                ..EditFactCommand::default()
+            },
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert_eq!(core.content_md.lines().count(), 1);
+    assert!(core.content_md.contains("edited first edited second"));
+    assert!(!core.content_md.contains("first line"));
+
+    assert!(service.delete_fact(user, fact.fact.id).await.unwrap());
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(core.content_md.trim().is_empty());
+}
+
+#[tokio::test]
+async fn pinned_fact_is_removed_from_core_when_superseded() {
+    let embedder = Arc::new(FakeEmbedder::new().with("newer duplicate truth", unit(0)));
+    let repo = Arc::new(FakeRepo::new());
+    let service = service(embedder, repo.clone());
+    let user = Uuid::new_v4();
+    let old = repo.seed_fact(
+        user,
+        "old pinned truth",
+        Decimal::new(5, 1),
+        unit(0),
+        Utc::now() - Duration::days(20),
+    );
+    let pinned = service.pin_fact(user, old).await.unwrap();
+    assert!(pinned.pinned_in_core);
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(core.content_md.contains("old pinned truth"));
+
+    service
+        .ingest_fact(user, command("newer duplicate truth"))
+        .await
+        .unwrap();
+    let report = service.consolidate_once(user, Utc::now()).await.unwrap();
+    assert_eq!(report.superseded, 1, "{report:?}");
+    let row = repo.fact(old);
+    assert!(row.valid_until.is_some());
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(!core.content_md.contains("old pinned truth"));
+    assert!(!core.content_md.contains(&format!("[fact:{old}]")));
+}
+
+#[tokio::test]
 async fn edit_and_delete_fact() {
     let embedder = Arc::new(FakeEmbedder::new());
     let repo = Arc::new(FakeRepo::new());

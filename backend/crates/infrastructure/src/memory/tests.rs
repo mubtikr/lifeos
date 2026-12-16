@@ -728,6 +728,7 @@ async fn consolidation_supersedes_and_reinforces_end_to_end() {
     let existing_a = seed_fact_direct(&pool, user, "existing a", &unit(0), "0.500").await;
     let existing_c = seed_fact_direct(&pool, user, "existing c", &unit(1), "0.400").await;
     let existing_e = seed_fact_direct(&pool, user, "existing e", &unit(3), "0.800").await;
+    service.pin_fact(user, existing_a).await.unwrap();
     sqlx::query(
         "UPDATE memory_facts SET created_at = NOW() - INTERVAL '20 days' WHERE user_id = $1::uuid",
     )
@@ -757,6 +758,12 @@ async fn consolidation_supersedes_and_reinforces_end_to_end() {
     assert_eq!(c.importance, Decimal::new(45, 2));
     let e = repo.get_fact(user, existing_e).await.unwrap().unwrap();
     assert_eq!(e.importance, Decimal::new(8, 1));
+    let core = service.core_block(user).await.unwrap().unwrap();
+    assert!(
+        !core.content_md.contains("existing a"),
+        "superseded fact must leave the Tier-1 core block: {}",
+        core.content_md
+    );
     let edges: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM memory_edges WHERE user_id = $1::uuid AND relation_type = 'supersedes'")
         .bind(user)
         .fetch_one(&pool)

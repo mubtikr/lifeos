@@ -231,6 +231,31 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('edit dialog tolerates a custom pillar key', (tester) async {
+    const custom = MemoryFactView(
+      id: 'fact-custom',
+      pillarKey: 'legacy_custom',
+      factText: 'Custom pillar fact',
+      importance: '0.5',
+      validFrom: '2026-12-01T08:00:00Z',
+      validUntil: null,
+      supersededBy: null,
+      sourceModality: SourceModality.chat,
+      participants: [],
+      createdAt: '2026-12-01T08:00:00Z',
+      pinnedInCore: false,
+    );
+    final repo = FakeMemoryRepository(facts: const [custom]);
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-edit-fact-custom')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('legacy_custom'), findsWidgets);
+  });
+
   testWidgets('offline face shows banner and cached facts', (tester) async {
     await tester.pumpWidget(_screen(FakeMemoryRepository(offline: true)));
     await tester.pumpAndSettle();

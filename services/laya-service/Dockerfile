@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    LAYA_MODEL_BACKEND=mock
+    LAYA_MODEL_BACKEND=mock \
+    LAYA_EMBED_BACKEND=fastembed
 
 WORKDIR /app
 
@@ -11,7 +12,7 @@ RUN groupadd --system laya && useradd --system --gid laya laya
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py healthcheck.py .
+COPY main.py healthcheck.py embeddings.py .
 
 USER laya
 

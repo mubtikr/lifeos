@@ -130,6 +130,16 @@ fn is_pinned(content: &str, id: Uuid) -> bool {
     content.contains(&pin_marker(id))
 }
 
+/// Pinned facts are stored as one markdown line: multi-line fact text is
+/// collapsed so delete/edit can always remove or rewrite the whole entry.
+fn single_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn pinned_fact_line(marker: &str, text: &str) -> String {
+    format!("- {marker} {}", single_line(text))
+}
+
 fn validate_embedding(vectors: Vec<Vec<f32>>) -> Result<Vec<f32>, MemoryError> {
     let vector = vectors
         .into_iter()
@@ -372,7 +382,7 @@ impl MemoryService {
                 pinned_in_core: true,
             });
         }
-        let line = format!("- {} {}", pin_marker(id), fact.fact_text);
+        let line = pinned_fact_line(&pin_marker(id), &fact.fact_text);
         let next = if content.trim().is_empty() {
             line
         } else {
@@ -448,7 +458,7 @@ impl MemoryService {
         if !block.content_md.lines().any(|line| line.contains(&marker)) {
             return Ok(None);
         }
-        let replacement = format!("- {marker} {new_text}");
+        let replacement = pinned_fact_line(&marker, new_text);
         let next = block
             .content_md
             .lines()
@@ -594,6 +604,8 @@ impl MemoryService {
                         .repo
                         .supersede_fact(user_id, best.fact.id, id)
                         .await?;
+                    // A superseded truth must not stay pinned in Tier 1.
+                    self.remove_pinned_line(user_id, best.fact.id).await?;
                     report.superseded += 1;
                 }
                 ConsolidationDecision::Reinforce => {
