@@ -5,7 +5,6 @@ library;
 import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
 import 'package:lifeos_app/features/health_habits/domain/habit_stage.dart';
 import 'package:lifeos_app/features/health_habits/l10n/health_strings.dart';
-import 'package:lifeos_app/features/health_habits/presentation/widgets/health_numerals.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,7 +58,7 @@ class HabitLadder extends StatelessWidget {
           spacing: LifeOSTokens.spaceSm,
           runSpacing: LifeOSTokens.spaceXs,
           children: [
-            HealthNumerals(
+            LifeOsTabularText(
               strings.consistencyLabel(consistency),
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
