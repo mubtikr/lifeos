@@ -4,6 +4,7 @@ FROM rust:1-slim AS builder
 WORKDIR /app
 COPY backend/Cargo.toml backend/Cargo.lock ./
 COPY backend/crates ./crates
+COPY backend/migrations ./migrations
 COPY backend/src ./src
 RUN cargo build --release --locked
 
