@@ -5,6 +5,7 @@ import os
 import pytest
 
 os.environ.setdefault("LAYA_MODEL_BACKEND", "mock")
+os.environ.setdefault("LAYA_EMBED_BACKEND", "mock")
 os.environ.setdefault("LAYA_API_KEY", "test-key")
 os.environ.setdefault("LAYA_CONFORMAL_THRESHOLD", "0.6")
 

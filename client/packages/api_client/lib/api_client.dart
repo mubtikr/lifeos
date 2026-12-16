@@ -325,12 +325,16 @@ class ApiClient {
           return DeviceResponse.fromJson(value);
         case 'DriftContextDto':
           return DriftContextDto.fromJson(value);
+        case 'EditFactRequest':
+          return EditFactRequest.fromJson(value);
         case 'ExperimentDto':
           return ExperimentDto.fromJson(value);
         case 'ExternalTaskDto':
           return ExternalTaskDto.fromJson(value);
         case 'ExternalTaskListResponse':
           return ExternalTaskListResponse.fromJson(value);
+        case 'FactDto':
+          return FactDto.fromJson(value);
         case 'FilmstripResponse':
           return FilmstripResponse.fromJson(value);
         case 'FilmstripSlotDto':
@@ -355,6 +359,8 @@ class ApiClient {
           return HighlightDto.fromJson(value);
         case 'HighlightResponse':
           return HighlightResponse.fromJson(value);
+        case 'IngestFactRequest':
+          return IngestFactRequest.fromJson(value);
         case 'IngestRequest':
           return IngestRequest.fromJson(value);
         case 'IngestResponse':

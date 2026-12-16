@@ -12,6 +12,7 @@ import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 
@@ -126,6 +127,10 @@ class AppRouter {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: MemoryInspectorScreen.routePath,
+        builder: (context, state) => const MemoryInspectorScreen(),
       ),
       GoRoute(
         path: '/onboarding',

@@ -16,6 +16,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from embeddings import EMBEDDING_DIM, build_embedder
+
 BUCKETS = ("essential_need", "business_investment", "self_growth", "charity_family",
            "lifestyle_want", "internal_transfer", "debt_reimbursable")
 FOCUS = ("highlight_aligned", "job_work", "private_venture", "learning_research",
@@ -316,8 +318,23 @@ def build_engine() -> Engine:
     return Engine(AgentBackend() if live else MockBackend())
 
 
+class EmbedRequest(BaseModel):
+    """Batch of texts for the local 1024-dim embedding worker."""
+
+    inputs: list[str] = Field(min_length=1, max_length=64)
+
+
+class EmbedResponse(BaseModel):
+    """One 1024-dim vector per input, preserving order."""
+
+    model: str
+    dim: int
+    embeddings: list[list[float]]
+
+
 app = FastAPI(title="LifeOS Laya System 1", version="1.0.0")
 engine: Engine = build_engine()
+embedder = build_embedder()
 
 
 def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
@@ -371,6 +388,22 @@ def classify(payload: ClassifyRequest) -> LayaDecision:
         raise HTTPException(status_code=422, detail=f"Missing state fields: {', '.join(missing)}")
     return engine.classify(payload.schema_name, payload.state, payload.category_candidates,
                            payload.asset_candidates)
+
+
+@app.post("/v1/embed", dependencies=[Depends(require_api_key)])
+def embed(payload: EmbedRequest) -> EmbedResponse:
+    """Embeds a batch of Arabic/English texts with the local ONNX worker."""
+    if any(not item.strip() for item in payload.inputs):
+        raise HTTPException(status_code=422, detail="inputs must not contain empty text")
+    try:
+        vectors = embedder.embed(payload.inputs)
+    except Exception as error:  # local model files/deps unavailable -> calm 503
+        raise HTTPException(
+            status_code=503, detail=f"embedding backend unavailable: {error}"
+        ) from error
+    if len(vectors) != len(payload.inputs) or any(len(v) != EMBEDDING_DIM for v in vectors):
+        raise HTTPException(status_code=503, detail="embedding backend returned invalid vectors")
+    return EmbedResponse(model=embedder.model_name, dim=EMBEDDING_DIM, embeddings=vectors)
 
 
 if __name__ == "__main__":
