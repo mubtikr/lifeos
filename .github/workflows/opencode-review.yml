@@ -107,7 +107,7 @@ jobs:
             echo "Trying reviewer model: $model"
             # --format json keeps tool output off stderr; --print-logs surfaces the
             # provider errors the formatted output hides.
-            opencode run --auto --format json --print-logs --log-level error --model "$model" "$prompt" >"$events" 2>"$errors" &
+            opencode run --auto --format json --print-logs --log-level ERROR --model "$model" "$prompt" >"$events" 2>"$errors" &
             pid=$!
             deadline=$((SECONDS + attempt_timeout_s))
             while kill -0 "$pid" 2>/dev/null; do

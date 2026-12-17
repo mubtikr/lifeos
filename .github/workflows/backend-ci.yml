@@ -13,6 +13,8 @@ on:
       - 'infra/**'
       - 'deploy/**'
       - '.github/workflows/backend-ci.yml'
+      - '!**/*.md'
+      - '!**/*.mdx'
   pull_request:
     paths:
       - 'backend/**'
@@ -20,6 +22,8 @@ on:
       - 'infra/**'
       - 'deploy/**'
       - '.github/workflows/backend-ci.yml'
+      - '!**/*.md'
+      - '!**/*.mdx'
   workflow_dispatch:
 
 concurrency:

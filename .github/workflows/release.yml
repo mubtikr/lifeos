@@ -25,6 +25,8 @@ on:
       - 'packages/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - '!**/*.md'
+      - '!**/*.mdx'
   workflow_dispatch:
     inputs:
       skip_release:
@@ -49,7 +51,7 @@ jobs:
   # ── 1. Phase-based SemVer from merged PRs since the last v* tag ───────────
   version:
     name: Compute next version (phase-based SemVer)
-    if: ${{ !contains(github.event.head_commit.message || '', '[skip release]') && inputs.skip_release != true }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[skip release]') }}
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.compute.outputs.release }}
@@ -106,7 +108,7 @@ jobs:
   tag:
     name: Sync pubspec + tag the release
     needs: version
-    if: ${{ needs.version.outputs.release == 'yes' }}
+    if: ${{ needs.version.outputs.release == 'yes' && (github.event_name != 'workflow_dispatch' || inputs.skip_release != true) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
