@@ -156,6 +156,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let knowledge = build_knowledge(&pool, &habits, &valkey_url).await?;
     let memory = start_memory(&pool, &valkey_url).await?;
     let ai_orchestrator = start_ai_orchestrator(&pool, &valkey_url).await?;
+    start_laya_calibration(&pool, &valkey_url).await?;
     let regimens = Arc::new(build_regimen_service(pool.clone()));
     spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
@@ -644,6 +645,51 @@ async fn start_ai_orchestrator(
         );
     }
     Ok(Some(service))
+}
+
+/// Builds the weekly Laya CPU calibration runtime (TASK-405 AC1) and spawns
+/// its apalis scheduler/worker. A missing `LAYA_SERVICE_URL` only disables the
+/// weekly fine-tuning pass with a warning; the rest of the backend is
+/// unaffected.
+async fn start_laya_calibration(
+    pool: &sqlx::PgPool,
+    valkey_url: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use lifeos_application::laya::calibration::WeeklyCalibrationService;
+    use lifeos_infrastructure::laya::{
+        spawn_laya_calibration_runtime, LayaCalibrationSettings, PgCalibrationSampleStore,
+    };
+
+    let Ok(base_url) = std::env::var("LAYA_SERVICE_URL") else {
+        tracing::info!("LAYA_SERVICE_URL not set; weekly Laya calibration disabled");
+        return Ok(());
+    };
+    let api_key = std::env::var("LAYA_API_KEY").unwrap_or_default();
+    let config = LayaClientConfig {
+        base_url,
+        api_key,
+        timeout: lifeos_infrastructure::laya::client::LAYA_TIMEOUT,
+        breaker: lifeos_infrastructure::laya::circuit_breaker::BreakerConfig::default(),
+    };
+    let trainer = match LayaClient::new(config) {
+        Ok(client) => client,
+        Err(error) => {
+            tracing::warn!(%error, "Laya client unavailable; weekly Laya calibration disabled");
+            return Ok(());
+        }
+    };
+    let service = Arc::new(WeeklyCalibrationService::new(
+        PgCalibrationSampleStore::new(pool.clone()),
+        trainer,
+    ));
+    let settings = LayaCalibrationSettings::from_env();
+    if let Err(error) = spawn_laya_calibration_runtime(settings, valkey_url, service).await {
+        tracing::warn!(
+            %error,
+            "Laya calibration runtime unavailable; weekly fine-tuning disabled"
+        );
+    }
+    Ok(())
 }
 
 /// Builds the memory engine and spawns its nightly off-peak consolidation
