@@ -230,6 +230,7 @@ impl From<RebalanceOutcome> for RebalanceResponse {
 
 /// `GET /api/v1/calendar/proposals` query parameters.
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ProposalListQuery {
     /// Optional status filter (`pending|approved|shifted|dismissed`).
     pub status: Option<String>,

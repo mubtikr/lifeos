@@ -23,6 +23,7 @@ use lifeos_domain::calendar_supervisor::{
     DEFAULT_TOP_SLOTS, SCAN_HORIZON_DAYS,
 };
 use lifeos_domain::connectors::calendar::BusyInterval;
+use lifeos_domain::health_habits::SleepNight;
 use lifeos_domain::identity::{ChronotypePreset, PillarKey};
 use lifeos_domain::prayer::{CalculationMethod, Coordinates, PrayerTimes, UtcOffsetSeconds};
 use lifeos_domain::priority::{
@@ -31,6 +32,7 @@ use lifeos_domain::priority::{
 use rust_decimal::Decimal;
 use uuid::Uuid;
 
+use crate::connectors::calendar::CalendarServiceError;
 use crate::connectors::ports::ConnectorClock;
 use crate::health_habits::ports::{DailyReadinessRepository, ReadinessWindowPort};
 
@@ -304,6 +306,7 @@ impl CalendarSupervisorService {
         proposal_id: Uuid,
     ) -> Result<ApprovedProposal, SupervisorServiceError> {
         let proposal = self.load_proposal(user_id, proposal_id).await?;
+        let mut transitioned_here = false;
         match proposal.status.as_str() {
             PROPOSAL_PENDING => {
                 let transitioned = self
@@ -311,7 +314,9 @@ impl CalendarSupervisorService {
                     .proposals
                     .transition_status(user_id, proposal_id, PROPOSAL_PENDING, PROPOSAL_APPROVED)
                     .await?;
-                if !transitioned {
+                if transitioned {
+                    transitioned_here = true;
+                } else {
                     let current = self.load_proposal(user_id, proposal_id).await?;
                     if current.status != PROPOSAL_APPROVED {
                         return Err(not_pending(&current.status, "approved"));
@@ -321,11 +326,38 @@ impl CalendarSupervisorService {
             PROPOSAL_APPROVED => {}
             other => return Err(not_pending(other, "approved")),
         }
-        let scheduled = self
+        let scheduled = match self
             .ports
             .calendar
             .write_approved(user_id, proposal_id)
-            .await?;
+            .await
+        {
+            Ok(scheduled) => scheduled,
+            Err(write_error) => {
+                // A failed provider write must not leave the proposal approved:
+                // roll back only when this call made the pending -> approved
+                // transition (an already-stamped replay is left untouched).
+                if transitioned_here {
+                    if let Err(revert_error) = self
+                        .ports
+                        .proposals
+                        .transition_status(
+                            user_id,
+                            proposal_id,
+                            PROPOSAL_APPROVED,
+                            PROPOSAL_PENDING,
+                        )
+                        .await
+                    {
+                        tracing::warn!(
+                            %revert_error,
+                            "failed to revert approval after a calendar write failure"
+                        );
+                    }
+                }
+                return Err(write_error.into());
+            }
+        };
         let proposal = self.load_proposal(user_id, proposal_id).await?;
         Ok(ApprovedProposal {
             proposal,
@@ -472,8 +504,7 @@ impl CalendarSupervisorService {
             {
                 let in_range =
                     proposal.proposed_end > range_start && proposal.proposed_start < range_end;
-                let shiftable = status == PROPOSAL_PENDING || proposal.external_event_id.is_none();
-                if in_range && shiftable {
+                if in_range {
                     active.push(proposal);
                 }
             }
@@ -483,10 +514,36 @@ impl CalendarSupervisorService {
                 .cmp(&right.proposed_start)
                 .then_with(|| left.id.cmp(&right.id))
         });
+        // Provider freebusy also reports LifeOS's own written blocks as busy;
+        // separate the owned windows so a scheduled [LifeOS] block is never
+        // mistaken for an external collision, while external events that
+        // overlap it still count (Doc 02 §2.4-16).
+        let events = self
+            .ports
+            .calendar
+            .events(user_id, now, now + Duration::days(SCAN_HORIZON_DAYS))
+            .await?;
+        let owned_intervals: Vec<(DateTime<Utc>, DateTime<Utc>)> = events
+            .iter()
+            .filter(|event| event.lifeos_event_id.is_some())
+            .map(|event| (event.start, event.end))
+            .collect();
+        let external_events: Vec<(DateTime<Utc>, DateTime<Utc>)> = events
+            .iter()
+            .filter(|event| event.lifeos_event_id.is_none())
+            .map(|event| (event.start, event.end))
+            .collect();
+        let external_busy = subtract_owned_busy(&context.busy, &owned_intervals);
         let collides = |proposal: &StoredProposal| {
-            context.busy.iter().any(|busy| {
-                busy.start < proposal.proposed_end && proposal.proposed_start < busy.end
-            })
+            let overlaps = |start: DateTime<Utc>, end: DateTime<Utc>| {
+                start < proposal.proposed_end && proposal.proposed_start < end
+            };
+            external_events
+                .iter()
+                .any(|(start, end)| overlaps(*start, *end))
+                || external_busy
+                    .iter()
+                    .any(|busy| overlaps(busy.start, busy.end))
         };
         let collision = active.iter().any(collides);
         let Some(trigger) = needs_rebalance(collision, context.readiness) else {
@@ -559,6 +616,20 @@ impl CalendarSupervisorService {
                 end: new_proposal.proposed_end,
                 calendar_id: None,
             });
+            // A written approved block is LifeOS-owned (Ownership Guardrail
+            // cleared): remove its old provider event so the slot is free once
+            // the new pending proposal is approved.
+            if let Some(external_event_id) = proposal.external_event_id.as_deref() {
+                match self
+                    .ports
+                    .calendar
+                    .delete_owned_event(user_id, external_event_id)
+                    .await
+                {
+                    Ok(()) | Err(CalendarServiceError::NotFound(_)) => {}
+                    Err(error) => return Err(error.into()),
+                }
+            }
             shifts.push(ShiftedProposal {
                 previous_id: proposal.id,
                 previous_status: PROPOSAL_SHIFTED.to_owned(),
@@ -654,14 +725,7 @@ impl CalendarSupervisorService {
             .load_window(user_id, today_local)
             .await
             .map_err(|error| SupervisorServiceError::Store(error.to_string()))?;
-        let sleep = window
-            .nights
-            .iter()
-            .rev()
-            .find_map(|night| {
-                SleepWindow::from_night_onset_wake(night.onset_minute, night.wake_minute)
-            })
-            .unwrap_or_else(SleepWindow::default_window);
+        let sleep = latest_sleep_window(&window.nights);
         let readiness = match self
             .ports
             .readiness
@@ -725,6 +789,59 @@ fn local_date_of(instant: DateTime<Utc>, utc_offset_seconds: i32) -> NaiveDate {
     let local_seconds = instant.timestamp() + i64::from(utc_offset_seconds);
     DateTime::<Utc>::from_timestamp(local_seconds, 0)
         .map_or_else(|| instant.date_naive(), |shifted| shifted.date_naive())
+}
+
+/// Picks the most recent night that carries both onset and wake minutes,
+/// independent of the query's row order (`ReadinessWindow::nights` has no
+/// ordering contract); falls back to the default sleep window.
+fn latest_sleep_window(nights: &[SleepNight]) -> SleepWindow {
+    nights
+        .iter()
+        .filter_map(|night| {
+            SleepWindow::from_night_onset_wake(night.onset_minute, night.wake_minute)
+                .map(|window| (night.date, window))
+        })
+        .max_by_key(|(date, _)| *date)
+        .map_or_else(SleepWindow::default_window, |(_, window)| window)
+}
+
+/// Removes LifeOS-owned event windows from provider busy intervals so only
+/// external busy coverage remains. Overlapping owned blocks are subtracted
+/// piecewise, preserving any external remainder.
+fn subtract_owned_busy(
+    busy: &[BusyInterval],
+    owned: &[(DateTime<Utc>, DateTime<Utc>)],
+) -> Vec<BusyInterval> {
+    let mut external = Vec::new();
+    for interval in busy {
+        let mut segments = vec![(interval.start, interval.end)];
+        for (owned_start, owned_end) in owned {
+            let mut remaining = Vec::new();
+            for (start, end) in segments {
+                if *owned_end <= start || *owned_start >= end {
+                    remaining.push((start, end));
+                    continue;
+                }
+                if *owned_start > start {
+                    remaining.push((start, *owned_start));
+                }
+                if *owned_end < end {
+                    remaining.push((*owned_end, end));
+                }
+            }
+            segments = remaining;
+        }
+        for (start, end) in segments {
+            if start < end {
+                external.push(BusyInterval {
+                    start,
+                    end,
+                    calendar_id: interval.calendar_id.clone(),
+                });
+            }
+        }
+    }
+    external
 }
 
 fn action_from_proposal(
@@ -821,6 +938,7 @@ fn rationale_for(
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
 
     use async_trait::async_trait;
@@ -941,6 +1059,8 @@ mod tests {
         writes: Mutex<u32>,
         inserts: Mutex<u32>,
         events: Mutex<Vec<CalendarEvent>>,
+        deleted: Mutex<Vec<String>>,
+        fail_writes: AtomicBool,
     }
 
     impl FakeGateway {
@@ -964,12 +1084,40 @@ mod tests {
             Ok(self.busy.lock().unwrap().clone())
         }
 
+        async fn events(
+            &self,
+            _user_id: Uuid,
+            _start: DateTime<Utc>,
+            _end: DateTime<Utc>,
+        ) -> Result<Vec<CalendarEvent>, CalendarServiceError> {
+            Ok(self.events.lock().unwrap().clone())
+        }
+
+        async fn delete_owned_event(
+            &self,
+            _user_id: Uuid,
+            provider_event_id: &str,
+        ) -> Result<(), CalendarServiceError> {
+            self.deleted
+                .lock()
+                .unwrap()
+                .push(provider_event_id.to_owned());
+            self.events
+                .lock()
+                .unwrap()
+                .retain(|event| event.provider_event_id.as_deref() != Some(provider_event_id));
+            Ok(())
+        }
+
         async fn write_approved(
             &self,
             user_id: Uuid,
             proposal_id: Uuid,
         ) -> Result<ScheduledEvent, CalendarServiceError> {
             *self.writes.lock().unwrap() += 1;
+            if self.fail_writes.load(Ordering::SeqCst) {
+                return Err(CalendarServiceError::NotConnected);
+            }
             let repo = self.repo.as_ref().unwrap();
             let existing = repo.find(user_id, proposal_id).await.unwrap().unwrap();
             if let Some(previous_id) = existing.external_event_id.as_deref() {
@@ -1796,5 +1944,166 @@ mod tests {
         let outcome = fixture.service.rebalance(USER, None).await.unwrap();
         assert!(outcome.triggered);
         assert!(outcome.shifts.is_empty());
+    }
+
+    // ------------------------------------------------------------------
+    // Bot-review regression tests: sleep ordering, write rollback, written
+    // approved blocks in Level 3 rebalance.
+    // ------------------------------------------------------------------
+
+    fn night(date: (i32, u32, u32), onset: Option<i16>, wake: Option<i16>) -> SleepNight {
+        SleepNight {
+            date: NaiveDate::from_ymd_opt(date.0, date.1, date.2).unwrap(),
+            restorative_minutes: 420,
+            deep_rem_minutes: 120,
+            onset_minute: onset,
+            wake_minute: wake,
+        }
+    }
+
+    #[test]
+    fn latest_sleep_window_picks_the_newest_valid_night_independently_of_order() {
+        let newest = night((2026, 12, 15), Some(22 * 60), Some(5 * 60));
+        let older = night((2026, 12, 14), Some(2 * 60), Some(3 * 60));
+        let window = latest_sleep_window(&[newest.clone(), older.clone()]);
+        assert_eq!(window.onset_minute, 22 * 60);
+        assert_eq!(window.wake_minute, 5 * 60);
+        let window = latest_sleep_window(&[older.clone(), newest.clone()]);
+        assert_eq!(window.onset_minute, 22 * 60);
+        // Newest night without onset/wake falls back to the newest valid one.
+        let mut incomplete = newest;
+        incomplete.onset_minute = None;
+        let window = latest_sleep_window(&[incomplete, older]);
+        assert_eq!(window.onset_minute, 2 * 60);
+        assert_eq!(latest_sleep_window(&[]), SleepWindow::default_window());
+    }
+
+    #[test]
+    fn subtract_owned_busy_keeps_only_external_portions() {
+        let h = |hour: u32| Utc.with_ymd_and_hms(2026, 12, 15, hour, 0, 0).unwrap();
+        let busy = vec![BusyInterval {
+            start: h(8),
+            end: h(10),
+            calendar_id: Some("primary".to_owned()),
+        }];
+        // Owned 8–9 leaves external 9–10.
+        let external = subtract_owned_busy(&busy, &[(h(8), h(9))]);
+        assert_eq!(external.len(), 1);
+        assert_eq!((external[0].start, external[0].end), (h(9), h(10)));
+        // Owned middle 8:30–9:30 splits external into two pieces.
+        let middle_start = h(8) + Duration::minutes(30);
+        let middle_end = h(9) + Duration::minutes(30);
+        let external = subtract_owned_busy(&busy, &[(middle_start, middle_end)]);
+        assert_eq!(external.len(), 2);
+        assert_eq!(external[0].start, h(8));
+        assert_eq!(external[0].end, middle_start);
+        assert_eq!(external[1].start, middle_end);
+        assert_eq!(external[1].end, h(10));
+        // Fully owned coverage leaves nothing external.
+        assert!(subtract_owned_busy(&busy, &[(h(7), h(11))]).is_empty());
+        // No owned windows leaves busy unchanged.
+        assert_eq!(subtract_owned_busy(&busy, &[]), busy);
+    }
+
+    #[tokio::test]
+    async fn approve_write_failure_reverts_proposal_to_pending() {
+        let fixture = default_fixture();
+        let proposed = fixture
+            .service
+            .propose(USER, command(CognitiveProfile::DeepCreative))
+            .await
+            .unwrap();
+        fixture.gateway.fail_writes.store(true, Ordering::SeqCst);
+        let error = fixture
+            .service
+            .approve(USER, proposed.proposal.id)
+            .await
+            .unwrap_err();
+        assert!(matches!(
+            error,
+            SupervisorServiceError::Calendar(CalendarServiceError::NotConnected)
+        ));
+        assert_eq!(
+            fixture.repo.all()[0].status,
+            PROPOSAL_PENDING,
+            "a failed provider write must roll the approval back"
+        );
+        fixture.gateway.fail_writes.store(false, Ordering::SeqCst);
+        let approved = fixture
+            .service
+            .approve(USER, proposed.proposal.id)
+            .await
+            .unwrap();
+        assert_eq!(approved.proposal.status, PROPOSAL_APPROVED);
+        assert_eq!(*fixture.gateway.inserts.lock().unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn rebalance_ignores_lifeos_owned_busy_and_detects_external_collisions_on_written_blocks()
+    {
+        let fixture = default_fixture();
+        let proposed = fixture
+            .service
+            .propose(USER, command(CognitiveProfile::DeepCreative))
+            .await
+            .unwrap();
+        let approved = fixture
+            .service
+            .approve(USER, proposed.proposal.id)
+            .await
+            .unwrap();
+        let provider_event_id = approved.event.provider_event_id.clone().unwrap();
+        // Provider freebusy reports our written LifeOS block as busy.
+        fixture.gateway.busy.lock().unwrap().push(BusyInterval {
+            start: proposed.proposal.proposed_start,
+            end: proposed.proposal.proposed_end,
+            calendar_id: Some("primary".to_owned()),
+        });
+
+        // Own busy only → the scheduled [LifeOS] block is not a collision.
+        let quiet = fixture.service.rebalance(USER, None).await.unwrap();
+        assert!(!quiet.triggered);
+        assert!(quiet.shifts.is_empty());
+
+        // An external meeting overlapping the written block is a collision.
+        fixture.gateway.events.lock().unwrap().push(CalendarEvent {
+            provider_event_id: Some("external-meeting".to_owned()),
+            calendar_id: Some("primary".to_owned()),
+            lifeos_event_id: None,
+            title: "Urgent external meeting".to_owned(),
+            start: proposed.proposal.proposed_start + Duration::minutes(15),
+            end: proposed.proposal.proposed_start + Duration::minutes(45),
+            notes: None,
+            location: None,
+            all_day: false,
+        });
+        let outcome = fixture.service.rebalance(USER, None).await.unwrap();
+        assert!(outcome.triggered);
+        assert_eq!(
+            outcome.reason.as_deref(),
+            Some("external calendar collision detected")
+        );
+        assert_eq!(outcome.shifts.len(), 1);
+        assert_eq!(outcome.shifts[0].previous_id, proposed.proposal.id);
+        assert_eq!(
+            outcome.shifts[0].proposal.status, PROPOSAL_PENDING,
+            "the rebalanced slot must be a fresh pending proposal"
+        );
+        assert_ne!(
+            outcome.shifts[0].proposal.proposed_start,
+            proposed.proposal.proposed_start
+        );
+        assert_eq!(
+            fixture.gateway.deleted.lock().unwrap().as_slice(),
+            [provider_event_id.as_str()],
+            "the old LifeOS-owned block is removed when shifted"
+        );
+        assert!(!fixture
+            .gateway
+            .events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|event| event.provider_event_id.as_deref() == Some(provider_event_id.as_str())));
     }
 }

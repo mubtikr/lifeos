@@ -6,9 +6,9 @@ pub mod service;
 
 pub use error::SupervisorServiceError;
 pub use ports::{
-    ApprovedProposalWriter, CalendarGateway, FocusCurveSource, FocusHistogramData,
-    NewSupervisorProposal, PrayerLocation, StoredProposal, SupervisorEventPublisher,
-    SupervisorProfile, SupervisorProfilePort, SupervisorProposalRepository, SupervisorRulesPort,
+    CalendarGateway, FocusCurveSource, FocusHistogramData, NewSupervisorProposal, PrayerLocation,
+    StoredProposal, SupervisorEventPublisher, SupervisorProfile, SupervisorProfilePort,
+    SupervisorProposalRepository, SupervisorRulesPort,
 };
 pub use service::{
     ApprovedProposal, CalendarSupervisorPorts, CalendarSupervisorService, ProposalOutcome,

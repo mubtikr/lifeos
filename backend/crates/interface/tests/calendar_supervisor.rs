@@ -406,13 +406,11 @@ async fn setup() -> Harness {
         vault,
         clock: Arc::clone(&clock),
     }));
-    let calendar_writer: Arc<dyn lifeos_application::calendar_supervisor::ApprovedProposalWriter> =
-        calendar.clone();
     let supervisor = Arc::new(CalendarSupervisorService::new(CalendarSupervisorPorts {
         proposals: Arc::new(PgSupervisorProposalRepository::new(pool.clone())),
         calendar: Arc::new(CalendarSupervisorCalendarGateway::new(
             provider,
-            calendar_writer,
+            Arc::clone(&calendar),
         )),
         profile: Arc::new(PgIdentityStore::new(pool.clone())),
         readiness: Arc::new(PgDailyReadinessRepository::new(pool.clone())),

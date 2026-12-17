@@ -5,12 +5,12 @@
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::calendar_supervisor::AutoRule;
-use lifeos_domain::connectors::calendar::BusyInterval;
+use lifeos_domain::connectors::calendar::{BusyInterval, CalendarEvent};
 use lifeos_domain::identity::PillarKey;
 use uuid::Uuid;
 
 use super::error::SupervisorServiceError;
-use crate::connectors::calendar::{CalendarService, CalendarServiceError, ScheduledEvent};
+use crate::connectors::calendar::{CalendarServiceError, ScheduledEvent};
 
 /// One `calendar_proposals` row as read back from storage.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,7 +92,9 @@ pub trait SupervisorProposalRepository: Send + Sync {
 }
 
 /// Narrow gateway over the two-way calendar (TASK-205B) service: freebusy
-/// reads for hard exclusions and the idempotent approved-proposal write.
+/// reads for hard exclusions, listed events to identify LifeOS-owned blocks,
+/// the idempotent approved-proposal write, and owned-event deletion for
+/// Level 3 ripple-reschedules.
 #[async_trait]
 pub trait CalendarGateway: Send + Sync {
     /// Busy blocks in `[start, end)` from the provider's `freebusy.query`.
@@ -102,34 +104,27 @@ pub trait CalendarGateway: Send + Sync {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<BusyInterval>, CalendarServiceError>;
+    /// Listed provider events in `[start, end)` (carries `lifeos_event_id`
+    /// ownership tags so LifeOS's own blocks can be told apart from external
+    /// busy intervals).
+    async fn events(
+        &self,
+        user_id: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<Vec<CalendarEvent>, CalendarServiceError>;
     /// Writes one approved proposal idempotently with its `lifeos_event_id`.
     async fn write_approved(
         &self,
         user_id: Uuid,
         proposal_id: Uuid,
     ) -> Result<ScheduledEvent, CalendarServiceError>;
-}
-
-/// Writes one approved proposal through the idempotent TASK-205B path.
-#[async_trait]
-pub trait ApprovedProposalWriter: Send + Sync {
-    /// Writes the approved proposal with its deterministic `lifeos_event_id`.
-    async fn write_approved(
+    /// Deletes one LifeOS-owned event (ownership guardrail enforced).
+    async fn delete_owned_event(
         &self,
         user_id: Uuid,
-        proposal_id: Uuid,
-    ) -> Result<ScheduledEvent, CalendarServiceError>;
-}
-
-#[async_trait]
-impl ApprovedProposalWriter for CalendarService {
-    async fn write_approved(
-        &self,
-        user_id: Uuid,
-        proposal_id: Uuid,
-    ) -> Result<ScheduledEvent, CalendarServiceError> {
-        self.schedule_proposal(user_id, proposal_id).await
-    }
+        provider_event_id: &str,
+    ) -> Result<(), CalendarServiceError>;
 }
 
 /// Weighted focus minutes per local hour plus observed telemetry days.

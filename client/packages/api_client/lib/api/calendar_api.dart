@@ -434,13 +434,13 @@ class CalendarApi {
   ///
   /// Parameters:
   ///
-  /// * [String] status (required):
+  /// * [String] status:
   ///   Optional status filter (`pending|approved|shifted|dismissed`).
-  Future<Response> listCalendarProposalsWithHttpInfo(
-    String status,
-  ) async {
+  Future<Response> listCalendarProposalsWithHttpInfo({
+    String? status,
+  }) async {
     // ignore: prefer_const_declarations
-    final path = r'/api/v1/calendar/proposals'.replaceAll('{status}', status);
+    final path = r'/api/v1/calendar/proposals';
 
     // ignore: prefer_final_locals
     Object? postBody;
@@ -448,6 +448,10 @@ class CalendarApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    if (status != null) {
+      queryParams.addAll(_queryParams('', 'status', status));
+    }
 
     const contentTypes = <String>[];
 
@@ -466,13 +470,13 @@ class CalendarApi {
   ///
   /// Parameters:
   ///
-  /// * [String] status (required):
+  /// * [String] status:
   ///   Optional status filter (`pending|approved|shifted|dismissed`).
-  Future<ProposalListResponse?> listCalendarProposals(
-    String status,
-  ) async {
+  Future<ProposalListResponse?> listCalendarProposals({
+    String? status,
+  }) async {
     final response = await listCalendarProposalsWithHttpInfo(
-      status,
+      status: status,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
