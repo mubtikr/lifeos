@@ -73,3 +73,18 @@ pub struct ClassifyPayload<'a> {
     pub category_candidates: &'a [String],
     pub asset_candidates: &'a [String],
 }
+
+/// One confirmed training row sent to `POST /v1/train` (TASK-405).
+#[derive(Debug, Serialize)]
+pub struct TrainRow<'a> {
+    pub schema_name: &'a str,
+    pub state_json: &'a serde_json::Value,
+    pub predicted_label: Option<&'a str>,
+    pub confirmed_label: Option<&'a str>,
+}
+
+/// Wire envelope for `POST /v1/train`.
+#[derive(Debug, Serialize)]
+pub struct TrainPayload<'a> {
+    pub rows: Vec<TrainRow<'a>>,
+}

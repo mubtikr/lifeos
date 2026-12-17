@@ -15,6 +15,7 @@ import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
+import 'package:lifeos_app/features/war_room/presentation/war_room_screen.dart';
 
 /// Typed route table with the first-run gate (Doc 07 §6.1) and the
 /// platform-capability matrix (Doc 09 v3.8, TASK-010): a fresh install opens
@@ -104,6 +105,10 @@ class AppRouter {
     },
     routes: [
       GoRoute(path: '/', builder: (context, state) => const TodayNavShell()),
+      GoRoute(
+        path: '/war-room',
+        builder: (context, state) => const WarRoomScreen(),
+      ),
       GoRoute(
         path: '/intro',
         builder: (context, state) => const FirstRunScreen(),

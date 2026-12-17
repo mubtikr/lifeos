@@ -8,6 +8,7 @@ pub mod finance;
 pub mod health_habits;
 pub mod identity;
 pub mod knowledge;
+pub mod laya;
 pub mod memory;
 pub mod notifications;
 pub mod prayer;

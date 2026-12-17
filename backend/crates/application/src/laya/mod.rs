@@ -1,5 +1,7 @@
 //! Laya System 1 ports, cold-start gate and feedback store (TASK-201, Doc 04 §2).
 
+pub mod calibration;
+
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;

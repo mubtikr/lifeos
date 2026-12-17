@@ -33,3 +33,22 @@ container image sets `fastembed` by default),
 documented 1024-dim alternative). When the live model files are unavailable the
 endpoint answers `503 application/problem+json`. Embedding tests live in
 `tests/test_embeddings.py` and run with the same pytest command above.
+
+## Weekly CPU fine-tuning & conformal calibration (TASK-405)
+
+`POST /v1/train` (same `X-API-Key` auth) takes
+`{rows: [{schema_name, state_json, predicted_label, confirmed_label}]}` — the
+backend's weekly apalis job sends a user's untrained confirmed
+`laya_feedback_samples` once >=150 exist — and returns
+`{promoted, checkpoint_version, reason, report, smoke}`.
+
+Each call runs local `agent.fit` / `agent.calibrate` on CPU (~34 s, $0 GPU),
+writes the checkpoint (`heads.npz` + `calibration.json` + `manifest.json`) to a
+staging directory under `LAYA_CHECKPOINT_DIR` (default `./laya-checkpoints`),
+verifies the SHA-256 manifest, runs the smoke-classification gate on a held-out
+slice, and atomically flips the `current` symlink to the new `versions/vNNNN`
+directory. On any failure the previously served checkpoint stays current
+(`promoted=false`) — rollback safety. The backend marks rows
+`used_in_training = true` only after `promoted=true`.
+
+Env: `LAYA_CHECKPOINT_DIR`, `LAYA_MIN_TRAIN_ROWS` (default 150).

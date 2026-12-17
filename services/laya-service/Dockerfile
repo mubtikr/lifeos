@@ -12,7 +12,7 @@ RUN groupadd --system laya && useradd --system --gid laya laya
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py healthcheck.py embeddings.py .
+COPY main.py healthcheck.py embeddings.py training.py .
 
 USER laya
 

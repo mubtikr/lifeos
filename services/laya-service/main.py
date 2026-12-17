@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from embeddings import EMBEDDING_DIM, build_embedder
+from training import build_training_pipeline
 
 BUCKETS = ("essential_need", "business_investment", "self_growth", "charity_family",
            "lifestyle_want", "internal_transfer", "debt_reimbursable")
@@ -332,9 +333,35 @@ class EmbedResponse(BaseModel):
     embeddings: list[list[float]]
 
 
+class TrainRow(BaseModel):
+    """One confirmed feedback row from `laya_feedback_samples` (TASK-405)."""
+
+    schema_name: str
+    state_json: dict[str, Any]
+    predicted_label: str | None = None
+    confirmed_label: str | None = None
+
+
+class TrainRequest(BaseModel):
+    """Weekly local fine-tuning batch (>=150 confirmed rows expected)."""
+
+    rows: list[TrainRow] = Field(min_length=1)
+
+
+class TrainResponse(BaseModel):
+    """Outcome of one fit/calibrate/smoke/promote pass."""
+
+    promoted: bool
+    checkpoint_version: str | None = None
+    reason: str | None = None
+    report: dict[str, Any] = Field(default_factory=dict)
+    smoke: dict[str, Any] = Field(default_factory=dict)
+
+
 app = FastAPI(title="LifeOS Laya System 1", version="1.0.0")
 engine: Engine = build_engine()
 embedder = build_embedder()
+training_pipeline = build_training_pipeline()
 
 
 def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
@@ -373,8 +400,12 @@ async def live() -> dict[str, str]:
 
 @app.get("/health/ready")
 async def ready() -> JSONResponse:
-    """Readiness."""
-    return JSONResponse({"status": "ready", "backend": os.environ.get("LAYA_MODEL_BACKEND", "mock")})
+    """Readiness (reports the serving calibration checkpoint when present)."""
+    return JSONResponse({
+        "status": "ready",
+        "backend": os.environ.get("LAYA_MODEL_BACKEND", "mock"),
+        "checkpoint": training_pipeline.current_version,
+    })
 
 
 @app.post("/v1/classify", dependencies=[Depends(require_api_key)])
@@ -388,6 +419,19 @@ def classify(payload: ClassifyRequest) -> LayaDecision:
         raise HTTPException(status_code=422, detail=f"Missing state fields: {', '.join(missing)}")
     return engine.classify(payload.schema_name, payload.state, payload.category_candidates,
                            payload.asset_candidates)
+
+
+@app.post("/v1/train", dependencies=[Depends(require_api_key)])
+def train(payload: TrainRequest) -> TrainResponse:
+    """Weekly local Laya CPU fine-tuning + conformal calibration (TASK-405).
+
+    Runs ``agent.fit`` / ``agent.calibrate`` on CPU (~34s, $0 GPU), verifies
+    the checkpoint manifest, smoke-classifies a held-out slice, and atomically
+    promotes the calibrated checkpoint. On any failure the previously served
+    checkpoint stays active and ``promoted`` is false.
+    """
+    rows = [row.model_dump() for row in payload.rows]
+    return TrainResponse(**training_pipeline.train(rows))
 
 
 @app.post("/v1/embed", dependencies=[Depends(require_api_key)])
