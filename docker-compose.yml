@@ -66,6 +66,64 @@ services:
       - RESEND_API_KEY
       - EMAIL_FROM
       - PUBLIC_APP_URL
+      # Push notifications (TASK-202) — the APNS_* block is all-or-nothing.
+      - APNS_KEY_ID
+      - APNS_TEAM_ID
+      - APNS_KEY_P8_B64
+      - APNS_ENVIRONMENT
+      # Object storage (Memory Strip photo uploads).
+      - S3_ENDPOINT
+      - S3_ACCESS_KEY_ID
+      - S3_SECRET_ACCESS_KEY
+      - S3_BUCKET
+      - S3_REGION
+      # Google Calendar connector (TASK-205B).
+      - GOOGLE_OAUTH_CLIENT_ID
+      - GOOGLE_OAUTH_CLIENT_SECRET
+      - GOOGLE_OAUTH_REDIRECT_URI
+      - GOOGLE_OAUTH_AUTH_URL
+      - GOOGLE_OAUTH_TOKEN_URL
+      - GOOGLE_CALENDAR_API_BASE
+      # System 1 Laya service (TASK-201 / 405 / 406).
+      - LAYA_SERVICE_URL
+      - LAYA_API_KEY
+      - LAYA_CALIBRATION_HOUR_UTC
+      # System 2 gateway (TASK-404).
+      - LITELLM_BASE_URL
+      - LITELLM_MASTER_KEY
+      - SYSTEM2_PROVIDER
+      - SYSTEM2_DEFAULT_MODEL
+      - AI_WEEKLY_REVIEW_HOUR_UTC
+      - SYSTEM2_FIVE_HOUR_TOKEN_CAP
+      - SYSTEM2_WEEK_TOKEN_CAP
+      - SYSTEM2_MONTH_TOKEN_CAP
+      # Web search (TASK-402A).
+      - BRAVE_SEARCH_API_KEY
+      - SEARXNG_BASE_URL
+      # Connectors (TASK-205A).
+      - CLICKUP_API_BASE_URL
+      - CONNECTORS_SYNC_INTERVAL_SECS
+      - CONNECTORS_RATE_LIMIT_PER_MIN
+      - CONNECTORS_RETRY_ATTEMPTS
+      # Background-runtime tuning knobs (code defaults apply when unset).
+      - HABIT_SCAN_INTERVAL_SECS
+      - REGIMEN_SCAN_INTERVAL_SECS
+      - SPIRITUAL_SCAN_INTERVAL_SECS
+      - MEMORY_CONSOLIDATION_HOUR
+      - MEMORY_CONSOLIDATION_TICK_SECS
+      - KNOWLEDGE_AUDIT_INTERVAL_SECS
+      - KNOWLEDGE_SEARCH_TIMEOUT_MS
+      - KNOWLEDGE_JOB_RETRY_ATTEMPTS
+      - NOTIFICATIONS_STREAM_KEY
+      - NOTIFICATIONS_CONSUMER_GROUP
+      - NOTIFICATIONS_CONSUMER_NAME
+      - MCP_TOOL_TIMEOUT_SECS
+      - MCP_TASKS_TIMEOUT_SECS
+      - MCP_METRIC_POLL_TICK_SECS
+      - MCP_SUBSCRIPTION_MAX_RECONNECTS
+      - MCP_EMBED_TOP_K
+      - MCP_APPROVAL_TTL_HOURS
+      - MCP_RETRY_ATTEMPTS
     ports:
       - "${LIFEOS_API_HOST_PORT:-8080}:8080"
     depends_on:
