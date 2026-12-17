@@ -932,6 +932,423 @@
         ]
       }
     },
+    "/api/v1/calendar/proposals": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`GET /api/v1/calendar/proposals?status=`: list the user's proposals.",
+        "operationId": "list_calendar_proposals",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Optional status filter (`pending|approved|shifted|dismissed`).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/proposals`: Level 1 propose — scores the next 7\ndays and persists a pending proposal (never writes external calendar\nunless an opt-in Level 2 protective rule auto-blocks).",
+        "operationId": "propose_calendar_slot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/proposals/{proposal_id}/approve": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/proposals/{proposal_id}/approve`: approve a\npending proposal and write the idempotent `[LifeOS]` event (AC2).",
+        "operationId": "approve_calendar_proposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "description": "Calendar proposal UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mandatory deduplication key (Doc 07 §3.1-3)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveProposalResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/proposals/{proposal_id}/dismiss": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/proposals/{proposal_id}/dismiss`: Level 1 card\n`[Dismiss]`.",
+        "operationId": "dismiss_calendar_proposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "description": "Calendar proposal UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/proposals/{proposal_id}/shift": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/proposals/{proposal_id}/shift`: Level 1 card\n`[Shift Time]` — re-scores to the next optimal slot.",
+        "operationId": "shift_calendar_proposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "description": "Calendar proposal UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftProposalResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/rebalance": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "`POST /api/v1/calendar/rebalance`: Level 3 Day Rebalance Plan on external\ncollision or Readiness < 50%.",
+        "operationId": "rebalance_calendar_day",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebalanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebalanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/connectors/clickup/webhook/{connector_id}": {
       "post": {
         "tags": [
@@ -7604,6 +8021,24 @@
           }
         }
       },
+      "ApproveProposalResponse": {
+        "type": "object",
+        "description": "Result of approving a proposal.",
+        "required": [
+          "proposal",
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/CalendarEventDto",
+            "description": "The created (or idempotently reused) provider event."
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ProposalDto",
+            "description": "The proposal after the transition and idempotent write."
+          }
+        }
+      },
       "AuthorizeUrlResponse": {
         "type": "object",
         "description": "Consent URL plus the state nonce.",
@@ -11234,6 +11669,163 @@
           }
         }
       },
+      "ProposalCreatedResponse": {
+        "type": "object",
+        "description": "Result of proposing a slot.",
+        "required": [
+          "proposal",
+          "candidates",
+          "auto_blocked"
+        ],
+        "properties": {
+          "auto_blocked": {
+            "type": "boolean",
+            "description": "True when an opt-in Level 2 protective rule auto-blocked the slot."
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoredSlotDto"
+            },
+            "description": "Ranked alternative slots."
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ProposalDto",
+            "description": "The persisted proposal."
+          }
+        }
+      },
+      "ProposalDto": {
+        "type": "object",
+        "description": "One `calendar_proposals` row shown as a Schedule Proposal Card.",
+        "required": [
+          "id",
+          "source_module",
+          "title",
+          "proposed_start",
+          "proposed_end",
+          "status"
+        ],
+        "properties": {
+          "cognitive_profile": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cognitive profile used to score the slot."
+          },
+          "external_event_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Provider event id after a calendar write."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Proposal id (deterministic `lifeos_event_id` seed)."
+          },
+          "lifeos_event_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Canonical `lifeos:<uuid>` ownership tag once written."
+          },
+          "proposed_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Proposed end instant (UTC)."
+          },
+          "proposed_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Proposed start instant (UTC)."
+          },
+          "rationale": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why this slot was chosen (card copy)."
+          },
+          "source_module": {
+            "type": "string",
+            "description": "Module that produced the proposal."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle status (`pending|approved|shifted|dismissed`)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Proposed event title (prefixed `[LifeOS]` for Level 2 auto-blocks)."
+          }
+        }
+      },
+      "ProposalListResponse": {
+        "type": "object",
+        "description": "Result of listing proposals.",
+        "required": [
+          "proposals"
+        ],
+        "properties": {
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalDto"
+            },
+            "description": "Proposals in proposed-start order."
+          }
+        }
+      },
+      "ProposeProposalRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/calendar/proposals` body: Level 1 schedule proposal request.",
+        "required": [
+          "source_module",
+          "title",
+          "cognitive_profile"
+        ],
+        "properties": {
+          "cognitive_profile": {
+            "type": "string",
+            "description": "One of `deep_creative`, `operational_work`, `light_admin`,\n`physical_errand`, `social_relational`."
+          },
+          "duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Action duration in minutes (15-minute multiple, 15..=480; default 60).",
+            "minimum": 0
+          },
+          "goal_impact": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional GoalImpact as an exact decimal string (0.1–1.0)."
+          },
+          "pillar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional pillar key (`deen`, `business`, `career`, `health`,\n`finance`, `family`, `growth`)."
+          },
+          "source_module": {
+            "type": "string",
+            "description": "Module that produced the action (e.g. `time_focus`, `finance_assets`)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Action title shown on the Schedule Proposal Card."
+          }
+        }
+      },
       "PutGoalsRequest": {
         "type": "object",
         "description": "`PUT /api/v1/identity/goals` body.",
@@ -11453,6 +12045,66 @@
           "sleep_hours": {
             "type": "string",
             "description": "Average weekly sleep hours, decimal string."
+          }
+        }
+      },
+      "RebalanceRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/calendar/rebalance` body.",
+        "properties": {
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional `YYYY-MM-DD` local day inside the 7-day horizon (defaults to\nthe next 24 hours from now)."
+          }
+        }
+      },
+      "RebalanceResponse": {
+        "type": "object",
+        "description": "Day Rebalance Plan outcome.",
+        "required": [
+          "triggered",
+          "shifts"
+        ],
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable trigger reason when triggered."
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RebalanceShiftDto"
+            },
+            "description": "Shifted pending proposals."
+          },
+          "triggered": {
+            "type": "boolean",
+            "description": "Whether a collision or Readiness < 50% triggered the plan."
+          }
+        }
+      },
+      "RebalanceShiftDto": {
+        "type": "object",
+        "description": "One shifted entry of a Day Rebalance Plan.",
+        "required": [
+          "previous_proposal_id",
+          "proposal"
+        ],
+        "properties": {
+          "previous_proposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Proposal whose slot was replaced."
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ProposalDto",
+            "description": "The new pending proposal at the next optimal slot."
           }
         }
       },
@@ -12108,6 +12760,52 @@
           }
         }
       },
+      "ScoredSlotDto": {
+        "type": "object",
+        "description": "One ranked alternative slot from the Optimal Slot Scorer.",
+        "required": [
+          "start",
+          "end",
+          "curve_fit",
+          "readiness_fit",
+          "compatibility",
+          "total"
+        ],
+        "properties": {
+          "compatibility": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Combined compatibility after clustering/context adjustments (0–100).",
+            "minimum": 0
+          },
+          "curve_fit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Curve compatibility for the profile (0–100).",
+            "minimum": 0
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Slot end instant (UTC)."
+          },
+          "readiness_fit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Readiness compatibility for the profile (0–100).",
+            "minimum": 0
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Slot start instant (UTC), aligned to the 15-minute grid."
+          },
+          "total": {
+            "type": "string",
+            "description": "PriorityScore-weighted ranking total (exact decimal string)."
+          }
+        }
+      },
       "SearchHitDto": {
         "type": "object",
         "description": "One web-search hit.",
@@ -12128,6 +12826,38 @@
           "url": {
             "type": "string",
             "description": "URL."
+          }
+        }
+      },
+      "ShiftProposalResponse": {
+        "type": "object",
+        "description": "Result of shifting a proposal to the next optimal slot.",
+        "required": [
+          "previous_proposal_id",
+          "previous_status",
+          "proposal",
+          "candidates"
+        ],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoredSlotDto"
+            },
+            "description": "Ranked alternative slots for the new proposal."
+          },
+          "previous_proposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The proposal whose slot was replaced."
+          },
+          "previous_status": {
+            "type": "string",
+            "description": "Status the previous proposal moved to (`shifted`)."
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ProposalDto",
+            "description": "The new pending proposal."
           }
         }
       },

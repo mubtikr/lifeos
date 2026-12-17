@@ -4,6 +4,7 @@
 
 pub mod ai_orchestrator;
 pub mod auth;
+pub mod calendar_supervisor;
 pub mod connectors;
 pub mod finance;
 pub mod health_habits;

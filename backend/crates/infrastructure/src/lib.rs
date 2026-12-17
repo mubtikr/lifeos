@@ -9,6 +9,7 @@ use sqlx::PgPool;
 
 pub mod ai_orchestrator;
 pub mod auth;
+pub mod calendar_supervisor;
 pub mod connectors;
 pub mod db;
 pub mod finance;
