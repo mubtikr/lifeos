@@ -50,6 +50,15 @@
 		A10600000000000000000939 /* LaserSyncWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000940 /* LaserSyncWatcher.swift */; };
 		A10600000000000000000941 /* DriftBannerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000942 /* DriftBannerWindowController.swift */; };
 		A10600000000000000000944 /* DriftInterceptorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10600000000000000000943 /* DriftInterceptorTests.swift */; };
+		A50400000000000000000002 /* McpBridgeEnvelope.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000001 /* McpBridgeEnvelope.swift */; };
+		A50400000000000000000004 /* McpStdioServerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000003 /* McpStdioServerRegistry.swift */; };
+		A50400000000000000000006 /* McpJsonRpcProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000005 /* McpJsonRpcProcess.swift */; };
+		A50400000000000000000008 /* McpBridgeExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000007 /* McpBridgeExecutor.swift */; };
+		A5040000000000000000000A /* MacSensoryAndMcpServiceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000009 /* MacSensoryAndMcpServiceHost.swift */; };
+		A5040000000000000000000C /* McpBridgeSocketLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5040000000000000000000B /* McpBridgeSocketLink.swift */; };
+		A5040000000000000000000E /* McpBridgeSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5040000000000000000000D /* McpBridgeSetup.swift */; };
+		A50400000000000000000010 /* MacSensoryAndMcpService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5040000000000000000000F /* MacSensoryAndMcpService.g.swift */; };
+		A50400000000000000000012 /* McpBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000011 /* McpBridgeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -124,6 +133,15 @@
 		A10600000000000000000940 /* LaserSyncWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LaserSyncWatcher.swift; path = "Telemetry/LaserSyncWatcher.swift"; sourceTree = "<group>"; };
 		A10600000000000000000942 /* DriftBannerWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DriftBannerWindowController.swift; path = "Telemetry/DriftBannerWindowController.swift"; sourceTree = "<group>"; };
 		A10600000000000000000943 /* DriftInterceptorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftInterceptorTests.swift; sourceTree = "<group>"; };
+		A50400000000000000000001 /* McpBridgeEnvelope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpBridgeEnvelope.swift"; sourceTree = "<group>"; };
+		A50400000000000000000003 /* McpStdioServerRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpStdioServerRegistry.swift"; sourceTree = "<group>"; };
+		A50400000000000000000005 /* McpJsonRpcProcess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpJsonRpcProcess.swift"; sourceTree = "<group>"; };
+		A50400000000000000000007 /* McpBridgeExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpBridgeExecutor.swift"; sourceTree = "<group>"; };
+		A50400000000000000000009 /* MacSensoryAndMcpServiceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MacSensoryAndMcpServiceHost.swift"; sourceTree = "<group>"; };
+		A5040000000000000000000B /* McpBridgeSocketLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpBridgeSocketLink.swift"; sourceTree = "<group>"; };
+		A5040000000000000000000D /* McpBridgeSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpBridgeSetup.swift"; sourceTree = "<group>"; };
+		A5040000000000000000000F /* MacSensoryAndMcpService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/MacSensoryAndMcpService.g.swift"; sourceTree = "<group>"; };
+		A50400000000000000000011 /* McpBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpBridgeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +168,7 @@
 			children = (
 				331C80D7294CF71000263BE5 /* RunnerTests.swift */,
 				A10600000000000000000927 /* TelemetryTests.swift */,
+				A50400000000000000000011 /* McpBridgeTests.swift */,
 				A10600000000000000000943 /* DriftInterceptorTests.swift */,
 			);
 			path = RunnerTests;
@@ -170,6 +189,7 @@
 			isa = PBXGroup;
 			children = (
 				33FAB671232836740065AC1E /* Runner */,
+				A50400000000000000000020 /* McpBridge */,
 				33CEB47122A05771004F2AC0 /* Flutter */,
 				331C80D6294CF71000263BE5 /* RunnerTests */,
 				33CC10EE2044A3C60003C045 /* Products */,
@@ -255,6 +275,21 @@
 				A10600000000000000000942 /* DriftBannerWindowController.swift */,
 			);
 			name = Telemetry;
+			sourceTree = "<group>";
+		};
+		A50400000000000000000020 /* McpBridge */ = {
+			isa = PBXGroup;
+			children = (
+				A50400000000000000000001 /* McpBridgeEnvelope.swift */,
+				A50400000000000000000003 /* McpStdioServerRegistry.swift */,
+				A50400000000000000000005 /* McpJsonRpcProcess.swift */,
+				A50400000000000000000007 /* McpBridgeExecutor.swift */,
+				A50400000000000000000009 /* MacSensoryAndMcpServiceHost.swift */,
+				A5040000000000000000000B /* McpBridgeSocketLink.swift */,
+				A5040000000000000000000D /* McpBridgeSetup.swift */,
+				A5040000000000000000000F /* MacSensoryAndMcpService.g.swift */,
+			);
+			path = McpBridge;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -444,6 +479,7 @@
 				331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */,
 				A10600000000000000000928 /* TelemetryTests.swift in Sources */,
 				A10600000000000000000944 /* DriftInterceptorTests.swift in Sources */,
+				A50400000000000000000012 /* McpBridgeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -452,6 +488,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
+				A50400000000000000000002 /* McpBridgeEnvelope.swift in Sources */,
+				A50400000000000000000004 /* McpStdioServerRegistry.swift in Sources */,
+				A50400000000000000000006 /* McpJsonRpcProcess.swift in Sources */,
+				A50400000000000000000008 /* McpBridgeExecutor.swift in Sources */,
+				A5040000000000000000000A /* MacSensoryAndMcpServiceHost.swift in Sources */,
+				A5040000000000000000000C /* McpBridgeSocketLink.swift in Sources */,
+				A5040000000000000000000E /* McpBridgeSetup.swift in Sources */,
+				A50400000000000000000010 /* MacSensoryAndMcpService.g.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				A10600000000000000000902 /* MacTelemetryService.g.swift in Sources */,
