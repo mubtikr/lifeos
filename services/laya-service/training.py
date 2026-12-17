@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import shutil
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -125,26 +126,48 @@ def _group_rows(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     return grouped
 
 
-def _smoke_slice(grouped: dict[str, list[dict[str, Any]]], limit: int = SMOKE_ROWS) -> list[dict[str, Any]]:
-    """Deterministic held-out slice: the last rows per schema, capped."""
-    picked: list[dict[str, Any]] = []
+def _split_smoke(
+    grouped: dict[str, list[dict[str, Any]]], limit: int = SMOKE_ROWS
+) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+    """Splits rows into a training set and a deterministic held-out smoke set.
+
+    The held-out rows are selected by index (the final row of every schema
+    group with >=2 rows, then earlier rows up to ``limit``) and are NEVER
+    passed to ``fit_and_calibrate`` — the smoke gate classifies rows the
+    candidate checkpoint has not trained on.
+    """
+    held_out: dict[str, set[int]] = {}
+    count = 0
     for schema in sorted(grouped):
         rows = grouped[schema]
-        if len(rows) < 2:
-            continue
-        # Never train on the final row of a schema group we smoke-test.
-        picked.append(rows[-1])
-    remaining = limit - len(picked)
-    if remaining > 0:
-        for schema in sorted(grouped):
-            rows = grouped[schema]
-            for row in rows[:-1]:
-                if remaining <= 0:
-                    break
-                if row not in picked:
-                    picked.append(row)
-                    remaining -= 1
-    return picked[:limit]
+        indices: set[int] = set()
+        if len(rows) >= 2:
+            indices.add(len(rows) - 1)
+            count += 1
+        held_out[schema] = indices
+    for schema in sorted(grouped):
+        rows = grouped[schema]
+        for index in range(len(rows) - 1):
+            if count >= limit:
+                break
+            if index not in held_out[schema]:
+                held_out[schema].add(index)
+                count += 1
+        if count >= limit:
+            break
+    train: dict[str, list[dict[str, Any]]] = {}
+    smoke: list[dict[str, Any]] = []
+    for schema in sorted(grouped):
+        rows = grouped[schema]
+        keep: list[dict[str, Any]] = []
+        for index, row in enumerate(rows):
+            if index in held_out[schema]:
+                smoke.append(row)
+            else:
+                keep.append(row)
+        if keep:
+            train[schema] = keep
+    return train, smoke
 
 
 class MockTrainingBackend:
@@ -275,6 +298,10 @@ class TrainingPipeline:
         else:
             self._backend = MockTrainingBackend()
         self._current_version = self._discover_current()
+        # FastAPI runs the sync /v1/train handler in a threadpool: serialize
+        # the whole fit -> verify -> smoke -> promote pass so concurrent
+        # requests never share backend state or collide on version numbers.
+        self._lock = threading.Lock()
 
     @property
     def current_version(self) -> str | None:
@@ -328,7 +355,11 @@ class TrainingPipeline:
         self._current_version = version
 
     def train(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
-        """Runs fit → verify → smoke → promote; never raises on training failure."""
+        """Serializes one fit → verify → smoke → promote pass; never raises."""
+        with self._lock:
+            return self._train_locked(rows)
+
+    def _train_locked(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
         staging: Path | None = None
         try:
             grouped = _group_rows(rows)
@@ -341,11 +372,20 @@ class TrainingPipeline:
                     smoke={"passed": False, "checked": 0},
                 ).as_dict()
 
+            train_grouped, smoke_rows = _split_smoke(grouped)
+            if not smoke_rows:
+                return TrainingOutcome(
+                    promoted=False,
+                    checkpoint_version=self._current_version,
+                    reason="smoke_unavailable",
+                    smoke={"passed": False, "checked": 0},
+                ).as_dict()
+
             self._root.mkdir(parents=True, exist_ok=True)
             staging = self._root / f"staging-{int(time.time() * 1000)}-{os.getpid()}"
             staging.mkdir(parents=True, exist_ok=False)
             try:
-                report = self._backend.fit_and_calibrate(grouped, staging)
+                report = self._backend.fit_and_calibrate(train_grouped, staging)
                 verify_manifest(staging)
             except Exception as error:  # noqa: BLE001 — any fit/verify failure rolls back
                 shutil.rmtree(staging, ignore_errors=True)
@@ -356,7 +396,6 @@ class TrainingPipeline:
                     smoke={"passed": False, "checked": 0},
                 ).as_dict()
 
-            smoke_rows = _smoke_slice(grouped)
             smoke = self._run_smoke(smoke_rows)
             if not smoke["passed"]:
                 shutil.rmtree(staging, ignore_errors=True)

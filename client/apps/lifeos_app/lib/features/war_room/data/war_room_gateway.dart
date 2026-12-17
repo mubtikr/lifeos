@@ -59,7 +59,8 @@ class WarRoomGateway {
 
   /// System 2 context: briefing, latest weekly review, linked notes and
   /// ClickUp tasks. Each source degrades independently; the inspector shows
-  /// whatever is available.
+  /// whatever is available — an all-empty result is a valid fresh-user state
+  /// (the controller chooses the Empty face), never a network error.
   Future<WarRoomInspectorData> fetchInspector() async {
     final briefing = await _briefingMessage();
     final review = await _latestReview();
@@ -68,9 +69,6 @@ class WarRoomGateway {
       ...await _memoryNotes(),
     ];
     final tasks = await _clickupTasks();
-    if (briefing == null && review == null && notes.isEmpty && tasks.isEmpty) {
-      throw const GatewayNetwork();
-    }
     return WarRoomInspectorData(
       briefingMessage: briefing,
       linkedNotes: notes,

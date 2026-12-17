@@ -291,6 +291,8 @@ void main() {
       find.text('User prefers focused mornings before 10:00'),
       findsNWidgets(2),
     );
+    // Knowledge items/books appear alongside memory facts in the timeline.
+    expect(find.text('The Effective Executive'), findsNWidgets(2));
 
     await _pump(
       tester,
@@ -353,6 +355,22 @@ void main() {
     await _pump(tester, warRoomPopulated(), surface: const Size(1024, 900));
     expect(find.byType(WarRoomMinWidthNotice), findsNothing);
     expect(find.byType(WarRoomLeftRail), findsOneWidget);
+  });
+
+  testWidgets('week Actual telemetry bars have a real non-zero width', (
+    tester,
+  ) async {
+    await _pump(tester, warRoomPopulated());
+    final bars = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          (widget.decoration as BoxDecoration?)?.color ==
+              LifeOSTokens.pillarHighlight,
+    );
+    final widths = [
+      for (final element in bars.evaluate()) element.size!.width,
+    ];
+    expect(widths.where((width) => width > 0).length, greaterThanOrEqualTo(7));
   });
 
   testWidgets('RTL Arabic renders with directional layout and no overflow', (

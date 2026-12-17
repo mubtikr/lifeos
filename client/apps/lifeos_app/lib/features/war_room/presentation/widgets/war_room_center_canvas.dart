@@ -315,14 +315,17 @@ class _WeekActualColumn extends StatelessWidget {
     final focusShare = total > 0 ? day.focusedSec / total : 0.0;
     final muted = LifeOsTheme.mutedText(theme.brightness);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           weekday,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(color: muted),
         ),
         const SizedBox(height: LifeOSTokens.spaceXs / 2),
         LifeOsTabularText(
           dateLabel,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(color: muted),
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),
@@ -331,6 +334,7 @@ class _WeekActualColumn extends StatelessWidget {
           child: day.hasActual
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (driftShare > 0)
                       SizedBox(
@@ -373,6 +377,7 @@ class _WeekActualColumn extends StatelessWidget {
         const SizedBox(height: LifeOSTokens.spaceXs / 2),
         LifeOsTabularText(
           strings.minutesLabel(day.focusedSec ~/ 60),
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             color: LifeOsTheme.secondaryText(theme.brightness),
           ),
@@ -398,14 +403,17 @@ class _WeekPlannedColumn extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           weekday,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(color: muted),
         ),
         const SizedBox(height: LifeOSTokens.spaceXs / 2),
         LifeOsTabularText(
           dateLabel,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(color: muted),
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),
@@ -443,6 +451,7 @@ class _WeekPlannedColumn extends StatelessWidget {
         const SizedBox(height: LifeOSTokens.spaceXs / 2),
         LifeOsTabularText(
           '${day.anchorCount}',
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             color: day.anchorCount > 0
                 ? LifeOsTheme.secondaryText(theme.brightness)
@@ -464,8 +473,7 @@ class _MemoryTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = WarRoomStrings.of(context);
     final theme = Theme.of(context);
-    final facts = notes.where((note) => note.source == 'memory').toList();
-    if (facts.isEmpty) {
+    if (notes.isEmpty) {
       return EmptyStateView(
         title: strings.memoryEmptyTitle,
         message: strings.memoryEmptyMessage,
@@ -479,7 +487,7 @@ class _MemoryTimeline extends StatelessWidget {
       children: [
         _Heading(strings.memoryTimeline),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        for (final note in facts)
+        for (final note in notes)
           Padding(
             padding: const EdgeInsetsDirectional.only(
               bottom: LifeOSTokens.spaceXs,

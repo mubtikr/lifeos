@@ -47,7 +47,10 @@ def test_150_rows_promote_verified_checkpoint_after_smoke(tmp_path: Path):
     assert outcome["reason"] is None
     assert outcome["smoke"]["passed"] is True
     assert outcome["smoke"]["checked"] >= 1
-    assert outcome["report"]["n_fit"] == 150
+    # The smoke rows are held out: train rows + smoke rows = all 150 rows.
+    assert outcome["report"]["n_fit"] == 140
+    assert outcome["smoke"]["checked"] == 10
+    assert outcome["report"]["n_fit"] + outcome["smoke"]["checked"] == 150
     assert outcome["report"]["serving"] == ["finance_triage"]
     # Manifest hash verification passes on the promoted checkpoint.
     current = pipeline.current_checkpoint()
@@ -142,7 +145,8 @@ def test_train_endpoint_promotes_and_service_keeps_serving(client, tmp_path: Pat
     assert body["promoted"] is True
     assert body["checkpoint_version"] == "v0001"
     assert body["smoke"]["passed"] is True
-    assert body["report"]["n_fit"] == 150
+    assert body["report"]["n_fit"] == 140
+    assert body["report"]["n_fit"] + body["smoke"]["checked"] == 150
 
     # The service keeps classifying after the atomic swap.
     decision = client.post(
@@ -158,3 +162,24 @@ def test_train_endpoint_promotes_and_service_keeps_serving(client, tmp_path: Pat
     assert second["promoted"] is True
     assert second["checkpoint_version"] == "v0002"
     assert main.training_pipeline.current_version == "v0002"
+
+
+def test_concurrent_trains_are_serialized_and_versions_unique(tmp_path: Path):
+    """Two threads calling /v1/train concurrently never share state or versions."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    pipeline = TrainingPipeline(tmp_path)
+    rows = make_rows(150)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(pipeline.train, [rows, rows]))
+    assert all(outcome["promoted"] is True for outcome in outcomes)
+    versions = sorted(outcome["checkpoint_version"] for outcome in outcomes)
+    assert versions == ["v0001", "v0002"], "versions are allocated atomically"
+    assert sorted(p.name for p in (tmp_path / "versions").iterdir()) == [
+        "v0001",
+        "v0002",
+    ]
+    assert pipeline.current_version == "v0002"
+    current = pipeline.current_checkpoint()
+    assert current is not None
+    verify_manifest(current)

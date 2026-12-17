@@ -201,4 +201,59 @@ void main() {
     expect(day.focusShare, 0);
     expect(day.anchorCount, 0);
   });
+
+  test(
+    'empty sources are a valid empty dashboard, never a network error',
+    () async {
+      final server = await _startEmptyServer();
+      final dio = Dio(BaseOptions(baseUrl: 'http://127.0.0.1:${server.port}'));
+      final gateway = WarRoomGateway(dio);
+      final inspector = await gateway.fetchInspector();
+      expect(inspector.isEmpty, isTrue);
+      final repository = WarRoomRepository(gateway, clock: () => _today);
+      final snapshot = await repository.loadDashboard();
+      expect(snapshot.offline, isFalse);
+      expect(snapshot.week.every((day) => day.isEmpty), isTrue);
+      expect(snapshot.inspector.isEmpty, isTrue);
+      await server.close(force: true);
+    },
+  );
+}
+
+Future<HttpServer> _startEmptyServer() async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((request) async {
+    final path = request.uri.path;
+    Object? body = const <String, Object?>{};
+    var status = 200;
+    if (path == '/api/v1/telemetry/sessions/summary') {
+      body = {
+        'date': request.uri.queryParameters['date'] ?? '2026-12-17',
+        'deep_work_sec': 0,
+        'work_maintenance_sec': 0,
+        'drift_sec': 0,
+        'other_sec': 0,
+        'total_sec': 0,
+        'laser': null,
+        'highlight': null,
+      };
+    } else if (path == '/api/v1/spiritual/prayer-logs') {
+      body = <Object>[];
+    } else if (path == '/api/v1/ai/briefing' ||
+        path == '/api/v1/ai/weekly-review/latest') {
+      status = 404;
+      body = {'detail': 'not found'};
+    } else if (path == '/api/v1/knowledge/items' ||
+        path == '/api/v1/memory/facts') {
+      body = <Object>[];
+    } else if (path == '/api/v1/connectors/external-tasks') {
+      body = {'tasks': <Object>[]};
+    }
+    request.response
+      ..statusCode = status
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode(body));
+    await request.response.close();
+  });
+  return server;
 }
