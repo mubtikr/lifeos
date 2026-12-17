@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod ai_orchestrator;
 pub mod auth;
 pub mod connectors;
 pub mod finance;

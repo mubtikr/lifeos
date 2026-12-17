@@ -73,6 +73,290 @@
         ]
       }
     },
+    "/api/v1/ai/briefing": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "`GET /api/v1/ai/briefing`: fast-tier Morning Briefing generator.",
+        "operationId": "ai_morning_briefing",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachMessageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/coach/messages": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "`POST /api/v1/ai/coach/messages`: interactive Future Self coach chat.",
+        "operationId": "ai_coach_chat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachMessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/weekly-review/latest": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "`GET /api/v1/ai/weekly-review/latest`: latest stored review.",
+        "operationId": "ai_latest_weekly_review",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/weekly-review/run": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "`POST /api/v1/ai/weekly-review/run`: manual heavy-tier Weekly Life Review.\nAbove 85% of the 5-hour window it defers (202 + `status: deferred`).",
+        "operationId": "ai_run_weekly_review",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReviewRunDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReviewRunDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "tags": [
@@ -7895,6 +8179,152 @@
           }
         }
       },
+      "CoachCardDto": {
+        "type": "object",
+        "description": "Structured inline card rendered by the Future Self Coach chat\n(Doc 07 §6.4 #48–51; Phase 5 cards reuse the same extensible envelope).",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "arguments": {
+            "description": "JSON arguments shown before execution (MCP Approval card)."
+          },
+          "budget_check": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Budget check outcome (Acquisition ROI card)."
+          },
+          "free_option": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free option label (Acquisition ROI card)."
+          },
+          "headline": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Week headline (Weekly Scorecard card)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Card discriminator: `acquisition_roi`, `weekly_scorecard`,\n`supervisor_proposal` or `mcp_approval`."
+          },
+          "memory_strip_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Memory Strip day thumbnails (Weekly Scorecard card).",
+            "minimum": 0
+          },
+          "paid_option": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Best-value paid option label (Acquisition ROI card)."
+          },
+          "pillar_momentum": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PillarMomentumDto"
+            },
+            "description": "Per-pillar momentum summary (Weekly Scorecard card)."
+          },
+          "read_only": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True for read-only tools (MCP Approval card)."
+          },
+          "server": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "MCP server name (MCP Approval card)."
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Proposal summary (Supervisor Schedule Proposal card)."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Proposal title (Supervisor Schedule Proposal card)."
+          },
+          "tool": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "MCP tool name (MCP Approval card)."
+          }
+        }
+      },
+      "CoachChatRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/ai/coach/messages` body.",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "goal_pillar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Active goal pillar used to scope MCP tool injection."
+          },
+          "message": {
+            "type": "string",
+            "description": "User message (PII is redacted server-side before any outbound call)."
+          },
+          "model_override": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional ZDR model override (`deepseek-v4.1-flash` is the default)."
+          }
+        }
+      },
+      "CoachMessageDto": {
+        "type": "object",
+        "description": "Coach reply payload (chat + morning briefing share this shape).",
+        "required": [
+          "message",
+          "cards"
+        ],
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachCardDto"
+            },
+            "description": "Structured inline cards in render order."
+          },
+          "message": {
+            "type": "string",
+            "description": "Assistant prose."
+          }
+        }
+      },
       "ConditionDto": {
         "type": "object",
         "description": "Stored condition with its structured rules.",
@@ -10487,6 +10917,25 @@
           }
         }
       },
+      "PillarMomentumDto": {
+        "type": "object",
+        "description": "One pillar's momentum inside a Weekly Scorecard card.",
+        "required": [
+          "pillar",
+          "momentum"
+        ],
+        "properties": {
+          "momentum": {
+            "type": "number",
+            "format": "double",
+            "description": "Momentum percentage (`0..100`)."
+          },
+          "pillar": {
+            "type": "string",
+            "description": "Pillar key (`deen`, `health`, `finance`, …)."
+          }
+        }
+      },
       "PillarVisionRequest": {
         "type": "object",
         "description": "One pillar's 3-Year Vision entry.",
@@ -12679,6 +13128,56 @@
           "sentence": {
             "type": "string",
             "description": "The single distinguishing sentence."
+          }
+        }
+      },
+      "WeeklyReviewDto": {
+        "type": "object",
+        "description": "One stored Weekly Life Review.",
+        "required": [
+          "week_start",
+          "message",
+          "cards"
+        ],
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachCardDto"
+            },
+            "description": "Structured inline cards (for example the Weekly Scorecard)."
+          },
+          "message": {
+            "type": "string",
+            "description": "Heavy-tier summary prose."
+          },
+          "week_start": {
+            "type": "string",
+            "description": "Monday of the reviewed week (`YYYY-MM-DD`)."
+          }
+        }
+      },
+      "WeeklyReviewRunDto": {
+        "type": "object",
+        "description": "Manual weekly review run result.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "review": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WeeklyReviewDto",
+                "description": "The generated review when `status` is `completed`."
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`completed` or `deferred` (above 85% of the 5-hour window — AC2)."
           }
         }
       },

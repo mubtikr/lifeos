@@ -24,6 +24,10 @@ use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
+use lifeos_infrastructure::ai_orchestrator::{
+    spawn_ai_orchestrator_runtime, CachedMcpToolRegistry, LiteLlmClient, LiteLlmClientConfig,
+    PgQuotaLedger, System2Settings,
+};
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
@@ -151,6 +155,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
     let knowledge = build_knowledge(&pool, &habits, &valkey_url).await?;
     let memory = start_memory(&pool, &valkey_url).await?;
+    let ai_orchestrator = start_ai_orchestrator(&pool, &valkey_url).await?;
     let regimens = Arc::new(build_regimen_service(pool.clone()));
     spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
     let identity = build_identity_service(pool.clone());
@@ -211,6 +216,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
     .with_laser(laser);
+    let state = match ai_orchestrator {
+        Some(service) => state.with_ai_orchestrator(service),
+        None => state,
+    };
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await?;
     info!(port, "lifeos backend listening");
@@ -591,6 +600,50 @@ fn build_memory(
         snapshots: Arc::new(PgModuleSnapshotReader::new(pool.clone())),
         turns: Arc::new(PgRecentTurnsReader::new(pool.clone())),
     })))
+}
+
+/// Builds the System 2 orchestrator (LiteLLM ZDR gateway, Pg quota ledger,
+/// MCP-cache tool registry) and spawns the off-peak weekly review runtime.
+/// A missing `LITELLM_MASTER_KEY` only disables the gateway with a warning.
+async fn start_ai_orchestrator(
+    pool: &sqlx::PgPool,
+    valkey_url: &str,
+) -> Result<
+    Option<Arc<lifeos_application::ai_orchestrator::OrchestratorService>>,
+    Box<dyn std::error::Error>,
+> {
+    use lifeos_application::ai_orchestrator::ports::System2Gateway;
+    use lifeos_application::ai_orchestrator::{OrchestratorPorts, OrchestratorService};
+
+    let settings = System2Settings::from_env()?;
+    let Some(master_key) = settings.litellm_master_key.clone() else {
+        tracing::warn!("LITELLM_MASTER_KEY is not set; System 2 routes stay unavailable (503)");
+        return Ok(None);
+    };
+    let config = LiteLlmClientConfig {
+        base_url: settings.litellm_base_url.clone(),
+        master_key,
+        timeout: settings.timeout,
+        breaker: lifeos_infrastructure::laya::circuit_breaker::BreakerConfig::default(),
+    };
+    let gateway: Arc<dyn System2Gateway> = Arc::new(LiteLlmClient::new(config)?);
+    let ledger = Arc::new(PgQuotaLedger::new(pool.clone(), settings.caps));
+    let registry = Arc::new(CachedMcpToolRegistry::new(pool.clone()));
+    let service = Arc::new(OrchestratorService::new(OrchestratorPorts {
+        gateway,
+        ledger,
+        registry,
+    }));
+    if let Err(error) =
+        spawn_ai_orchestrator_runtime(settings, valkey_url, Arc::clone(&service), pool.clone())
+            .await
+    {
+        tracing::warn!(
+            %error,
+            "AI orchestrator runtime unavailable; off-peak weekly reviews disabled"
+        );
+    }
+    Ok(Some(service))
 }
 
 /// Builds the memory engine and spawns its nightly off-peak consolidation
