@@ -865,17 +865,31 @@ async fn mac_stdio_tool_call_roundtrips_over_websocket_tunnel_with_announce_inde
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     let server_id = server_id.expect("companion announce indexed the mac_stdio server");
-    let (status, _, tools) = send(
-        &h.app,
-        authorized(
-            Method::GET,
-            &format!("/api/v1/mcp/servers/{server_id}/tools"),
-            &token,
-            None,
-        ),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
+    // The server row is committed before the announce listener finishes
+    // embedding and indexing its tools; wait until the cache contains the tool.
+    let mut tools = None;
+    for _ in 0..40 {
+        let (status, _, body) = send(
+            &h.app,
+            authorized(
+                Method::GET,
+                &format!("/api/v1/mcp/servers/{server_id}/tools"),
+                &token,
+                None,
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        if body
+            .as_array()
+            .is_some_and(|list| list.iter().any(|tool| tool["name"] == "analyze"))
+        {
+            tools = Some(body);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let tools = tools.expect("companion announce indexed the mac_stdio tool");
     assert_eq!(tools[0]["name"], "analyze");
 
     // Fake companion answers mcp.stdio_request envelopes with responses.
