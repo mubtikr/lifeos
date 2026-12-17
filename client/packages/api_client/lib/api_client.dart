@@ -283,6 +283,12 @@ class ApiClient {
           return CleanupRequest.fromJson(value);
         case 'CleanupSummaryResponse':
           return CleanupSummaryResponse.fromJson(value);
+        case 'CoachCardDto':
+          return CoachCardDto.fromJson(value);
+        case 'CoachChatRequest':
+          return CoachChatRequest.fromJson(value);
+        case 'CoachMessageDto':
+          return CoachMessageDto.fromJson(value);
         case 'ConditionDto':
           return ConditionDto.fromJson(value);
         case 'ContraindicationDto':
@@ -429,6 +435,8 @@ class ApiClient {
           return PillarDto.fromJson(value);
         case 'PillarFloorRequest':
           return PillarFloorRequest.fromJson(value);
+        case 'PillarMomentumDto':
+          return PillarMomentumDto.fromJson(value);
         case 'PillarVisionRequest':
           return PillarVisionRequest.fromJson(value);
         case 'PrayerAnalyticsResponse':
@@ -539,6 +547,10 @@ class ApiClient {
           return UpdateRelationshipRequest.fromJson(value);
         case 'UpsertAnchorRequest':
           return UpsertAnchorRequest.fromJson(value);
+        case 'WeeklyReviewDto':
+          return WeeklyReviewDto.fromJson(value);
+        case 'WeeklyReviewRunDto':
+          return WeeklyReviewRunDto.fromJson(value);
         case 'WorkspaceDto':
           return WorkspaceDto.fromJson(value);
         case 'WorkspaceListResponse':

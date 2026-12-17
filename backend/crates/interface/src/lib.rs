@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod account;
+pub mod ai_orchestrator;
 pub mod api_json;
 pub mod auth;
 pub mod connectors;
@@ -27,6 +28,7 @@ use axum::{
     routing::get,
     Json, Router,
 };
+use lifeos_application::ai_orchestrator::service::OrchestratorService;
 use lifeos_application::auth::AuthService;
 use lifeos_application::connectors::calendar::CalendarService;
 use lifeos_application::connectors::ConnectorService;
@@ -48,6 +50,7 @@ pub use problem::ProblemDetails;
 pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
+    ai_orchestrator: Option<Arc<OrchestratorService>>,
     auth: Option<Arc<AuthService>>,
     connectors: Option<Arc<ConnectorService>>,
     calendar: Option<Arc<CalendarService>>,
@@ -72,6 +75,7 @@ impl AppState {
         Self {
             database: Some(database),
             valkey: Some(valkey),
+            ai_orchestrator: None,
             auth: None,
             connectors: None,
             calendar: None,
@@ -88,6 +92,19 @@ impl AppState {
             laser: None,
             hub: Arc::new(ws::WsHub::default()),
         }
+    }
+
+    /// Attaches the System 2 orchestrator service (TASK-404).
+    #[must_use]
+    pub fn with_ai_orchestrator(mut self, ai_orchestrator: Arc<OrchestratorService>) -> Self {
+        self.ai_orchestrator = Some(ai_orchestrator);
+        self
+    }
+
+    /// Returns the System 2 orchestrator service when configured.
+    #[must_use]
+    pub fn ai_orchestrator(&self) -> Option<&OrchestratorService> {
+        self.ai_orchestrator.as_deref()
     }
 
     /// Attaches the auth services (register/login/refresh/logout/delete).
@@ -305,6 +322,7 @@ struct HealthBody {
 /// Builds the application router.
 pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
+        .merge(ai_orchestrator::ai_routes())
         .merge(account::routes())
         .merge(connectors::connectors_routes())
         .merge(connectors::calendar::calendar_routes())

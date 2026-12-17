@@ -133,7 +133,11 @@ use utoipa::OpenApi;
         crate::memory::routes::edit_fact,
         crate::memory::routes::delete_fact,
         crate::memory::routes::pin_fact,
-        crate::memory::routes::unpin_fact
+        crate::memory::routes::unpin_fact,
+        crate::ai_orchestrator::routes::coach_chat,
+        crate::ai_orchestrator::routes::morning_briefing,
+        crate::ai_orchestrator::routes::run_weekly_review,
+        crate::ai_orchestrator::routes::latest_weekly_review
     ),
     modifiers(&AddBearerScheme),
     components(schemas(
@@ -292,6 +296,12 @@ use utoipa::OpenApi;
         crate::memory::dto::IngestFactRequest,
         crate::memory::dto::EditFactRequest,
         crate::memory::dto::FactDto,
+        crate::ai_orchestrator::dto::CoachChatRequest,
+        crate::ai_orchestrator::dto::PillarMomentumDto,
+        crate::ai_orchestrator::dto::CoachCardDto,
+        crate::ai_orchestrator::dto::CoachMessageDto,
+        crate::ai_orchestrator::dto::WeeklyReviewDto,
+        crate::ai_orchestrator::dto::WeeklyReviewRunDto,
         crate::problem::ProblemDetails
     ))
 )]

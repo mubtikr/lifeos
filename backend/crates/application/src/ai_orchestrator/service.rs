@@ -1,0 +1,323 @@
+//! Orchestrator service: the mandatory System 2 pipeline
+//! **redact → quota gate → tool injection → gateway → card parse → ledger**
+//! (TASK-404; Doc 04 §3.1, Doc 07 §5.4).
+
+use std::sync::Arc;
+
+use chrono::{DateTime, Utc};
+use lifeos_domain::ai_orchestrator::cards::CoachMessage;
+use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
+use lifeos_domain::ai_orchestrator::model::{validate_model, ModelTier, DEFAULT_SYSTEM2_MODEL};
+use lifeos_domain::ai_orchestrator::quota::{
+    defer_needed, window_exhausted, QuotaPurpose, QuotaWindow,
+};
+use lifeos_domain::ai_orchestrator::redaction::redact_prompt;
+use uuid::Uuid;
+
+use super::briefing::{
+    morning_briefing_prompt, week_start_for, weekly_review_prompt, WeeklyReviewOutcome,
+    WeeklyReviewRecord, COACH_SYSTEM_PROMPT,
+};
+use super::ports::{QuotaLedger, System2Gateway, System2Message, System2Request, ToolRegistry};
+
+/// The three collaborators the orchestrator needs.
+pub struct OrchestratorPorts {
+    /// Outbound LiteLLM gateway.
+    pub gateway: Arc<dyn System2Gateway>,
+    /// Durable quota ledger.
+    pub ledger: Arc<dyn QuotaLedger>,
+    /// Pluggable tool registry.
+    pub registry: Arc<dyn ToolRegistry>,
+}
+
+/// One interactive coach chat command.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChatCommand {
+    /// Raw user message (redacted before any outbound call).
+    pub message: String,
+    /// Optional ZDR model override; defaults to `deepseek-v4.1-flash`.
+    pub model_override: Option<String>,
+    /// Active goal pillar used to scope tool injection.
+    pub goal_pillar: Option<String>,
+}
+
+/// System 2 use-case service shared by the HTTP routes and off-peak runtime.
+pub struct OrchestratorService {
+    ports: OrchestratorPorts,
+}
+
+impl OrchestratorService {
+    /// Builds the service from its ports.
+    #[must_use]
+    pub const fn new(ports: OrchestratorPorts) -> Self {
+        Self { ports }
+    }
+
+    /// Interactive coach chat (60% bucket; never deferred).
+    pub async fn chat(
+        &self,
+        user_id: Uuid,
+        command: &ChatCommand,
+    ) -> Result<CoachMessage, AiOrchestratorError> {
+        let message = command.message.trim();
+        if message.is_empty() {
+            return Err(AiOrchestratorError::InvalidRequest(
+                "message must not be empty".to_owned(),
+            ));
+        }
+        let model = command
+            .model_override
+            .as_deref()
+            .map(str::trim)
+            .filter(|candidate| !candidate.is_empty())
+            .map_or_else(|| DEFAULT_SYSTEM2_MODEL.to_owned(), str::to_owned);
+        let tier = validate_model(&model)?;
+        let five_hour_pct = self
+            .ports
+            .ledger
+            .window_pct(user_id, QuotaWindow::FiveHour)
+            .await?;
+        if window_exhausted(five_hour_pct) {
+            return Err(AiOrchestratorError::QuotaExhausted(
+                QuotaPurpose::Interactive.wire_value(),
+            ));
+        }
+        let request = self
+            .build_redacted_request(
+                user_id,
+                &model,
+                tier,
+                QuotaPurpose::Interactive,
+                COACH_SYSTEM_PROMPT,
+                message,
+                command.goal_pillar.as_deref(),
+            )
+            .await?;
+        let response = self.ports.gateway.complete(request).await?;
+        self.record_usage(
+            user_id,
+            QuotaPurpose::Interactive,
+            &model,
+            response.tokens_in,
+            response.tokens_out,
+        )
+        .await?;
+        Ok(CoachMessage {
+            text: response.text,
+            cards: response.cards,
+        })
+    }
+
+    /// Fast-tier Morning Briefing generator (interactive/ritual bucket).
+    pub async fn morning_briefing(
+        &self,
+        user_id: Uuid,
+        display_name: Option<&str>,
+    ) -> Result<CoachMessage, AiOrchestratorError> {
+        let model = ModelTier::Fast.default_model().to_owned();
+        let tier = validate_model(&model)?;
+        let five_hour_pct = self
+            .ports
+            .ledger
+            .window_pct(user_id, QuotaWindow::FiveHour)
+            .await?;
+        if window_exhausted(five_hour_pct) {
+            return Err(AiOrchestratorError::QuotaExhausted(
+                QuotaPurpose::Interactive.wire_value(),
+            ));
+        }
+        let prompt = morning_briefing_prompt(display_name.unwrap_or("there"));
+        let request = self
+            .build_redacted_request(
+                user_id,
+                &model,
+                tier,
+                QuotaPurpose::Interactive,
+                COACH_SYSTEM_PROMPT,
+                &prompt,
+                None,
+            )
+            .await?;
+        let response = self.ports.gateway.complete(request).await?;
+        self.record_usage(
+            user_id,
+            QuotaPurpose::Interactive,
+            &model,
+            response.tokens_in,
+            response.tokens_out,
+        )
+        .await?;
+        Ok(CoachMessage {
+            text: response.text,
+            cards: response.cards,
+        })
+    }
+
+    /// Heavy-tier Weekly Life Review generator. Returns
+    /// [`WeeklyReviewOutcome::Deferred`] above 85% of the 5-hour rolling window
+    /// (TASK-404 AC2 — automatic off-peak deferral).
+    pub async fn run_weekly_review(
+        &self,
+        user_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<WeeklyReviewOutcome, AiOrchestratorError> {
+        let five_hour_pct = self
+            .ports
+            .ledger
+            .window_pct(user_id, QuotaWindow::FiveHour)
+            .await?;
+        if defer_needed(five_hour_pct, QuotaPurpose::WeeklyReview) {
+            return Ok(WeeklyReviewOutcome::Deferred);
+        }
+        let week_pct = self
+            .ports
+            .ledger
+            .window_pct(user_id, QuotaWindow::Week)
+            .await?;
+        if window_exhausted(week_pct) {
+            return Err(AiOrchestratorError::QuotaExhausted(
+                QuotaPurpose::WeeklyReview.wire_value(),
+            ));
+        }
+        let model = ModelTier::Heavy.default_model().to_owned();
+        let tier = validate_model(&model)?;
+        let week_start = week_start_for(now);
+        let prompt = weekly_review_prompt(week_start);
+        let request = self
+            .build_redacted_request(
+                user_id,
+                &model,
+                tier,
+                QuotaPurpose::WeeklyReview,
+                COACH_SYSTEM_PROMPT,
+                &prompt,
+                None,
+            )
+            .await?;
+        let response = self.ports.gateway.complete(request).await?;
+        self.record_usage(
+            user_id,
+            QuotaPurpose::WeeklyReview,
+            &model,
+            response.tokens_in,
+            response.tokens_out,
+        )
+        .await?;
+        let record = WeeklyReviewRecord {
+            week_start,
+            message: response.text,
+            cards: response.cards,
+        };
+        self.ports
+            .ledger
+            .save_weekly_review(user_id, &record)
+            .await?;
+        Ok(WeeklyReviewOutcome::Completed(record))
+    }
+
+    /// Latest stored Weekly Life Review for `user_id`.
+    pub async fn latest_weekly_review(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<WeeklyReviewRecord>, AiOrchestratorError> {
+        self.ports.ledger.latest_weekly_review(user_id).await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn build_redacted_request(
+        &self,
+        user_id: Uuid,
+        model: &str,
+        tier: ModelTier,
+        purpose: QuotaPurpose,
+        system: &str,
+        raw_prompt: &str,
+        goal_pillar: Option<&str>,
+    ) -> Result<System2Request, AiOrchestratorError> {
+        // Mandatory PII Redaction Middleware: nothing outbound leaves the
+        // process without passing through `redact_prompt` (TASK-404 AC1).
+        let (redacted, report) = redact_prompt(raw_prompt);
+        if !report.is_clean() {
+            tracing::info!(
+                phones = report.phone_hits,
+                cards = report.card_hits,
+                addresses = report.address_hits,
+                "redacted PII from an outbound System 2 prompt"
+            );
+        }
+        let tools = self
+            .ports
+            .registry
+            .tools_for_goal(user_id, goal_pillar)
+            .await?;
+        Ok(System2Request {
+            model: model.to_owned(),
+            tier,
+            purpose,
+            messages: vec![
+                System2Message::system(system),
+                System2Message::user(redacted),
+            ],
+            tools,
+        })
+    }
+
+    async fn record_usage(
+        &self,
+        user_id: Uuid,
+        purpose: QuotaPurpose,
+        model: &str,
+        tokens_in: u32,
+        tokens_out: u32,
+    ) -> Result<(), AiOrchestratorError> {
+        self.ports
+            .ledger
+            .record_usage(user_id, purpose, model, tokens_in, tokens_out)
+            .await
+    }
+}
+
+/// Result counts of one off-peak scheduler tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WeeklyReviewTick {
+    /// Reviews generated and stored.
+    pub executed: usize,
+    /// Non-urgent jobs deferred above the 85% threshold.
+    pub deferred: usize,
+    /// Jobs that failed (logged, retried next tick).
+    pub failed: usize,
+}
+
+/// Off-peak fan-out used by the apalis scheduler loop (TASK-404 AC2).
+pub struct WeeklyReviewScheduler {
+    service: Arc<OrchestratorService>,
+}
+
+impl WeeklyReviewScheduler {
+    /// Wraps the orchestrator service.
+    #[must_use]
+    pub const fn new(service: Arc<OrchestratorService>) -> Self {
+        Self { service }
+    }
+
+    /// Runs one tick for `users` at `now`: each review executes unless it
+    /// defers automatically above 85% of the 5-hour window.
+    pub async fn run_tick(
+        &self,
+        now: DateTime<Utc>,
+        users: &[Uuid],
+    ) -> Result<WeeklyReviewTick, AiOrchestratorError> {
+        let mut tick = WeeklyReviewTick::default();
+        for user_id in users {
+            match self.service.run_weekly_review(*user_id, now).await {
+                Ok(WeeklyReviewOutcome::Completed(_)) => tick.executed += 1,
+                Ok(WeeklyReviewOutcome::Deferred) => tick.deferred += 1,
+                Err(error) => {
+                    tick.failed += 1;
+                    tracing::warn!(%error, %user_id, "weekly review tick failed for user");
+                }
+            }
+        }
+        Ok(tick)
+    }
+}

@@ -8,8 +8,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
+import 'package:lifeos_app/features/future_self/presentation/future_self_screen.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
-import 'package:lifeos_app/features/memory_filmstrip/presentation/filmstrip_view.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/tab_placeholder.dart';
@@ -48,7 +48,7 @@ class _TodayNavShellState extends ConsumerState<TodayNavShell> {
         TabPlaceholder(title: l10n.tabPulse),
         // Built only when visited: the filmstrip fetches on build, and an
         // unseen tab should not fire a request at app launch.
-        if (_index == 3) const _FutureSelfTab() else const SizedBox.shrink(),
+        if (_index == 3) const FutureSelfScreen() else const SizedBox.shrink(),
       ],
     );
     final destinations = [
@@ -143,32 +143,6 @@ class _TodayNavShellState extends ConsumerState<TodayNavShell> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _FutureSelfTab extends StatelessWidget {
-  const _FutureSelfTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-        children: [
-          const FilmstripView(),
-          const SizedBox(height: LifeOSTokens.spaceLg),
-          Text(
-            l10n.tabReservedMessage,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: LifeOsTheme.secondaryText(theme.brightness),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
       ),
     );
   }

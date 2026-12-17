@@ -1,0 +1,50 @@
+# TASK-404 — Self-hosted LiteLLM Proxy for the LifeOS System 2 gateway
+# (Doc 04 §3.1-22/23; Doc 09 v3.3 default model).
+#
+# Routing is EXCLUSIVELY to 0-Day Zero Data Retention (ZDR) OpenCode Go
+# models. OPENCODE_GO_API_KEY is read from the container environment and never
+# leaves the server; the Rust backend authenticates with LITELLM_MASTER_KEY.
+model_list:
+  # ── Fast daily synthesis tier (Doc 04 §3.2-25) ──────────────────────────
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      api_base: https://opencode.ai/inference/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+  - model_name: glm-5.3-flash
+    litellm_params:
+      model: openai/glm-5.3-flash
+      api_base: https://opencode.ai/inference/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+
+  # ── Heavy strategy & correlation tier (Doc 04 §3.2-26) ──────────────────
+  - model_name: kimi-k3
+    litellm_params:
+      model: openai/kimi-k3
+      api_base: https://opencode.ai/inference/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+  - model_name: qwen3.8-max
+    litellm_params:
+      model: openai/qwen3.8-max
+      api_base: https://opencode.ai/inference/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+  - model_name: glm-5.3
+    litellm_params:
+      model: openai/glm-5.3
+      api_base: https://opencode.ai/inference/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  disable_spend_logs: false
+  store_model_in_db: false
+
+litellm_settings:
+  # No request/response content is persisted by the proxy (ZDR mandate).
+  turn_off_message_logging: true
+  request_timeout: 30
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  timeout: 30
