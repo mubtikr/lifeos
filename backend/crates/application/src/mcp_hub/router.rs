@@ -87,20 +87,31 @@ impl ToolRegistry for McpGoalScopedToolRouter {
             push_unique(tool, &mut definitions);
         }
 
-        // (b) Top-K semantic matches for the active context.
+        // (b) Top-K semantic matches for the active context. Embedder failure
+        // degrades gracefully to the bound tools only — an unavailable
+        // embedding service must never turn Coach into a blanket 500.
         if definitions.len() < TOOL_INJECTION_LIMIT && self.top_k > 0 {
             let query = match goal_pillar {
                 Some(pillar) => format!("goal pillar {pillar}"),
                 None => "active goals".to_owned(),
             };
-            let embedding = self.embedder.embed(&query).await.map_err(store_error)?;
-            let semantic = self
-                .tools
-                .top_k_semantic(user_id, &embedding, self.top_k)
-                .await
-                .map_err(store_error)?;
-            for tool in semantic {
-                push_unique(tool, &mut definitions);
+            match self.embedder.embed(&query).await {
+                Ok(embedding) => {
+                    let semantic = self
+                        .tools
+                        .top_k_semantic(user_id, &embedding, self.top_k)
+                        .await
+                        .map_err(store_error)?;
+                    for tool in semantic {
+                        push_unique(tool, &mut definitions);
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "MCP tool router: embedder unavailable; continuing with bound tools only"
+                    );
+                }
             }
         }
 

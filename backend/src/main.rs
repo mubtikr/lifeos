@@ -141,6 +141,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .json()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
+    lifeos_infrastructure::dependency_diagnostics::spawn_startup_diagnostics();
 
     // Clean-checkout AC1: `docker compose up -d` then `cargo run` must work
     // with no extra env. Production overrides both via deploy/lifeos.env.example.
