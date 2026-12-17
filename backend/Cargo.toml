@@ -70,6 +70,16 @@ tracing-subscriber.workspace = true
 [lints]
 workspace = true
 
+# Local dev/test builds only need line tables for useful backtraces. Full
+# DWARF across every dependency and build script balloons target/ past 100 GB
+# (42 GB deps + 38 GB build + 9 GB incremental on macOS) and slows linking.
+[profile.dev]
+debug = "line-tables-only"
+
+# Build scripts (sqlx macros, prost, etc.) never need debug info.
+[profile.dev.build-override]
+debug = 0
+
 [profile.release]
 strip = true
 lto = "thin"
