@@ -14,12 +14,14 @@ import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.da
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
 import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/domain/today_items.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/micro_habit_pills.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/next_up_list.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/pending_triage_banner.dart';
+import 'package:lifeos_app/features/today/presentation/widgets/supervisor_triage_sheet.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -224,6 +226,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       if (spiritualPill != null) spiritualPill,
       ...pills,
     ];
+    // Pending Supervisor proposals group INSIDE Card 3 (the collapsible
+    // triage banner) so Today Home never exceeds four top-level cards
+    // (TASK-502 AC1; Doc 01 §8-13, §5-17.3).
+    final supervisorCount = _pendingSupervisorCount(
+      ref.watch(supervisorProposalsProvider),
+    );
     return [
       if (offline) ...[
         OfflineBanner(message: l10n.todayOfflineNote),
@@ -241,10 +249,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         onPlan: () => showMorningRitual(context),
         onEnterLaserMode: _startLaser,
       ),
-      if (triage.isNotEmpty) ...[
+      if (triage.isNotEmpty || supervisorCount > 0) ...[
         const SizedBox(height: LifeOSTokens.spaceSm),
-        // Card 3 — collapsible triage, only while rows exist.
-        PendingTriageBanner(items: triage),
+        // Card 3 — collapsible triage + Supervisor proposals (one card).
+        PendingTriageBanner(
+          items: triage,
+          supervisorCount: supervisorCount,
+          onSupervisorTap: supervisorCount > 0
+              ? () => showSupervisorTriageSheet(context)
+              : null,
+        ),
       ],
       const SizedBox(height: LifeOSTokens.spaceSm),
       // Card 4 — compact pills + Next Up.
@@ -281,6 +295,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
     ];
   }
+
+  /// Pending proposals currently awaiting a decision.
+  int _pendingSupervisorCount(AsyncValue<SupervisorProposalsState> async) =>
+      switch (async) {
+        AsyncData(value: final SupervisorProposalsPopulated populated) =>
+          populated.proposals.where((proposal) => proposal.isPending).length,
+        _ => 0,
+      };
 
   /// The next prayer anchor as a compact pill ("Asr · 15:42").
   String? _spiritualPill(

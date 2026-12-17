@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/war_room/application/war_room_controller.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_layout.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_models.dart';
@@ -10,6 +11,7 @@ import 'package:lifeos_app/features/war_room/presentation/widgets/war_room_min_w
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
+import 'supervisor_support.dart';
 import 'war_room_support.dart';
 
 WarRoomState _stateFor(String scene) => switch (scene) {
@@ -63,7 +65,12 @@ void main() {
         await tester.pumpWidget(
           goldenApp(
             variant: variant,
-            overrides: [override],
+            overrides: [
+              override,
+              supervisorProposalsProvider.overrideWith(
+                () => FixedSupervisorProposals(warRoomSupervisor()),
+              ),
+            ],
             home: const WarRoomScreen(),
           ),
         );

@@ -8,6 +8,9 @@ import 'package:lifeos_app/features/future_self/application/future_self_controll
 import 'package:lifeos_app/features/future_self/data/future_self_cache_store.dart';
 import 'package:lifeos_app/features/future_self/data/future_self_gateway.dart';
 import 'package:lifeos_app/features/future_self/domain/future_self_models.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
+
+import '../supervisor_support.dart';
 
 /// Fixed-state controller used by goldens and screen-state widget tests.
 class FixedFutureSelfController extends FutureSelfController {
@@ -182,10 +185,30 @@ List<CoachMessageView> sampleThread() => const [
 List<Object> futureSelfOverrides({
   required FutureSelfState state,
   CoachThreadState? thread,
+  SupervisorProposalsState supervisor = const SupervisorProposalsEmpty(),
 }) => [
   futureSelfControllerProvider.overrideWith(
     () => FixedFutureSelfController(state),
   ),
   if (thread != null)
     coachThreadProvider.overrideWith(() => FixedCoachThread(thread)),
+  supervisorProposalsProvider.overrideWith(
+    () => FixedSupervisorProposals(supervisor),
+  ),
 ];
+
+/// A pending proposal whose title matches the `sampleCoachReply` supervisor
+/// card so the golden renders the bound interactive card (TASK-502).
+SupervisorProposalsPopulated sampleCoachSupervisorState() => samplePopulated(
+  proposals: [
+    sampleProposal(
+      id: 'coach-proposal-1',
+      title: 'Shift deep work',
+      sourceModule: 'ai_coach',
+      start: DateTime(2026, 12, 17, 10),
+      end: DateTime(2026, 12, 17, 11),
+      rationale: null,
+      cognitiveProfile: 'deep_creative',
+    ),
+  ],
+);

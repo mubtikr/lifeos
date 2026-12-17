@@ -13,6 +13,7 @@ import 'package:lifeos_app/features/rituals/application/morning_ritual_controlle
 import 'package:lifeos_app/features/rituals/presentation/evening_ritual_sheet.dart';
 import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/domain/highlight.dart';
 import 'package:lifeos_app/features/today/domain/today_items.dart';
@@ -24,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
 /// Every scene renders the six canonical variants (Dark EN, Light EN, Dark
@@ -58,6 +60,9 @@ Widget _todayScaffold(TodayHomeState state) => ProviderScope(
     // render unchanged (TASK-304B plan D18).
     regimenStackControllerProvider.overrideWith(
       () => FixedRegimenStackController(emptyRegimenState()),
+    ),
+    supervisorProposalsProvider.overrideWith(
+      () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
     ),
   ],
   child: Scaffold(body: TodayScreen(now: fixtureNow)),
@@ -268,6 +273,9 @@ void main() {
           ),
           regimenStackControllerProvider.overrideWith(
             () => FixedRegimenStackController(emptyRegimenState()),
+          ),
+          supervisorProposalsProvider.overrideWith(
+            () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
           ),
         ],
       );

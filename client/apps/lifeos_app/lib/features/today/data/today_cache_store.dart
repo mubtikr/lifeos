@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:api_client/api.dart';
 import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
+import 'package:lifeos_app/features/today/domain/supervisor_models.dart';
 import 'package:lifeos_app/features/today/domain/today_items.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -69,6 +70,20 @@ class TodayCacheStore {
   /// Marks (or clears) the unsynced-write flag for [day].
   Future<void> writePendingSync(DateTime day, {required bool pending}) => _cache
       .write('today.pendingSync.${dayString(day)}', pending ? 'true' : '');
+
+  /// Pending Supervisor schedule proposals (TASK-502) for the Offline face.
+  Future<List<SupervisorProposalView>> readSupervisorProposals() async =>
+      SupervisorProposalView.listFromJsonString(
+        await _cache.read('today.supervisor.proposals'),
+      );
+
+  /// Caches the last-known pending Supervisor proposals.
+  Future<void> writeSupervisorProposals(
+    List<SupervisorProposalView> proposals,
+  ) => _cache.write(
+    'today.supervisor.proposals',
+    SupervisorProposalView.listToJsonString(proposals),
+  );
 
   /// Active micro-habit pill labels (empty until the habits module lands).
   Future<List<String>> readPills() async {

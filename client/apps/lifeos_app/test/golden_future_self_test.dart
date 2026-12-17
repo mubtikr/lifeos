@@ -6,6 +6,7 @@ import 'package:lifeos_app/features/future_self/application/coach_controller.dar
 import 'package:lifeos_app/features/future_self/application/future_self_controller.dart';
 import 'package:lifeos_app/features/future_self/presentation/future_self_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'future_self/future_self_support.dart';
@@ -73,7 +74,13 @@ void main() {
         home: const FutureSelfScreen(),
         variant: variant,
         overrides: [
-          ...futureSelfOverrides(state: scene.state, thread: scene.thread),
+          ...futureSelfOverrides(
+            state: scene.state,
+            thread: scene.thread,
+            supervisor: scene.name == 'chat_cards'
+                ? sampleCoachSupervisorState()
+                : const SupervisorProposalsEmpty(),
+          ),
           filmstripProvider.overrideWith(
             () => FakeFilmstrip(
               FilmstripPopulated(slots: sampleWeek().slots),

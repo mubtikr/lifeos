@@ -7,6 +7,7 @@ import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
@@ -15,6 +16,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
 class _FakeHorizon extends HorizonController {
@@ -34,6 +36,9 @@ Widget _wrap({TargetPlatform? platform}) => ProviderScope(
     filmstripProvider.overrideWith(() => FakeFilmstrip(const FilmstripEmpty())),
     regimenStackControllerProvider.overrideWith(
       () => FixedRegimenStackController(emptyRegimenState()),
+    ),
+    supervisorProposalsProvider.overrideWith(
+      () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
     ),
   ],
   child: MaterialApp(

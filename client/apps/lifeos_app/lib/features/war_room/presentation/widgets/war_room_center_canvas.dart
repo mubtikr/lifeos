@@ -8,6 +8,10 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
+import 'package:lifeos_app/features/today/domain/supervisor_models.dart';
+import 'package:lifeos_app/features/today/l10n/supervisor_strings.dart';
+import 'package:lifeos_app/features/today/presentation/widgets/token_surfaces.dart';
 import 'package:lifeos_app/features/war_room/application/war_room_controller.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_layout.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_models.dart';
@@ -131,13 +135,13 @@ class _PopulatedCanvas extends StatelessWidget {
   }
 }
 
-class _DayTimeline extends StatelessWidget {
+class _DayTimeline extends ConsumerWidget {
   const _DayTimeline({required this.day});
 
   final WarRoomDay day;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = WarRoomStrings.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,6 +191,7 @@ class _DayTimeline extends StatelessWidget {
                   ],
                 ),
               ],
+              const _ProposedSlotChips(),
             ],
           ),
         ),
@@ -723,6 +728,124 @@ class _PrayerChip extends StatelessWidget {
           style: theme.textTheme.labelMedium?.copyWith(
             color: LifeOSTokens.pillarSpiritual,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Proposed-slot chips fed by the shared Supervisor controller (TASK-502;
+/// Doc 01 §6B-24-3). Pending proposals read as muted bordered chips;
+/// proposals approved this session read as Dawn-Gold-tinted chips — the
+/// `[LifeOS]` events now on the calendar.
+class _ProposedSlotChips extends ConsumerWidget {
+  const _ProposedSlotChips();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = SupervisorStrings.of(context);
+    final theme = Theme.of(context);
+    final async = ref.watch(supervisorProposalsProvider);
+    final populated = switch (async) {
+      AsyncData(value: final SupervisorProposalsPopulated value) => value,
+      _ => null,
+    };
+    if (populated == null) return const SizedBox.shrink();
+    final items = <({SupervisorProposalView proposal, bool approved})>[
+      for (final proposal in populated.proposals)
+        (proposal: proposal, approved: false),
+      for (final proposal in populated.scheduled)
+        (proposal: proposal, approved: true),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: LifeOSTokens.spaceSm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            strings.canvasProposedLabel,
+            style: theme.textTheme.labelMedium,
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Wrap(
+            spacing: LifeOSTokens.spaceXs,
+            runSpacing: LifeOSTokens.spaceXs,
+            children: [
+              for (final item in items)
+                _ProposalChip(
+                  proposal: item.proposal,
+                  approved: item.approved,
+                  strings: strings,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProposalChip extends StatelessWidget {
+  const _ProposalChip({
+    required this.proposal,
+    required this.approved,
+    required this.strings,
+  });
+
+  final SupervisorProposalView proposal;
+  final bool approved;
+  final SupervisorStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final label = approved
+        ? strings.canvasApprovedSemantics
+        : strings.canvasPendingSemantics;
+    return Semantics(
+      container: true,
+      label: label,
+      child: Container(
+        decoration: BoxDecoration(
+          color: approved
+              ? LifeOSTokens.pillarHighlight.withValues(
+                  alpha: LifeOSTokens.pillarTintAlpha,
+                )
+              : null,
+          border: approved ? null : Border.all(color: borderColor(context)),
+          borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardMacos),
+        ),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: LifeOSTokens.spaceXs,
+          vertical: LifeOSTokens.spaceXs / 2,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              approved
+                  ? Icons.check_circle_outline
+                  : Icons.event_available_outlined,
+              size: LifeOSTokens.spaceSm,
+              color: approved ? LifeOSTokens.pillarHighlight : secondary,
+            ),
+            const SizedBox(width: LifeOSTokens.spaceXs / 2),
+            Flexible(
+              child: Text(
+                proposal.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium,
+              ),
+            ),
+            const SizedBox(width: LifeOSTokens.spaceXs / 2),
+            LifeOsTabularText(
+              strings.slotLabel(proposal.proposedStart, proposal.proposedEnd),
+              style: theme.textTheme.labelSmall?.copyWith(color: secondary),
+            ),
+          ],
         ),
       ),
     );
