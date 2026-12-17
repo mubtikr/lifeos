@@ -24,6 +24,7 @@ knowledge_items laser_sessions laya_feedback_samples life_categories life_pillar
 finance_recurring_schedules \
 mcp_goal_bindings mcp_metric_snapshots mcp_servers mcp_tools_cache meeting_transcripts \
 memory_anchors memory_core_blocks memory_edges memory_episodes memory_facts \
+ai_quota_usage ai_weekly_reviews \
 notification_nudge_state notifications \
 password_reset_codes prayer_logs refresh_tokens regimen_logs relationship_interactions \
 relationships sensory_devices speaker_profiles subscription_catalog_items subscriptions \
@@ -118,8 +119,8 @@ fn expected_tables() -> Vec<String> {
     let mut expected = names(TABLE_MANIFEST);
     assert_eq!(
         expected.len(),
-        57,
-        "Doc 07 §2 manifest (54) plus finance_recurring_schedules and the TASK-202 notification tables"
+        59,
+        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, the TASK-202 notification tables and the TASK-404 System 2 quota tables"
     );
     expected.sort();
     expected
