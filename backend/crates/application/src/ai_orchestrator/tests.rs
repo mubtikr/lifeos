@@ -50,6 +50,8 @@ impl System2Gateway for SpyGateway {
 struct FakeLedger {
     five_hour_pct: Mutex<f64>,
     week_pct: Mutex<f64>,
+    month_pct: Mutex<f64>,
+    bucket_pcts: Mutex<std::collections::HashMap<&'static str, f64>>,
     recorded: Mutex<Vec<(QuotaPurpose, String, u32, u32)>>,
     reviews: Mutex<Vec<(Uuid, WeeklyReviewRecord)>>,
 }
@@ -59,9 +61,18 @@ impl FakeLedger {
         Arc::new(Self {
             five_hour_pct: Mutex::new(five_hour_pct),
             week_pct: Mutex::new(week_pct),
+            month_pct: Mutex::new(0.0),
+            bucket_pcts: Mutex::new(std::collections::HashMap::new()),
             recorded: Mutex::new(Vec::new()),
             reviews: Mutex::new(Vec::new()),
         })
+    }
+
+    fn set_bucket(&self, purpose: QuotaPurpose, pct: f64) {
+        self.bucket_pcts
+            .lock()
+            .unwrap()
+            .insert(purpose.wire_value(), pct);
     }
 
     fn recorded(&self) -> Vec<(QuotaPurpose, String, u32, u32)> {
@@ -97,8 +108,23 @@ impl QuotaLedger for FakeLedger {
     ) -> Result<f64, AiOrchestratorError> {
         Ok(match window {
             QuotaWindow::FiveHour => *self.five_hour_pct.lock().unwrap(),
-            QuotaWindow::Week | QuotaWindow::Month => *self.week_pct.lock().unwrap(),
+            QuotaWindow::Week => *self.week_pct.lock().unwrap(),
+            QuotaWindow::Month => *self.month_pct.lock().unwrap(),
         })
+    }
+
+    async fn month_purpose_pct(
+        &self,
+        _user_id: Uuid,
+        purpose: QuotaPurpose,
+    ) -> Result<f64, AiOrchestratorError> {
+        Ok(self
+            .bucket_pcts
+            .lock()
+            .unwrap()
+            .get(purpose.wire_value())
+            .copied()
+            .unwrap_or(0.0))
     }
 
     async fn save_weekly_review(
@@ -392,6 +418,61 @@ async fn weekly_review_defers_above_85_pct_and_scheduler_runs_below_threshold() 
     assert_eq!(executed.executed, 2);
     assert_eq!(executed.deferred, 0);
     assert_eq!(ledger.reviews().len(), 2);
+}
+
+#[tokio::test]
+async fn monthly_cap_and_reserved_60_30_10_buckets_are_enforced() {
+    let gateway = SpyGateway::new(reply("ok"));
+    let ledger = FakeLedger::with_pct(0.0, 0.0);
+    let service = build(gateway.clone(), ledger.clone(), Vec::new());
+    let user = Uuid::new_v4();
+    let chat = || ChatCommand {
+        message: "hello".to_owned(),
+        model_override: None,
+        goal_pillar: None,
+    };
+
+    // Interactive bucket: open below 60%, exhausted at 60%.
+    ledger.set_bucket(QuotaPurpose::Interactive, 59.9);
+    assert!(service.chat(user, &chat()).await.is_ok());
+    ledger.set_bucket(QuotaPurpose::Interactive, 60.0);
+    assert_eq!(
+        service.chat(user, &chat()).await.unwrap_err(),
+        AiOrchestratorError::QuotaExhausted("interactive")
+    );
+    assert_eq!(
+        gateway.captured().len(),
+        1,
+        "blocked call must not hit the gateway"
+    );
+
+    // Weekly Review bucket: exhausted at 30% (not deferred at low 5h usage).
+    ledger.set_bucket(QuotaPurpose::Interactive, 0.0);
+    ledger.set_bucket(QuotaPurpose::WeeklyReview, 30.0);
+    let now = Utc.with_ymd_and_hms(2026, 12, 17, 3, 0, 0).unwrap();
+    assert_eq!(
+        service.run_weekly_review(user, now).await.unwrap_err(),
+        AiOrchestratorError::QuotaExhausted("weekly_review")
+    );
+    assert_eq!(gateway.captured().len(), 1);
+
+    // Monthly 100% cap blocks every purpose even when buckets have room.
+    *ledger.month_pct.lock().unwrap() = 100.0;
+    assert_eq!(
+        service.chat(user, &chat()).await.unwrap_err(),
+        AiOrchestratorError::QuotaExhausted("interactive")
+    );
+
+    // Escalation buffer: 10% reserved share.
+    *ledger.month_pct.lock().unwrap() = 0.0;
+    ledger.set_bucket(QuotaPurpose::Escalation, 9.9);
+    assert!(service.ensure_escalation_budget(user).await.is_ok());
+    ledger.set_bucket(QuotaPurpose::Escalation, 10.0);
+    assert_eq!(
+        service.ensure_escalation_budget(user).await.unwrap_err(),
+        AiOrchestratorError::QuotaExhausted("escalation")
+    );
+    assert_eq!(gateway.captured().len(), 1);
 }
 
 #[tokio::test]

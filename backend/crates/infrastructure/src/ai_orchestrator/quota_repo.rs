@@ -104,6 +104,24 @@ impl QuotaLedger for PgQuotaLedger {
         Ok(usage_pct(used_tokens, window.cap(&self.caps)))
     }
 
+    async fn month_purpose_pct(
+        &self,
+        user_id: Uuid,
+        purpose: QuotaPurpose,
+    ) -> Result<f64, AiOrchestratorError> {
+        let used: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(tokens_in + tokens_out), 0)::BIGINT FROM ai_quota_usage \
+             WHERE user_id = $1 AND purpose = $2 AND created_at > now() - INTERVAL '30 days'",
+        )
+        .bind(user_id)
+        .bind(purpose.wire_value())
+        .fetch_one(&self.pool)
+        .await
+        .map_err(store_error)?;
+        let used_tokens = u64::try_from(used).unwrap_or(0);
+        Ok(usage_pct(used_tokens, self.caps.month_tokens))
+    }
+
     async fn save_weekly_review(
         &self,
         user_id: Uuid,

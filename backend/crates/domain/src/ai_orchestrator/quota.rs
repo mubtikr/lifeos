@@ -157,6 +157,14 @@ pub fn window_exhausted(pct: f64) -> bool {
     pct >= 100.0
 }
 
+/// A purpose's reserved bucket is exhausted once its 30-day usage reaches its
+/// share of the monthly cap (60% interactive, 30% weekly review, 10%
+/// escalations — Doc 04 §3.1-24).
+#[must_use]
+pub fn bucket_exhausted(purpose: QuotaPurpose, bucket_pct: f64) -> bool {
+    bucket_pct >= f64::from(purpose.bucket_cap_pct())
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -192,5 +200,15 @@ mod tests {
         assert!((usage_pct(17_100, 20_000) - 85.5).abs() < 1e-9);
         assert!(window_exhausted(100.0));
         assert!(!window_exhausted(99.9));
+    }
+
+    #[test]
+    fn reserved_buckets_enforce_60_30_10_shares() {
+        assert!(!bucket_exhausted(QuotaPurpose::Interactive, 59.9));
+        assert!(bucket_exhausted(QuotaPurpose::Interactive, 60.0));
+        assert!(!bucket_exhausted(QuotaPurpose::WeeklyReview, 29.9));
+        assert!(bucket_exhausted(QuotaPurpose::WeeklyReview, 30.0));
+        assert!(!bucket_exhausted(QuotaPurpose::Escalation, 9.9));
+        assert!(bucket_exhausted(QuotaPurpose::Escalation, 10.0));
     }
 }

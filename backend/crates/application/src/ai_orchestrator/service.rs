@@ -9,7 +9,7 @@ use lifeos_domain::ai_orchestrator::cards::CoachMessage;
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
 use lifeos_domain::ai_orchestrator::model::{validate_model, ModelTier, DEFAULT_SYSTEM2_MODEL};
 use lifeos_domain::ai_orchestrator::quota::{
-    defer_needed, window_exhausted, QuotaPurpose, QuotaWindow,
+    bucket_exhausted, defer_needed, window_exhausted, QuotaPurpose, QuotaWindow,
 };
 use lifeos_domain::ai_orchestrator::redaction::redact_prompt;
 use uuid::Uuid;
@@ -82,6 +82,8 @@ impl OrchestratorService {
                 QuotaPurpose::Interactive.wire_value(),
             ));
         }
+        self.ensure_budget(user_id, QuotaPurpose::Interactive)
+            .await?;
         let request = self
             .build_redacted_request(
                 user_id,
@@ -126,6 +128,8 @@ impl OrchestratorService {
                 QuotaPurpose::Interactive.wire_value(),
             ));
         }
+        self.ensure_budget(user_id, QuotaPurpose::Interactive)
+            .await?;
         let prompt = morning_briefing_prompt(display_name.unwrap_or("there"));
         let request = self
             .build_redacted_request(
@@ -179,6 +183,8 @@ impl OrchestratorService {
                 QuotaPurpose::WeeklyReview.wire_value(),
             ));
         }
+        self.ensure_budget(user_id, QuotaPurpose::WeeklyReview)
+            .await?;
         let model = ModelTier::Heavy.default_model().to_owned();
         let tier = validate_model(&model)?;
         let week_start = week_start_for(now);
@@ -221,6 +227,38 @@ impl OrchestratorService {
         user_id: Uuid,
     ) -> Result<Option<WeeklyReviewRecord>, AiOrchestratorError> {
         self.ports.ledger.latest_weekly_review(user_id).await
+    }
+
+    /// Reserve check for the 10% urgent escalation buffer (System 1
+    /// escalations, Doc 04 §3.1-24).
+    pub async fn ensure_escalation_budget(&self, user_id: Uuid) -> Result<(), AiOrchestratorError> {
+        self.ensure_budget(user_id, QuotaPurpose::Escalation).await
+    }
+
+    /// Enforces the 100% monthly cap and the purpose's reserved bucket share
+    /// (60% interactive / 30% weekly review / 10% escalation).
+    async fn ensure_budget(
+        &self,
+        user_id: Uuid,
+        purpose: QuotaPurpose,
+    ) -> Result<(), AiOrchestratorError> {
+        let month_pct = self
+            .ports
+            .ledger
+            .window_pct(user_id, QuotaWindow::Month)
+            .await?;
+        if window_exhausted(month_pct) {
+            return Err(AiOrchestratorError::QuotaExhausted(purpose.wire_value()));
+        }
+        let bucket_pct = self
+            .ports
+            .ledger
+            .month_purpose_pct(user_id, purpose)
+            .await?;
+        if bucket_exhausted(purpose, bucket_pct) {
+            return Err(AiOrchestratorError::QuotaExhausted(purpose.wire_value()));
+        }
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)]

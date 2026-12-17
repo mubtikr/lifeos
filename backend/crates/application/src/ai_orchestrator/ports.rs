@@ -121,6 +121,14 @@ pub trait QuotaLedger: Send + Sync {
         window: QuotaWindow,
     ) -> Result<f64, AiOrchestratorError>;
 
+    /// Returns this purpose's 30-day usage as a percentage of the monthly cap,
+    /// compared against the reserved 60/30/10 bucket share (Doc 04 §3.1-24).
+    async fn month_purpose_pct(
+        &self,
+        user_id: Uuid,
+        purpose: QuotaPurpose,
+    ) -> Result<f64, AiOrchestratorError>;
+
     /// Upserts this week's review for `user_id`.
     async fn save_weekly_review(
         &self,

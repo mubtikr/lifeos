@@ -133,6 +133,14 @@ impl QuotaLedger for FixedPctLedger {
         })
     }
 
+    async fn month_purpose_pct(
+        &self,
+        _user_id: Uuid,
+        _purpose: QuotaPurpose,
+    ) -> Result<f64, AiOrchestratorError> {
+        Ok(0.0)
+    }
+
     async fn save_weekly_review(
         &self,
         _user_id: Uuid,
@@ -371,6 +379,33 @@ async fn usage_ledger_records_tokens_and_filters_by_user_id() {
     assert!((alice_pct - 87.5).abs() < 1e-6, "alice={alice_pct}");
     assert!((bob_pct - 5.0).abs() < 1e-6, "bob={bob_pct}");
 
+    // Purpose-scoped 30-day bucket percentages: each purpose is metered
+    // against the monthly cap separately.
+    ledger
+        .record_usage(alice, QuotaPurpose::WeeklyReview, "kimi-k3", 3_000, 2_000)
+        .await
+        .unwrap();
+    let interactive_bucket = ledger
+        .month_purpose_pct(alice, QuotaPurpose::Interactive)
+        .await
+        .unwrap();
+    let review_bucket = ledger
+        .month_purpose_pct(alice, QuotaPurpose::WeeklyReview)
+        .await
+        .unwrap();
+    let escalation_bucket = ledger
+        .month_purpose_pct(alice, QuotaPurpose::Escalation)
+        .await
+        .unwrap();
+    assert!(
+        (interactive_bucket - 17.5).abs() < 1e-6,
+        "{interactive_bucket}"
+    );
+    assert!((review_bucket - 5.0).abs() < 1e-6, "{review_bucket}");
+    assert!(escalation_bucket.abs() < 1e-9);
+    let alice_month = ledger.window_pct(alice, QuotaWindow::Month).await.unwrap();
+    assert!((alice_month - 22.5).abs() < 1e-6, "{alice_month}");
+
     let review = WeeklyReviewRecord {
         week_start: NaiveDate::from_ymd_opt(2026, 12, 14).unwrap(),
         message: "Steady week.".to_owned(),
@@ -479,6 +514,109 @@ async fn interactive_chat_is_never_deferred_while_review_defers_on_the_same_ledg
         .unwrap();
     assert_eq!(outcome, Outcome::Deferred);
     assert_eq!(gateway.calls(), 1);
+}
+
+#[tokio::test]
+async fn monthly_bucket_caps_are_enforced_over_real_postgres() {
+    let (_pg, pool) = start_db().await;
+    let ledger = Arc::new(PgQuotaLedger::new(pool.clone(), QuotaCaps::default()));
+    let gateway = SpyGateway::new();
+    let service = OrchestratorService::new(OrchestratorPorts {
+        gateway: Arc::clone(&gateway) as Arc<dyn System2Gateway>,
+        ledger: Arc::clone(&ledger) as Arc<dyn QuotaLedger>,
+        registry: Arc::new(EmptyRegistry),
+    });
+    let user = insert_user(&pool, "buckets@example.com").await;
+    let now = chrono::Utc::now();
+
+    // 60,000 interactive tokens = 60% of the 100k monthly cap (the whole
+    // interactive bucket), aged outside the 5-hour and inside the 30-day window.
+    for _ in 0..2 {
+        ledger
+            .record_usage(
+                user,
+                QuotaPurpose::Interactive,
+                "deepseek-v4.1-flash",
+                15_000,
+                15_000,
+            )
+            .await
+            .unwrap();
+    }
+    sqlx::query(
+        "UPDATE ai_quota_usage SET created_at = NOW() - INTERVAL '6 hours' WHERE user_id = $1",
+    )
+    .bind(user)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let error = service
+        .chat(
+            user,
+            &ChatCommand {
+                message: "one more chat".to_owned(),
+                model_override: None,
+                goal_pillar: None,
+            },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error, AiOrchestratorError::QuotaExhausted("interactive"));
+    assert_eq!(gateway.calls(), 0);
+
+    // 30,000 weekly-review tokens = the whole 30% bucket (90% month total).
+    ledger
+        .record_usage(user, QuotaPurpose::WeeklyReview, "kimi-k3", 15_000, 15_000)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE ai_quota_usage SET created_at = NOW() - INTERVAL '6 hours' \
+         WHERE user_id = $1 AND purpose = 'weekly_review'",
+    )
+    .bind(user)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let error = service.run_weekly_review(user, now).await.unwrap_err();
+    assert_eq!(error, AiOrchestratorError::QuotaExhausted("weekly_review"));
+    assert_eq!(gateway.calls(), 0);
+
+    // Escalation buffer: a fresh user hits the 10% cap exactly.
+    let escalation_user = insert_user(&pool, "escalation@example.com").await;
+    ledger
+        .record_usage(
+            escalation_user,
+            QuotaPurpose::Escalation,
+            "deepseek-v4.1-flash",
+            5_000,
+            5_000,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        service
+            .ensure_escalation_budget(escalation_user)
+            .await
+            .unwrap_err(),
+        AiOrchestratorError::QuotaExhausted("escalation")
+    );
+    // 999 bps equivalent: a second user at 9% has room.
+    let escalation_room = insert_user(&pool, "escalation-room@example.com").await;
+    ledger
+        .record_usage(
+            escalation_room,
+            QuotaPurpose::Escalation,
+            "deepseek-v4.1-flash",
+            4_500,
+            4_500,
+        )
+        .await
+        .unwrap();
+    assert!(service
+        .ensure_escalation_budget(escalation_room)
+        .await
+        .is_ok());
 }
 
 #[tokio::test]
