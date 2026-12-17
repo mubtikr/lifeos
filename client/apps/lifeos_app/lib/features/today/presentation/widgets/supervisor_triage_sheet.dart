@@ -239,6 +239,10 @@ class _ProposalStack extends ConsumerWidget {
         ],
         Dismissible(
           key: ValueKey('supervisor-dismiss-${proposal.id}'),
+          direction: busy
+              ? DismissDirection.none
+              : DismissDirection.horizontal,
+          confirmDismiss: (_) async => !busy,
           onDismissed: (_) {
             HapticFeedback.lightImpact();
             unawaited(notifier.dismiss(proposal.id));

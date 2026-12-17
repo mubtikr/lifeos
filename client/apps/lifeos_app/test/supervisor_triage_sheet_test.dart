@@ -160,6 +160,22 @@ void main() {
     expect(find.text('Deep work: draft the Q1 plan'), findsOneWidget);
   });
 
+  testWidgets('card cannot be swiped away while an action is in flight', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _fixed(samplePopulated(actionInFlight: 'proposal-1')),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('supervisor-dismiss-proposal-1')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule Car Oil Change & Inspection'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('offline face shows cached proposals with the muted banner', (
     tester,
   ) async {
