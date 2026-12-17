@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
+import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
@@ -20,8 +22,12 @@ class _FakeHorizon extends HorizonController {
   Future<HorizonState> build() async => const HorizonEmpty();
 }
 
-Widget _wrap() => ProviderScope(
+Widget _wrap({TargetPlatform? platform}) => ProviderScope(
   overrides: [
+    if (platform != null)
+      platformCapabilitiesProvider.overrideWithValue(
+        PlatformCapabilities(platform: platform),
+      ),
     todayHomeProvider.overrideWith(() => FakeTodayHome(samplePopulatedDay())),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
     horizonControllerProvider.overrideWith(_FakeHorizon.new),
@@ -56,7 +62,7 @@ void main() {
     expect(find.byType(LifeOsButton), findsOneWidget);
   });
 
-  testWidgets('Horizon hosts its screen while Pulse keeps the placeholder', (
+  testWidgets('Horizon hosts its screen and Pulse hosts the Life Modules hub', (
     tester,
   ) async {
     await tester.pumpWidget(_wrap());
@@ -71,10 +77,29 @@ void main() {
     );
     await tester.tap(find.text('Pulse'));
     await tester.pumpAndSettle();
+    expect(find.byType(PulseHubScreen), findsOneWidget);
+    expect(find.text('Life Modules'), findsOneWidget);
+    expect(find.text('Finance'), findsOneWidget);
+    expect(find.text('Health & Habits'), findsOneWidget);
+    expect(find.text('Deen & Relations'), findsOneWidget);
+    expect(find.text('Knowledge Library'), findsOneWidget);
+    expect(find.text('Strategy War Room'), findsNothing);
     expect(
       find.text('This space is reserved — its module ships in a later task.'),
-      findsOneWidget,
+      findsNothing,
     );
+  });
+
+  testWidgets('desktop Pulse surfaces the Strategy War Room entry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(platform: TargetPlatform.macOS));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pulse'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(PulseHubScreen), findsOneWidget);
+    expect(find.text('Strategy War Room'), findsOneWidget);
   });
 
   testWidgets('the FAB opens the quick-capture menu', (tester) async {
