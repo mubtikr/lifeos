@@ -224,9 +224,9 @@ async fn seed_bilingual_corpus(pool: &PgPool, user_id: Uuid) -> (Uuid, Vec<f32>)
     let literals: Vec<String> = (0..1_000)
         .map(|hint| vector_literal(&seed_vector(hint + 20)))
         .collect();
-    let texts: Vec<String> = (0..1_000)
+    let texts: Vec<String> = (0..1_000_usize)
         .map(|hint| {
-            if hint % 2 == 0 {
+            if hint.is_multiple_of(2) {
                 format!("الزكاة على المال المدخر fact number {hint}")
             } else {
                 format!("morning deep work habit fact number {hint}")

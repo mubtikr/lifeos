@@ -6143,6 +6143,965 @@
         ]
       }
     },
+    "/api/v1/mcp/approvals": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`GET /api/v1/mcp/approvals`: pending Level 1 MCP tool approvals.",
+        "operationId": "mcp_list_approvals",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/McpApprovalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/approvals/{id}/confirm": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/approvals/{id}/confirm`: executes the approved write tool.",
+        "operationId": "mcp_confirm_approval",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Approval id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvokeToolResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/approvals/{id}/deny": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/approvals/{id}/deny`: dismisses the approval; the tool\nnever executes.",
+        "operationId": "mcp_deny_approval",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Approval id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Denied"
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/goal-bindings": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`GET /api/v1/mcp/goal-bindings`: lists the tenant's Goal bindings.",
+        "operationId": "mcp_list_goal_bindings",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/McpGoalBindingDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/goal-bindings`: binds a goal metric to an MCP tool.",
+        "operationId": "mcp_create_goal_binding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBindingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpGoalBindingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/goal-bindings/{id}": {
+      "delete": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`DELETE /api/v1/mcp/goal-bindings/{id}`: deletes one Goal binding.",
+        "operationId": "mcp_delete_goal_binding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Binding id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`GET /api/v1/mcp/servers`: lists the tenant's registered MCP servers.",
+        "operationId": "mcp_list_servers",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/McpServerDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/servers`: registers a remote or mac-stdio MCP server.",
+        "operationId": "mcp_register_server",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpServerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers/{id}": {
+      "delete": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`DELETE /api/v1/mcp/servers/{id}`: deletes one server and its credentials.",
+        "operationId": "mcp_delete_server",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers/{id}/discover": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/servers/{id}/discover`: lists + indexes the server's tools.",
+        "operationId": "mcp_discover_tools",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers/{id}/invoke": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/servers/{id}/invoke`: read-only tools execute immediately;\nwrite tools (`readOnlyHint: false`) halt with a Level 1 Approval Card (202).",
+        "operationId": "mcp_invoke_tool",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvokeToolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvokeToolResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvokeToolResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers/{id}/oauth/exchange": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/servers/{id}/oauth/exchange`: exchanges the callback code\nand stores encrypted tokens.",
+        "operationId": "mcp_oauth_exchange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthExchangeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers/{id}/oauth/start": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`POST /api/v1/mcp/servers/{id}/oauth/start`: starts OAuth 2.1 + PKCE.",
+        "operationId": "mcp_oauth_start",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mcp/servers/{id}/tools": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`GET /api/v1/mcp/servers/{id}/tools`: cached tools of one server.",
+        "operationId": "mcp_list_tools",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/McpToolDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/memory-anchors": {
       "get": {
         "tags": [
@@ -8916,6 +9875,61 @@
           }
         }
       },
+      "CreateBindingRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/goal-bindings` body.",
+        "required": [
+          "goal_id",
+          "server_id",
+          "metric_tool"
+        ],
+        "properties": {
+          "analysis_tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Analytical read-only tools exposed to System 2."
+          },
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Bound goal id."
+          },
+          "habit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional habit auto-verified on metric progress."
+          },
+          "jsonpath_expr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "JSONPath expression applied to the tool result."
+          },
+          "metric_tool": {
+            "type": "string",
+            "description": "Read-only tool polled for the metric."
+          },
+          "poll_interval_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Poll cadence in minutes (`null` = manual only)."
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning MCP server id."
+          }
+        }
+      },
       "CreateConditionRequest": {
         "type": "object",
         "description": "`POST /api/v1/health/conditions` body.",
@@ -9510,6 +10524,20 @@
             "type": "string",
             "format": "uuid",
             "description": "Device id (`X-Device-Id`)."
+          }
+        }
+      },
+      "DiscoverResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/servers/{id}/discover` response.",
+        "required": [
+          "indexed_tools"
+        ],
+        "properties": {
+          "indexed_tools": {
+            "type": "integer",
+            "description": "Number of tools indexed into `mcp_tools_cache`.",
+            "minimum": 0
           }
         }
       },
@@ -10114,6 +11142,24 @@
           }
         }
       },
+      "HeaderPairDto": {
+        "type": "object",
+        "description": "One encrypted header pair supplied at registration.",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Header name."
+          },
+          "value": {
+            "type": "string",
+            "description": "Header value (stored encrypted)."
+          }
+        }
+      },
       "HeatDayDto": {
         "type": "object",
         "description": "One heat-strip day.",
@@ -10433,6 +11479,62 @@
           "safe_from": {
             "type": "string",
             "description": "Earliest safe instant for the conflicting regimen."
+          }
+        }
+      },
+      "InvokeToolRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/servers/{id}/invoke` body.",
+        "required": [
+          "tool"
+        ],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "description": "JSON arguments."
+          },
+          "tool": {
+            "type": "string",
+            "description": "Tool name."
+          }
+        }
+      },
+      "InvokeToolResponse": {
+        "type": "object",
+        "description": "Invoke/confirm response: executed result or the halted approval card.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "approval_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Pending approval id when `status == approval_required`."
+          },
+          "card": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CoachCardDto",
+                "description": "Level 1 Approval Card when `status == approval_required`."
+              }
+            ]
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Tool result when `status == executed`."
+          },
+          "status": {
+            "type": "string",
+            "description": "`executed` or `approval_required`."
           }
         }
       },
@@ -10937,6 +12039,208 @@
           }
         }
       },
+      "McpApprovalDto": {
+        "type": "object",
+        "description": "One pending MCP tool approval (Level 1 Approval Card).",
+        "required": [
+          "id",
+          "server_id",
+          "server_name",
+          "tool_name",
+          "arguments",
+          "status",
+          "expires_at"
+        ],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "description": "Exact JSON arguments."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Expiry instant."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approval id."
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning server id."
+          },
+          "server_name": {
+            "type": "string",
+            "description": "Owning server name."
+          },
+          "status": {
+            "type": "string",
+            "description": "`pending` | `confirmed` | `denied` | `expired`."
+          },
+          "tool_name": {
+            "type": "string",
+            "description": "Tool name."
+          }
+        }
+      },
+      "McpAuthDto": {
+        "type": "object",
+        "description": "Auth material supplied at registration (stored AES-256-GCM encrypted).",
+        "properties": {
+          "bearer_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Static bearer token (mutually exclusive with OAuth 2.1 tokens)."
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeaderPairDto"
+            },
+            "description": "Extra static headers."
+          }
+        }
+      },
+      "McpGoalBindingDto": {
+        "type": "object",
+        "description": "One Goal metric binding.",
+        "required": [
+          "id",
+          "goal_id",
+          "goal_title",
+          "server_id",
+          "metric_tool",
+          "analysis_tools"
+        ],
+        "properties": {
+          "analysis_tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Analytical read-only tools."
+          },
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Bound goal id."
+          },
+          "goal_title": {
+            "type": "string",
+            "description": "Bound goal title."
+          },
+          "habit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional auto-verified habit id."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Binding id."
+          },
+          "jsonpath_expr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "JSONPath expression."
+          },
+          "metric_tool": {
+            "type": "string",
+            "description": "Polled metric tool."
+          },
+          "poll_interval_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Poll cadence in minutes."
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning server id."
+          }
+        }
+      },
+      "McpServerDto": {
+        "type": "object",
+        "description": "One registered MCP server.",
+        "required": [
+          "id",
+          "name",
+          "transport",
+          "subscriptions_enabled",
+          "trusted_local"
+        ],
+        "properties": {
+          "endpoint_or_cmd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Remote URL or informational command."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Server id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "subscriptions_enabled": {
+            "type": "boolean",
+            "description": "Opt-in subscriptions/listen."
+          },
+          "transport": {
+            "type": "string",
+            "description": "Transport (`streamable_http` | `mac_stdio`)."
+          },
+          "trusted_local": {
+            "type": "boolean",
+            "description": "Trusted local LAN/VPN endpoint flag."
+          }
+        }
+      },
+      "McpToolDto": {
+        "type": "object",
+        "description": "One cached MCP tool.",
+        "required": [
+          "name",
+          "description",
+          "input_schema",
+          "read_only_hint"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Description."
+          },
+          "input_schema": {
+            "type": "object",
+            "description": "JSON Schema of the arguments."
+          },
+          "name": {
+            "type": "string",
+            "description": "Tool name."
+          },
+          "read_only_hint": {
+            "type": "boolean",
+            "description": "`readOnlyHint` annotation (false = write tool, approval-gated)."
+          }
+        }
+      },
       "MeResponse": {
         "type": "object",
         "description": "`GET /api/v1/auth/me` response: the signed-in account identity.",
@@ -11024,6 +12328,86 @@
           "state": {
             "type": "string",
             "description": "State nonce issued by the authorize-url endpoint (binds to the user)."
+          }
+        }
+      },
+      "OAuthExchangeRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/servers/{id}/oauth/exchange` body.",
+        "required": [
+          "code",
+          "code_verifier",
+          "redirect_uri"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Authorization code from the callback."
+          },
+          "code_verifier": {
+            "type": "string",
+            "description": "PKCE code verifier from the start response."
+          },
+          "redirect_uri": {
+            "type": "string",
+            "description": "Same redirect URI used at start."
+          }
+        }
+      },
+      "OAuthExchangeResponse": {
+        "type": "object",
+        "description": "OAuth exchange result.",
+        "required": [
+          "stored"
+        ],
+        "properties": {
+          "expires_at_unix": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Token expiry (unix seconds), when issued."
+          },
+          "stored": {
+            "type": "boolean",
+            "description": "True when tokens were encrypted and stored."
+          }
+        }
+      },
+      "OAuthStartRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/servers/{id}/oauth/start` body.",
+        "required": [
+          "redirect_uri"
+        ],
+        "properties": {
+          "redirect_uri": {
+            "type": "string",
+            "description": "Native-client redirect URI."
+          }
+        }
+      },
+      "OAuthStartResponse": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/servers/{id}/oauth/start` response.",
+        "required": [
+          "authorize_url",
+          "code_verifier",
+          "state"
+        ],
+        "properties": {
+          "authorize_url": {
+            "type": "string",
+            "description": "Authorization URL to open in the browser."
+          },
+          "code_verifier": {
+            "type": "string",
+            "description": "PKCE code verifier (kept by the native client)."
+          },
+          "state": {
+            "type": "string",
+            "description": "OAuth state value (kept by the native client)."
           }
         }
       },
@@ -12440,6 +13824,57 @@
           "password": {
             "type": "string",
             "description": "Plaintext password (hashed before storage)."
+          }
+        }
+      },
+      "RegisterServerRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/mcp/servers` body.",
+        "required": [
+          "name",
+          "transport"
+        ],
+        "properties": {
+          "auth": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/McpAuthDto",
+                "description": "Optional credential material stored in the vault."
+              }
+            ]
+          },
+          "auth_config": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Non-secret OAuth 2.1 metadata (`{\"mode\":\"oauth2_1\",...}`)."
+          },
+          "endpoint_or_cmd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Remote endpoint URL (streamable_http) or informational command (mac_stdio)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "subscriptions_enabled": {
+            "type": "boolean",
+            "description": "Opt-in per-server `subscriptions/listen` (SEP-2575)."
+          },
+          "transport": {
+            "type": "string",
+            "description": "`streamable_http` or `mac_stdio`."
+          },
+          "trusted_local": {
+            "type": "boolean",
+            "description": "Allow private/loopback endpoints (Doc 03 §4.4-12 opt-in)."
           }
         }
       },

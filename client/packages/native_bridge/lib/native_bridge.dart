@@ -14,5 +14,6 @@ export 'src/generated/calendar_write_service.g.dart';
 export 'src/generated/finance_capture_service.g.dart';
 export 'src/generated/focus_shield_service.g.dart';
 export 'src/generated/local_auth_service.g.dart';
+export 'src/generated/mac_sensory_and_mcp_service.g.dart';
 export 'src/generated/mac_telemetry_service.g.dart';
 export 'src/generated/widget_live_activity_service.g.dart';

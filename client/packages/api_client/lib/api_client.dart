@@ -301,6 +301,8 @@ class ApiClient {
           return ConvertExperimentResponse.fromJson(value);
         case 'CreateAccountRequest':
           return CreateAccountRequest.fromJson(value);
+        case 'CreateBindingRequest':
+          return CreateBindingRequest.fromJson(value);
         case 'CreateConditionRequest':
           return CreateConditionRequest.fromJson(value);
         case 'CreateHabitRequest':
@@ -331,6 +333,8 @@ class ApiClient {
           return DeviceRegisterRequest.fromJson(value);
         case 'DeviceResponse':
           return DeviceResponse.fromJson(value);
+        case 'DiscoverResponse':
+          return DiscoverResponse.fromJson(value);
         case 'DriftContextDto':
           return DriftContextDto.fromJson(value);
         case 'EditFactRequest':
@@ -361,6 +365,8 @@ class ApiClient {
           return GoogleCalendarStatusResponse.fromJson(value);
         case 'HabitDto':
           return HabitDto.fromJson(value);
+        case 'HeaderPairDto':
+          return HeaderPairDto.fromJson(value);
         case 'HeatDayDto':
           return HeatDayDto.fromJson(value);
         case 'HighlightDto':
@@ -377,6 +383,10 @@ class ApiClient {
           return InteractionDto.fromJson(value);
         case 'InteractionWarningDto':
           return InteractionWarningDto.fromJson(value);
+        case 'InvokeToolRequest':
+          return InvokeToolRequest.fromJson(value);
+        case 'InvokeToolResponse':
+          return InvokeToolResponse.fromJson(value);
         case 'ItemDto':
           return ItemDto.fromJson(value);
         case 'LabResultDto':
@@ -407,12 +417,30 @@ class ApiClient {
           return LogPrayerResponse.fromJson(value);
         case 'LoginRequest':
           return LoginRequest.fromJson(value);
+        case 'McpApprovalDto':
+          return McpApprovalDto.fromJson(value);
+        case 'McpAuthDto':
+          return McpAuthDto.fromJson(value);
+        case 'McpGoalBindingDto':
+          return McpGoalBindingDto.fromJson(value);
+        case 'McpServerDto':
+          return McpServerDto.fromJson(value);
+        case 'McpToolDto':
+          return McpToolDto.fromJson(value);
         case 'MeResponse':
           return MeResponse.fromJson(value);
         case 'MemoryAnchorDto':
           return MemoryAnchorDto.fromJson(value);
         case 'OAuthCallbackRequest':
           return OAuthCallbackRequest.fromJson(value);
+        case 'OAuthExchangeRequest':
+          return OAuthExchangeRequest.fromJson(value);
+        case 'OAuthExchangeResponse':
+          return OAuthExchangeResponse.fromJson(value);
+        case 'OAuthStartRequest':
+          return OAuthStartRequest.fromJson(value);
+        case 'OAuthStartResponse':
+          return OAuthStartResponse.fromJson(value);
         case 'OnboardingStatusDto':
           return OnboardingStatusDto.fromJson(value);
         case 'OwnedHitDto':
@@ -499,6 +527,8 @@ class ApiClient {
           return RegimenMutationResponse.fromJson(value);
         case 'RegisterRequest':
           return RegisterRequest.fromJson(value);
+        case 'RegisterServerRequest':
+          return RegisterServerRequest.fromJson(value);
         case 'RegisterSubscriptionRequest':
           return RegisterSubscriptionRequest.fromJson(value);
         case 'RegisterWorkspaceRequest':

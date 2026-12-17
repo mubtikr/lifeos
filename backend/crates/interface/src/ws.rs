@@ -26,13 +26,39 @@ const PAIRING_PENDING_TTL: Duration = Duration::from_secs(120);
 /// Fan-out registry keyed by `user_id` (or pairing session id); each socket
 /// owns one subscription. Pairing rooms hold a short-lived pending envelope
 /// when the Mac's socket has not subscribed yet at confirm time (TASK-010).
-#[derive(Default)]
+///
+/// The hub also taps inbound `mcp.stdio_response` envelopes (TASK-504A) so the
+/// backend's Mac stdio tunnel (`interface/src/mcp_hub/ws_tunnel.rs`) can
+/// correlate companion responses without a second WebSocket endpoint.
 pub struct WsHub {
     rooms: Mutex<HashMap<Uuid, Vec<broadcast::Sender<String>>>>,
     pending: Mutex<HashMap<Uuid, (String, Instant)>>,
+    mcp_responses: broadcast::Sender<(Uuid, String)>,
+}
+
+impl Default for WsHub {
+    fn default() -> Self {
+        let (mcp_responses, _) = broadcast::channel(64);
+        Self {
+            rooms: Mutex::new(HashMap::new()),
+            pending: Mutex::new(HashMap::new()),
+            mcp_responses,
+        }
+    }
 }
 
 impl WsHub {
+    /// Subscribes to inbound `mcp.stdio_response` envelopes from clients
+    /// (tagged with the socket's tenant id).
+    pub fn subscribe_mcp_responses(&self) -> broadcast::Receiver<(Uuid, String)> {
+        self.mcp_responses.subscribe()
+    }
+
+    /// Feeds an inbound `mcp.stdio_response` envelope to the backend tap.
+    pub fn publish_mcp_response(&self, user_id: Uuid, envelope: &str) {
+        let _ = self.mcp_responses.send((user_id, envelope.to_owned()));
+    }
+
     /// Subscribes a socket to the user's room (or pairing session room).
     ///
     /// If a pairing completion was deferred while no socket was attached, it
@@ -202,6 +228,12 @@ async fn run_socket(
                     if relay {
                         if let Ok(envelope) = serde_json::from_str::<Envelope>(&text) {
                             if ENVELOPE_TYPES.contains(&envelope.kind.as_str()) {
+                                if envelope.kind == "mcp.stdio_response" {
+                                    // Backend tap (TASK-504A): correlate the
+                                    // companion's stdio response with the
+                                    // awaiting tunnel request.
+                                    hub.publish_mcp_response(room_id, &text);
+                                }
                                 hub.publish(room_id, &text);
                             }
                         }
