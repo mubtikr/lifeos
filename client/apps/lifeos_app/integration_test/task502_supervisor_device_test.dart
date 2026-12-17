@@ -369,7 +369,7 @@ void main() {
 
     await tester.tap(find.text('Dismiss'));
     await _settle(tester);
-    expect(gateway.dismissCalls, ['proposal-2']);
+    expect(gateway.dismissCalls, ['shifted-proposal-2']);
     expect(find.text('No schedule proposals right now'), findsOneWidget);
 
     await tester.tap(find.text('Rebalance my day'));
