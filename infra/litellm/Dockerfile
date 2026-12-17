@@ -5,9 +5,8 @@ FROM ghcr.io/berriai/litellm:main-stable
 WORKDIR /app
 COPY config.yaml /app/config.yaml
 
-RUN useradd --create-home --uid 10001 litellm \
-    && chown -R litellm:litellm /app
-USER litellm
+# The upstream image already runs as non-root (uid 65532) and ships no
+# useradd/adduser binary, so no account creation or USER switch is needed.
 
 EXPOSE 4000
 
