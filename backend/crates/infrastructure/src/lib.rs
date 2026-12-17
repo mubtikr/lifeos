@@ -12,6 +12,7 @@ pub mod auth;
 pub mod calendar_supervisor;
 pub mod connectors;
 pub mod db;
+pub mod dependency_diagnostics;
 pub mod finance;
 pub mod health_habits;
 pub mod identity;

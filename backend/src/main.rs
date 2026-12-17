@@ -136,11 +136,13 @@ fn spawn_startup_migrations(pool: sqlx::PgPool) {
 }
 
 #[tokio::main]
+#[allow(clippy::too_many_lines)] // one linear bootstrap sequence
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
         .json()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
+    lifeos_infrastructure::dependency_diagnostics::spawn_startup_diagnostics();
 
     // Clean-checkout AC1: `docker compose up -d` then `cargo run` must work
     // with no extra env. Production overrides both via deploy/lifeos.env.example.

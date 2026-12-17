@@ -131,6 +131,19 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
+    networks:
+      - default
+      - shared
+
+# Shared external network for reaching the standalone LifeOS side services
+# (lifeos-laya, lifeos-searxng, lifeos-litellm). ONLY `api` joins it —
+# postgres and valkey stay on the private compose network. Defaults to the
+# Coolify-managed `coolify` network; override with LIFEOS_SHARED_NETWORK for a
+# dedicated `lifeos-internal` network on the host.
+networks:
+  shared:
+    external: true
+    name: ${LIFEOS_SHARED_NETWORK:-coolify}
 
 volumes:
   lifeos-pg-data:

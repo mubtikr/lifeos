@@ -11,11 +11,15 @@ model_list:
       model: openai/deepseek-v4.1-flash
       api_base: https://opencode.ai/inference/go/v1
       api_key: os.environ/OPENCODE_GO_API_KEY
+      extra_headers:
+        x-opencode-session: lifeos-system2
   - model_name: glm-5.3-flash
     litellm_params:
       model: openai/glm-5.3-flash
       api_base: https://opencode.ai/inference/go/v1
       api_key: os.environ/OPENCODE_GO_API_KEY
+      extra_headers:
+        x-opencode-session: lifeos-system2
 
   # ── Heavy strategy & correlation tier (Doc 04 §3.2-26) ──────────────────
   - model_name: kimi-k3
@@ -23,16 +27,22 @@ model_list:
       model: openai/kimi-k3
       api_base: https://opencode.ai/inference/go/v1
       api_key: os.environ/OPENCODE_GO_API_KEY
+      extra_headers:
+        x-opencode-session: lifeos-system2
   - model_name: qwen3.8-max
     litellm_params:
       model: openai/qwen3.8-max
       api_base: https://opencode.ai/inference/go/v1
       api_key: os.environ/OPENCODE_GO_API_KEY
+      extra_headers:
+        x-opencode-session: lifeos-system2
   - model_name: glm-5.3
     litellm_params:
       model: openai/glm-5.3
       api_base: https://opencode.ai/inference/go/v1
       api_key: os.environ/OPENCODE_GO_API_KEY
+      extra_headers:
+        x-opencode-session: lifeos-system2
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
