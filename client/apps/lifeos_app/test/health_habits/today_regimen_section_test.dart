@@ -8,6 +8,7 @@ import 'package:lifeos_app/features/health_habits/domain/regimen_models.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/dose_pill.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/regimen_slot_section.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
@@ -16,6 +17,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../golden_shared.dart';
+import '../supervisor_support.dart';
 import '../task103b_support.dart';
 import 'task303b_support.dart';
 import 'task304b_support.dart';
@@ -28,6 +30,9 @@ Widget _wrap(
   overrides: [
     todayHomeProvider.overrideWith(() => FakeTodayHome(today)),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
+    supervisorProposalsProvider.overrideWith(
+      () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+    ),
     ...overrides.cast(),
   ],
   child: MaterialApp(

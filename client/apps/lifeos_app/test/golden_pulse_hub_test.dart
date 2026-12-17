@@ -7,12 +7,14 @@ import 'package:lifeos_app/features/health_habits/application/regimen_stack_cont
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
 Future<void> _pumpPulse(
@@ -39,6 +41,9 @@ Future<void> _pumpPulse(
         ),
         regimenStackControllerProvider.overrideWith(
           () => FixedRegimenStackController(emptyRegimenState()),
+        ),
+        supervisorProposalsProvider.overrideWith(
+          () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
         ),
       ],
       home: const TodayNavShell(),

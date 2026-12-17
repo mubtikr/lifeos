@@ -20,6 +20,7 @@ import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual_relations/application/deen_relations_controller.dart';
 import 'package:lifeos_app/features/spiritual_relations/presentation/deen_relations_screen.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 import 'package:lifeos_app/features/war_room/application/war_room_controller.dart';
@@ -34,6 +35,7 @@ import '../health_habits/task303b_support.dart';
 import '../health_habits/task304b_support.dart';
 import '../knowledge/knowledge_support.dart';
 import '../spiritual_relations/task401_support.dart';
+import '../supervisor_support.dart';
 import '../task103b_support.dart';
 import '../war_room_support.dart';
 
@@ -65,6 +67,9 @@ Future<GoRouter> _pumpApp(
       prayerHorizonProvider.overrideWith(FixedHorizon.new),
       regimenStackControllerProvider.overrideWith(
         () => FixedRegimenStackController(emptyRegimenState()),
+      ),
+      supervisorProposalsProvider.overrideWith(
+        () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
       ),
       financeDashboardControllerProvider.overrideWith(
         () => FixedFinanceDashboardController(const FinanceDashboardEmpty()),
