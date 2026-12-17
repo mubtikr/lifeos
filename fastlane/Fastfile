@@ -173,7 +173,13 @@ platform :ios do
       in_house: false
     )
 
-    increment_build_number(xcodeproj: File.join(IOS_ROOT, "Runner.xcodeproj"))
+    # Do not call `increment_build_number` here: agvtool cannot evaluate
+    # `CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)"`, so it overwrites
+    # every Info.plist `CFBundleVersion` with the literal `1`. The release
+    # workflow already syncs pubspec `version: X.Y.Z+<run_number>` before this
+    # lane runs, and `flutter build ios --config-only` writes those values to
+    # Generated.xcconfig as FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER. Keeping
+    # them lets Xcode expand both keys into a unique release build number.
 
     # Code signing on CI: the Apple Distribution certificate arrives as a
     # base64 .p12 secret (IOS_DIST_CERT_P12 / IOS_DIST_CERT_PASSWORD); the
