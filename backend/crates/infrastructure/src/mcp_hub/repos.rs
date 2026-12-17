@@ -418,6 +418,20 @@ impl GoalBindingStore for PgGoalBindingStore {
                 "goal not found for this user".to_owned(),
             ));
         }
+        if let Some(habit_id) = binding.habit_id {
+            let habit_owned: Option<Uuid> =
+                sqlx::query_scalar("SELECT id FROM habits WHERE id = $1 AND user_id = $2")
+                    .bind(habit_id)
+                    .bind(user_id)
+                    .fetch_optional(&self.pool)
+                    .await
+                    .map_err(|error| McpHubError::Store(error.to_string()))?;
+            if habit_owned.is_none() {
+                return Err(McpHubError::InvalidConfig(
+                    "habit not found for this user".to_owned(),
+                ));
+            }
+        }
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO mcp_goal_bindings \
                (user_id, goal_id, server_id, metric_tool, jsonpath_expr, analysis_tools, poll_interval_min, habit_id) \
@@ -797,6 +811,16 @@ impl HabitVerifier for PgHabitVerifier {
         date: NaiveDate,
         client_event_id: &str,
     ) -> Result<bool, McpHubError> {
+        let habit_owned: Option<Uuid> =
+            sqlx::query_scalar("SELECT id FROM habits WHERE id = $1 AND user_id = $2")
+                .bind(habit_id)
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|error| McpHubError::Store(error.to_string()))?;
+        if habit_owned.is_none() {
+            return Ok(false);
+        }
         let inserted: Option<Uuid> = sqlx::query_scalar(
             "INSERT INTO habit_logs (user_id, habit_id, date, status, client_event_id) \
              VALUES ($1, $2, $3, 'done', $4) \

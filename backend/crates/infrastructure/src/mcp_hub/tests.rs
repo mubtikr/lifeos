@@ -537,6 +537,71 @@ async fn habit_auto_verification_marks_habit_done_idempotently_when_metric_progr
     .unwrap();
     assert_eq!(logs, vec![("done".to_owned(), event_id)]);
 
+    // Tenancy: another tenant's habit cannot be bound or written.
+    let bob = seed_user(&pool, "habit-owner-b@example.com").await;
+    let bob_pillar = seed_pillar(&pool, bob, "knowledge").await;
+    let bob_goal = seed_goal(&pool, bob, bob_pillar, "Bob goal").await;
+    let bob_habit: Uuid = sqlx::query_scalar(
+        "INSERT INTO habits (user_id, pillar_id, title, stage) \
+         VALUES ($1, $2, 'Bob habit', 'seed') RETURNING id",
+    )
+    .bind(bob)
+    .bind(bob_pillar)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let cross_tenant = bindings
+        .insert(
+            alice,
+            NewBinding {
+                goal_id: bob_goal,
+                server_id: server.id,
+                metric_tool: "get_chess_stats".to_owned(),
+                jsonpath_expr: Some("$.rapid.rating".to_owned()),
+                analysis_tools: Vec::new(),
+                poll_interval_min: Some(60),
+                habit_id: Some(bob_habit),
+            },
+        )
+        .await;
+    assert!(
+        cross_tenant.is_err(),
+        "cross-tenant goal/habit binding must be rejected"
+    );
+    let cross_habit = bindings
+        .insert(
+            alice,
+            NewBinding {
+                goal_id: goal,
+                server_id: server.id,
+                metric_tool: "get_chess_stats".to_owned(),
+                jsonpath_expr: Some("$.rapid.rating".to_owned()),
+                analysis_tools: Vec::new(),
+                poll_interval_min: Some(60),
+                habit_id: Some(bob_habit),
+            },
+        )
+        .await;
+    assert!(
+        cross_habit.is_err(),
+        "cross-tenant habit id must be rejected"
+    );
+    assert!(
+        !verifier
+            .mark_done(alice, bob_habit, date, "mcp:cross-tenant")
+            .await
+            .unwrap(),
+        "mark_done must not write another tenant's habit"
+    );
+    let bob_logs: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM habit_logs WHERE user_id = $1 AND habit_id = $2")
+            .bind(bob)
+            .bind(bob_habit)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(bob_logs, 0);
+
     // Approval store round-trip with tenancy + atomic decide.
     let approvals = PgApprovalStore::new(pool.clone());
     let expires = Utc::now() + chrono::Duration::hours(1);
@@ -565,7 +630,6 @@ async fn habit_auto_verification_marks_habit_done_idempotently_when_metric_progr
         .unwrap()
         .is_none());
     // Tenancy: Bob sees nothing.
-    let bob = seed_user(&pool, "habit-b@example.com").await;
     assert!(approvals.get(bob, record.id).await.unwrap().is_none());
     assert!(approvals
         .decide(bob, record.id, ApprovalStatus::Denied)
@@ -593,6 +657,32 @@ fn per_server_circuit_breaker_opens_after_failures_and_half_open_recovers() {
     breaker.record(false);
     breaker.record(false);
     assert!(breaker.allow().is_ok(), "success reset the failure streak");
+}
+
+#[test]
+fn destructive_hint_marks_a_tool_as_write_even_when_read_only_hint_is_true() {
+    use super::http_transport::tool_is_read_only;
+    use rmcp::model::ToolAnnotations;
+
+    assert!(
+        !tool_is_read_only(None),
+        "missing annotation is a write tool"
+    );
+    assert!(tool_is_read_only(Some(
+        &ToolAnnotations::new().read_only(true)
+    )));
+    assert!(!tool_is_read_only(Some(
+        &ToolAnnotations::new().read_only(false)
+    )));
+    assert!(
+        !tool_is_read_only(Some(
+            &ToolAnnotations::new().read_only(true).destructive(true)
+        )),
+        "destructiveHint: true must never be treated as read-only (Doc 03 §4.3-3)"
+    );
+    assert!(tool_is_read_only(Some(
+        &ToolAnnotations::new().read_only(true).destructive(false)
+    )));
 }
 
 #[test]
@@ -704,8 +794,18 @@ async fn oauth_exchange_posts_pkce_form_to_token_endpoint_and_returns_tokens() {
         }
     }
 
+    async fn redirect_handler() -> (StatusCode, axum::http::HeaderMap, &'static str) {
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            axum::http::header::LOCATION,
+            axum::http::HeaderValue::from_static("/token"),
+        );
+        (StatusCode::FOUND, headers, "")
+    }
+
     let app = Router::new()
         .route("/token", post(token_handler))
+        .route("/redirect-token", post(redirect_handler))
         .with_state(TokenState);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
@@ -744,6 +844,28 @@ async fn oauth_exchange_posts_pkce_form_to_token_endpoint_and_returns_tokens() {
         .await
         .unwrap_err();
     assert!(matches!(error, McpHubError::OAuth(_)));
+
+    // Redirects from the token endpoint are never followed (SSRF guard).
+    let redirect_config = json!({
+        "mode": "oauth2_1",
+        "authorization_endpoint": format!("http://{address}/authorize"),
+        "token_endpoint": format!("http://{address}/redirect-token"),
+        "client_id": "lifeos-mac"
+    });
+    let redirected = client
+        .exchange_code(
+            &redirect_config,
+            "code-123",
+            "verifier-abc",
+            "lifeos://oauth/callback",
+            true,
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(redirected, McpHubError::OAuth(_)),
+        "redirect must not be followed"
+    );
 
     let pair = client.generate_pkce().unwrap();
     assert!(!pair.0.is_empty());

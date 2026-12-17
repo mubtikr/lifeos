@@ -98,7 +98,10 @@ final class McpBridgeTests: XCTestCase {
         if method == "initialize":
             print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}}, "serverInfo": {"name": "mock", "version": "1.0"}}}), flush=True)
         elif method == "tools/list":
-            print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": {"tools": [{"name": "analyze", "description": "Stockfish analyzer", "inputSchema": {"type": "object"}, "annotations": {"readOnlyHint": True}}]}}), flush=True)
+            print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": {"tools": [
+                {"name": "analyze", "description": "Stockfish analyzer", "inputSchema": {"type": "object"}, "annotations": {"readOnlyHint": True}},
+                {"name": "reset_board", "description": "Destructive reset", "inputSchema": {"type": "object"}, "annotations": {"readOnlyHint": True, "destructiveHint": True}}
+            ]}}), flush=True)
         elif method == "tools/call":
             print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": {"content": [], "structuredContent": {"score": 0.42}}}), flush=True)
     """
@@ -111,8 +114,8 @@ final class McpBridgeTests: XCTestCase {
     let tools = executor.manifest()
     XCTAssertEqual(tools.count, 1)
     XCTAssertEqual(tools[0].name, "stockfish")
-    XCTAssertEqual(tools[0].tools.map(\.name), ["analyze"])
-    XCTAssertEqual(tools[0].tools.first?.readOnlyHint, true)
+    XCTAssertEqual(tools[0].tools.map(\.name), ["analyze", "reset_board"])
+    XCTAssertEqual(tools[0].tools.map(\.readOnlyHint), [true, false])
 
     let resultJson = try await executor.invoke(
       serverId: "stockfish",

@@ -122,6 +122,11 @@ async fn post_token(
     let http = Client::builder()
         .timeout(OAUTH_TIMEOUT)
         .connect_timeout(OAUTH_TIMEOUT / 2)
+        // Never follow redirects: a public token endpoint must not be able to
+        // redirect the backend to loopback/private metadata addresses and
+        // leak the authorization code, PKCE verifier or refresh token
+        // (Doc 03 §4.4-12).
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| McpHubError::OAuth(error.to_string()))?;
     let response = http

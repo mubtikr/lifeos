@@ -34,6 +34,15 @@ use super::circuit_breaker::McpCircuitBreaker;
 use super::config::McpHubSettings;
 use super::oauth::{needs_refresh, refresh_tokens};
 
+/// Doc 03 §4.3-3: a tool is auto-executable only when `readOnlyHint: true` and
+/// not `destructiveHint: true`; a missing annotation is a write tool.
+pub(crate) fn tool_is_read_only(annotations: Option<&rmcp::model::ToolAnnotations>) -> bool {
+    let Some(annotations) = annotations else {
+        return false;
+    };
+    annotations.read_only_hint == Some(true) && annotations.destructive_hint != Some(true)
+}
+
 /// rmcp-based remote Streamable HTTP transport.
 pub struct RmcpHttpTransport {
     settings: McpHubSettings,
@@ -323,10 +332,7 @@ impl RmcpHttpTransport {
                         .map(|description| description.to_string())
                         .unwrap_or_default(),
                     input_schema: Value::Object((*tool.input_schema).clone()),
-                    read_only_hint: tool
-                        .annotations
-                        .and_then(|annotations| annotations.read_only_hint)
-                        .unwrap_or(false),
+                    read_only_hint: tool_is_read_only(tool.annotations.as_ref()),
                 })
                 .collect())
         })

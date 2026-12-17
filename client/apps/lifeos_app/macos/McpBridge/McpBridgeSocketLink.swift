@@ -14,6 +14,7 @@ final class McpBridgeSocketLink: @unchecked Sendable {
   private let queue = DispatchQueue(label: "app.lifeos.mcp.bridge")
   private var task: URLSessionWebSocketTask?
   private var token: String?
+  private let tokenProvider: () -> String?
   private var stopped = true
   private var reconnectAttempts = 0
   private let maxReconnects = 5
@@ -21,21 +22,30 @@ final class McpBridgeSocketLink: @unchecked Sendable {
 
   init(
     executor: McpBridgeExecutor,
-    baseURL: URL = BatchFlusher.defaultBaseURL()
+    baseURL: URL = BatchFlusher.defaultBaseURL(),
+    tokenProvider: @escaping () -> String? = { KeychainSessionReader.accessToken }
   ) {
     self.executor = executor
     self.baseURL = baseURL
     self.session = URLSession(configuration: .default)
+    self.tokenProvider = tokenProvider
   }
 
-  /// Starts (or restarts with a fresh token) the socket loop.
-  func start(token: String) {
+  /// Starts (or restarts with a fresh token) the socket loop. The loop also
+  /// re-reads the Keychain token before every connect, so sign-in after launch
+  /// and the 15-minute JWT refresh pick up automatically without a restart.
+  func start(token: String = "") {
     queue.async {
-      self.token = token
+      if !token.isEmpty { self.token = token }
       self.stopped = false
       self.reconnectAttempts = 0
       self.connect()
     }
+  }
+
+  /// Pushes a freshly issued session token (mirrors `MacTelemetryService.updateSessionToken`).
+  func updateToken(_ token: String) {
+    start(token: token)
   }
 
   /// Stops the socket and cancels any pending reconnect.
@@ -122,7 +132,16 @@ final class McpBridgeSocketLink: @unchecked Sendable {
   }
 
   private func connect() {
-    guard !stopped, let token, !token.isEmpty else { return }
+    guard !stopped else { return }
+    // Prefer the current Keychain token (refreshed JWTs are written there by
+    // Dart); fall back to the token supplied at start.
+    let fresh = tokenProvider()
+    let resolved = (fresh?.isEmpty == false ? fresh : nil) ?? token
+    guard let token = resolved, !token.isEmpty else {
+      scheduleTokenRetry()
+      return
+    }
+    self.token = token
     var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
     components?.scheme = baseURL.scheme == "https" ? "wss" : "ws"
     components?.path = "/api/v1/ws"
@@ -155,6 +174,18 @@ final class McpBridgeSocketLink: @unchecked Sendable {
       case .failure:
         self.scheduleReconnect()
       }
+    }
+  }
+
+  /// While the user is signed out there is no token yet: poll the Keychain
+  /// again shortly without spending the bounded reconnect budget.
+  private func scheduleTokenRetry() {
+    queue.async {
+      guard !self.stopped else { return }
+      self.reconnectWork?.cancel()
+      let work = DispatchWorkItem { [weak self] in self?.connect() }
+      self.reconnectWork = work
+      self.queue.asyncAfter(deadline: .now() + 10, execute: work)
     }
   }
 

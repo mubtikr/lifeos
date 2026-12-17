@@ -17,8 +17,9 @@ enum McpBridgeSetup {
     self.executor = executor
     let link = McpBridgeSocketLink(executor: executor)
     self.link = link
-    if let token = KeychainSessionReader.accessToken, !token.isEmpty {
-      link.start(token: token)
-    }
+    // Always start: the link re-reads the Keychain before every connect, so a
+    // sign-in after launch or a refreshed JWT brings the tunnel online without
+    // an app restart.
+    link.start(token: KeychainSessionReader.accessToken ?? "")
   }
 }

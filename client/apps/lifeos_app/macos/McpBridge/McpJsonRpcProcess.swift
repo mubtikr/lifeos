@@ -185,11 +185,15 @@ final class McpJsonRpcProcess: @unchecked Sendable {
     return tools.map { tool in
       let annotations = tool["annotations"] as? [String: Any]
       let schema = tool["inputSchema"] as? [String: Any] ?? ["type": "object"]
+      // Doc 03 §4.3-3: a tool is auto-executable only when readOnlyHint is
+      // true and destructiveHint is not true; a missing annotation is a write.
+      let readOnly = (annotations?["readOnlyHint"] as? Bool ?? false)
+        && (annotations?["destructiveHint"] as? Bool != true)
       return McpToolManifest(
         name: tool["name"] as? String ?? "",
         description: tool["description"] as? String ?? "",
         inputSchema: schema,
-        readOnlyHint: annotations?["readOnlyHint"] as? Bool ?? false
+        readOnlyHint: readOnly
       )
     }
   }

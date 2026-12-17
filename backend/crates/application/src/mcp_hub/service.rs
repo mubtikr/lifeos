@@ -553,6 +553,24 @@ impl McpHubService {
             }
         }
         let _ = self.require_server(user_id, binding.server_id).await?;
+        // A scheduled poll must never execute a write tool silently: the bound
+        // metric tool has to be a cached read-only tool of this server (AC 2,
+        // Doc 03 §4.3-3).
+        let metric_tool = self
+            .ports
+            .tools
+            .find(user_id, binding.server_id, binding.metric_tool.trim())
+            .await?
+            .ok_or_else(|| {
+                McpHubError::InvalidConfig(
+                    "metric_tool must be a cached tool of this server".to_owned(),
+                )
+            })?;
+        if !metric_tool.read_only_hint {
+            return Err(McpHubError::InvalidConfig(
+                "metric_tool must be read-only (readOnlyHint: true)".to_owned(),
+            ));
+        }
         self.ports.bindings.insert(user_id, binding).await
     }
 
@@ -614,6 +632,23 @@ impl McpHubService {
         let Some(server) = self.ports.servers.get(user_id, binding.server_id).await? else {
             return Ok(None);
         };
+        // Defence in depth for AC 2: even if a binding predates the creation
+        // check (or the tool's annotation changed), a scheduled poll refuses
+        // to execute anything that is not cached as read-only.
+        let metric_tool = self
+            .ports
+            .tools
+            .find(user_id, binding.server_id, binding.metric_tool.trim())
+            .await?
+            .ok_or_else(|| McpHubError::ToolNotFound {
+                server: server.name.clone(),
+                tool: binding.metric_tool.clone(),
+            })?;
+        if !metric_tool.read_only_hint {
+            return Err(McpHubError::InvalidConfig(
+                "scheduled poll refuses a non-read-only metric tool".to_owned(),
+            ));
+        }
         let arguments = serde_json::json!({});
         let result = match self
             .execute_tool(&server, &binding.metric_tool, &arguments)

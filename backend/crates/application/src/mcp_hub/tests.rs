@@ -945,6 +945,15 @@ async fn mac_stdio_poll_degrades_gracefully_when_companion_offline() {
         )
         .await
         .unwrap();
+    harness.tools.tools.lock().unwrap().push(CachedTool {
+        id: Uuid::new_v4(),
+        server_id: server.id,
+        server_name: "stockfish".to_owned(),
+        tool_name: "analyze".to_owned(),
+        description: "Stockfish analysis".to_owned(),
+        input_schema: json!({"type": "object"}),
+        read_only_hint: true,
+    });
     let binding = harness
         .service
         .create_binding(
@@ -1002,4 +1011,33 @@ async fn mac_manifest_never_poisons_a_remote_server_with_the_same_name() {
     let tools = harness.tools.list(user_id, server_id).await.unwrap();
     let names: Vec<&str> = tools.iter().map(|tool| tool.tool_name.as_str()).collect();
     assert_eq!(names, vec!["get_chess_stats", "log_game"]);
+}
+
+#[tokio::test]
+async fn bindings_reject_write_or_unknown_metric_tools() {
+    let harness = harness();
+    let user_id = Uuid::new_v4();
+    let server_id = register_and_discover(&harness, user_id).await;
+    for tool in ["log_game", "not_cached"] {
+        let error = harness
+            .service
+            .create_binding(
+                user_id,
+                NewBinding {
+                    goal_id: Uuid::new_v4(),
+                    server_id,
+                    metric_tool: tool.to_owned(),
+                    jsonpath_expr: Some("$.x".to_owned()),
+                    analysis_tools: Vec::new(),
+                    poll_interval_min: Some(60),
+                    habit_id: None,
+                },
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(error, McpHubError::InvalidConfig(_)),
+            "{tool}: {error:?}"
+        );
+    }
 }
