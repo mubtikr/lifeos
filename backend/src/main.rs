@@ -136,6 +136,7 @@ fn spawn_startup_migrations(pool: sqlx::PgPool) {
 }
 
 #[tokio::main]
+#[allow(clippy::too_many_lines)] // one linear bootstrap sequence
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
         .json()
