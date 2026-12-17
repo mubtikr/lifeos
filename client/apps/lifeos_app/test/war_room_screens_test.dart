@@ -1,6 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
+import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
+import 'package:lifeos_app/features/today/data/supervisor_gateway.dart';
 import 'package:lifeos_app/features/war_room/application/war_room_controller.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_layout.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_models.dart';
@@ -13,6 +16,8 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
+import 'supervisor_support.dart';
+import 'task103b_support.dart';
 import 'war_room_support.dart';
 
 const _desktop = Size(WarRoomLayout.goldenWidth, WarRoomLayout.goldenHeight);
@@ -24,6 +29,7 @@ Future<void> _pump(
   bool arabic = false,
   bool pending = false,
   WarRoomModuleHandler? onOpenModule,
+  SupervisorProposalsState? supervisor,
 }) async {
   // Dispose any previous scope so keep-alive providers pick fresh overrides.
   await tester.pumpWidget(const SizedBox.shrink());
@@ -41,6 +47,9 @@ Future<void> _pump(
           () => pending
               ? PendingWarRoomController()
               : FixedWarRoomController(state),
+        ),
+        supervisorProposalsProvider.overrideWith(
+          () => FixedSupervisorProposals(supervisor ?? warRoomSupervisor()),
         ),
       ],
     ),
@@ -387,5 +396,237 @@ void main() {
       tester.getSize(find.byType(WarRoomInspector)).width,
       WarRoomLayout.inspectorWidth,
     );
+  });
+
+  testWidgets('supervisor queue renders pending proposals with hover states', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      warRoomPopulated(section: WarRoomSection.today),
+      supervisor: samplePopulated(proposals: [sampleProposal()]),
+    );
+    expect(find.text('Supervisor Schedule Queue'), findsOneWidget);
+    expect(find.text('Schedule Car Oil Change & Inspection'), findsWidgets);
+    expect(
+      find.widgetWithText(LifeOsButton, '1-tap Rebalance'),
+      findsOneWidget,
+    );
+    // Single Dawn Gold CTA per viewport.
+    expect(find.byType(LifeOsButton), findsOneWidget);
+    expect(find.text('Approve'), findsOneWidget);
+    expect(find.text('Shift'), findsOneWidget);
+    expect(find.text('Dismiss'), findsOneWidget);
+
+    final row = find
+        .ancestor(
+          of: find.descendant(
+            of: find.byType(WarRoomInspector),
+            matching: find.text('Schedule Car Oil Change & Inspection'),
+          ),
+          matching: find.byType(AnimatedContainer),
+        )
+        .first;
+    final before = tester.widget<AnimatedContainer>(row);
+    final beforeColor = (before.decoration! as BoxDecoration).color;
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    await gesture.moveTo(tester.getCenter(row));
+    await tester.pumpAndSettle();
+    final after = tester.widget<AnimatedContainer>(row);
+    final afterColor = (after.decoration! as BoxDecoration).color;
+    expect(afterColor, isNot(beforeColor));
+  });
+
+  testWidgets(
+    'supervisor queue renders its calm loading, empty and error sub-states',
+    (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        warRoomPopulated(),
+        supervisor: const SupervisorProposalsLoading(),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(WarRoomInspector),
+          matching: find.byType(LoadingShimmer),
+        ),
+        findsWidgets,
+      );
+
+      await _pump(
+        tester,
+        warRoomPopulated(),
+        supervisor: const SupervisorProposalsEmpty(),
+      );
+      expect(
+        find.text('Queue clear — the Supervisor is quiet.'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(LifeOsButton, '1-tap Rebalance'),
+        findsOneWidget,
+      );
+
+      await _pump(
+        tester,
+        warRoomPopulated(),
+        supervisor: const SupervisorProposalsError(),
+      );
+      expect(
+        find.text(
+          'Your schedule proposals didn’t load. Your calendar is unchanged — '
+          'try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+
+      await _pump(
+        tester,
+        warRoomPopulated(),
+        supervisor: samplePopulated(offline: true),
+      );
+      expect(
+        find.text('Showing cached proposals — you’re offline'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('supervisor queue actions call the shared controller', (
+    tester,
+  ) async {
+    applyVariant(tester, goldenVariants.first, surface: _desktop);
+    final store = await memoryScopedStore();
+    final gateway = FakeSupervisorGateway();
+    await tester.pumpWidget(
+      goldenApp(
+        home: const WarRoomScreen(),
+        variant: goldenVariants.first,
+        overrides: [
+          warRoomControllerProvider.overrideWith(
+            () => FixedWarRoomController(
+              warRoomPopulated(section: WarRoomSection.today),
+            ),
+          ),
+          supervisorGatewayProvider.overrideWithValue(gateway),
+          scopedCacheStoreProvider.overrideWith((ref) async => store),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule Car Oil Change & Inspection'), findsWidgets);
+
+    await tester.ensureVisible(find.text('Approve').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Approve').first);
+    await tester.pumpAndSettle();
+    expect(gateway.approveCalls, ['proposal-1']);
+    expect(find.text('Schedule Car Oil Change & Inspection'), findsOneWidget);
+  });
+
+  testWidgets(
+    '1-tap Rebalance from the queue opens the plan view and approves a shift',
+    (
+      tester,
+    ) async {
+      applyVariant(tester, goldenVariants.first, surface: _desktop);
+      final store = await memoryScopedStore();
+      final gateway = FakeSupervisorGateway();
+      await tester.pumpWidget(
+        goldenApp(
+          home: const WarRoomScreen(),
+          variant: goldenVariants.first,
+          overrides: [
+            warRoomControllerProvider.overrideWith(
+              () => FixedWarRoomController(
+                warRoomPopulated(section: WarRoomSection.today),
+              ),
+            ),
+            supervisorGatewayProvider.overrideWithValue(gateway),
+            scopedCacheStoreProvider.overrideWith((ref) async => store),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('1-tap Rebalance'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1-tap Rebalance'));
+      await tester.pumpAndSettle();
+      expect(gateway.rebalanceCalls, 1);
+      expect(find.text('Day Rebalance Plan'), findsOneWidget);
+      expect(
+        find.text('An urgent meeting collided with your slot.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Approve').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Approve').first);
+      await tester.pumpAndSettle();
+      expect(gateway.approveCalls, ['rebalance-proposal-1']);
+      expect(find.text('Day Rebalance Plan'), findsNothing);
+    },
+  );
+
+  testWidgets('queue actions are keyboard operable', (tester) async {
+    applyVariant(tester, goldenVariants.first, surface: _desktop);
+    final store = await memoryScopedStore();
+    final gateway = FakeSupervisorGateway();
+    await tester.pumpWidget(
+      goldenApp(
+        home: const WarRoomScreen(),
+        variant: goldenVariants.first,
+        overrides: [
+          warRoomControllerProvider.overrideWith(
+            () => FixedWarRoomController(
+              warRoomPopulated(section: WarRoomSection.today),
+            ),
+          ),
+          supervisorGatewayProvider.overrideWithValue(gateway),
+          scopedCacheStoreProvider.overrideWith((ref) async => store),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final approve = find.widgetWithText(TextButton, 'Approve').first;
+    Focus.of(
+      tester.element(
+        find.descendant(of: approve, matching: find.text('Approve')),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(gateway.approveCalls, ['proposal-1']);
+  });
+
+  testWidgets('canvas shows proposed slot chips and tints approved ones', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      warRoomPopulated(section: WarRoomSection.today),
+      supervisor: samplePopulated(
+        proposals: [sampleProposal()],
+        scheduled: [
+          sampleProposal(
+            id: 'scheduled-1',
+            title: 'Morning run',
+            status: 'approved',
+            start: DateTime(2026, 12, 17, 7),
+            end: DateTime(2026, 12, 17, 7, 30),
+          ),
+        ],
+      ),
+    );
+    expect(find.text('Proposed slots'), findsOneWidget);
+    // Pending title renders in the inspector queue and on the canvas chip.
+    expect(find.text('Schedule Car Oil Change & Inspection'), findsNWidgets(2));
+    // Approved title renders only as the tinted canvas chip.
+    expect(find.text('Morning run'), findsOneWidget);
   });
 }

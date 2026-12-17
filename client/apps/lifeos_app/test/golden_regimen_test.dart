@@ -12,6 +12,7 @@ import 'package:lifeos_app/features/health_habits/presentation/widgets/doctor_su
 import 'package:lifeos_app/features/health_habits/presentation/widgets/health_section_switch.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'golden_shared.dart';
 import 'health_habits/task303b_support.dart';
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
 void main() {
@@ -224,6 +226,9 @@ void main() {
               () => FakeTodayHome(samplePopulatedDay()),
             ),
             prayerHorizonProvider.overrideWith(FixedHorizon.new),
+            supervisorProposalsProvider.overrideWith(
+              () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+            ),
             regimenStackControllerProvider.overrideWith(
               () => FixedRegimenStackController(cleanState),
             ),
@@ -256,6 +261,9 @@ void main() {
               () => FakeTodayHome(samplePopulatedDay()),
             ),
             prayerHorizonProvider.overrideWith(FixedHorizon.new),
+            supervisorProposalsProvider.overrideWith(
+              () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+            ),
             regimenStackControllerProvider.overrideWith(
               () => FixedRegimenStackController(takenState),
             ),
@@ -283,6 +291,9 @@ void main() {
           variant: variant,
           overrides: [
             prayerHorizonProvider.overrideWith(FixedHorizon.new),
+            supervisorProposalsProvider.overrideWith(
+              () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+            ),
             regimenStackControllerProvider.overrideWith(
               () => FixedRegimenStackController(sampleBufferState()),
             ),

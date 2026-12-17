@@ -3,29 +3,36 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/data/native_widget_host.dart';
 import 'package:lifeos_app/features/today/data/time_focus_gateway_provider.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
+import 'package:lifeos_app/features/today/presentation/widgets/pending_triage_banner.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 import 'task104_support.dart';
 
 Widget _wrap(
   TodayHomeState state, {
   List<Override> overrides = const [],
+  SupervisorProposalsState supervisor = const SupervisorProposalsEmpty(),
 }) => ProviderScope(
   overrides: [
     todayHomeProvider.overrideWith(() => FakeTodayHome(state)),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
     regimenStackControllerProvider.overrideWith(
       () => FixedRegimenStackController(emptyRegimenState()),
+    ),
+    supervisorProposalsProvider.overrideWith(
+      () => FixedSupervisorProposals(supervisor),
     ),
     ...overrides,
   ],
@@ -171,6 +178,90 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(_topLevelCards(tester), lessThanOrEqualTo(4));
     }
+  });
+
+  testWidgets(
+    'supervisor proposals render inside the triage banner and keep the cap',
+    (
+      tester,
+    ) async {
+      tallViewport(tester);
+      await tester.pumpWidget(
+        _wrap(samplePopulatedDay(), supervisor: samplePopulated()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PendingTriageBanner), findsOneWidget);
+      expect(_topLevelCards(tester), 4);
+      expect(find.byType(LifeOsButton), findsOneWidget);
+      await tester.tap(find.text('Pending triage'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 schedule proposals to review'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'triage rows and supervisor proposals share the single banner card',
+    (
+      tester,
+    ) async {
+      tallViewport(tester);
+      await tester.pumpWidget(
+        _wrap(
+          sampleDayWithTriage(),
+          supervisor: samplePopulated(proposals: [sampleProposal()]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_topLevelCards(tester), 4);
+      await tester.tap(find.text('Pending triage'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 Finance items to confirm'), findsOneWidget);
+      expect(find.text('1 schedule proposal to review'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'every state stays within the four-card cap with supervisor proposals',
+    (
+      tester,
+    ) async {
+      final states = <TodayHomeState>[
+        const TodayHomeLoading(),
+        const TodayHomeEmpty(),
+        samplePopulatedDay(),
+        sampleDayWithTriage(),
+        const TodayHomeOffline(),
+        const TodayHomeError(),
+      ];
+      tallViewport(tester);
+      for (final state in states) {
+        // Fresh scope per state so the keep-alive provider picks the override.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pumpWidget(
+          _wrap(state, supervisor: samplePopulated()),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(_topLevelCards(tester), lessThanOrEqualTo(4));
+      }
+    },
+  );
+
+  testWidgets('the supervisor row opens the proposal sheet', (tester) async {
+    tallViewport(tester);
+    await tester.pumpWidget(
+      _wrap(
+        samplePopulatedDay(),
+        supervisor: samplePopulated(proposals: [sampleProposal()]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pending triage'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 schedule proposal to review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule proposals'), findsOneWidget);
+    expect(find.text('Approve & Add to Calendar'), findsOneWidget);
   });
 
   testWidgets('tapping Enter Laser Mode invokes the laser controller', (

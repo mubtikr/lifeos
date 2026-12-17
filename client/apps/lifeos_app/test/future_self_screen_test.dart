@@ -3,15 +3,20 @@ import 'package:lifeos_app/features/future_self/data/future_self_cache_store.dar
 import 'package:lifeos_app/features/future_self/data/future_self_gateway.dart';
 import 'package:lifeos_app/features/future_self/presentation/future_self_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
+import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
+import 'package:lifeos_app/features/today/data/supervisor_gateway.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'future_self/future_self_support.dart';
 import 'golden_shared.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
 Widget _screen({
   required FakeFutureSelfGateway gateway,
   MemoryFutureSelfCache? cache,
+  SupervisorProposalsState supervisor = const SupervisorProposalsEmpty(),
 }) => goldenApp(
   home: const FutureSelfScreen(),
   variant: goldenVariants.first,
@@ -23,8 +28,45 @@ Widget _screen({
     filmstripProvider.overrideWith(
       () => FakeFilmstrip(FilmstripPopulated(slots: sampleWeek().slots)),
     ),
+    supervisorProposalsProvider.overrideWith(
+      () => FixedSupervisorProposals(supervisor),
+    ),
   ],
 );
+
+/// Live Supervisor controller (fake gateway + in-memory cache) so card
+/// actions execute the real controller path.
+Widget _liveScreen({
+  required FakeFutureSelfGateway gateway,
+  required FakeSupervisorGateway supervisorGateway,
+  required ScopedCacheStore store,
+}) => goldenApp(
+  home: const FutureSelfScreen(),
+  variant: goldenVariants.first,
+  overrides: [
+    futureSelfGatewayProvider.overrideWithValue(gateway),
+    futureSelfCacheStoreProvider.overrideWith(
+      (ref) async => MemoryFutureSelfCache(),
+    ),
+    filmstripProvider.overrideWith(
+      () => FakeFilmstrip(FilmstripPopulated(slots: sampleWeek().slots)),
+    ),
+    supervisorGatewayProvider.overrideWithValue(supervisorGateway),
+    scopedCacheStoreProvider.overrideWith((ref) async => store),
+  ],
+);
+
+/// Drives one coach turn so the card-bearing reply renders.
+Future<void> _sendCoachTurn(WidgetTester tester) async {
+  await tester.enterText(
+    find.byKey(const ValueKey<String>('future-self-coach-input')),
+    'How did my week look?',
+  );
+  await tester.tap(
+    find.byKey(const ValueKey<String>('future-self-coach-send')),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -132,4 +174,101 @@ void main() {
     expect(find.text('Weekly Life Review'), findsOneWidget);
     expect(find.text('MCP tool approval'), findsOneWidget);
   });
+
+  testWidgets('bound proposal card shows slot, rationale and three actions', (
+    tester,
+  ) async {
+    applyVariant(tester, goldenVariants.first, surface: const Size(390, 3000));
+    final gateway = FakeFutureSelfGateway(
+      snapshot: sampleSnapshot(),
+      reply: sampleCoachReply(),
+    );
+    await tester.pumpWidget(
+      _screen(gateway: gateway, supervisor: sampleCoachSupervisorState()),
+    );
+    await tester.pumpAndSettle();
+    await _sendCoachTurn(tester);
+
+    expect(find.text('Shift deep work'), findsOneWidget);
+    expect(find.textContaining('10:00–11:00'), findsOneWidget);
+    expect(
+      find.text('Move the 9:00 block to 10:00 on Tuesday.'),
+      findsOneWidget,
+    );
+    expect(find.text('Approve & Add to Calendar'), findsOneWidget);
+    expect(find.text('Shift Time'), findsOneWidget);
+    expect(find.text('Dismiss'), findsOneWidget);
+    expect(find.text('Review in Today'), findsNothing);
+  });
+
+  testWidgets('bound proposal card actions run through the shared controller', (
+    tester,
+  ) async {
+    applyVariant(tester, goldenVariants.first, surface: const Size(390, 3200));
+    final store = await memoryScopedStore();
+    final gateway = FakeFutureSelfGateway(
+      snapshot: sampleSnapshot(),
+      reply: sampleCoachReply(),
+    );
+    final supervisorGateway = FakeSupervisorGateway(
+      pending: [
+        sampleProposal(
+          id: 'coach-proposal-1',
+          title: 'Shift deep work',
+          sourceModule: 'ai_coach',
+          start: DateTime(2026, 12, 17, 10),
+          end: DateTime(2026, 12, 17, 11),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _liveScreen(
+        gateway: gateway,
+        supervisorGateway: supervisorGateway,
+        store: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _sendCoachTurn(tester);
+
+    await tester.tap(find.text('Approve & Add to Calendar'));
+    await tester.pumpAndSettle();
+    expect(supervisorGateway.approveCalls, ['coach-proposal-1']);
+    // The approved proposal leaves the pending queue, so the card unbinds.
+    expect(find.text('Approve & Add to Calendar'), findsNothing);
+    expect(find.text('Review in Today'), findsOneWidget);
+  });
+
+  testWidgets(
+    'unbound card keeps the calm note and Review in Today opens the sheet',
+    (
+      tester,
+    ) async {
+      applyVariant(
+        tester,
+        goldenVariants.first,
+        surface: const Size(390, 3000),
+      );
+      final gateway = FakeFutureSelfGateway(
+        snapshot: sampleSnapshot(),
+        reply: sampleCoachReply(),
+      );
+      await tester.pumpWidget(_screen(gateway: gateway));
+      await tester.pumpAndSettle();
+      await _sendCoachTurn(tester);
+
+      expect(find.text('Shift deep work'), findsOneWidget);
+      expect(
+        find.text('Changes only apply after your approval.'),
+        findsOneWidget,
+      );
+      expect(find.text('Review in Today'), findsOneWidget);
+      expect(find.text('Approve & Add to Calendar'), findsNothing);
+
+      await tester.tap(find.text('Review in Today'));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule proposals'), findsOneWidget);
+      expect(find.text('No schedule proposals right now'), findsOneWidget);
+    },
+  );
 }
