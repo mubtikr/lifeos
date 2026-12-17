@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Gate 7: multi-stage build, distroless runtime, image target < 40 MB.
-FROM rust:1-slim AS builder
+FROM rust:1-slim-bookworm AS builder
 WORKDIR /app
 COPY backend/Cargo.toml backend/Cargo.lock ./
 COPY backend/crates ./crates
