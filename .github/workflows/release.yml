@@ -3,7 +3,11 @@ name: Release
 # TASK-011 / Doc 09 v3.9 — release & versioning pipeline.
 #
 # main is branch-protected (Doc 09 v3.4 merge gating): every push to main is a
-# merged PR. Each push is evaluated for a phase-based SemVer release:
+# merged PR. Only pushes that touch client/shared paths (`client/**`,
+# `packages/**`, root Dart workspace manifests) trigger this workflow — docs,
+# backend, infra and deploy changes never start a client release. A maintainer
+# can also start a release explicitly with workflow_dispatch (batching).
+# Each run is evaluated for a phase-based SemVer release:
 #   fix:  -> patch     feat: -> minor     phase-complete label -> (N+1).0.0
 # The release commit (pubspec.yaml synced to the tag) lives on the vX.Y.Z tag
 # only; artifacts build from the tag tree and are attached to one GitHub
@@ -16,6 +20,17 @@ name: Release
 on:
   push:
     branches: [main]
+    paths:
+      - 'client/**'
+      - 'packages/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  workflow_dispatch:
+    inputs:
+      skip_release:
+        description: 'Evaluate the version only; do not tag, build or publish'
+        type: boolean
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -34,7 +49,7 @@ jobs:
   # ── 1. Phase-based SemVer from merged PRs since the last v* tag ───────────
   version:
     name: Compute next version (phase-based SemVer)
-    if: ${{ !contains(github.event.head_commit.message, '[skip release]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[skip release]') && inputs.skip_release != true }}
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.compute.outputs.release }}

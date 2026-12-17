@@ -183,6 +183,52 @@ check_contains "v3.9 artifact matrix" "$DOC09" 'TestFlight'
 check_contains "v3.9 Windows target policy" "$DOC09" 'Windows'
 check_contains "v3.9 pubspec sync rule" "$DOC09" 'pubspec\.yaml'
 
+# ── 8. T-P0-01 path-filtered release & backend CI ───────────────────────────
+echo "Path-filtered release + backend CI"
+BACKEND_WORKFLOW="$ROOT/.github/workflows/backend-ci.yml"
+CLASSIFY="$HERE/classify_changes.sh"
+
+check_contains "release.yml push trigger is path-filtered" "$WORKFLOW" 'paths:'
+check_contains "release.yml includes client/** path" "$WORKFLOW" "'client/\*\*'"
+check_contains "release.yml includes packages/** path" "$WORKFLOW" "'packages/\*\*'"
+check_contains "release.yml supports manual dispatch" "$WORKFLOW" 'workflow_dispatch:'
+check_absent "release.yml does not trigger on docs paths" "$WORKFLOW" "'docs/\*\*'|'\*\*/\*\.md'"
+check_absent "release.yml does not trigger on backend paths" "$WORKFLOW" "'backend/\*\*'"
+check_contains "release.yml keeps build-number fix (no agvtool increment)" "$FASTFILE" 'Do not call `increment_build_number`'
+
+[[ -f "$BACKEND_WORKFLOW" ]] && pass "backend CI workflow exists" || fail "missing .github/workflows/backend-ci.yml"
+check_contains "backend CI triggers on backend/**" "$BACKEND_WORKFLOW" "'backend/\*\*'"
+check_contains "backend CI triggers on docker-compose.yml" "$BACKEND_WORKFLOW" "'docker-compose\.yml'"
+check_contains "backend CI triggers on infra/**" "$BACKEND_WORKFLOW" "'infra/\*\*'"
+check_contains "backend CI triggers on deploy/**" "$BACKEND_WORKFLOW" "'deploy/\*\*'"
+check_contains "backend CI supports pull_request" "$BACKEND_WORKFLOW" 'pull_request:'
+check_contains "backend CI supports manual dispatch" "$BACKEND_WORKFLOW" 'workflow_dispatch:'
+check_contains "backend CI runs cargo fmt" "$BACKEND_WORKFLOW" 'cargo fmt --check'
+check_contains "backend CI runs cargo clippy" "$BACKEND_WORKFLOW" 'cargo clippy --all-targets --all-features -- -D warnings'
+check_contains "backend CI runs tests" "$BACKEND_WORKFLOW" 'nextest --workspace'
+check_absent "backend CI never builds Flutter" "$BACKEND_WORKFLOW" 'flutter (build|test|pub)'
+check_absent "backend CI never triggers a release" "$BACKEND_WORKFLOW" 'gh release create'
+
+if [[ -x "$CLASSIFY" ]]; then
+  cls="$(bash "$CLASSIFY" PLAN.md 'docs/01 — UX.md' TASKS.md)"
+  [[ "$cls" == *"DOCS_ONLY=yes"* && "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=no"* ]] \
+    && pass "classifier: docs-only → no release, no backend CI" || fail "classifier docs-only: $cls"
+  cls="$(bash "$CLASSIFY" client/apps/lifeos_app/lib/app.dart)"
+  [[ "$cls" == *"RELEASE=yes"* && "$cls" == *"BACKEND_CI=no"* ]] \
+    && pass "classifier: client-only → release only" || fail "classifier client-only: $cls"
+  cls="$(bash "$CLASSIFY" backend/src/main.rs)"
+  [[ "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=yes"* ]] \
+    && pass "classifier: backend-only → backend CI only" || fail "classifier backend-only: $cls"
+  cls="$(bash "$CLASSIFY" docker-compose.yml infra/litellm/config.yaml)"
+  [[ "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=yes"* ]] \
+    && pass "classifier: infra/compose → backend CI only" || fail "classifier infra: $cls"
+  cls="$(bash "$CLASSIFY" client/apps/lifeos_app/README.md)"
+  [[ "$cls" == *"DOCS_ONLY=yes"* && "$cls" == *"RELEASE=no"* ]] \
+    && pass "classifier: markdown-only change → no release" || fail "classifier md: $cls"
+else
+  fail "missing scripts/release/classify_changes.sh"
+fi
+
 if [[ "$failures" -gt 0 ]]; then
   echo "FAILED: $failures test(s)"
   exit 1
