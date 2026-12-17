@@ -7,6 +7,7 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
+use lifeos_application::calendar_supervisor::{CalendarSupervisorPorts, CalendarSupervisorService};
 use lifeos_application::connectors::calendar::{
     CalendarOAuth, CalendarPorts, CalendarProvider, CalendarRegistrationRepository, CalendarService,
 };
@@ -32,6 +33,10 @@ use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
     PgAuthStore, RedisPairingStore, RedisRateLimiter,
 };
+use lifeos_infrastructure::calendar_supervisor::{
+    CalendarSupervisorCalendarGateway, PgFocusCurveSource, PgSupervisorProposalRepository,
+    PgSupervisorRulesRepository, SupervisorAwareToolRegistry, TracingSupervisorEventPublisher,
+};
 use lifeos_infrastructure::connectors::calendar::{
     GoogleCalendarConfig, GoogleCalendarDeps, GoogleCalendarProvider, GoogleOAuthConfig,
     HttpGoogleOAuth, PgCalendarProposalRepository, PgCalendarRegistrationRepository,
@@ -48,9 +53,10 @@ use lifeos_infrastructure::finance::{
 };
 use lifeos_infrastructure::health_habits::{
     habit_scan_interval_from_env, regimen_scan_interval_from_env, spawn_habit_momentum_runtime,
-    spawn_regimen_runtime, PgBiometricSampleRepository, PgHabitLogRepository, PgHabitRepository,
-    PgHealthConditionRepository, PgLabResultRepository, PgRegimenLogRepository,
-    PgRegimenRepository, TracingHealthEventPublisher,
+    spawn_regimen_runtime, PgBiometricSampleRepository, PgDailyReadinessRepository,
+    PgHabitLogRepository, PgHabitRepository, PgHealthConditionRepository, PgLabResultRepository,
+    PgReadinessWindowRepository, PgRegimenLogRepository, PgRegimenRepository,
+    TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::knowledge::{
@@ -131,10 +137,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let database_url =
         std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_DATABASE_URL.to_owned());
     let valkey_url = std::env::var("VALKEY_URL").unwrap_or_else(|_| DEFAULT_VALKEY_URL.to_owned());
-    let port: u16 = match std::env::var("PORT") {
-        Ok(value) => value.parse()?,
-        Err(_) => 8080,
-    };
+    let port = port_from_env()?;
 
     // Lazy connect: the process must start (and answer /health/live) even
     // when PostgreSQL is still booting; /health/ready reports dependency state.
@@ -148,7 +151,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let connector_settings = ConnectorSettings::from_env()?;
     let (connectors, connector_registrations) =
         build_connector_service(pool.clone(), &redis_client, &connector_settings);
-    let calendar = build_calendar_service(pool.clone(), &connector_settings);
+    let (calendar, calendar_provider) = build_calendar_service(pool.clone(), &connector_settings);
+    let calendar = Arc::new(calendar);
+    let calendar_supervisor = Arc::new(build_calendar_supervisor_service(
+        &pool,
+        Arc::clone(&calendar),
+        calendar_provider,
+    ));
     let finance = build_finance_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
     let habits = Arc::new(build_habit_service(pool.clone()));
@@ -177,14 +186,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     spawn_prayer_auto_pause_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
     spawn_prayer_resume_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
-    let laser = Arc::new(
-        LaserService::new(
-            time_focus_store.clone(),
-            time_focus_store.clone(),
-            laser_events,
-        )
-        .with_sync_store(time_focus_store),
-    );
+    let laser = Arc::new(build_laser_service(time_focus_store.clone(), laser_events));
     if let Err(error) = spawn_connector_sync_runtime(
         connector_settings,
         &valkey_url,
@@ -205,7 +207,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_hub(hub)
     .with_auth(Arc::new(auth))
     .with_connectors(connectors)
-    .with_calendar(Arc::new(calendar))
+    .with_calendar(Arc::clone(&calendar))
+    .with_calendar_supervisor(calendar_supervisor)
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
     .with_habits(habits)
@@ -301,7 +304,46 @@ fn build_connector_service(
 /// the `mcp_servers` registration repository and the `calendar_proposals`
 /// repository. Missing `GOOGLE_OAUTH_CLIENT_ID/SECRET` only disables the
 /// connect flow (authorize-url returns 400); status/busy stay available.
-fn build_calendar_service(pool: sqlx::PgPool, settings: &ConnectorSettings) -> CalendarService {
+/// Resolves the listening port (`PORT` env var, default 8080).
+fn port_from_env() -> Result<u16, Box<dyn std::error::Error>> {
+    match std::env::var("PORT") {
+        Ok(value) => Ok(value.parse()?),
+        Err(_) => Ok(8080),
+    }
+}
+
+/// Builds the Laser Mode service with the shared time-focus sync store.
+fn build_laser_service(
+    store: Arc<PgTimeFocusStore>,
+    events: Arc<dyn lifeos_application::time_focus::TimeFocusEventPublisher>,
+) -> LaserService {
+    LaserService::new(store.clone(), store.clone(), events).with_sync_store(store)
+}
+
+/// Builds the TASK-501 AI Calendar Supervisor over the shared calendar
+/// gateway, identity/readiness/telemetry adapters and the event seam.
+fn build_calendar_supervisor_service(
+    pool: &sqlx::PgPool,
+    calendar: Arc<CalendarService>,
+    provider: Arc<dyn CalendarProvider>,
+) -> CalendarSupervisorService {
+    CalendarSupervisorService::new(CalendarSupervisorPorts {
+        proposals: Arc::new(PgSupervisorProposalRepository::new(pool.clone())),
+        calendar: Arc::new(CalendarSupervisorCalendarGateway::new(provider, calendar)),
+        profile: Arc::new(PgIdentityStore::new(pool.clone())),
+        readiness: Arc::new(PgDailyReadinessRepository::new(pool.clone())),
+        sleep_windows: Arc::new(PgReadinessWindowRepository::new(pool.clone())),
+        focus_curve: Arc::new(PgFocusCurveSource::new(pool.clone())),
+        rules: Arc::new(PgSupervisorRulesRepository::new(pool.clone())),
+        events: Arc::new(TracingSupervisorEventPublisher),
+        clock: Arc::new(SystemClock),
+    })
+}
+
+fn build_calendar_service(
+    pool: sqlx::PgPool,
+    settings: &ConnectorSettings,
+) -> (CalendarService, Arc<dyn CalendarProvider>) {
     let clock: Arc<dyn ConnectorClock> = Arc::new(SystemClock);
     let oauth: Arc<dyn CalendarOAuth> = Arc::new(HttpGoogleOAuth::new(
         GoogleOAuthConfig::from_env(),
@@ -322,14 +364,15 @@ fn build_calendar_service(pool: sqlx::PgPool, settings: &ConnectorSettings) -> C
             clock: Arc::clone(&clock),
         },
     ));
-    CalendarService::new(CalendarPorts {
-        provider,
+    let service = CalendarService::new(CalendarPorts {
+        provider: Arc::clone(&provider),
         oauth,
         registrations,
         proposals: Arc::new(PgCalendarProposalRepository::new(pool)),
         vault,
         clock,
-    })
+    });
+    (service, provider)
 }
 
 /// Builds the TASK-203A finance service: SQLx repos, tracing event publisher
@@ -629,7 +672,9 @@ async fn start_ai_orchestrator(
     };
     let gateway: Arc<dyn System2Gateway> = Arc::new(LiteLlmClient::new(config)?);
     let ledger = Arc::new(PgQuotaLedger::new(pool.clone(), settings.caps));
-    let registry = Arc::new(CachedMcpToolRegistry::new(pool.clone()));
+    let registry = Arc::new(SupervisorAwareToolRegistry::new(Arc::new(
+        CachedMcpToolRegistry::new(pool.clone()),
+    )));
     let service = Arc::new(OrchestratorService::new(OrchestratorPorts {
         gateway,
         ledger,

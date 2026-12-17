@@ -6,6 +6,7 @@ pub mod account;
 pub mod ai_orchestrator;
 pub mod api_json;
 pub mod auth;
+pub mod calendar_supervisor;
 pub mod connectors;
 pub mod device;
 pub mod finance;
@@ -30,6 +31,7 @@ use axum::{
 };
 use lifeos_application::ai_orchestrator::service::OrchestratorService;
 use lifeos_application::auth::AuthService;
+use lifeos_application::calendar_supervisor::CalendarSupervisorService;
 use lifeos_application::connectors::calendar::CalendarService;
 use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
@@ -54,6 +56,7 @@ pub struct AppState {
     auth: Option<Arc<AuthService>>,
     connectors: Option<Arc<ConnectorService>>,
     calendar: Option<Arc<CalendarService>>,
+    calendar_supervisor: Option<Arc<CalendarSupervisorService>>,
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
     habits: Option<Arc<HabitService>>,
@@ -79,6 +82,7 @@ impl AppState {
             auth: None,
             connectors: None,
             calendar: None,
+            calendar_supervisor: None,
             finance: None,
             health_habits: None,
             habits: None,
@@ -125,6 +129,16 @@ impl AppState {
     #[must_use]
     pub fn with_calendar(mut self, calendar: Arc<CalendarService>) -> Self {
         self.calendar = Some(calendar);
+        self
+    }
+
+    /// Attaches the AI Calendar Supervisor service (TASK-501).
+    #[must_use]
+    pub fn with_calendar_supervisor(
+        mut self,
+        calendar_supervisor: Arc<CalendarSupervisorService>,
+    ) -> Self {
+        self.calendar_supervisor = Some(calendar_supervisor);
         self
     }
 
@@ -234,6 +248,12 @@ impl AppState {
         self.calendar.as_deref()
     }
 
+    /// Returns the AI Calendar Supervisor service when configured.
+    #[must_use]
+    pub fn calendar_supervisor(&self) -> Option<&CalendarSupervisorService> {
+        self.calendar_supervisor.as_deref()
+    }
+
     /// Returns the finance services when this instance is configured for them.
     #[must_use]
     pub fn finance(&self) -> Option<&FinanceService> {
@@ -323,6 +343,7 @@ struct HealthBody {
 pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
         .merge(ai_orchestrator::ai_routes())
+        .merge(calendar_supervisor::supervisor_routes())
         .merge(account::routes())
         .merge(connectors::connectors_routes())
         .merge(connectors::calendar::calendar_routes())

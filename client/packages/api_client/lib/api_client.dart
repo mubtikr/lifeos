@@ -243,6 +243,8 @@ class ApiClient {
           return AddChunkRequest.fromJson(value);
         case 'AnchorResponse':
           return AnchorResponse.fromJson(value);
+        case 'ApproveProposalResponse':
+          return ApproveProposalResponse.fromJson(value);
         case 'AuthorizeUrlResponse':
           return AuthorizeUrlResponse.fromJson(value);
         case 'BedtimeFajrCorrelationDto':
@@ -455,6 +457,14 @@ class ApiClient {
           return ProfileDto.fromJson(value);
         case 'ProgressionDto':
           return ProgressionDto.fromJson(value);
+        case 'ProposalCreatedResponse':
+          return ProposalCreatedResponse.fromJson(value);
+        case 'ProposalDto':
+          return ProposalDto.fromJson(value);
+        case 'ProposalListResponse':
+          return ProposalListResponse.fromJson(value);
+        case 'ProposeProposalRequest':
+          return ProposeProposalRequest.fromJson(value);
         case 'PutGoalsRequest':
           return PutGoalsRequest.fromJson(value);
         case 'PutPillarsRequest':
@@ -469,6 +479,12 @@ class ApiClient {
           return RamadanModeResponse.fromJson(value);
         case 'RealityAuditRequest':
           return RealityAuditRequest.fromJson(value);
+        case 'RebalanceRequest':
+          return RebalanceRequest.fromJson(value);
+        case 'RebalanceResponse':
+          return RebalanceResponse.fromJson(value);
+        case 'RebalanceShiftDto':
+          return RebalanceShiftDto.fromJson(value);
         case 'RecurringAlertDto':
           return RecurringAlertDto.fromJson(value);
         case 'RecurringScheduleDto':
@@ -503,8 +519,12 @@ class ApiClient {
           return ScheduleProposalRequest.fromJson(value);
         case 'ScheduledEventResponse':
           return ScheduledEventResponse.fromJson(value);
+        case 'ScoredSlotDto':
+          return ScoredSlotDto.fromJson(value);
         case 'SearchHitDto':
           return SearchHitDto.fromJson(value);
+        case 'ShiftProposalResponse':
+          return ShiftProposalResponse.fromJson(value);
         case 'StackProposalDto':
           return StackProposalDto.fromJson(value);
         case 'StackSlotDto':
