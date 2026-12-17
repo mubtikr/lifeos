@@ -8,7 +8,6 @@
 //
 // ignore_for_file: avoid_print
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -16,6 +15,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:lifeos_app/features/future_self/domain/future_self_models.dart';
@@ -23,9 +23,9 @@ import 'package:lifeos_app/features/future_self/presentation/widgets/coach_cards
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
+import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
 import 'package:lifeos_app/features/today/data/supervisor_gateway.dart';
-import 'package:lifeos_app/features/today/domain/supervisor_models.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/pending_triage_banner.dart';
@@ -155,7 +155,7 @@ void main() {
   testWidgets('Supervisor sheet renders all five states and 3 variants', (
     tester,
   ) async {
-    final overrides = (SupervisorProposalsState state) => [
+    List<Override> overrides(SupervisorProposalsState state) => [
       supervisorProposalsProvider.overrideWith(
         () => FixedSupervisorProposals(state),
       ),

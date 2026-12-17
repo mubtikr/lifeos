@@ -480,10 +480,14 @@ class _SupervisorQueueCard extends ConsumerWidget {
             else
               LifeOsButton(
                 label: strings.rebalanceQuick,
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  unawaited(notifier.rebalance());
-                },
+                onPressed:
+                    populated?.actionInFlight != null ||
+                        (populated?.rebalanceRunning ?? false)
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        unawaited(notifier.rebalance());
+                      },
               ),
             if (populated?.rebalanceFailed ?? false)
               Padding(

@@ -61,6 +61,12 @@ class FakeSupervisorGateway implements SupervisorGateway {
   /// Failure thrown only by [rebalance].
   SupervisorFailure? rebalanceFailure;
 
+  /// When set, every mutating call waits for this gate before resolving.
+  Completer<void>? actionGate;
+
+  /// Status the fake echoes on approve (defaults to the contract `approved`).
+  String approveStatus = 'approved';
+
   /// Recorded approve ids.
   final List<String> approveCalls = [];
 
@@ -88,12 +94,13 @@ class FakeSupervisorGateway implements SupervisorGateway {
     approveCalls.add(proposalId);
     final failure = actionFailure;
     if (failure != null) throw failure;
+    await actionGate?.future;
     final base = _find(proposalId);
     final approved = SupervisorProposalView(
       id: base.id,
       title: base.title,
       sourceModule: base.sourceModule,
-      status: 'approved',
+      status: approveStatus,
       proposedStart: base.proposedStart,
       proposedEnd: base.proposedEnd,
       rationale: base.rationale,
@@ -122,6 +129,7 @@ class FakeSupervisorGateway implements SupervisorGateway {
     shiftCalls.add(proposalId);
     final failure = actionFailure;
     if (failure != null) throw failure;
+    await actionGate?.future;
     final base = _find(proposalId);
     final shifted =
         shiftResult ??
@@ -148,6 +156,7 @@ class FakeSupervisorGateway implements SupervisorGateway {
     dismissCalls.add(proposalId);
     final failure = actionFailure;
     if (failure != null) throw failure;
+    await actionGate?.future;
     final base = _find(proposalId);
     pending = [
       for (final proposal in pending)
@@ -171,6 +180,7 @@ class FakeSupervisorGateway implements SupervisorGateway {
     lastRebalanceDate = date;
     final failure = rebalanceFailure;
     if (failure != null) throw failure;
+    await actionGate?.future;
     final explicit = rebalanceResult;
     if (explicit != null) {
       for (final shift in explicit.shifts) {

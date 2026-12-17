@@ -96,9 +96,11 @@ class DioSupervisorGateway implements SupervisorGateway {
     if (parsed == null) {
       throw const FormatException('expected a proposal list body');
     }
-    return sortSupervisorProposals(
-      [for (final dto in parsed.proposals) _proposal(dto)],
-    );
+    final pending = [
+      for (final dto in parsed.proposals)
+        if (dto.status == 'pending') _proposal(dto),
+    ];
+    return sortSupervisorProposals(pending);
   });
 
   @override

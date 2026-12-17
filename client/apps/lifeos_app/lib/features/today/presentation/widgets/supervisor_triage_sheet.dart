@@ -78,8 +78,11 @@ class SupervisorTriageSheet extends ConsumerWidget {
       ),
     };
 
+    // The empty state owns the sole rebalance CTA once the queue drains.
     final showRebalanceButton =
-        populated != null && populated.rebalancePlan == null;
+        populated != null &&
+        populated.rebalancePlan == null &&
+        populated.proposals.isNotEmpty;
 
     return Material(
       color: surface,
@@ -149,7 +152,9 @@ class SupervisorTriageSheet extends ConsumerWidget {
                   else
                     LifeOsTextButton(
                       label: strings.rebalanceQuick,
-                      onPressed: () => unawaited(notifier.rebalance()),
+                      onPressed: populated.actionInFlight != null
+                          ? null
+                          : () => unawaited(notifier.rebalance()),
                     ),
                   if (populated.rebalanceFailed)
                     Padding(

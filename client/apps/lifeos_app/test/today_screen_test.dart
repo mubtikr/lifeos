@@ -247,6 +247,28 @@ void main() {
     },
   );
 
+  testWidgets('the supervisor banner counts only pending proposals', (
+    tester,
+  ) async {
+    tallViewport(tester);
+    await tester.pumpWidget(
+      _wrap(
+        samplePopulatedDay(),
+        supervisor: samplePopulated(
+          proposals: [
+            sampleProposal(),
+            sampleProposal(id: 'approved-1', status: 'approved'),
+            sampleProposal(id: 'dismissed-1', status: 'dismissed'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pending triage'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 schedule proposal to review'), findsOneWidget);
+  });
+
   testWidgets('the supervisor row opens the proposal sheet', (tester) async {
     tallViewport(tester);
     await tester.pumpWidget(

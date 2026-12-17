@@ -6,6 +6,7 @@ import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_contr
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
 import 'package:lifeos_app/features/today/data/supervisor_gateway.dart';
+import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'future_self/future_self_support.dart';
@@ -17,9 +18,10 @@ Widget _screen({
   required FakeFutureSelfGateway gateway,
   MemoryFutureSelfCache? cache,
   SupervisorProposalsState supervisor = const SupervisorProposalsEmpty(),
+  GoldenVariant? variant,
 }) => goldenApp(
   home: const FutureSelfScreen(),
-  variant: goldenVariants.first,
+  variant: variant ?? goldenVariants.first,
   overrides: [
     futureSelfGatewayProvider.overrideWithValue(gateway),
     futureSelfCacheStoreProvider.overrideWith(
@@ -237,6 +239,116 @@ void main() {
     // The approved proposal leaves the pending queue, so the card unbinds.
     expect(find.text('Approve & Add to Calendar'), findsNothing);
     expect(find.text('Review in Today'), findsOneWidget);
+  });
+
+  testWidgets('bound proposal card disables its actions while busy', (
+    tester,
+  ) async {
+    applyVariant(tester, goldenVariants.first, surface: const Size(390, 3000));
+    final gateway = FakeFutureSelfGateway(
+      snapshot: sampleSnapshot(),
+      reply: sampleCoachReply(),
+    );
+    await tester.pumpWidget(
+      _screen(
+        gateway: gateway,
+        supervisor: samplePopulated(
+          proposals: [
+            sampleProposal(
+              id: 'coach-proposal-1',
+              title: 'Shift deep work',
+              sourceModule: 'ai_coach',
+              start: DateTime(2026, 12, 17, 10),
+              end: DateTime(2026, 12, 17, 11),
+            ),
+          ],
+          actionInFlight: 'coach-proposal-1',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _sendCoachTurn(tester);
+
+    final approve = tester.widget<LifeOsButton>(
+      find.widgetWithText(LifeOsButton, 'Approve & Add to Calendar'),
+    );
+    expect(approve.onPressed, isNull);
+    final shift = tester.widget<LifeOsTextButton>(
+      find.widgetWithText(LifeOsTextButton, 'Shift Time'),
+    );
+    expect(shift.onPressed, isNull);
+    final dismiss = tester.widget<LifeOsTextButton>(
+      find.widgetWithText(LifeOsTextButton, 'Dismiss'),
+    );
+    expect(dismiss.onPressed, isNull);
+  });
+
+  testWidgets('bound proposal card failure keeps the card with calm error', (
+    tester,
+  ) async {
+    applyVariant(tester, goldenVariants.first, surface: const Size(390, 3200));
+    final store = await memoryScopedStore();
+    final gateway = FakeFutureSelfGateway(
+      snapshot: sampleSnapshot(),
+      reply: sampleCoachReply(),
+    );
+    final supervisorGateway = FakeSupervisorGateway(
+      pending: [
+        sampleProposal(
+          id: 'coach-proposal-1',
+          title: 'Shift deep work',
+          sourceModule: 'ai_coach',
+          start: DateTime(2026, 12, 17, 10),
+          end: DateTime(2026, 12, 17, 11),
+        ),
+      ],
+    )..actionFailure = const SupervisorFailure('down');
+    await tester.pumpWidget(
+      _liveScreen(
+        gateway: gateway,
+        supervisorGateway: supervisorGateway,
+        store: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _sendCoachTurn(tester);
+
+    await tester.tap(find.text('Approve & Add to Calendar'));
+    await tester.pumpAndSettle();
+    expect(supervisorGateway.approveCalls, ['coach-proposal-1']);
+    expect(
+      find.text('That action didn’t go through. Try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Approve & Add to Calendar'), findsOneWidget);
+  });
+
+  testWidgets('bound proposal card renders Arabic action copy in RTL', (
+    tester,
+  ) async {
+    applyVariant(
+      tester,
+      goldenVariants[2],
+      surface: const Size(390, 3000),
+    );
+    final gateway = FakeFutureSelfGateway(
+      snapshot: sampleSnapshot(),
+      reply: sampleCoachReply(),
+    );
+    await tester.pumpWidget(
+      _screen(
+        gateway: gateway,
+        supervisor: sampleCoachSupervisorState(),
+        variant: goldenVariants[2],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _sendCoachTurn(tester);
+
+    expect(find.text('موافقة وإضافة إلى التقويم'), findsOneWidget);
+    expect(find.text('تغيير الوقت'), findsOneWidget);
+    expect(find.text('تجاهل'), findsOneWidget);
+    expect(find.text('Approve & Add to Calendar'), findsNothing);
   });
 
   testWidgets(

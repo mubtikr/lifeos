@@ -110,10 +110,19 @@ final class SupervisorProposalsPopulated extends SupervisorProposalsState {
 /// Loads the pending proposals and owns approve / shift / dismiss / rebalance.
 @Riverpod(keepAlive: true)
 class SupervisorProposals extends _$SupervisorProposals {
+  bool _dismissInFlight = false;
+
   @override
   Future<SupervisorProposalsState> build() {
     final gateway = ref.watch(supervisorGatewayProvider);
     return _load(gateway);
+  }
+
+  bool get _busy {
+    if (_dismissInFlight) return true;
+    final current = state.value;
+    return current is SupervisorProposalsPopulated &&
+        (current.actionInFlight != null || current.rebalanceRunning);
   }
 
   Future<SupervisorProposalsState> _load(SupervisorGateway gateway) async {
@@ -123,8 +132,15 @@ class SupervisorProposals extends _$SupervisorProposals {
       return _faceFor(pending);
     } on SupervisorFailure {
       final cached = await _readCache();
-      if (cached.isNotEmpty) {
-        return SupervisorProposalsPopulated(proposals: cached, offline: true);
+      final pendingCached = [
+        for (final proposal in cached)
+          if (proposal.isPending) proposal,
+      ];
+      if (pendingCached.isNotEmpty) {
+        return SupervisorProposalsPopulated(
+          proposals: pendingCached,
+          offline: true,
+        );
       }
       return const SupervisorProposalsError();
     }
@@ -143,7 +159,7 @@ class SupervisorProposals extends _$SupervisorProposals {
   Future<void> approve(String proposalId) async {
     final current = state.value;
     if (current is! SupervisorProposalsPopulated) return;
-    if (current.actionInFlight != null || current.rebalanceRunning) return;
+    if (_busy) return;
     final target = _findById(current.proposals, proposalId);
     if (target == null) return;
     state = AsyncData(
@@ -153,6 +169,9 @@ class SupervisorProposals extends _$SupervisorProposals {
       final outcome = await ref
           .read(supervisorGatewayProvider)
           .approve(proposalId);
+      if (outcome.proposal.status != 'approved') {
+        throw const SupervisorFailure('unexpected approve status');
+      }
       await _writeAppleEvent(outcome.event);
       final latest = _latestPopulated();
       final base = latest?.proposals ?? current.proposals;
@@ -176,7 +195,7 @@ class SupervisorProposals extends _$SupervisorProposals {
   Future<void> shift(String proposalId) async {
     final current = state.value;
     if (current is! SupervisorProposalsPopulated) return;
-    if (current.actionInFlight != null || current.rebalanceRunning) return;
+    if (_busy) return;
     if (_findById(current.proposals, proposalId) == null) return;
     state = AsyncData(
       current.copyWith(actionInFlight: proposalId, actionFailed: false),
@@ -212,19 +231,31 @@ class SupervisorProposals extends _$SupervisorProposals {
   Future<void> dismiss(String proposalId) async {
     final current = state.value;
     if (current is! SupervisorProposalsPopulated) return;
+    if (_busy) return;
     final target = _findById(current.proposals, proposalId);
     if (target == null) return;
+    _dismissInFlight = true;
     final remaining = [
       for (final proposal in current.proposals)
         if (proposal.id != proposalId) proposal,
     ];
     final plan = _prunePlan(current.rebalancePlan, proposalId);
+    final face = _faceFor(
+      remaining,
+      scheduled: current.scheduled,
+      rebalancePlan: plan,
+      offline: current.offline,
+    );
     state = AsyncData(
-      _faceFor(
-        remaining,
-        scheduled: current.scheduled,
-        rebalancePlan: plan,
-      ),
+      face is SupervisorProposalsPopulated
+          ? SupervisorProposalsPopulated(
+              proposals: face.proposals,
+              scheduled: face.scheduled,
+              rebalancePlan: face.rebalancePlan,
+              offline: face.offline,
+              actionInFlight: proposalId,
+            )
+          : face,
     );
     await _cache(remaining);
     try {
@@ -239,9 +270,16 @@ class SupervisorProposals extends _$SupervisorProposals {
           proposals: restored,
           scheduled: current.scheduled,
           rebalancePlan: latest?.rebalancePlan ?? current.rebalancePlan,
+          offline: current.offline,
           actionFailed: true,
         ),
       );
+    } finally {
+      _dismissInFlight = false;
+      final latest = _latestPopulated();
+      if (latest != null && latest.actionInFlight == proposalId) {
+        state = AsyncData(latest.copyWith(clearActionInFlight: true));
+      }
     }
   }
 
@@ -249,7 +287,7 @@ class SupervisorProposals extends _$SupervisorProposals {
   Future<RebalancePlanView?> rebalance({DateTime? date}) async {
     final current = state.value;
     if (current is SupervisorProposalsPopulated) {
-      if (current.rebalanceRunning || current.actionInFlight != null) {
+      if (_busy) {
         return null;
       }
       state = AsyncData(
@@ -260,6 +298,8 @@ class SupervisorProposals extends _$SupervisorProposals {
         ),
       );
     } else if (current is SupervisorProposalsLoading) {
+      return null;
+    } else if (_busy) {
       return null;
     } else {
       state = const AsyncLoading();

@@ -221,7 +221,8 @@ class SupervisorStrings {
   String slotLabel(DateTime start, DateTime end) {
     final from = start.toLocal();
     final to = end.toLocal();
-    return '${weekdayShort(from.weekday)} \u2066${clock(from)}–${clock(to)}\u2069';
+    return '${weekdayShort(from.weekday)} '
+        '\u2066${clock(from)}–${clock(to)}\u2069';
   }
 
   /// 24-hour clock label (`HH:mm`).

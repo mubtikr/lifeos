@@ -70,11 +70,17 @@ void main() {
             end: '2026-12-18T10:00:00Z',
           ),
           _proposalJson(),
+          _proposalJson(
+            id: 'already-approved',
+            title: 'Already approved',
+            status: 'approved',
+          ),
         ],
       }),
     );
     final pending = await DioSupervisorGateway(_dio(adapter)).listPending();
     expect(pending.map((p) => p.id).toList(), ['proposal-1', 'late']);
+    expect(pending.every((p) => p.isPending), isTrue);
     expect(
       pending.first.rationale,
       'Post-Asr free gap · low cognitive energy needed.',

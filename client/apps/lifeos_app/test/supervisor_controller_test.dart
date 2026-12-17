@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
@@ -181,6 +183,99 @@ void main() {
       final ids = state.proposals.map((p) => p.id).toList();
       expect(ids, ['proposal-2', 'shifted-proposal-1']);
       expect(state.scheduled, isEmpty);
+    },
+  );
+
+  test('shift failure keeps the list and flags a calm error', () async {
+    final gateway = FakeSupervisorGateway()
+      ..actionFailure = const SupervisorFailure('nope');
+    final container = await _container(gateway);
+    await container.read(supervisorProposalsProvider.future);
+    await container
+        .read(supervisorProposalsProvider.notifier)
+        .shift('proposal-1');
+    final state = _populated(container);
+    expect(state.proposals.map((p) => p.id).toList(), [
+      'proposal-1',
+      'proposal-2',
+    ]);
+    expect(state.actionFailed, isTrue);
+    expect(state.actionInFlight, isNull);
+  });
+
+  test(
+    'busy guard blocks double submit while an action is in flight',
+    () async {
+      final gate = Completer<void>();
+      final gateway = FakeSupervisorGateway()..actionGate = gate;
+      final container = await _container(gateway);
+      await container.read(supervisorProposalsProvider.future);
+      final notifier = container.read(supervisorProposalsProvider.notifier);
+
+      final first = notifier.approve('proposal-1');
+      expect(_populated(container).actionInFlight, 'proposal-1');
+      await notifier.approve('proposal-1');
+      await notifier.shift('proposal-1');
+      await notifier.dismiss('proposal-1');
+      expect(await notifier.rebalance(), isNull);
+
+      expect(gateway.approveCalls, ['proposal-1']);
+      expect(gateway.shiftCalls, isEmpty);
+      expect(gateway.dismissCalls, isEmpty);
+      expect(gateway.rebalanceCalls, 0);
+
+      gate.complete();
+      await first;
+      expect(gateway.approveCalls, ['proposal-1']);
+      expect(_populated(container).scheduled, hasLength(1));
+    },
+  );
+
+  test(
+    'a dismiss in flight blocks other actions even after the last card leaves',
+    () async {
+      final gate = Completer<void>();
+      final gateway = FakeSupervisorGateway(
+        pending: [sampleProposal()],
+      )..actionGate = gate;
+      final container = await _container(gateway);
+      await container.read(supervisorProposalsProvider.future);
+      final notifier = container.read(supervisorProposalsProvider.notifier);
+
+      final dismissal = notifier.dismiss('proposal-1');
+      expect(
+        container.read(supervisorProposalsProvider).value,
+        isA<SupervisorProposalsEmpty>(),
+      );
+      expect(await notifier.rebalance(), isNull);
+      await notifier.approve('proposal-1');
+      expect(gateway.rebalanceCalls, 0);
+      expect(gateway.approveCalls, isEmpty);
+
+      gate.complete();
+      await dismissal;
+      expect(gateway.dismissCalls, ['proposal-1']);
+      expect(
+        container.read(supervisorProposalsProvider).value,
+        isA<SupervisorProposalsEmpty>(),
+      );
+    },
+  );
+
+  test(
+    'an approve response that is not approved is rejected without fake success',
+    () async {
+      final gateway = FakeSupervisorGateway()..approveStatus = 'pending';
+      final container = await _container(gateway);
+      await container.read(supervisorProposalsProvider.future);
+      await container
+          .read(supervisorProposalsProvider.notifier)
+          .approve('proposal-1');
+      final state = _populated(container);
+      expect(state.proposals, hasLength(2));
+      expect(state.scheduled, isEmpty);
+      expect(state.actionFailed, isTrue);
+      expect(state.actionInFlight, isNull);
     },
   );
 

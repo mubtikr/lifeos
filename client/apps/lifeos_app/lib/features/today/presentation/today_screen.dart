@@ -300,7 +300,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   int _pendingSupervisorCount(AsyncValue<SupervisorProposalsState> async) =>
       switch (async) {
         AsyncData(value: final SupervisorProposalsPopulated populated) =>
-          populated.proposals.length,
+          populated.proposals.where((proposal) => proposal.isPending).length,
         _ => 0,
       };
 

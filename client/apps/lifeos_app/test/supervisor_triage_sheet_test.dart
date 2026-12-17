@@ -238,6 +238,41 @@ void main() {
     expect(find.byType(LifeOsButton), findsOneWidget);
   });
 
+  testWidgets('approving the last proposal leaves one rebalance CTA', (
+    tester,
+  ) async {
+    final store = await memoryScopedStore();
+    final gateway = FakeSupervisorGateway(pending: [sampleProposal()]);
+    await tester.pumpWidget(_live(gateway, store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Approve & Add to Calendar'));
+    await tester.pumpAndSettle();
+    expect(gateway.approveCalls, ['proposal-1']);
+    expect(find.text('No schedule proposals right now'), findsOneWidget);
+    expect(find.text('1-tap Rebalance'), findsNothing);
+    expect(
+      find.widgetWithText(LifeOsButton, 'Rebalance my day'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('header rebalance disables while a card action is in flight', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _fixed(samplePopulated(actionInFlight: 'proposal-1')),
+    );
+    await tester.pumpAndSettle();
+    final rebalance = tester.widget<LifeOsTextButton>(
+      find.widgetWithText(LifeOsTextButton, '1-tap Rebalance'),
+    );
+    expect(rebalance.onPressed, isNull);
+    final approve = tester.widget<LifeOsButton>(
+      find.widgetWithText(LifeOsButton, 'Approve & Add to Calendar'),
+    );
+    expect(approve.onPressed, isNull);
+  });
+
   testWidgets('rebalance failure shows calm copy and stays usable', (
     tester,
   ) async {
