@@ -18,11 +18,14 @@ import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart
 import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
 import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'supervisor_support.dart';
 
 String _accessJwtFor(String sub) {
   String encode(String payload) =>
@@ -128,6 +131,9 @@ Future<GoRouter> _pumpApp(
         () => _StubAuthController(auth, delay: delay),
       ),
       appSettingsProvider.overrideWith(_StubSettings.new),
+      supervisorProposalsProvider.overrideWith(
+        () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+      ),
       if (overrideGate)
         onboardingCompleteProvider.overrideWith((ref) async => onboarded),
       ...extraOverrides.cast(),

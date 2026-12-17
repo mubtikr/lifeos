@@ -10,6 +10,7 @@ import 'package:lifeos_app/features/health_habits/application/regimen_stack_cont
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
 class _StubAuthController extends AuthController {
@@ -62,6 +64,9 @@ Widget _app({
     deviceGatewayProvider.overrideWithValue(_FakeDeviceGateway()),
     regimenStackControllerProvider.overrideWith(
       () => FixedRegimenStackController(emptyRegimenState()),
+    ),
+    supervisorProposalsProvider.overrideWith(
+      () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
     ),
     ...extraOverrides,
   ],

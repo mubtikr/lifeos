@@ -9,6 +9,29 @@ Self-hosted LiteLLM Proxy that fronts OpenCode Go inference
 | Fast daily synthesis | `deepseek-v4.1-flash` (default, Doc 09 v3.3), `glm-5.3-flash` |
 | Heavy strategy & correlation | `kimi-k3`, `qwen3.8-max`, `glm-5.3` |
 
+## `extra_headers` — single source of truth (T-P1-02)
+
+OpenCode Go rejects inference calls that lack an `x-opencode-session` header
+(`MissingSessionID`). Every model in `config.yaml` therefore sets:
+
+```yaml
+extra_headers:
+  x-opencode-session: lifeos-system2
+```
+
+This repo file is the source of truth. If a Coolify persistent file mount at
+`/app/config.yaml` exists for `lifeos-litellm`, its contents must be identical
+to `infra/litellm/config.yaml` (or the mount should be removed so the image
+COPY in `Dockerfile` applies after redeploy). Never place secrets in the
+mounted file — keys stay in container env (`OPENCODE_GO_API_KEY`,
+`LITELLM_MASTER_KEY`, names only).
+
+Validate the config offline with:
+
+```bash
+python3 infra/litellm/test_config.py
+```
+
 ## Deployment (Coolify, same pattern as `lifeos-laya`)
 
 The proxy is its own internal resource on the shared Docker network — no

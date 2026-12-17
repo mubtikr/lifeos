@@ -494,3 +494,111 @@ async fn empty_chat_message_is_rejected_without_touching_the_gateway() {
     assert!(matches!(error, AiOrchestratorError::InvalidRequest(_)));
     assert!(gateway.captured().is_empty());
 }
+
+struct FailingEmbedder;
+
+#[async_trait]
+impl crate::mcp_hub::ports::ToolEmbedder for FailingEmbedder {
+    async fn embed(&self, _text: &str) -> Result<Vec<f32>, lifeos_domain::mcp_hub::McpHubError> {
+        Err(lifeos_domain::mcp_hub::McpHubError::Transport(
+            "embedding service unreachable".to_owned(),
+        ))
+    }
+}
+
+struct BoundToolsStore;
+
+#[async_trait]
+impl crate::mcp_hub::ports::ToolIndexStore for BoundToolsStore {
+    async fn replace_tools(
+        &self,
+        _user_id: Uuid,
+        _server_id: Uuid,
+        _tools: &[crate::mcp_hub::ports::IndexedTool],
+    ) -> Result<(), lifeos_domain::mcp_hub::McpHubError> {
+        Ok(())
+    }
+
+    async fn list(
+        &self,
+        _user_id: Uuid,
+        _server_id: Uuid,
+    ) -> Result<Vec<crate::mcp_hub::ports::CachedTool>, lifeos_domain::mcp_hub::McpHubError> {
+        Ok(Vec::new())
+    }
+
+    async fn find(
+        &self,
+        _user_id: Uuid,
+        _server_id: Uuid,
+        _tool_name: &str,
+    ) -> Result<Option<crate::mcp_hub::ports::CachedTool>, lifeos_domain::mcp_hub::McpHubError>
+    {
+        Ok(None)
+    }
+
+    async fn bound_tools(
+        &self,
+        _user_id: Uuid,
+        _goal_pillar: Option<&str>,
+    ) -> Result<Vec<crate::mcp_hub::ports::CachedTool>, lifeos_domain::mcp_hub::McpHubError> {
+        Ok(vec![crate::mcp_hub::ports::CachedTool {
+            id: Uuid::new_v4(),
+            server_id: Uuid::new_v4(),
+            server_name: "apple-calendar".to_owned(),
+            tool_name: "list_events".to_owned(),
+            description: "List calendar events".to_owned(),
+            input_schema: json!({"type": "object"}),
+            read_only_hint: true,
+        }])
+    }
+
+    async fn top_k_semantic(
+        &self,
+        _user_id: Uuid,
+        _query_embedding: &[f32],
+        _limit: i64,
+    ) -> Result<Vec<crate::mcp_hub::ports::CachedTool>, lifeos_domain::mcp_hub::McpHubError> {
+        Err(lifeos_domain::mcp_hub::McpHubError::Transport(
+            "semantic search must not run when embedding failed".to_owned(),
+        ))
+    }
+}
+
+#[tokio::test]
+async fn chat_survives_embedder_outage_with_bound_tools_and_model_reply() {
+    let gateway = SpyGateway::new(reply("Still answering from the base prompt."));
+    let ledger = FakeLedger::with_pct(0.0, 0.0);
+    let registry = Arc::new(crate::mcp_hub::McpGoalScopedToolRouter::new(
+        Arc::new(BoundToolsStore),
+        Arc::new(FailingEmbedder),
+        5,
+    ));
+    let service = OrchestratorService::new(OrchestratorPorts {
+        gateway: gateway.clone(),
+        ledger,
+        registry,
+    });
+
+    let answer = service
+        .chat(
+            Uuid::new_v4(),
+            &ChatCommand {
+                message: "what is on my calendar today?".to_owned(),
+                model_override: None,
+                goal_pillar: Some("career".to_owned()),
+            },
+        )
+        .await
+        .expect("chat must degrade gracefully when the embedder is down");
+
+    assert_eq!(answer.text, "Still answering from the base prompt.");
+    let requests = gateway.captured();
+    assert_eq!(requests.len(), 1);
+    let names: Vec<&str> = requests[0]
+        .tools
+        .iter()
+        .map(|tool| tool.name.as_str())
+        .collect();
+    assert_eq!(names, vec!["list_events"]);
+}

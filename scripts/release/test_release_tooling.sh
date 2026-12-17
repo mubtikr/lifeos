@@ -96,6 +96,18 @@ for job in version tag android macos windows ios publish; do
   check_contains "job '$job' defined" "$WORKFLOW" "^  ${job}:"
 done
 check_contains "version job computes SemVer from PRs" "$WORKFLOW" 'compute_version\.sh'
+version_job="$(awk '/^  version:/{f=1} f && /^  tag:/{exit} f' "$WORKFLOW")"
+if printf '%s\n' "$version_job" | grep -q 'skip_release'; then
+  fail "version job must still run for workflow_dispatch skip_release dry-run"
+else
+  pass "workflow_dispatch skip_release dry-run still computes the version"
+fi
+tag_job="$(awk '/^  tag:/{f=1} f && /^  android:/{exit} f' "$WORKFLOW")"
+if printf '%s\n' "$tag_job" | grep -q 'skip_release != true'; then
+  pass "tag job is skipped by workflow_dispatch skip_release=true"
+else
+  fail "tag job does not honor workflow_dispatch skip_release=true"
+fi
 check_contains "tag job syncs pubspec version" "$WORKFLOW" 'sync_pubspec_version\.sh'
 check_contains "AC6 guard: pubspec version matches tag" "$WORKFLOW" 'pubspec\.yaml version does not match the release tag'
 check_contains "creates release commit [skip release]" "$WORKFLOW" 'chore\(release\): \$\{TAG\} \[skip release\]'
@@ -182,6 +194,63 @@ check_contains "v3.9 phase-complete label contract" "$DOC09" 'phase-complete'
 check_contains "v3.9 artifact matrix" "$DOC09" 'TestFlight'
 check_contains "v3.9 Windows target policy" "$DOC09" 'Windows'
 check_contains "v3.9 pubspec sync rule" "$DOC09" 'pubspec\.yaml'
+
+# ── 8. T-P0-01 path-filtered release & backend CI ───────────────────────────
+echo "Path-filtered release + backend CI"
+BACKEND_WORKFLOW="$ROOT/.github/workflows/backend-ci.yml"
+CLASSIFY="$HERE/classify_changes.sh"
+
+check_contains "release.yml push trigger is path-filtered" "$WORKFLOW" 'paths:'
+check_contains "release.yml includes client/** path" "$WORKFLOW" "'client/\*\*'"
+check_contains "release.yml includes packages/** path" "$WORKFLOW" "'packages/\*\*'"
+check_contains "release.yml supports manual dispatch" "$WORKFLOW" 'workflow_dispatch:'
+check_absent "release.yml does not trigger on docs paths" "$WORKFLOW" "'docs/\*\*'|'\*\*/\*\.md'"
+check_contains "release.yml excludes Markdown under client/packages" "$WORKFLOW" "'!\*\*/\*\.md'"
+check_contains "release.yml excludes MDX under client/packages" "$WORKFLOW" "'!\*\*/\*\.mdx'"
+check_absent "release.yml does not trigger on backend paths" "$WORKFLOW" "'backend/\*\*'"
+check_contains "release.yml keeps build-number fix (no agvtool increment)" "$FASTFILE" 'Do not call `increment_build_number`'
+
+[[ -f "$BACKEND_WORKFLOW" ]] && pass "backend CI workflow exists" || fail "missing .github/workflows/backend-ci.yml"
+check_contains "backend CI triggers on backend/**" "$BACKEND_WORKFLOW" "'backend/\*\*'"
+check_contains "backend CI triggers on docker-compose.yml" "$BACKEND_WORKFLOW" "'docker-compose\.yml'"
+check_contains "backend CI triggers on infra/**" "$BACKEND_WORKFLOW" "'infra/\*\*'"
+check_contains "backend CI triggers on deploy/**" "$BACKEND_WORKFLOW" "'deploy/\*\*'"
+check_contains "backend CI triggers on its own workflow file" "$BACKEND_WORKFLOW" "'\.github/workflows/backend-ci\.yml'"
+check_contains "backend CI excludes Markdown under backend/infra/deploy" "$BACKEND_WORKFLOW" "'!\*\*/\*\.md'"
+check_contains "backend CI excludes MDX under backend/infra/deploy" "$BACKEND_WORKFLOW" "'!\*\*/\*\.mdx'"
+check_contains "backend CI supports pull_request" "$BACKEND_WORKFLOW" 'pull_request:'
+check_contains "backend CI supports manual dispatch" "$BACKEND_WORKFLOW" 'workflow_dispatch:'
+check_contains "backend CI runs cargo fmt" "$BACKEND_WORKFLOW" 'cargo fmt --check'
+check_contains "backend CI runs cargo clippy" "$BACKEND_WORKFLOW" 'cargo clippy --all-targets --all-features -- -D warnings'
+check_contains "backend CI runs tests" "$BACKEND_WORKFLOW" 'nextest --workspace'
+check_absent "backend CI never builds Flutter" "$BACKEND_WORKFLOW" 'flutter (build|test|pub)'
+check_absent "backend CI never triggers a release" "$BACKEND_WORKFLOW" 'gh release create'
+
+if [[ -x "$CLASSIFY" ]]; then
+  cls="$(bash "$CLASSIFY" PLAN.md 'docs/01 — UX.md' TASKS.md)"
+  [[ "$cls" == *"DOCS_ONLY=yes"* && "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=no"* ]] \
+    && pass "classifier: docs-only → no release, no backend CI" || fail "classifier docs-only: $cls"
+  cls="$(bash "$CLASSIFY" client/apps/lifeos_app/lib/app.dart)"
+  [[ "$cls" == *"RELEASE=yes"* && "$cls" == *"BACKEND_CI=no"* ]] \
+    && pass "classifier: client-only → release only" || fail "classifier client-only: $cls"
+  cls="$(bash "$CLASSIFY" backend/src/main.rs)"
+  [[ "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=yes"* ]] \
+    && pass "classifier: backend-only → backend CI only" || fail "classifier backend-only: $cls"
+  cls="$(bash "$CLASSIFY" docker-compose.yml infra/litellm/config.yaml)"
+  [[ "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=yes"* ]] \
+    && pass "classifier: infra/compose → backend CI only" || fail "classifier infra: $cls"
+  cls="$(bash "$CLASSIFY" client/apps/lifeos_app/README.md)"
+  [[ "$cls" == *"DOCS_ONLY=yes"* && "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=no"* ]] \
+    && pass "classifier: markdown-only change under client/ → no release, no backend CI (matches !**/*.md)" || fail "classifier md: $cls"
+  cls="$(bash "$CLASSIFY" deploy/DEPLOY_RELEASE_POLICY.md)"
+  [[ "$cls" == *"DOCS_ONLY=yes"* && "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=no"* ]] \
+    && pass "classifier: markdown-only change under deploy/ → no backend CI (matches !**/*.md)" || fail "classifier deploy md: $cls"
+  cls="$(bash "$CLASSIFY" .github/workflows/backend-ci.yml)"
+  [[ "$cls" == *"BACKEND=yes"* && "$cls" == *"RELEASE=no"* && "$cls" == *"BACKEND_CI=yes"* ]] \
+    && pass "classifier: backend-ci workflow change → backend CI only" || fail "classifier backend-ci workflow: $cls"
+else
+  fail "missing scripts/release/classify_changes.sh"
+fi
 
 if [[ "$failures" -gt 0 ]]; then
   echo "FAILED: $failures test(s)"

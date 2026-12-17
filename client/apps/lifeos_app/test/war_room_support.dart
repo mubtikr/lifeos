@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/war_room/application/war_room_controller.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_models.dart';
+
+import 'supervisor_support.dart';
 
 /// Fixed controller for widget and golden tests.
 class FixedWarRoomController extends WarRoomController {
@@ -103,6 +106,23 @@ const warRoomInspector = WarRoomInspectorData(
 
 /// Blank inspector (every sub-section on its empty face).
 const WarRoomInspectorData emptyWarRoomInspector = WarRoomInspectorData.empty;
+
+/// Supervisor queue fixture for the War Room tests and goldens (two pending
+/// proposals plus one approved this session so both canvas chip styles show).
+SupervisorProposalsPopulated warRoomSupervisor() => samplePopulated(
+  proposals: [sampleProposal(), sampleSecondProposal()],
+  scheduled: [
+    sampleProposal(
+      id: 'scheduled-1',
+      title: 'Morning run',
+      status: 'approved',
+      start: DateTime(2026, 12, 17, 7),
+      end: DateTime(2026, 12, 17, 7, 30),
+      rationale: null,
+      lifeosEventId: 'lifeos:test-scheduled-1',
+    ),
+  ],
+);
 
 /// The populated face with the given [section].
 WarRoomPopulated warRoomPopulated({

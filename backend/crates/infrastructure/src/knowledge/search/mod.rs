@@ -187,6 +187,40 @@ mod tests {
         ));
     }
 
+    #[tokio::test]
+    async fn failed_brave_and_failed_searxng_return_typed_unavailable() {
+        let brave_down: Arc<dyn SearchProvider> = Arc::new(StubProvider {
+            hits: Vec::new(),
+            fail: true,
+        });
+        let searxng_down: Arc<dyn SearchProvider> = Arc::new(StubProvider {
+            hits: Vec::new(),
+            fail: true,
+        });
+        let router = SearchRouter::new(Some(brave_down), Some(searxng_down));
+        assert!(matches!(
+            router.search("q").await,
+            Err(KnowledgeError::SearchUnavailable(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn searxng_alone_serves_results_and_empty_results_stay_typed() {
+        let searxng: Arc<dyn SearchProvider> = Arc::new(StubProvider {
+            hits: vec![hit("searxng")],
+            fail: false,
+        });
+        let router = SearchRouter::new(None, Some(searxng));
+        assert_eq!(router.search("q").await.unwrap()[0].title, "searxng");
+
+        let no_hits: Arc<dyn SearchProvider> = Arc::new(StubProvider {
+            hits: Vec::new(),
+            fail: false,
+        });
+        let router = SearchRouter::new(None, Some(no_hits));
+        assert!(router.search("q").await.unwrap().is_empty());
+    }
+
     #[test]
     fn parse_results_extracts_brave_and_searxng_shapes_and_skips_blank() {
         let brave = serde_json::json!({
