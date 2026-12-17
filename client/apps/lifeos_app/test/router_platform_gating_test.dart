@@ -419,4 +419,62 @@ void main() {
       expect(find.byType(OnboardingScreen), findsNothing);
     },
   );
+
+  testWidgets(
+    'signed-out deep links to module routes bounce to login (TASK-506)',
+    (tester) async {
+      final router = await _pumpApp(
+        tester,
+        platform: TargetPlatform.iOS,
+        auth: const AuthSignedOut(),
+      );
+      for (final path in const [
+        '/finance',
+        '/finance/shortcuts-wizard',
+        '/health-habits',
+        '/spiritual-relations',
+        '/knowledge',
+        '/war-room',
+      ]) {
+        router.go(path);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(LoginScreen), findsOneWidget, reason: path);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/login',
+          reason: path,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'signed-in not-yet-onboarded deep links stay on onboarding (TASK-506)',
+    (tester) async {
+      final router = await _pumpApp(
+        tester,
+        platform: TargetPlatform.iOS,
+        auth: const AuthSignedIn(),
+        onboarded: false,
+        extraOverrides: [
+          onboardingControllerProvider.overrideWith(
+            _StubOnboardingController.new,
+          ),
+        ],
+      );
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      for (final path in const ['/finance', '/knowledge', '/war-room']) {
+        router.go(path);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(OnboardingScreen), findsOneWidget, reason: path);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/onboarding',
+          reason: path,
+        );
+      }
+    },
+  );
 }

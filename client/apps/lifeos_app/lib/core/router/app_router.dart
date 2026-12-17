@@ -8,12 +8,18 @@ import 'package:lifeos_app/features/auth/presentation/login_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/mac_pairing_signin_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/reset_password_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/scanner_screen.dart';
+import 'package:lifeos_app/features/finance/presentation/finance_deep_view_screen.dart';
+import 'package:lifeos_app/features/finance/presentation/shortcuts/shortcuts_wizard_screen.dart';
 import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
+import 'package:lifeos_app/features/health_habits/presentation/health_deep_view_screen.dart';
+import 'package:lifeos_app/features/knowledge/presentation/knowledge_deep_view_screen.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:lifeos_app/features/pulse/presentation/module_route_frame.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
+import 'package:lifeos_app/features/spiritual_relations/presentation/deen_relations_screen.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
 import 'package:lifeos_app/features/war_room/presentation/war_room_screen.dart';
 
@@ -107,16 +113,41 @@ class AppRouter {
       GoRoute(path: '/', builder: (context, state) => const TodayNavShell()),
       GoRoute(
         path: '/war-room',
-        builder: (context, state) => const WarRoomScreen(),
+        builder: (context, state) =>
+            const ModuleRouteFrame(child: WarRoomScreen()),
+      ),
+      // TASK-506 / follow-up F7: module deep views with their shipped route
+      // constants, framed with the shared RTL-aware back affordance.
+      GoRoute(
+        path: FinanceDeepViewScreen.routePath,
+        builder: (context, state) =>
+            const ModuleRouteFrame(child: FinanceDeepViewScreen()),
+      ),
+      GoRoute(
+        path: ShortcutsWizardScreen.routePath,
+        builder: (context, state) =>
+            const ModuleRouteFrame(child: ShortcutsWizardScreen()),
+      ),
+      GoRoute(
+        path: HealthDeepViewScreen.routePath,
+        builder: (context, state) =>
+            const ModuleRouteFrame(child: HealthDeepViewScreen()),
+      ),
+      GoRoute(
+        path: DeenRelationsScreen.routePath,
+        builder: (context, state) =>
+            const ModuleRouteFrame(child: DeenRelationsScreen()),
+      ),
+      GoRoute(
+        path: KnowledgeDeepViewScreen.routePath,
+        builder: (context, state) =>
+            const ModuleRouteFrame(child: KnowledgeDeepViewScreen()),
       ),
       GoRoute(
         path: '/intro',
         builder: (context, state) => const FirstRunScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/reset',
         builder: (context, state) => const ResetPasswordScreen(),

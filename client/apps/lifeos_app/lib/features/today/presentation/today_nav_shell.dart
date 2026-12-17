@@ -1,18 +1,18 @@
 /// The four-tab navigation shell + Quick-Capture FAB (TASK-103B, D1;
 /// Doc 01 §5-9..13).
 ///
-/// Today and Horizon are built; Pulse is a reserved face; Future Self
-/// hosts the Weekly Memory Filmstrip (D12). The shell is a plain IndexedStack —
-/// go_router deep links arrive with the modules that need them.
+/// Today, Horizon, Pulse (the Life Modules Hub, TASK-506) and Future Self
+/// each host a live screen. The shell is a plain IndexedStack; module deep
+/// views are registered as top-level go_router routes and pushed above it.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/future_self/presentation/future_self_screen.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
+import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/quick_capture_fab.dart';
-import 'package:lifeos_app/features/today/presentation/widgets/tab_placeholder.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/token_surfaces.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
@@ -45,7 +45,7 @@ class _TodayNavShellState extends ConsumerState<TodayNavShell> {
         // Built only when visited: Horizon fetches on build, and an unseen
         // tab must not fire a request (or shimmer) at app launch.
         if (_index == 1) const HorizonScreen() else const SizedBox.shrink(),
-        TabPlaceholder(title: l10n.tabPulse),
+        const PulseHubScreen(),
         // Built only when visited: the filmstrip fetches on build, and an
         // unseen tab should not fire a request at app launch.
         if (_index == 3) const FutureSelfScreen() else const SizedBox.shrink(),
