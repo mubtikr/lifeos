@@ -61,8 +61,8 @@ impl GoogleOAuthConfig {
         Self {
             auth_url: auth_url.into(),
             token_url: token_url.into(),
-            client_id: client_id.filter(|value| !value.is_empty()),
-            client_secret: client_secret.filter(|value| !value.is_empty()),
+            client_id: client_id.filter(|value| !value.trim().is_empty()),
+            client_secret: client_secret.filter(|value| !value.trim().is_empty()),
             redirect_uri: redirect_uri.into(),
             scopes: GOOGLE_CALENDAR_SCOPES
                 .iter()
@@ -77,16 +77,23 @@ impl GoogleOAuthConfig {
     /// `GOOGLE_OAUTH_TOKEN_URL`.
     #[must_use]
     pub fn from_env() -> Self {
-        let client_id = std::env::var("GOOGLE_OAUTH_CLIENT_ID").ok();
-        let client_secret = std::env::var("GOOGLE_OAUTH_CLIENT_SECRET").ok();
-        let redirect_uri = std::env::var("GOOGLE_OAUTH_REDIRECT_URI")
-            .unwrap_or_else(|_| DEFAULT_GOOGLE_REDIRECT_URI.to_owned());
-        let auth_url = std::env::var("GOOGLE_OAUTH_AUTH_URL")
-            .unwrap_or_else(|_| DEFAULT_GOOGLE_AUTH_URL.to_owned());
-        let token_url = std::env::var("GOOGLE_OAUTH_TOKEN_URL")
-            .unwrap_or_else(|_| DEFAULT_GOOGLE_TOKEN_URL.to_owned());
+        let client_id = non_empty_env("GOOGLE_OAUTH_CLIENT_ID");
+        let client_secret = non_empty_env("GOOGLE_OAUTH_CLIENT_SECRET");
+        let redirect_uri = non_empty_env("GOOGLE_OAUTH_REDIRECT_URI")
+            .unwrap_or_else(|| DEFAULT_GOOGLE_REDIRECT_URI.to_owned());
+        let auth_url = non_empty_env("GOOGLE_OAUTH_AUTH_URL")
+            .unwrap_or_else(|| DEFAULT_GOOGLE_AUTH_URL.to_owned());
+        let token_url = non_empty_env("GOOGLE_OAUTH_TOKEN_URL")
+            .unwrap_or_else(|| DEFAULT_GOOGLE_TOKEN_URL.to_owned());
         Self::new(auth_url, token_url, client_id, client_secret, redirect_uri)
     }
+}
+
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
 }
 
 /// Percent-encodes one query/form component (RFC 3986 unreserved set kept).

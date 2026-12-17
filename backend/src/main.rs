@@ -317,11 +317,22 @@ fn build_connector_service(
 /// the `mcp_servers` registration repository and the `calendar_proposals`
 /// repository. Missing `GOOGLE_OAUTH_CLIENT_ID/SECRET` only disables the
 /// connect flow (authorize-url returns 400); status/busy stay available.
+/// Reads an environment variable, treating missing or blank values as unset.
+///
+/// Coolify forwards every compose-referenced variable as an empty string when
+/// it has no configured value, so blank must behave like absent.
+fn env_non_empty(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
 /// Resolves the listening port (`PORT` env var, default 8080).
 fn port_from_env() -> Result<u16, Box<dyn std::error::Error>> {
-    match std::env::var("PORT") {
-        Ok(value) => Ok(value.parse()?),
-        Err(_) => Ok(8080),
+    match env_non_empty("PORT") {
+        Some(value) => Ok(value.parse()?),
+        None => Ok(8080),
     }
 }
 
@@ -397,11 +408,11 @@ fn build_finance_service(pool: sqlx::PgPool) -> FinanceService {
         Arc::new(PgRecurringScheduleRepository::new(pool)),
         Arc::new(TracingFinanceEventPublisher),
     );
-    let Ok(base_url) = std::env::var("LAYA_SERVICE_URL") else {
+    let Some(base_url) = env_non_empty("LAYA_SERVICE_URL") else {
         tracing::info!("LAYA_SERVICE_URL not set; finance parser runs regex-only");
         return service;
     };
-    let api_key = std::env::var("LAYA_API_KEY").unwrap_or_default();
+    let api_key = env_non_empty("LAYA_API_KEY").unwrap_or_default();
     let config = LayaClientConfig {
         base_url,
         api_key,
@@ -522,15 +533,15 @@ fn build_habit_service(pool: sqlx::PgPool) -> HabitService {
 
 /// Resend/Brevo when a key is configured, otherwise the logging dev sender.
 fn email_sender() -> Result<Arc<dyn EmailSender>, lifeos_application::auth::AuthError> {
-    let from = std::env::var("EMAIL_FROM").unwrap_or_else(|_| "no-reply@lifeos.app".to_owned());
-    if let Ok(key) = std::env::var("RESEND_API_KEY") {
+    let from = env_non_empty("EMAIL_FROM").unwrap_or_else(|| "no-reply@lifeos.app".to_owned());
+    if let Some(key) = env_non_empty("RESEND_API_KEY") {
         return Ok(Arc::new(HttpEmailSender::new(
             EmailProvider::Resend,
             key,
             from,
         )?));
     }
-    if let Ok(key) = std::env::var("BREVO_API_KEY") {
+    if let Some(key) = env_non_empty("BREVO_API_KEY") {
         return Ok(Arc::new(HttpEmailSender::new(
             EmailProvider::Brevo,
             key,
@@ -798,11 +809,11 @@ async fn start_laya_calibration(
         spawn_laya_calibration_runtime, LayaCalibrationSettings, PgCalibrationSampleStore,
     };
 
-    let Ok(base_url) = std::env::var("LAYA_SERVICE_URL") else {
+    let Some(base_url) = env_non_empty("LAYA_SERVICE_URL") else {
         tracing::info!("LAYA_SERVICE_URL not set; weekly Laya calibration disabled");
         return Ok(());
     };
-    let api_key = std::env::var("LAYA_API_KEY").unwrap_or_default();
+    let api_key = env_non_empty("LAYA_API_KEY").unwrap_or_default();
     let config = LayaClientConfig {
         base_url,
         api_key,

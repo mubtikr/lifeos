@@ -64,7 +64,7 @@ impl ConnectorSettings {
     /// `CONNECTORS_RATE_LIMIT_PER_MIN`, `CONNECTORS_RETRY_ATTEMPTS`,
     /// `CLICKUP_API_BASE_URL`.
     pub fn from_env() -> Result<Self, ConnectorConfigError> {
-        let vault_key = if let Ok(encoded) = std::env::var("CONNECTORS_VAULT_KEY") {
+        let vault_key = if let Some(encoded) = non_empty_env("CONNECTORS_VAULT_KEY") {
             decode_vault_key(&encoded)?
         } else {
             let env = std::env::var("LIFEOS_ENV").unwrap_or_default();
@@ -84,8 +84,8 @@ impl ConnectorSettings {
             env_parse::<u32>("CONNECTORS_RATE_LIMIT_PER_MIN", DEFAULT_RATE_LIMIT_PER_MIN)?;
         let retry_attempts =
             env_parse::<usize>("CONNECTORS_RETRY_ATTEMPTS", DEFAULT_RETRY_ATTEMPTS)?;
-        let clickup_base_url = std::env::var("CLICKUP_API_BASE_URL")
-            .unwrap_or_else(|_| DEFAULT_CLICKUP_BASE_URL.to_owned());
+        let clickup_base_url = non_empty_env("CLICKUP_API_BASE_URL")
+            .unwrap_or_else(|| DEFAULT_CLICKUP_BASE_URL.to_owned());
         Ok(Self {
             vault_key,
             sync_interval: Duration::from_secs(sync_interval_secs.max(1)),
@@ -105,13 +105,19 @@ fn decode_vault_key(encoded: &str) -> Result<[u8; 32], ConnectorConfigError> {
     })
 }
 
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
 fn env_parse<T: std::str::FromStr>(name: &str, default: T) -> Result<T, ConnectorConfigError> {
-    match std::env::var(name) {
-        Ok(raw) => raw
-            .trim()
+    match non_empty_env(name) {
+        Some(raw) => raw
             .parse::<T>()
             .map_err(|_| ConnectorConfigError(format!("{name} is not a valid number"))),
-        Err(_) => Ok(default),
+        None => Ok(default),
     }
 }
 
@@ -143,5 +149,15 @@ mod tests {
         assert_eq!(settings.rate_limit_per_min, 42);
         assert_eq!(settings.retry_attempts, 2);
         assert_eq!(settings.clickup_base_url, "http://127.0.0.1:9/api/v2");
+    }
+
+    #[test]
+    fn blank_numeric_env_falls_back_to_default() {
+        let name = "LIFEOS_TEST_BLANK_CONNECTORS_INTERVAL";
+        std::env::set_var(name, "   ");
+        assert_eq!(env_parse::<u64>(name, 300).unwrap(), 300);
+        std::env::set_var(name, " 42 ");
+        assert_eq!(env_parse::<u64>(name, 300).unwrap(), 42);
+        std::env::remove_var(name);
     }
 }

@@ -54,8 +54,8 @@ impl MemorySettings {
     /// is outside `0..=23`.
     pub fn from_env() -> Result<Self, MemoryError> {
         let mut settings = Self::default();
-        if let Ok(raw) = std::env::var("MEMORY_CONSOLIDATION_HOUR") {
-            let hour: u32 = raw.trim().parse().map_err(|_| {
+        if let Some(raw) = non_empty_env("MEMORY_CONSOLIDATION_HOUR") {
+            let hour: u32 = raw.parse().map_err(|_| {
                 MemoryError::InvalidFact(format!(
                     "MEMORY_CONSOLIDATION_HOUR must be 0..=23 (got {raw})"
                 ))
@@ -67,8 +67,8 @@ impl MemorySettings {
             }
             settings.consolidation_hour = hour;
         }
-        if let Ok(raw) = std::env::var("MEMORY_CONSOLIDATION_TICK_SECS") {
-            let secs: u64 = raw.trim().parse().map_err(|_| {
+        if let Some(raw) = non_empty_env("MEMORY_CONSOLIDATION_TICK_SECS") {
+            let secs: u64 = raw.parse().map_err(|_| {
                 MemoryError::InvalidFact(format!(
                     "MEMORY_CONSOLIDATION_TICK_SECS must be a positive integer (got {raw})"
                 ))
@@ -103,13 +103,48 @@ impl EmbedderSettings {
     #[must_use]
     pub fn from_env() -> Self {
         let base_url =
-            std::env::var("LAYA_SERVICE_URL").unwrap_or_else(|_| DEFAULT_EMBED_BASE_URL.to_owned());
-        let api_key = std::env::var("LAYA_API_KEY").unwrap_or_default();
+            non_empty_env("LAYA_SERVICE_URL").unwrap_or_else(|| DEFAULT_EMBED_BASE_URL.to_owned());
+        let api_key = non_empty_env("LAYA_API_KEY").unwrap_or_default();
         Self {
             base_url,
             api_key,
             timeout: DEFAULT_EMBED_TIMEOUT,
             breaker: BreakerConfig::default(),
         }
+    }
+}
+
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn blank_env_values_fall_back_to_defaults() {
+        std::env::set_var("MEMORY_CONSOLIDATION_HOUR", "  ");
+        std::env::set_var("MEMORY_CONSOLIDATION_TICK_SECS", "");
+        std::env::set_var("LAYA_SERVICE_URL", " ");
+        std::env::set_var("LAYA_API_KEY", "");
+        let settings = MemorySettings::from_env().unwrap();
+        assert_eq!(settings.consolidation_hour, DEFAULT_CONSOLIDATION_HOUR);
+        assert_eq!(
+            settings.tick_interval,
+            Duration::from_secs(DEFAULT_TICK_SECS)
+        );
+        let embedder = EmbedderSettings::from_env();
+        assert_eq!(embedder.base_url, DEFAULT_EMBED_BASE_URL);
+        assert!(embedder.api_key.is_empty());
+        std::env::remove_var("MEMORY_CONSOLIDATION_HOUR");
+        std::env::remove_var("MEMORY_CONSOLIDATION_TICK_SECS");
+        std::env::remove_var("LAYA_SERVICE_URL");
+        std::env::remove_var("LAYA_API_KEY");
     }
 }

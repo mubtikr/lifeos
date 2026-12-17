@@ -87,7 +87,10 @@ impl GoogleCalendarConfig {
     #[must_use]
     pub fn from_env() -> Self {
         let base_url = std::env::var("GOOGLE_CALENDAR_API_BASE")
-            .unwrap_or_else(|_| DEFAULT_GOOGLE_CALENDAR_BASE_URL.to_owned());
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| DEFAULT_GOOGLE_CALENDAR_BASE_URL.to_owned());
         Self::new(base_url)
     }
 

@@ -31,11 +31,11 @@ pub struct PhotoSignerConfig {
 impl PhotoSignerConfig {
     /// Reads the config, returning `None` when no endpoint is configured.
     pub fn from_env() -> Result<Option<Self>, TimeFocusError> {
-        let Ok(endpoint) = std::env::var("S3_ENDPOINT") else {
+        let Some(endpoint) = non_empty_env("S3_ENDPOINT") else {
             return Ok(None);
         };
         let required = |key: &str| {
-            std::env::var(key).map_err(|_| {
+            non_empty_env(key).ok_or_else(|| {
                 TimeFocusError::store(format!("{key} is required when S3_ENDPOINT is set"))
             })
         };
@@ -43,10 +43,17 @@ impl PhotoSignerConfig {
             endpoint,
             access_key_id: required("S3_ACCESS_KEY_ID")?,
             secret_access_key: required("S3_SECRET_ACCESS_KEY")?,
-            bucket: std::env::var("S3_BUCKET").unwrap_or_else(|_| "lifeos".to_owned()),
-            region: std::env::var("S3_REGION").unwrap_or_else(|_| "garage".to_owned()),
+            bucket: non_empty_env("S3_BUCKET").unwrap_or_else(|| "lifeos".to_owned()),
+            region: non_empty_env("S3_REGION").unwrap_or_else(|| "garage".to_owned()),
         }))
     }
+}
+
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
 }
 
 /// Signs direct photo uploads against the configured S3-compatible bucket.
