@@ -54,7 +54,7 @@ impl ScorableAction {
         duration_minutes: u16,
     ) -> Result<Self, SupervisorDomainError> {
         if !(SLOT_MINUTES..=MAX_ACTION_DURATION_MINUTES).contains(&duration_minutes)
-            || duration_minutes % SLOT_MINUTES != 0
+            || !duration_minutes.is_multiple_of(SLOT_MINUTES)
         {
             return Err(SupervisorDomainError::InvalidDuration(duration_minutes));
         }

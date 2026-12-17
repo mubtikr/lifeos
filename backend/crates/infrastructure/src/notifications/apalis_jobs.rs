@@ -88,7 +88,7 @@ pub async fn spawn_notification_runtime(
         let mut iterations: u64 = 0;
         loop {
             iterations += 1;
-            if iterations % 60 == 0 {
+            if iterations.is_multiple_of(60) {
                 // Recover entries left pending by a dead consumer.
                 match bus
                     .claim_stale(&consumer_group, &consumer_name, 60_000, 10)

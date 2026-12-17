@@ -13,6 +13,7 @@ pub mod finance;
 pub mod health_habits;
 pub mod identity;
 pub mod knowledge;
+pub mod mcp_hub;
 pub mod memory;
 pub mod openapi;
 pub mod problem;
@@ -38,6 +39,7 @@ use lifeos_application::finance::service::FinanceService;
 use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::knowledge::KnowledgeService;
+use lifeos_application::mcp_hub::McpHubService;
 use lifeos_application::memory::service::MemoryService;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
@@ -63,6 +65,7 @@ pub struct AppState {
     regimens: Option<Arc<RegimenService>>,
     identity: Option<Arc<IdentityService>>,
     knowledge: Option<Arc<KnowledgeService>>,
+    mcp_hub: Option<Arc<McpHubService>>,
     memory: Option<Arc<MemoryService>>,
     spiritual_relations: Option<Arc<SpiritualRelationsService>>,
     time_focus: Option<Arc<TimeFocusService>>,
@@ -89,6 +92,7 @@ impl AppState {
             regimens: None,
             identity: None,
             knowledge: None,
+            mcp_hub: None,
             memory: None,
             spiritual_relations: None,
             time_focus: None,
@@ -182,6 +186,19 @@ impl AppState {
     pub fn with_knowledge(mut self, knowledge: Arc<KnowledgeService>) -> Self {
         self.knowledge = Some(knowledge);
         self
+    }
+
+    /// Attaches the Universal MCP Client Hub service (TASK-504A).
+    #[must_use]
+    pub fn with_mcp_hub(mut self, mcp_hub: Arc<McpHubService>) -> Self {
+        self.mcp_hub = Some(mcp_hub);
+        self
+    }
+
+    /// Returns the Universal MCP Client Hub service when configured.
+    #[must_use]
+    pub fn mcp_hub(&self) -> Option<&McpHubService> {
+        self.mcp_hub.as_deref()
     }
 
     /// Attaches the 3-tier AI memory engine service (TASK-406).
@@ -352,6 +369,7 @@ pub fn router(state: AppState) -> Router {
         .merge(health_habits::health_habits_routes())
         .merge(identity::identity_routes())
         .merge(knowledge::knowledge_routes())
+        .merge(mcp_hub::routes::mcp_routes())
         .merge(memory::memory_routes())
         .merge(spiritual_relations::spiritual_relations_routes())
         .merge(time_focus::time_focus_routes())

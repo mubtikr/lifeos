@@ -20,14 +20,16 @@ use lifeos_application::health_habits::{HabitService, HealthHabitsService, Regim
 use lifeos_application::identity::IdentityService;
 use lifeos_application::knowledge::ports::{CatalogResearchQueue, SearchProvider};
 use lifeos_application::knowledge::{KnowledgePorts, KnowledgeService};
+use lifeos_application::mcp_hub::ports::{McpCredentialVault, ToolEmbedder, ToolIndexStore};
+use lifeos_application::mcp_hub::{McpGoalScopedToolRouter, McpHubPorts, McpHubService};
 use lifeos_application::memory::service::{MemoryPorts, MemoryService};
 use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_infrastructure::ai_orchestrator::{
-    spawn_ai_orchestrator_runtime, CachedMcpToolRegistry, LiteLlmClient, LiteLlmClientConfig,
-    PgQuotaLedger, System2Settings,
+    spawn_ai_orchestrator_runtime, LiteLlmClient, LiteLlmClientConfig, PgQuotaLedger,
+    System2Settings,
 };
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
@@ -67,6 +69,11 @@ use lifeos_infrastructure::knowledge::{
     SearchRouter, TracingKnowledgeEventPublisher, UnavailablePrivateTaskCreator,
 };
 use lifeos_infrastructure::laya::{LayaClient, LayaClientConfig};
+use lifeos_infrastructure::mcp_hub::{
+    spawn_mcp_metric_poller, spawn_mcp_subscription_runtime, HttpOAuth21Client, LayaToolEmbedder,
+    McpHubSettings, PgApprovalStore, PgGoalBindingStore, PgHabitVerifier, PgMcpCredentialVault,
+    PgMcpEventPublisher, PgMcpServerStore, PgMetricStore, PgToolIndexStore, RmcpHttpTransport,
+};
 use lifeos_infrastructure::memory::{
     spawn_memory_consolidation_runtime, EmbedderClientConfig, EmbedderSettings, HttpEmbedder,
     MemorySettings, PgMemoryRepository, PgModuleSnapshotReader, PgRecentTurnsReader,
@@ -82,6 +89,9 @@ use lifeos_infrastructure::time_focus::{
     S3PhotoUploadSigner, SyncTimeFocusEventPublisher, TracingTimeFocusEventPublisher,
 };
 use lifeos_infrastructure::{PgProbe, ValkeyProbe};
+use lifeos_interface::mcp_hub::ws_tunnel::{
+    spawn_mac_manifest_listener, HubApprovalNotifier, HubMacStdioTunnel,
+};
 use lifeos_interface::time_focus::HubLaserSyncBroadcaster;
 use lifeos_interface::ws::WsHub;
 use lifeos_interface::{router, AppState};
@@ -149,6 +159,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let redis_client = redis::Client::open(valkey_url.clone())?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
     let connector_settings = ConnectorSettings::from_env()?;
+    let vault_key = connector_settings.vault_key;
     let (connectors, connector_registrations) =
         build_connector_service(pool.clone(), &redis_client, &connector_settings);
     let (calendar, calendar_provider) = build_calendar_service(pool.clone(), &connector_settings);
@@ -164,7 +175,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
     let knowledge = build_knowledge(&pool, &habits, &valkey_url).await?;
     let memory = start_memory(&pool, &valkey_url).await?;
-    let ai_orchestrator = start_ai_orchestrator(&pool, &valkey_url).await?;
+    let hub = Arc::new(WsHub::default());
+    let mcp = build_mcp_hub(&pool, &valkey_url, vault_key, &hub).await?;
+    let ai_orchestrator = start_ai_orchestrator(&pool, &valkey_url, mcp.registry.clone()).await?;
     start_laya_calibration(&pool, &valkey_url).await?;
     let regimens = Arc::new(build_regimen_service(pool.clone()));
     spawn_regimen_runtime(Arc::clone(&regimens), regimen_scan_interval_from_env());
@@ -180,7 +193,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let time_focus_store = Arc::new(PgTimeFocusStore::new(pool.clone()));
     let time_focus = build_time_focus_service(time_focus_store.clone());
     let telemetry = Arc::new(TelemetryService::new(time_focus_store.clone()));
-    let hub = Arc::new(WsHub::default());
     let laser_events: Arc<dyn lifeos_application::time_focus::TimeFocusEventPublisher> = Arc::new(
         build_laser_sync_publisher(Arc::clone(&hub), Arc::clone(&time_focus_store)),
     );
@@ -215,6 +227,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_regimens(regimens)
     .with_identity(Arc::new(identity))
     .with_knowledge(knowledge)
+    .with_mcp_hub(Arc::clone(&mcp.service))
     .with_memory(memory)
     .with_spiritual_relations(spiritual_relations)
     .with_time_focus(Arc::new(time_focus))
@@ -652,6 +665,7 @@ fn build_memory(
 async fn start_ai_orchestrator(
     pool: &sqlx::PgPool,
     valkey_url: &str,
+    mcp_registry: Arc<dyn lifeos_application::ai_orchestrator::ports::ToolRegistry>,
 ) -> Result<
     Option<Arc<lifeos_application::ai_orchestrator::OrchestratorService>>,
     Box<dyn std::error::Error>,
@@ -672,9 +686,10 @@ async fn start_ai_orchestrator(
     };
     let gateway: Arc<dyn System2Gateway> = Arc::new(LiteLlmClient::new(config)?);
     let ledger = Arc::new(PgQuotaLedger::new(pool.clone(), settings.caps));
-    let registry = Arc::new(SupervisorAwareToolRegistry::new(Arc::new(
-        CachedMcpToolRegistry::new(pool.clone()),
-    )));
+    // TASK-504A: the Dynamic Goal-Scoped MCP Tool Router replaces the plain
+    // SQL registry, wrapped by the TASK-501 supervisor tool decorator so
+    // calendar-supervisor tools stay injected.
+    let registry = Arc::new(SupervisorAwareToolRegistry::new(mcp_registry));
     let service = Arc::new(OrchestratorService::new(OrchestratorPorts {
         gateway,
         ledger,
@@ -690,6 +705,84 @@ async fn start_ai_orchestrator(
         );
     }
     Ok(Some(service))
+}
+
+/// Builds the TASK-504A Universal MCP Client Hub: encrypted credential vault,
+/// rmcp Streamable HTTP transport, macOS stdio WS tunnel, SQLx repos, the
+/// Valkey Streams event publisher and the dynamic goal-scoped tool router.
+/// Spawns the metric poller, the opt-in subscription runtime and the mac
+/// manifest listener (each warn-and-continue when Valkey is unavailable).
+struct McpRuntime {
+    service: Arc<McpHubService>,
+    registry: Arc<dyn lifeos_application::ai_orchestrator::ports::ToolRegistry>,
+}
+
+async fn build_mcp_hub(
+    pool: &sqlx::PgPool,
+    valkey_url: &str,
+    vault_key: [u8; 32],
+    hub: &Arc<WsHub>,
+) -> Result<McpRuntime, Box<dyn std::error::Error>> {
+    let settings = McpHubSettings::from_env();
+    let vault: Arc<dyn McpCredentialVault> =
+        Arc::new(PgMcpCredentialVault::new(pool.clone(), vault_key));
+    let embed_settings = EmbedderSettings::from_env();
+    let embedder = Arc::new(HttpEmbedder::new(EmbedderClientConfig {
+        base_url: embed_settings.base_url,
+        api_key: embed_settings.api_key,
+        timeout: embed_settings.timeout,
+        breaker: embed_settings.breaker,
+    })?);
+    let tool_embedder: Arc<dyn ToolEmbedder> = Arc::new(LayaToolEmbedder::new(embedder));
+    let rmcp_transport = Arc::new(RmcpHttpTransport::new(settings.clone(), Arc::clone(&vault)));
+    let http_transport: Arc<dyn lifeos_application::mcp_hub::ports::McpTransport> =
+        Arc::clone(&rmcp_transport) as Arc<dyn lifeos_application::mcp_hub::ports::McpTransport>;
+    let tool_index: Arc<dyn ToolIndexStore> = Arc::new(PgToolIndexStore::new(pool.clone()));
+    let registry: Arc<dyn lifeos_application::ai_orchestrator::ports::ToolRegistry> =
+        Arc::new(McpGoalScopedToolRouter::new(
+            Arc::clone(&tool_index),
+            Arc::clone(&tool_embedder),
+            settings.embed_top_k,
+        ));
+    let servers = Arc::new(PgMcpServerStore::new(pool.clone()));
+    let mac_tunnel = Arc::new(HubMacStdioTunnel::new(Arc::clone(hub)));
+    let service = Arc::new(McpHubService::new(McpHubPorts {
+        servers: Arc::clone(&servers)
+            as Arc<dyn lifeos_application::mcp_hub::ports::McpServerStore>,
+        credentials: Arc::clone(&vault),
+        http: Arc::clone(&http_transport),
+        mac: mac_tunnel,
+        embedder: Arc::clone(&tool_embedder),
+        tools: tool_index,
+        bindings: Arc::new(PgGoalBindingStore::new(pool.clone())),
+        metrics: Arc::new(PgMetricStore::new(pool.clone())),
+        approvals: Arc::new(PgApprovalStore::new(pool.clone())),
+        events: Arc::new(PgMcpEventPublisher::new(
+            valkey_url,
+            lifeos_infrastructure::notifications::config::DEFAULT_STREAM_KEY,
+        )),
+        notifier: Arc::new(HubApprovalNotifier::new(Arc::clone(hub))),
+        habits: Arc::new(PgHabitVerifier::new(pool.clone())),
+        oauth: Arc::new(HttpOAuth21Client),
+        config: settings.hub_config(),
+    }));
+    spawn_mac_manifest_listener(hub, Arc::clone(&service));
+    if let Err(error) =
+        spawn_mcp_metric_poller(settings.clone(), valkey_url, Arc::clone(&service)).await
+    {
+        tracing::warn!(
+            %error,
+            "MCP metric poller unavailable; scheduled goal polling disabled"
+        );
+    }
+    let _subscription_manager = spawn_mcp_subscription_runtime(
+        settings,
+        Arc::clone(&service),
+        servers,
+        rmcp_transport,
+        vault,
+    );
+    Ok(McpRuntime { service, registry })
 }
 
 /// Builds the weekly Laya CPU calibration runtime (TASK-405 AC1) and spawns
