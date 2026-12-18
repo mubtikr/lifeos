@@ -4,6 +4,7 @@ library;
 import 'package:lifeos_app/features/finance/domain/finance_analytics.dart';
 import 'package:lifeos_app/features/finance/domain/finance_decimal.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
+import 'package:lifeos_app/features/finance/presentation/widgets/amount_text.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,7 @@ class CashflowRunwayBar extends StatelessWidget {
     required this.cashflow,
     required this.runway,
     required this.strings,
+    required this.currency,
     super.key,
   });
 
@@ -26,59 +28,105 @@ class CashflowRunwayBar extends StatelessWidget {
   /// Localized copy.
   final FinanceStrings strings;
 
+  /// ISO-4217 currency of the active wallet group.
+  final String currency;
+
+  /// Full bar length on the runway scale (12 months in tenths).
+  static const int _runwayScaleTenths = 120;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final income = cashflow.income;
     final expense = cashflow.expense;
-    final maxFlow = _max(income, expense);
+    final net = cashflow.net;
+    final maxFlow = _max(_max(income, expense), _abs(net));
     final flowFraction = maxFlow.isPositive ? maxFlow : ExactDecimal.fromInt(1);
-    final runwayFraction = (runway.monthsTenths / 120).clamp(0.0, 1.0);
+    final runwayFraction = (runway.monthsTenths / _runwayScaleTenths).clamp(
+      0.0,
+      1.0,
+    );
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(strings.cashflowTitle, style: theme.textTheme.titleMedium),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.cashflowTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              Text(
+                strings.thisMonthLabel,
+                style: theme.textTheme.labelSmall?.copyWith(color: secondary),
+              ),
+            ],
+          ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           _BarRow(
             label: strings.cashflowIncome,
-            value: income.format(),
+            value: AmountText(
+              amount: income,
+              currency: currency,
+              style: theme.textTheme.labelMedium,
+            ),
             fraction: _fraction(income, flowFraction),
             color: LifeOSTokens.pillarHealth,
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           _BarRow(
             label: strings.cashflowExpense,
-            value: expense.format(),
+            value: AmountText(
+              amount: expense,
+              currency: currency,
+              style: theme.textTheme.labelMedium,
+            ),
             fraction: _fraction(expense, flowFraction),
             color: LifeOSTokens.statusWarning,
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
-          if (runway.hasOverhead)
+          _BarRow(
+            label: strings.cashflowNet,
+            value: AmountText(
+              amount: _abs(net),
+              currency: currency,
+              sign: net.isNegative ? '-' : '+',
+              style: theme.textTheme.labelMedium,
+            ),
+            fraction: _fraction(_abs(net), flowFraction),
+            color: LifeOSTokens.pillarFinance,
+          ),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+          if (runway.hasOverhead) ...[
             _BarRow(
               label: strings.runwayLabel,
-              value: strings.runwayMonths(runway.monthsLabel),
+              value: LifeOsTabularText(
+                strings.runwayMonths(runway.monthsLabel),
+                style: theme.textTheme.labelMedium,
+              ),
               fraction: runwayFraction,
               color: LifeOSTokens.pillarFinance,
-            )
-          else
+            ),
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            Text(
+              strings.runwayExplanation,
+              style: theme.textTheme.bodySmall?.copyWith(color: secondary),
+            ),
+          ] else
             Text(
               strings.runwayNoData,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: LifeOsTheme.mutedText(theme.brightness),
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: secondary),
             ),
-          const SizedBox(height: LifeOSTokens.spaceXs),
-          Text(
-            'EGP',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: LifeOsTheme.mutedText(theme.brightness),
-            ),
-          ),
         ],
       ),
     );
   }
+
+  static ExactDecimal _abs(ExactDecimal value) =>
+      value.isNegative ? -value : value;
 
   static ExactDecimal _max(ExactDecimal a, ExactDecimal b) =>
       a.compareTo(b) >= 0 ? a : b;
@@ -98,7 +146,7 @@ class _BarRow extends StatelessWidget {
   });
 
   final String label;
-  final String value;
+  final Widget value;
   final double fraction;
   final Color color;
 
@@ -123,11 +171,7 @@ class _BarRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: LifeOSTokens.spaceXs),
-            LifeOsTabularText(
-              value,
-              style: theme.textTheme.labelMedium,
-              maxLines: 1,
-            ),
+            value,
           ],
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),

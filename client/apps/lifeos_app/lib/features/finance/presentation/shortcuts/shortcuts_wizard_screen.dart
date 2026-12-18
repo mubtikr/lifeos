@@ -628,8 +628,8 @@ class _SourceCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: LifeOSTokens.spaceXs),
-                  ExcludeSemantics(
-                    child: const Icon(
+                  const ExcludeSemantics(
+                    child: Icon(
                       // matchTextDirection glyph; the Icon widget mirrors it.
                       Icons.chevron_right,
                       color: LifeOSTokens.pillarFinance,

@@ -8,9 +8,9 @@ import 'package:material_ui/material_ui.dart';
 /// Renders the calm impulse warning pill when the transaction is flagged.
 ///
 /// The parent only mounts this widget when `transaction.impulseFlagged` is
-/// true; the backend `impulse_flag` column exists today but is always false
-/// on the wire (TASK-204B plan D5 / follow-up F4), so this is the complete
-/// flagged presentation ready for that exposure.
+/// true (the flag is exposed on the wire as `impulse_flag`); when the flag
+/// is false nothing renders. This keeps the presentation truthful instead of
+/// showing the warning unconditionally.
 class ImpulseWarningPill extends StatelessWidget {
   /// Creates the impulse warning pill.
   const ImpulseWarningPill({required this.label, super.key});

@@ -82,6 +82,7 @@ void main() {
         ],
         alerts: [
           RecurringBillAlert(
+            id: 'rec-1',
             title: 'Netflix',
             direction: 'bill',
             amount: dec('165.00'),
@@ -166,14 +167,12 @@ void main() {
             () => FixedFinanceDashboardController(populatedState()),
           ),
         ],
+        surface: const Size(390, 2600),
       );
       expect(find.text('Vodafone Cash'), findsWidgets);
-      expect(find.text('CIB Current'), findsOneWidget);
-      expect(find.text('Intent buckets'), findsOneWidget);
-      expect(
-        find.text('Monthly Cashflow vs. Business Runway'),
-        findsOneWidget,
-      );
+      expect(find.text('CIB Current'), findsWidgets);
+      expect(find.text('Spending categories'), findsOneWidget);
+      expect(find.text('This month & runway'), findsOneWidget);
       expect(find.text('Recurring bills'), findsOneWidget);
       expect(find.text('Netflix'), findsOneWidget);
       expect(find.text('ZAYED COFFEE'), findsOneWidget);
@@ -239,6 +238,7 @@ void main() {
             ),
           ),
         ],
+        surface: const Size(390, 2600),
       );
       expect(find.text('No matching transactions'), findsOneWidget);
     });
@@ -382,7 +382,9 @@ void main() {
         ],
       );
       expect(
-        find.text('Showing cached triage — will sync when online'),
+        find.text(
+          'Showing saved transactions — confirmations will send when online',
+        ),
         findsOneWidget,
       );
       expect(find.text('350.00 EGP'), findsOneWidget);
@@ -404,7 +406,7 @@ void main() {
       );
       expect(find.byType(ImpulseWarningPill), findsOneWidget);
       expect(
-        find.text('Impulse check — pause before spending'),
+        find.text('Impulse purchase? Take a moment before confirming'),
         findsOneWidget,
       );
     });
@@ -497,7 +499,15 @@ void main() {
           confirmations['tx-pending']!.bucket,
           IntentBucket.essentialNeed,
         );
-        expect(find.text('No transactions waiting for review'), findsOneWidget);
+        expect(gateway.updatedTransactions.single.id, 'tx-pending');
+        expect(
+          gateway.updatedTransactions.single.intentBucket,
+          IntentBucket.essentialNeed.wireValue,
+        );
+        expect(find.text('All caught up'), findsOneWidget);
+        expect(find.text('1 transaction categorized'), findsOneWidget);
+        expect(find.text('By category'), findsOneWidget);
+        expect(find.text('Back to Finance'), findsOneWidget);
         expect(host.requests, contains('drain'));
       },
     );
@@ -790,7 +800,10 @@ void main() {
           findsOneWidget,
         );
         expect(gateway.dryRunTexts.single, _arabicVodafoneSms);
+        expect(find.text('Already captured'), findsNothing);
         expect(gateway.capturedTexts, isEmpty);
+        expect(gateway.dryRunCalls.single.sourceKind, 'sms');
+        expect(gateway.dryRunCalls.single.text, _arabicVodafoneSms);
         expect(tester.takeException(), isNull);
       },
     );
@@ -840,7 +853,9 @@ void main() {
           Directionality.of(tester.element(find.byType(ShortcutsWizardScreen))),
           TextDirection.rtl,
         );
+        expect(find.text('تم التقاطها مسبقًا'), findsNothing);
         expect(gateway.capturedTexts, isEmpty);
+        expect(gateway.dryRunCalls, hasLength(1));
         expect(tester.takeException(), isNull);
       },
     );

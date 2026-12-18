@@ -83,8 +83,29 @@ void main() {
     expect(second.intentBucket, IntentBucket.essentialNeed);
     expect(gateway.dryRunTexts, [raw, raw]);
     expect(gateway.dryRunSourceKinds, ['sms', 'sms']);
+    expect(gateway.dryRunCalls, [
+      (sourceKind: 'sms', text: raw),
+      (sourceKind: 'sms', text: raw),
+    ]);
     expect(gateway.capturedTexts, isEmpty);
     expect(gateway.capturedKeys, isEmpty);
+  });
+
+  test('testParseSms dry-runs the sandbox without writing', () async {
+    final repo = buildRepository(gateway: gateway, cache: cache, host: host);
+    const raw = 'تم تحويل مبلغ 350 جنيه لرقم 01012345678 بنجاح';
+    final first = await repo.testParseSms(raw);
+    final second = await repo.testParseSms(raw);
+    expect(gateway.dryRunCalls, [
+      (sourceKind: 'sms', text: raw),
+      (sourceKind: 'sms', text: raw),
+    ]);
+    expect(gateway.capturedTexts, isEmpty);
+    expect(gateway.capturedKeys, isEmpty);
+    expect(first.replayed, isFalse);
+    expect(first.transaction.id, 'dry-run');
+    expect(first.transaction.displayParty, 'Vodafone Cash');
+    expect(second.transaction.id, 'dry-run');
   });
 
   test('quickAdd uses a fresh unique key per submission', () async {

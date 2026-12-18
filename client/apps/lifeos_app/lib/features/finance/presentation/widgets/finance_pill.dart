@@ -59,7 +59,15 @@ class FinancePill extends StatelessWidget {
     final background = selected
         ? color.withValues(alpha: LifeOSTokens.pillarTintAlpha)
         : elevated;
-    final foreground = selected ? color : primaryText;
+    // Tint foregrounds derived from light pillar colors fail AA on Warm
+    // Paper; darken them while keeping the semantic hue and border.
+    final selectedForeground = dark
+        ? color
+        : Color.alphaBlend(
+            LifeOSTokens.textPrimaryLight.withValues(alpha: 0.62),
+            color,
+          );
+    final foreground = selected ? selectedForeground : primaryText;
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: onTap == null ? 0 : LifeOSTokens.spaceTouchTarget,
