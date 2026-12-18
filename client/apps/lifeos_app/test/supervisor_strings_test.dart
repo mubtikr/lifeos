@@ -82,6 +82,8 @@ void main() {
     expect(strings.shiftTime, 'تغيير الوقت');
     expect(strings.dismiss, 'تجاهل');
     expect(strings.supervisorSummary(1), 'مقترح جدولة واحد للمراجعة');
-    expect(strings.supervisorSummary(3), '3 مقترح جدولة للمراجعة');
+    // 3–10 uses the Arabic `few` plural category (`مقترحات`), not a bare noun.
+    expect(strings.supervisorSummary(3), '3 مقترحات جدولة للمراجعة');
+    expect(strings.supervisorSummary(11), '11 مقترح جدولة للمراجعة');
   });
 }

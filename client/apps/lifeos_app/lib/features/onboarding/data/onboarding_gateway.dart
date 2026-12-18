@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:lifeos_app/core/l10n/l10n_problem.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart';
 
 /// Why a wizard submission failed, mapped to calm copy by the screens
@@ -80,7 +81,12 @@ class OnboardingStatus {
 /// A backend rejection carrying the parsed RFC 7807 envelope.
 class OnboardingApiException implements Exception {
   /// Creates the exception.
-  const OnboardingApiException({this.status, this.code, this.detail});
+  const OnboardingApiException({
+    this.status,
+    this.code,
+    this.detail,
+    this.fields = const <String, Object?>{},
+  });
 
   /// HTTP status.
   final int? status;
@@ -90,28 +96,54 @@ class OnboardingApiException implements Exception {
 
   /// ProblemDetails `detail`.
   final String? detail;
+
+  /// Structured fields or values (e.g. `requested_hours`, `available_hours`,
+  /// `deficit_hours`) supplied by structured server envelopes.
+  final Map<String, Object?> fields;
 }
 
 /// Maps a transport error onto the calm failure hierarchy.
 OnboardingFailure mapOnboardingFailure(Object error) {
   if (error is OnboardingApiException) {
     if (error.code == 'over_constraint') {
+      final fields = error.fields;
+      String? structured(String primary, String fallback) =>
+          _hourString(fields[primary] ?? fields[fallback]);
+      var requested = structured('requested_hours', 'requested');
+      var available = structured('available_hours', 'available');
+      var deficit = structured('deficit_hours', 'deficit');
       final detail = error.detail ?? '';
-      final match = RegExp(
-        'floors of ([0-9.]+) hours.*capacity of ([0-9.]+) hours '
-        'by ([0-9.]+) hours',
-      ).firstMatch(detail);
+      if (requested == null || available == null || deficit == null) {
+        final match = RegExp(
+          'floors of ([0-9.]+) hours.*capacity of ([0-9.]+) hours '
+          'by ([0-9.]+) hours',
+        ).firstMatch(detail);
+        requested ??= match?.group(1);
+        available ??= match?.group(2);
+        deficit ??= match?.group(3);
+      }
       return OverConstraintFailure(
         detail: detail,
-        requested: match?.group(1),
-        available: match?.group(2),
-        deficit: match?.group(3),
+        requested: requested,
+        available: available,
+        deficit: deficit,
       );
     }
     return ServerRejectedFailure(error.detail);
   }
   if (error is DioException) return const NetworkFailure();
   return const UnknownOnboardingFailure();
+}
+
+String? _hourString(Object? value) {
+  if (value is num) {
+    return value == value.truncate() ? value.toInt().toString() : '$value';
+  }
+  if (value is String) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+  return null;
 }
 
 /// The authenticated Module 1 identity endpoints (Doc 07 §3.1).
@@ -229,10 +261,12 @@ class OnboardingGateway {
       // No response at all: transport/offline failure, not a rejection.
       throw error;
     }
+    final parsed = ServerProblem.fromResponseData(problem);
     return OnboardingApiException(
       status: error.response?.statusCode,
-      code: problem?['code'] as String?,
-      detail: problem?['detail'] as String?,
+      code: parsed?.code ?? problem?['code'] as String?,
+      detail: parsed?.detail ?? problem?['detail'] as String?,
+      fields: parsed?.fields ?? const <String, Object?>{},
     );
   }
 }

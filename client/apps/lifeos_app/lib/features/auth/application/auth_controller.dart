@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:api_client/api.dart';
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
+import 'package:lifeos_app/core/l10n/l10n_problem.dart';
 import 'package:lifeos_app/core/realtime/lifeos_realtime.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -71,10 +71,20 @@ final class UnknownFailure extends AuthFailure {
 /// copy instead.
 final class ServerRejected extends AuthFailure {
   /// Creates the failure with the server's own reason (when it was parsed).
-  const ServerRejected(this.detail);
+  const ServerRejected(
+    this.detail, {
+    this.code,
+    this.fields = const <String, Object?>{},
+  });
 
   /// The ProblemDetails `detail` string, or null when unavailable.
   final String? detail;
+
+  /// Stable ProblemDetails `code`, when parsed.
+  final String? code;
+
+  /// Structured field errors or values, when the server supplied them.
+  final Map<String, Object?> fields;
 }
 
 /// Outcome of a pre-auth pairing request from the Mac (TASK-010).
@@ -142,7 +152,11 @@ AuthFailure mapAuthFailure(Object error, {bool isSignUp = false}) {
         'invalid_credentials' => const WrongCredentials(),
         'email_taken' => const EmailTaken(),
         'rate_limited' => const RateLimited(),
-        'invalid_request' => ServerRejected(problem.detail),
+        'invalid_request' => ServerRejected(
+          problem.detail,
+          code: problem.code,
+          fields: problem.fields,
+        ),
         _ => const UnknownFailure(),
       };
     }
@@ -166,13 +180,18 @@ AuthFailure mapPairingFailure(Object error) {
   if (error is DioException) {
     final status = error.response?.statusCode;
     final data = error.response?.data;
-    final code = data is Map ? data['code'] : null;
+    final problem = ServerProblem.fromResponseData(data);
+    final code = problem?.code ?? (data is Map ? data['code'] : null);
     if (status == 410 || code == 'pairing_expired') {
       return const PairingExpired();
     }
     if (status == 429) return const RateLimited();
-    if (status == 400 && data is Map && data['detail'] is String) {
-      return ServerRejected(data['detail'] as String);
+    if (status == 400 && problem?.detail != null) {
+      return ServerRejected(
+        problem!.detail,
+        code: problem.code,
+        fields: problem.fields,
+      );
     }
     if (error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout ||
@@ -197,17 +216,7 @@ AuthFailure mapPairingFailure(Object error) {
 
 /// Decodes an RFC 7807 body held in `ApiException.message`, or null when the
 /// body is not a complete ProblemDetails envelope.
-ProblemDetails? _problemFrom(String? raw) {
-  if (raw == null || raw.isEmpty) return null;
-  try {
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map<String, dynamic>) return null;
-    return ProblemDetails.fromJson(decoded);
-  } on Object {
-    // A truncated/non-JSON body must never break error surfacing.
-    return null;
-  }
-}
+ServerProblem? _problemFrom(String? raw) => ServerProblem.tryParse(raw);
 
 /// Session state plus the auth use-cases the first-run screens call
 /// (Doc 07 §6.1; backend contract shipped by TASK-003).

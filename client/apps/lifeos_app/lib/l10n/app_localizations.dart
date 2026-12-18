@@ -1939,6 +1939,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose your city on Today to add prayer anchors.'**
   String get horizonPrayerUnset;
+
+  /// Pulse hub heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Life Modules'**
+  String get pulseHubTitle;
+
+  /// Pulse hub supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'Every module you record into, two taps away.'**
+  String get pulseHubSubtitle;
+
+  /// Pulse card title for the Finance module.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get pulseFinanceTitle;
+
+  /// Pulse card subtitle for the Finance module.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets, cashflow & triage'**
+  String get pulseFinanceSubtitle;
+
+  /// Pulse card title for the Health & Habits module.
+  ///
+  /// In en, this message translates to:
+  /// **'Health & Habits'**
+  String get pulseHealthTitle;
+
+  /// Pulse card subtitle for the Health & Habits module.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits, readiness & labs'**
+  String get pulseHealthSubtitle;
+
+  /// Pulse card title for the Deen & Relations module.
+  ///
+  /// In en, this message translates to:
+  /// **'Deen & Relations'**
+  String get pulseDeenTitle;
+
+  /// Pulse card subtitle for the Deen & Relations module.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer, adhkar & family cadence'**
+  String get pulseDeenSubtitle;
+
+  /// Pulse card title for the Knowledge Library module.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge Library'**
+  String get pulseKnowledgeTitle;
+
+  /// Pulse card subtitle for the Knowledge Library module.
+  ///
+  /// In en, this message translates to:
+  /// **'Owned books, subscriptions & search'**
+  String get pulseKnowledgeSubtitle;
+
+  /// Desktop Pulse entry title for the Strategy War Room.
+  ///
+  /// In en, this message translates to:
+  /// **'Strategy War Room'**
+  String get pulseWarRoomTitle;
+
+  /// Desktop Pulse entry subtitle for the Strategy War Room.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly review, goal tree & supervisor'**
+  String get pulseWarRoomSubtitle;
+
+  /// Back affordance tooltip for module deep views.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get pulseBack;
+
+  /// Menu bar popover heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get menubarTitle;
+
+  /// Menu bar empty state title when no Highlight is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan today\'s Highlight'**
+  String get menubarEmptyTitle;
+
+  /// Menu bar empty state guidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one 60–90 minute mission to anchor the day.'**
+  String get menubarEmptyMessage;
+
+  /// Menu bar empty state primary action.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan today\'s Highlight'**
+  String get menubarEmptyCta;
+
+  /// Label above the Highlight title in the menu bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Highlight'**
+  String get menubarHighlightLabel;
+
+  /// Active Laser Mode indicator with elapsed minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0 {Laser Mode · 0m} one {Laser Mode · 1m} other {Laser Mode · {minutes}m}}'**
+  String menubarLaserActive(int minutes);
+
+  /// Idle Laser Mode indicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Laser Mode is off'**
+  String get menubarLaserIdle;
+
+  /// Primary action to start a Laser session.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Laser'**
+  String get menubarStartLaser;
+
+  /// Primary action to pause an active Laser session.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Laser'**
+  String get menubarPauseLaser;
+
+  /// Focus breakdown heading in the menu bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus today'**
+  String get menubarBreakdownTitle;
+
+  /// Deep Work focus bucket label.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Work'**
+  String get menubarDeepWork;
+
+  /// Work Maintenance focus bucket label.
+  ///
+  /// In en, this message translates to:
+  /// **'Work Maintenance'**
+  String get menubarWorkMaintenance;
+
+  /// Drift focus bucket label.
+  ///
+  /// In en, this message translates to:
+  /// **'Drift'**
+  String get menubarDrift;
+
+  /// Minutes value for a focus bucket.
+  ///
+  /// In en, this message translates to:
+  /// **'{value, plural, =0 {0m} one {1m} other {{value}m}}'**
+  String menubarMinutes(int value);
+
+  /// Quick capture section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick capture'**
+  String get menubarQuickCaptureTitle;
+
+  /// Quick capture row for an expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get menubarCaptureExpense;
+
+  /// Quick capture row for a task.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get menubarCaptureTask;
+
+  /// Quick capture row for an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get menubarCaptureIdea;
+
+  /// Quick capture row for a book quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Book Quote'**
+  String get menubarCaptureBookQuote;
+
+  /// Reason shown on quick capture rows whose module has not shipped yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with its module'**
+  String get menubarComingSoon;
+
+  /// Distraction blocker section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Distraction Blocker'**
+  String get menubarBlockerTitle;
+
+  /// Reason shown while macOS shielding is not available yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with macOS Shielding'**
+  String get menubarBlockerReason;
+
+  /// Offline banner copy with the number of buffered sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{pending, plural, =0 {Offline — buffering locally, 0 sessions pending} one {Offline — buffering locally, 1 session pending} other {Offline — buffering locally, {pending} sessions pending}}'**
+  String menubarOfflinePending(int pending);
+
+  /// Offline explanatory line.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions sync automatically when the network returns.'**
+  String get menubarOfflineBody;
+
+  /// Menu bar error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get menubarErrorTitle;
+
+  /// Menu bar error state message.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your focus breakdown.'**
+  String get menubarErrorMessage;
+
+  /// Retry action label in the menu bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get menubarRetry;
+
+  /// Periodic refresh note in the menu bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates every minute'**
+  String get menubarRefreshingNote;
+
+  /// Supervisor schedule proposals sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule proposals'**
+  String get supervisorSheetTitle;
+
+  /// Position indicator for a proposal in the stack.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String supervisorProposalPosition(int index, int total);
+
+  /// Primary approve action that adds the slot to the calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve & Add to Calendar'**
+  String get supervisorApproveAndAdd;
+
+  /// Shift-time action label.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift Time'**
+  String get supervisorShiftTime;
+
+  /// Compact approve label.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get supervisorApprove;
+
+  /// Compact shift label.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get supervisorShiftShort;
+
+  /// Dismiss action label.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get supervisorDismiss;
+
+  /// Sheet close label.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get supervisorClose;
+
+  /// Calm copy when an approve, shift, or dismiss call fails.
+  ///
+  /// In en, this message translates to:
+  /// **'That action didn’t go through. Try again.'**
+  String get supervisorActionFailed;
+
+  /// Loading caption for schedule proposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading schedule proposals…'**
+  String get supervisorLoadingCaption;
+
+  /// Empty state title for schedule proposals.
+  ///
+  /// In en, this message translates to:
+  /// **'No schedule proposals right now'**
+  String get supervisorEmptyTitle;
+
+  /// Empty state guidance for schedule proposals.
+  ///
+  /// In en, this message translates to:
+  /// **'The Supervisor proposes times when your actions need a slot — nothing is waiting on you.'**
+  String get supervisorEmptyMessage;
+
+  /// Empty state action to rebalance the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebalance my day'**
+  String get supervisorRebalanceCta;
+
+  /// Quiet one-tap rebalance action.
+  ///
+  /// In en, this message translates to:
+  /// **'1-tap Rebalance'**
+  String get supervisorRebalanceQuick;
+
+  /// Rebalance plan view title.
+  ///
+  /// In en, this message translates to:
+  /// **'Day Rebalance Plan'**
+  String get supervisorRebalancePlanTitle;
+
+  /// Copy shown when rebalancing reports nothing to move.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to rebalance — today still fits.'**
+  String get supervisorRebalanceNone;
+
+  /// Fallback trigger copy when rebalance returns no reason.
+  ///
+  /// In en, this message translates to:
+  /// **'A collision or low energy moved today’s blocks.'**
+  String get supervisorRebalanceTriggeredDefault;
+
+  /// Guidance in the rebalance plan view.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve a shifted slot to add it to your calendar.'**
+  String get supervisorRebalanceShiftHint;
+
+  /// Failure copy when a rebalance request fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebalance couldn’t run right now. Try again.'**
+  String get supervisorRebalanceFailed;
+
+  /// Action returning from the plan view to the proposal stack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to proposals'**
+  String get supervisorBackToProposals;
+
+  /// Offline cached proposals banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing cached proposals — you’re offline'**
+  String get supervisorOfflineBanner;
+
+  /// Schedule proposals error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load proposals'**
+  String get supervisorErrorTitle;
+
+  /// Schedule proposals error message.
+  ///
+  /// In en, this message translates to:
+  /// **'Your schedule proposals didn’t load. Your calendar is unchanged — try again.'**
+  String get supervisorErrorMessage;
+
+  /// Retry label for schedule proposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get supervisorRetry;
+
+  /// Summary row in the Today triage banner.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0 {0 schedule proposals to review} one {1 schedule proposal to review} other {{count} schedule proposals to review}}'**
+  String supervisorSummary(int count);
+
+  /// Row on an unbound coach card that opens the triage sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Review in Today'**
+  String get supervisorReviewInToday;
+
+  /// War Room inspector queue card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor Schedule Queue'**
+  String get supervisorQueueTitle;
+
+  /// Empty line when no proposal is waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue clear — the Supervisor is quiet.'**
+  String get supervisorQueueEmpty;
+
+  /// Heading above proposed-slot chips on the War Room timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed slots'**
+  String get supervisorCanvasProposedLabel;
+
+  /// Semantics label for an approved scheduled chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to calendar'**
+  String get supervisorCanvasApprovedSemantics;
+
+  /// Semantics label for a pending proposal chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending approval'**
+  String get supervisorCanvasPendingSemantics;
+
+  /// Fallback rationale for the deep_creative cognitive profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen in a deep-focus window — your clearest energy of the day.'**
+  String get supervisorRationaleDeepCreative;
+
+  /// Fallback rationale for the operational_work cognitive profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen in a steady work window for quick operational tasks.'**
+  String get supervisorRationaleOperationalWork;
+
+  /// Fallback rationale for the light_admin cognitive profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen in a light admin window that needs little focus.'**
+  String get supervisorRationaleLightAdmin;
+
+  /// Fallback rationale for the physical_errand cognitive profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen in a low-energy afternoon gap — ideal for errands.'**
+  String get supervisorRationalePhysicalErrand;
+
+  /// Fallback rationale for the social_relational cognitive profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen in an evening window that fits family and connection.'**
+  String get supervisorRationaleSocialRelational;
+
+  /// Default rationale when no profile matches.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested in your next free focus window.'**
+  String get supervisorRationaleFallback;
+
+  /// Localized full-hour duration unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =0 {0 hours} one {1 hour} other {{hours} hours}}'**
+  String durationHours(int hours);
+
+  /// Localized minute duration unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0 {0 minutes} one {1 minute} other {{minutes} minutes}}'**
+  String durationMinutes(int minutes);
+
+  /// Joins formatted hour and minute duration parts.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} {second}'**
+  String durationJoin(String first, String second);
+
+  /// Relative or absolute date label.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, today {Today} yesterday {Yesterday} tomorrow {Tomorrow} other {{date}}}'**
+  String relativeDate(String kind, String date);
+
+  /// Joins the head of a list with its final item.
+  ///
+  /// In en, this message translates to:
+  /// **'{head} and {last}'**
+  String listJoinLast(String head, String last);
+
+  /// Fallback when a structured server problem has no specific localized mapping.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t complete that request. Try again.'**
+  String get serverErrorGeneric;
+
+  /// Fallback for invalid_request when no structured field error is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details you entered and try again.'**
+  String get serverErrorInvalidRequest;
+
+  /// Window title for the macOS menu bar popover engine.
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS Focus'**
+  String get menubarWindowTitle;
+
+  /// Window title for the macOS drift banner engine.
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS Drift Interceptor'**
+  String get driftBannerWindowTitle;
 }
 
 class _AppLocalizationsDelegate

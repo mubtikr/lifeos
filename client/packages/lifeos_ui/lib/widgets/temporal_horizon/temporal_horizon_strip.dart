@@ -15,6 +15,30 @@ import 'package:lifeos_ui/src/lifeos_theme.dart';
 import 'package:lifeos_ui/widgets/temporal_horizon/temporal_horizon_data.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Left-to-Right Isolate (U+2066).
+const String _lri = '\u2066';
+
+/// Pop Directional Isolate (U+2069).
+const String _pdi = '\u2069';
+
+/// Wraps a Latin clock string so its digits keep left-to-right order inside
+/// an RTL Arabic paragraph (`TextDirection.rtl`).
+String _ltrIsolate(String value) => value.isEmpty ? value : '$_lri$value$_pdi';
+
+/// Maps an axis [fraction] (0 = first anchor, 1 = last anchor) to a horizontal
+/// pixel offset. LTR progresses left→right; RTL mirrors the axis so the first
+/// anchor (Fajr) sits on the right and the day progresses right→left.
+@visibleForTesting
+double temporalHorizonAnchorX(
+  double fraction,
+  double width,
+  TextDirection textDirection,
+) {
+  final clamped = fraction.clamp(0.0, 1.0);
+  final oriented = textDirection == TextDirection.rtl ? 1.0 - clamped : clamped;
+  return oriented * width;
+}
+
 /// Horizontal waking-day strip with prayer anchors and a "now" marker.
 class TemporalHorizonStrip extends StatelessWidget {
   /// Creates the strip.
@@ -46,12 +70,17 @@ class TemporalHorizonStrip extends StatelessWidget {
     );
     final labelStyle = (theme.textTheme.labelSmall ?? const TextStyle())
         .copyWith(color: LifeOsTheme.secondaryText(theme.brightness));
+    final textDirection = Directionality.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    // Grow the strip with text scaling so the two staggered label rows never
+    // clip at 1.3× (or larger) accessibility scales.
+    final scale = _temporalHorizonTextScale(labelStyle, textScaler);
 
     return RepaintBoundary(
       child: Semantics(
         label: data.youAreHereLabel,
         child: SizedBox(
-          height: height,
+          height: height * scale,
           width: double.infinity,
           child: CustomPaint(
             painter: _TemporalHorizonPainter(
@@ -67,12 +96,20 @@ class TemporalHorizonStrip extends StatelessWidget {
                     : LifeOSTokens.textMutedLight,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
+              textDirection: textDirection,
+              textScaler: textScaler,
             ),
           ),
         ),
       ),
     );
   }
+}
+
+double _temporalHorizonTextScale(TextStyle style, TextScaler textScaler) {
+  final base = style.fontSize ?? 11;
+  if (base <= 0) return 1;
+  return (textScaler.scale(base) / base).clamp(0.5, 4.0);
 }
 
 class _TemporalHorizonPainter extends CustomPainter {
@@ -84,6 +121,8 @@ class _TemporalHorizonPainter extends CustomPainter {
     required this.glowColor,
     required this.labelStyle,
     required this.clockStyle,
+    required this.textDirection,
+    required this.textScaler,
   });
 
   final TemporalHorizonData data;
@@ -93,6 +132,8 @@ class _TemporalHorizonPainter extends CustomPainter {
   final Color glowColor;
   final TextStyle labelStyle;
   final TextStyle clockStyle;
+  final TextDirection textDirection;
+  final TextScaler textScaler;
 
   /// Vertical centre of the track inside the strip.
   static const double _trackY = 22;
@@ -116,7 +157,7 @@ class _TemporalHorizonPainter extends CustomPainter {
 
     double xFor(DateTime moment) {
       final fraction = moment.difference(axisStart).inMinutes / axisMinutes;
-      return (fraction.clamp(0.0, 1.0)) * size.width;
+      return temporalHorizonAnchorX(fraction, size.width, textDirection);
     }
 
     final trackRect = RRect.fromRectAndRadius(
@@ -125,15 +166,18 @@ class _TemporalHorizonPainter extends CustomPainter {
     );
     canvas.drawRRect(trackRect, Paint()..color = trackColor);
 
-    // Elapsed portion of the waking day.
+    // Elapsed portion of the waking day, growing from the start edge
+    // (left in LTR, right in RTL) to the "now" marker.
     final nowX = xFor(data.now);
-    if (nowX > 0) {
+    final elapsedStart = textDirection == TextDirection.rtl ? nowX : 0.0;
+    final elapsedEnd = textDirection == TextDirection.rtl ? size.width : nowX;
+    if (elapsedEnd > elapsedStart) {
       final elapsedRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          0,
+        Rect.fromLTRB(
+          elapsedStart,
           _trackY - _trackHeight / 2,
-          nowX,
-          _trackHeight,
+          elapsedEnd,
+          _trackY + _trackHeight / 2,
         ),
         const Radius.circular(_trackHeight / 2),
       );
@@ -142,13 +186,14 @@ class _TemporalHorizonPainter extends CustomPainter {
 
     // Prayer anchors: Sanctuary Teal ticks with a label and clock time.
     // Labels stagger across two rows so close anchors (Isha → Sleep) never
-    // overlap.
+    // overlap; row height grows with text scaling so 1.3× stays legible.
     final tickPaint = Paint()
       ..color = anchorColor
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     const firstRowTop = _trackY + _tickHeight / 2 + 2;
-    const rowHeight = 26.0;
+    final textScale = _temporalHorizonTextScale(labelStyle, textScaler);
+    final rowHeight = 26.0 * textScale;
     for (var index = 0; index < anchors.length; index++) {
       final anchor = anchors[index];
       final x = xFor(anchor.at);
@@ -158,16 +203,19 @@ class _TemporalHorizonPainter extends CustomPainter {
         tickPaint,
       );
       final rowTop = firstRowTop + (index.isEven ? 0 : rowHeight);
-      final label = _layout(anchor.label, labelStyle);
-      final clock = _layout(_clock(anchor.at), clockStyle);
+      final label = _layout(anchor.label, labelStyle, size.width);
+      final clockText = textDirection == TextDirection.rtl
+          ? _ltrIsolate(_clock(anchor.at))
+          : _clock(anchor.at);
+      final clock = _layout(clockText, clockStyle, size.width);
       final labelX = (x - label.width / 2).clamp(
         0.0,
-        size.width - label.width,
+        (size.width - label.width).clamp(0.0, double.infinity),
       );
       label.paint(canvas, Offset(labelX, rowTop));
       final clockX = (x - clock.width / 2).clamp(
         0.0,
-        size.width - clock.width,
+        (size.width - clock.width).clamp(0.0, double.infinity),
       );
       clock.paint(canvas, Offset(clockX, rowTop + label.height + 1));
     }
@@ -198,11 +246,14 @@ class _TemporalHorizonPainter extends CustomPainter {
     return '$hour:$minute';
   }
 
-  static TextPainter _layout(String text, TextStyle style) => TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    maxLines: 1,
-  )..layout();
+  TextPainter _layout(String text, TextStyle style, double maxWidth) =>
+      TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: textDirection,
+        textScaler: textScaler,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: maxWidth);
 
   @override
   bool shouldRepaint(_TemporalHorizonPainter oldDelegate) =>
@@ -212,5 +263,7 @@ class _TemporalHorizonPainter extends CustomPainter {
       oldDelegate.elapsedColor != elapsedColor ||
       oldDelegate.glowColor != glowColor ||
       oldDelegate.labelStyle != labelStyle ||
-      oldDelegate.clockStyle != clockStyle;
+      oldDelegate.clockStyle != clockStyle ||
+      oldDelegate.textDirection != textDirection ||
+      oldDelegate.textScaler != textScaler;
 }

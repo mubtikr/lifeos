@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/core/l10n/l10n_problem.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/auth_field.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
@@ -66,14 +67,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         RateLimited() => l10n.authRateLimited,
         NetworkFailure() => l10n.authNetwork,
         UnknownFailure() || PairingExpired() => l10n.errorMessage,
-        // The server's own RFC 7807 reason wins (TASK-007 AC 1); a parsed
-        // sign-up rejection never falls back to the sign-in mismatch copy.
-        ServerRejected(:final detail) =>
-          detail != null && detail.isNotEmpty
-              ? detail
-              : _signUp
-              ? l10n.authSignUpInvalid
-              : l10n.authWrongCredentials,
+        // The server's stable code + structured fields win over raw detail
+        // (TASK-007 detail remains the legacy fallback when no fields exist).
+        ServerRejected(:final detail, :final code, :final fields) =>
+          localizedProblemMessage(
+            l10n,
+            ServerProblem(code: code, detail: detail, fields: fields),
+            fallback: _signUp
+                ? l10n.authSignUpInvalid
+                : l10n.authWrongCredentials,
+          ),
       };
 
   @override

@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/macos_menubar/presentation/macos_menubar_screen.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,12 +28,16 @@ class MenubarPopoverApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LifeOS Focus',
+      onGenerateTitle: (context) =>
+          AppLocalizations.of(context).menubarWindowTitle,
       debugShowCheckedModeBanner: false,
       theme: LifeOsTheme.build(Brightness.light),
       darkTheme: LifeOsTheme.build(Brightness.dark),
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       home: const MacOsMenubarScreen(),
     );
   }

@@ -1,124 +1,117 @@
-/// Feature-local bilingual copy for the Menu Bar Popover (EN/AR).
+/// Bilingual copy for the Menu Bar Popover (migrated to the shared ARB layer
+/// by T-P6-02).
 ///
-/// Kept inside `lib/features/macos_menubar/` so the TASK-106 Allowed PR
-/// Scope stays exact (the shared `lib/l10n/*.arb` files belong to other
-/// tasks); the popover renders the same English and Arabic copy the rest of
-/// the app ships (Doc 01 §8-11).
+/// Compatibility wrapper: call sites keep using [MenubarStrings.of]; the
+/// strings themselves live in `lib/l10n/app_en.arb` / `app_ar.arb` with ICU
+/// plurals for elapsed minutes, focus minutes and pending sessions.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact popover copy in both supported languages.
 class MenubarStrings {
-  const MenubarStrings._(this.isArabic);
+  const MenubarStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory MenubarStrings.of(BuildContext context) =>
-      MenubarStrings._(Localizations.localeOf(context).languageCode == 'ar');
+  factory MenubarStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return MenubarStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
 
-  String _t(String en, String ar) => isArabic ? ar : en;
-
   /// Popover heading.
-  String get title => _t('Focus', 'التركيز');
+  String get title => _l10n.menubarTitle;
 
   /// Empty state title (no Highlight locked today).
-  String get emptyTitle => _t("Plan today's Highlight", 'خطّط إنجاز اليوم');
+  String get emptyTitle => _l10n.menubarEmptyTitle;
 
   /// Empty state guidance.
-  String get emptyMessage => _t(
-    'Pick one 60–90 minute mission to anchor the day.',
-    'اختر مهمة واحدة من 60–90 دقيقة ترتكز عليها يومك.',
-  );
+  String get emptyMessage => _l10n.menubarEmptyMessage;
 
   /// Empty state CTA.
-  String get emptyCta => _t("Plan today's Highlight", 'خطّط إنجاز اليوم');
+  String get emptyCta => _l10n.menubarEmptyCta;
 
   /// Label above the Highlight title.
-  String get highlightLabel => _t("Today's Highlight", 'إنجاز اليوم');
+  String get highlightLabel => _l10n.menubarHighlightLabel;
 
   /// Laser running label (live elapsed minutes appended by the widget).
-  String laserActive(int minutes) =>
-      _t('Laser Mode · ${minutes}m', 'وضع الليزر · $minutesد');
+  String laserActive(int minutes) => _l10n.menubarLaserActive(minutes);
 
   /// Laser idle label.
-  String get laserIdle => _t('Laser Mode is off', 'وضع الليزر متوقف');
+  String get laserIdle => _l10n.menubarLaserIdle;
 
   /// Primary CTA while idle.
-  String get startLaser => _t('Start Laser', 'بدء الليزر');
+  String get startLaser => _l10n.menubarStartLaser;
 
   /// Primary CTA while active.
-  String get pauseLaser => _t('Pause Laser', 'إيقاف الليزر مؤقتًا');
+  String get pauseLaser => _l10n.menubarPauseLaser;
 
   /// Breakdown heading.
-  String get breakdownTitle => _t('Focus today', 'تركيز اليوم');
+  String get breakdownTitle => _l10n.menubarBreakdownTitle;
 
   /// Deep Work bucket.
-  String get deepWork => _t('Deep Work', 'عمل عميق');
+  String get deepWork => _l10n.menubarDeepWork;
 
   /// Work Maintenance bucket.
-  String get workMaintenance => _t('Work Maintenance', 'صيانة العمل');
+  String get workMaintenance => _l10n.menubarWorkMaintenance;
 
   /// Drift bucket.
-  String get drift => _t('Drift', 'تشتّت');
+  String get drift => _l10n.menubarDrift;
 
   /// Minutes formatting for a bucket.
-  String minutes(int value) => _t('${value}m', '$valueد');
+  String minutes(int value) => _l10n.menubarMinutes(value);
 
   /// Quick-capture heading.
-  String get quickCaptureTitle => _t('Quick capture', 'التقاط سريع');
+  String get quickCaptureTitle => _l10n.menubarQuickCaptureTitle;
 
-  /// Global hotkey hint.
+  /// Global hotkey hint (physical shortcut token, never translated).
   String get hotkeyHint => '⌘⇧Space';
 
   /// Expense capture row.
-  String get captureExpense => _t('Expense', 'مصروف');
+  String get captureExpense => _l10n.menubarCaptureExpense;
 
   /// Task capture row.
-  String get captureTask => _t('Task', 'مهمة');
+  String get captureTask => _l10n.menubarCaptureTask;
 
   /// Idea capture row.
-  String get captureIdea => _t('Idea', 'فكرة');
+  String get captureIdea => _l10n.menubarCaptureIdea;
 
   /// Book quote capture row.
-  String get captureBookQuote => _t('Book Quote', 'اقتباس كتاب');
+  String get captureBookQuote => _l10n.menubarCaptureBookQuote;
 
   /// Reason shown on rows whose module has not shipped yet.
-  String get comingSoon => _t('Arrives with its module', 'يصل مع وحدته');
+  String get comingSoon => _l10n.menubarComingSoon;
 
   /// Distraction blocker heading.
-  String get blockerTitle => _t('Distraction Blocker', 'حاجب المشتّتات');
+  String get blockerTitle => _l10n.menubarBlockerTitle;
 
   /// Reason shown while macOS shielding is not built yet.
-  String get blockerReason =>
-      _t('Arrives with macOS Shielding', 'يصل مع حماية macOS');
+  String get blockerReason => _l10n.menubarBlockerReason;
 
   /// Offline banner copy with the pending buffer count.
-  String offlinePending(int pending) => _t(
-    'Offline — buffering locally, $pending sessions pending',
-    'غير متصل — يتم التخزين محليًا، $pending جلسات بانتظار المزامنة',
-  );
+  String offlinePending(int pending) => _l10n.menubarOfflinePending(pending);
 
   /// Offline explanatory line.
-  String get offlineBody => _t(
-    'Sessions sync automatically when the network returns.',
-    'تُزامَن الجلسات تلقائيًا عند عودة الشبكة.',
-  );
+  String get offlineBody => _l10n.menubarOfflineBody;
 
   /// Error title.
-  String get errorTitle => _t('Something went wrong', 'حدث خطأ ما');
+  String get errorTitle => _l10n.menubarErrorTitle;
 
   /// Error message.
-  String get errorMessage => _t(
-    "Couldn't load your focus breakdown.",
-    'تعذّر تحميل تفصيل تركيزك.',
-  );
+  String get errorMessage => _l10n.menubarErrorMessage;
 
   /// Retry action label.
-  String get retry => _t('Retry', 'إعادة المحاولة');
+  String get retry => _l10n.menubarRetry;
 
   /// Periodic refresh note.
-  String get refreshingNote => _t('Updates every minute', 'يتحدّث كل دقيقة');
+  String get refreshingNote => _l10n.menubarRefreshingNote;
 }

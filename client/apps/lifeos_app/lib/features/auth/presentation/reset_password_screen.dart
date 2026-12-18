@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/core/l10n/l10n_problem.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/auth_field.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
@@ -86,7 +87,12 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     WrongCredentials() => l10n.authInvalidCode,
     RateLimited() => l10n.authRateLimited,
     NetworkFailure() => l10n.authNetwork,
-    ServerRejected(:final detail) => detail ?? l10n.errorMessage,
+    ServerRejected(:final detail, :final code, :final fields) =>
+      localizedProblemMessage(
+        l10n,
+        ServerProblem(code: code, detail: detail, fields: fields),
+        fallback: l10n.errorMessage,
+      ),
     _ => l10n.errorMessage,
   };
 

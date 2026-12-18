@@ -245,7 +245,7 @@ void main() {
     );
     await _settle(tester);
     expect(find.text('إنجاز اليوم'), findsOneWidget);
-    expect(find.text('بدء الليزر'), findsOneWidget);
+    expect(find.text('ابدأ وضع الليزر'), findsOneWidget);
     expect(find.text('عمل عميق'), findsOneWidget);
   });
 
