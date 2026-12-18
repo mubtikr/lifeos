@@ -318,4 +318,24 @@ impl TimeFocusStore for PgTimeFocusStore {
             .map_err(TimeFocusError::store)?;
         Ok(rows.into_iter().map(MemoryAnchorRecord::from).collect())
     }
+
+    async fn list_highlights(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+        let sql = format!(
+            "SELECT {HIGHLIGHT_COLUMNS} FROM daily_highlights \
+             WHERE user_id = $1::uuid AND date BETWEEN $2 AND $3 ORDER BY date"
+        );
+        let rows = sqlx::query_as::<_, HighlightRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(from)
+            .bind(to)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(TimeFocusError::store)?;
+        rows.into_iter().map(HighlightRecord::try_from).collect()
+    }
 }

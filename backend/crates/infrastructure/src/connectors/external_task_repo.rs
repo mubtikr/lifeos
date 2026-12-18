@@ -36,6 +36,14 @@ struct TaskRow {
     due_at: Option<DateTime<Utc>>,
     status: String,
     updated_at: DateTime<Utc>,
+    priority: Option<String>,
+    list_name: Option<String>,
+    url: Option<String>,
+    description: Option<String>,
+    assignee_name: Option<String>,
+    completed_at: Option<DateTime<Utc>>,
+    parent_id: Option<String>,
+    sync_state: String,
 }
 
 impl TaskRow {
@@ -50,6 +58,14 @@ impl TaskRow {
             due_at: self.due_at,
             status: self.status,
             updated_at: self.updated_at,
+            priority: self.priority,
+            list_name: self.list_name,
+            url: self.url,
+            description: self.description,
+            assignee_name: self.assignee_name,
+            completed_at: self.completed_at,
+            parent_id: self.parent_id,
+            sync_state: self.sync_state,
         }
     }
 }
@@ -80,8 +96,22 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
             .execute(&mut *transaction)
             .await
             .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
-        let existing = sqlx::query_as::<_, (Uuid, String, String, Option<DateTime<Utc>>)>(
-            "SELECT id, title, status, due_at FROM external_tasks \
+        type ExistingTask = (
+            Uuid,
+            String,
+            String,
+            Option<DateTime<Utc>>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<DateTime<Utc>>,
+            Option<String>,
+        );
+        let existing = sqlx::query_as::<_, ExistingTask>(
+            "SELECT id, title, status, due_at, priority, list_name, url, description, \
+                    assignee_name, completed_at, parent_id FROM external_tasks \
              WHERE user_id = $1 AND connector_id = $2 AND workspace_tag = $3 AND external_id = $4 \
              FOR UPDATE",
         )
@@ -93,13 +123,39 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
         .await
         .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
 
-        let outcome = if let Some((id, title, status, due_at)) = existing {
-            if title == task.title && status == task.status && due_at == task.due_at {
+        let outcome = if let Some((
+            id,
+            title,
+            status,
+            due_at,
+            priority,
+            list_name,
+            url,
+            description,
+            assignee_name,
+            completed_at,
+            parent_id,
+        )) = existing
+        {
+            if title == task.title
+                && status == task.status
+                && due_at == task.due_at
+                && priority == task.priority
+                && list_name == task.list_name
+                && url == task.url
+                && description == task.description
+                && assignee_name == task.assignee_name
+                && completed_at == task.completed_at
+                && parent_id == task.parent_id
+            {
                 UpsertOutcome::Unchanged(id)
             } else {
                 sqlx::query(
                     "UPDATE external_tasks \
-                     SET title = $3, due_at = $4, status = $5, pillar_key = $6, updated_at = NOW() \
+                     SET title = $3, due_at = $4, status = $5, pillar_key = $6, \
+                         priority = $7, list_name = $8, url = $9, description = $10, \
+                         assignee_name = $11, completed_at = $12, parent_id = $13, \
+                         sync_state = 'synced', updated_at = NOW() \
                      WHERE user_id = $1 AND id = $2",
                 )
                 .bind(user_id)
@@ -108,6 +164,13 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
                 .bind(task.due_at)
                 .bind(&task.status)
                 .bind(&task.pillar_key)
+                .bind(&task.priority)
+                .bind(&task.list_name)
+                .bind(&task.url)
+                .bind(&task.description)
+                .bind(&task.assignee_name)
+                .bind(task.completed_at)
+                .bind(&task.parent_id)
                 .execute(&mut *transaction)
                 .await
                 .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
@@ -116,8 +179,11 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
         } else {
             let id = sqlx::query_scalar::<_, Uuid>(
                 "INSERT INTO external_tasks \
-                 (user_id, connector_id, workspace_tag, external_id, pillar_key, title, due_at, status) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
+                 (user_id, connector_id, workspace_tag, external_id, pillar_key, title, due_at, \
+                  status, priority, list_name, url, description, assignee_name, completed_at, \
+                  parent_id) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) \
+                 RETURNING id",
             )
             .bind(user_id)
             .bind(task.connector_id)
@@ -127,6 +193,13 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
             .bind(&task.title)
             .bind(task.due_at)
             .bind(&task.status)
+            .bind(&task.priority)
+            .bind(&task.list_name)
+            .bind(&task.url)
+            .bind(&task.description)
+            .bind(&task.assignee_name)
+            .bind(task.completed_at)
+            .bind(&task.parent_id)
             .fetch_one(&mut *transaction)
             .await
             .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
@@ -146,7 +219,8 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
     ) -> Result<Option<ExternalTaskRecord>, ConnectorServiceError> {
         let row = sqlx::query_as::<_, TaskRow>(
             "SELECT id, connector_id, workspace_tag, external_id, pillar_key, title, due_at, \
-                    status, updated_at \
+                    status, updated_at, priority, list_name, url, description, assignee_name, \
+                    completed_at, parent_id, sync_state \
              FROM external_tasks WHERE user_id = $1 AND id = $2",
         )
         .bind(user_id)
@@ -184,7 +258,8 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
         let rows = if let Some(tag) = workspace_tag {
             sqlx::query_as::<_, TaskRow>(
                 "SELECT id, connector_id, workspace_tag, external_id, pillar_key, title, due_at, \
-                        status, updated_at \
+                        status, updated_at, priority, list_name, url, description, assignee_name, \
+                        completed_at, parent_id, sync_state \
                  FROM external_tasks WHERE user_id = $1 AND workspace_tag = $2 \
                  ORDER BY due_at NULLS LAST, created_at, id",
             )
@@ -195,7 +270,8 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
         } else {
             sqlx::query_as::<_, TaskRow>(
                 "SELECT id, connector_id, workspace_tag, external_id, pillar_key, title, due_at, \
-                        status, updated_at \
+                        status, updated_at, priority, list_name, url, description, assignee_name, \
+                        completed_at, parent_id, sync_state \
                  FROM external_tasks WHERE user_id = $1 \
                  ORDER BY due_at NULLS LAST, created_at, id",
             )

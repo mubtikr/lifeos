@@ -12,7 +12,10 @@ pub mod telemetry;
 
 pub use error::TimeFocusError;
 pub use event::{LaserSyncEnvelope, TimeFocusEvent};
-pub use laser::{LaserService, LaserToggleView, PRAYER_AUTO_PAUSE_MAX_MINUTES};
+pub use laser::{
+    LaserService, LaserSessionsView, LaserToggleView, DEFAULT_SESSION_HISTORY_DAYS,
+    MAX_SESSION_RANGE_DAYS, PRAYER_AUTO_PAUSE_MAX_MINUTES,
+};
 pub use ports::{
     DriftContext, DuePrayerPause, FocusSummary, HighlightRecord, HighlightUpdate,
     LaserSessionRecord, LaserStore, LaserSyncBroadcaster, LaserSyncStore, MemoryAnchorRecord,
@@ -23,4 +26,4 @@ pub use service::{
     Filmstrip, FilmstripSlot, LockHighlightCommand, PhotoUpload, PhotoUploadCommand,
     TimeFocusService, UpdateHighlightCommand, UpsertAnchorCommand, MAX_PHOTO_BYTES, PHOTO_URL_TTL,
 };
-pub use telemetry::{SummaryView, TelemetryService};
+pub use telemetry::{focus_score, SummaryView, TelemetryService, TimelineView};

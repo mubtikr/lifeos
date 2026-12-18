@@ -27,6 +27,25 @@ fn openapi_document_is_31_and_lists_every_route() {
         "/api/v1/devices/{device_id}/revoke",
         "/api/v1/identity/onboarding-status",
         "/api/v1/identity/onboarding/complete",
+        "/api/v1/horizon/dashboard",
+        "/api/v1/war-room/dashboard",
+        "/api/v1/ai/briefing",
+        "/api/v1/ai/briefing/refresh",
+        "/api/v1/ai/weekly-review/run",
+        "/api/v1/ai/weekly-review/latest",
+        "/api/v1/calendar/timeline",
+        "/api/v1/calendar/auto-rules",
+        "/api/v1/calendar/auto-rules/{rule_type}",
+        "/api/v1/highlights/today",
+        "/api/v1/highlights/range",
+        "/api/v1/telemetry/sessions/timeline",
+        "/api/v1/laser/sessions",
+        "/api/v1/spiritual/prayer-logs/summary",
+        "/api/v1/connectors/external-tasks/{task_id}",
+        "/api/v1/connectors/external-tasks/{task_id}/reopen",
+        "/api/v1/connectors/clickup/discover",
+        "/api/v1/connectors/clickup/oauth/start",
+        "/api/v1/connectors/clickup/oauth/callback",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
@@ -48,6 +67,21 @@ fn openapi_document_is_31_and_lists_every_route() {
             .is_object(),
         "pair confirm must declare its response body"
     );
+    assert!(
+        value["paths"]["/api/v1/horizon/dashboard"]["get"]["responses"]["200"]["content"]
+            .is_object(),
+        "horizon dashboard must declare its response body"
+    );
+    assert!(
+        value["paths"]["/api/v1/war-room/dashboard"]["get"]["responses"]["200"]["content"]
+            .is_object(),
+        "war room dashboard must declare its response body"
+    );
+    assert!(
+        value["paths"]["/api/v1/ai/briefing/refresh"]["post"]["responses"]["200"]["content"]
+            .is_object(),
+        "briefing refresh must declare its response body"
+    );
     let schemas = value["components"]["schemas"].as_object().unwrap();
     for schema in [
         "TokenResponse",
@@ -55,6 +89,36 @@ fn openapi_document_is_31_and_lists_every_route() {
         "RegisterRequest",
         "PairConfirmResponse",
         "OnboardingStatusDto",
+        "HorizonDashboardResponse",
+        "HorizonQueuesDto",
+        "WarRoomDashboardResponse",
+        "WarRoomDayDto",
+        "WarRoomInspectorDto",
+        "FocusBreakdownDto",
+        "BriefingDto",
+        "CalendarTimelineResponse",
+        "TimelineEntryDto",
+        "TimelineProviderStatusDto",
+        "AppleCalendarStatusDto",
+        "AutoRuleDto",
+        "AutoRuleListResponse",
+        "UpsertAutoRuleRequest",
+        "DeleteAutoRuleResponse",
+        "TodayHighlightResponse",
+        "HighlightRangeResponse",
+        "TelemetryBlockDto",
+        "TelemetryTimelineResponse",
+        "LaserSessionsResponse",
+        "PrayerSummaryResponse",
+        "PrayerSummaryEntryDto",
+        "ClickUpDiscoveryDto",
+        "ClickUpTeamDto",
+        "ClickUpListDto",
+        "ClickUpOAuthStartRequest",
+        "ClickUpOAuthStartDto",
+        "ClickUpOAuthCallbackRequest",
+        "ExternalTaskMetaDto",
+        "UpdateExternalTaskRequest",
     ] {
         assert!(schemas.contains_key(schema), "missing schema {schema}");
     }

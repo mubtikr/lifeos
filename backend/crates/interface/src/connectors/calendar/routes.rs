@@ -13,8 +13,8 @@ use serde::Deserialize;
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::connectors::calendar::dto::{
-    AuthorizeUrlResponse, CalendarEventDto, CalendarWindowResponse, CleanupRequest,
-    CleanupSummaryResponse, DeleteEventResponse, GoogleCalendarStatusResponse,
+    AuthorizeUrlResponse, CalendarEventDto, CalendarTimelineResponse, CalendarWindowResponse,
+    CleanupRequest, CleanupSummaryResponse, DeleteEventResponse, GoogleCalendarStatusResponse,
     OAuthCallbackRequest, PatchCalendarEventRequest, ScheduleProposalRequest,
     ScheduledEventResponse,
 };
@@ -32,6 +32,7 @@ pub fn calendar_routes() -> axum::Router<AppState> {
         .route("/connectors/google-calendar/callback", post(complete_oauth))
         .route("/connectors/google-calendar/status", get(status))
         .route("/calendar/busy", get(window))
+        .route("/calendar/timeline", get(timeline))
         .route("/calendar/events", post(schedule_event))
         .route(
             "/calendar/events/{event_id}",
@@ -188,6 +189,49 @@ pub async fn window(
     };
     match calendar.window(user.user_id, start, end).await {
         Ok(window) => Json(CalendarWindowResponse::from(window)).into_response(),
+        Err(error) => calendar_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/calendar/timeline?start_iso=&end_iso=` (A6): deduped
+/// owned/external/busy/proposal entries plus all-day events and provider
+/// status.
+#[utoipa::path(
+    get,
+    tag = "Calendar",
+    operation_id = "get_calendar_timeline",
+    path = "/api/v1/calendar/timeline",
+    security(("bearer" = [])),
+    params(
+        ("start_iso" = String, Query, description = "Window start (RFC3339)"),
+        ("end_iso" = String, Query, description = "Window end (RFC3339)")
+    ),
+    responses(
+        (status = 200, body = CalendarTimelineResponse),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails)
+    )
+)]
+pub async fn timeline(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(query): Query<WindowQuery>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(calendar) = state.calendar() else {
+        return calendar_unavailable(instance);
+    };
+    let start = match parse_timestamp(&query.start_iso, "start_iso", &instance) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    let end = match parse_timestamp(&query.end_iso, "end_iso", &instance) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    match calendar.timeline(user.user_id, start, end).await {
+        Ok(timeline) => Json(CalendarTimelineResponse::from(timeline)).into_response(),
         Err(error) => calendar_problem(&error, instance),
     }
 }

@@ -14,9 +14,10 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::post;
 use axum::{Json, Router};
-use chrono::NaiveDate;
-use lifeos_application::ai_orchestrator::briefing::WeeklyReviewOutcome as Outcome;
-use lifeos_application::ai_orchestrator::briefing::{WeeklyReviewOutcome, WeeklyReviewRecord};
+use chrono::{DateTime, NaiveDate, Utc};
+use lifeos_application::ai_orchestrator::briefing::{
+    BriefingRecord, WeeklyReviewOutcome, WeeklyReviewRecord,
+};
 use lifeos_application::ai_orchestrator::ports::{
     QuotaLedger, System2Gateway, System2Request, System2Response, ToolRegistry,
 };
@@ -153,6 +154,32 @@ impl QuotaLedger for FixedPctLedger {
         &self,
         _user_id: Uuid,
     ) -> Result<Option<WeeklyReviewRecord>, AiOrchestratorError> {
+        Ok(None)
+    }
+
+    async fn cached_briefing(
+        &self,
+        _user_id: Uuid,
+        _date: NaiveDate,
+    ) -> Result<Option<BriefingRecord>, AiOrchestratorError> {
+        Ok(None)
+    }
+
+    async fn save_briefing(
+        &self,
+        _user_id: Uuid,
+        _date: NaiveDate,
+        _message: &str,
+        _cards: &[CoachCard],
+    ) -> Result<DateTime<Utc>, AiOrchestratorError> {
+        Ok(Utc::now())
+    }
+
+    async fn retry_after_seconds(
+        &self,
+        _user_id: Uuid,
+        _window: QuotaWindow,
+    ) -> Result<Option<i64>, AiOrchestratorError> {
         Ok(None)
     }
 }
@@ -512,7 +539,12 @@ async fn interactive_chat_is_never_deferred_while_review_defers_on_the_same_ledg
         .run_weekly_review(user, chrono::Utc::now())
         .await
         .unwrap();
-    assert_eq!(outcome, Outcome::Deferred);
+    let WeeklyReviewOutcome::Deferred(info) = outcome else {
+        panic!("expected the weekly review to defer above 85%");
+    };
+    assert!(info.quota_used_pct >= 85.0);
+    assert!(info.retry_after_seconds > 0);
+    assert!(info.resets_at.is_some());
     assert_eq!(gateway.calls(), 1);
 }
 

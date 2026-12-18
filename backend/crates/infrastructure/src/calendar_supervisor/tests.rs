@@ -91,6 +91,9 @@ fn draft(title: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> NewSupervisor
         proposed_end: end,
         rationale: "scorer rationale".to_owned(),
         status: "pending".to_owned(),
+        source_title: None,
+        candidates: Vec::new(),
+        conflict: None,
     }
 }
 

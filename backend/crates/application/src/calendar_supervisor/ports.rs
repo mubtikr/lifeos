@@ -4,7 +4,7 @@
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
-use lifeos_domain::calendar_supervisor::AutoRule;
+use lifeos_domain::calendar_supervisor::{AutoRule, ScoredSlot};
 use lifeos_domain::connectors::calendar::{BusyInterval, CalendarEvent};
 use lifeos_domain::identity::PillarKey;
 use uuid::Uuid;
@@ -37,6 +37,14 @@ pub struct StoredProposal {
     pub external_event_id: Option<String>,
     /// Deterministic LifeOS ownership UUID after a calendar write.
     pub lifeos_event_id: Option<Uuid>,
+    /// Original title before any `[LifeOS]` auto-block tag (A16).
+    pub source_title: Option<String>,
+    /// Ranked candidate slots persisted with the proposal (A16).
+    pub candidates: Vec<ScoredSlot>,
+    /// Conflict metadata when raised by collision/rebalance (A16).
+    pub conflict: Option<serde_json::Value>,
+    /// Creation instant (A16).
+    pub created_at: DateTime<Utc>,
 }
 
 /// A new pending `calendar_proposals` row.
@@ -58,6 +66,12 @@ pub struct NewSupervisorProposal {
     pub rationale: String,
     /// Initial lifecycle status (`pending`).
     pub status: String,
+    /// Original title before any `[LifeOS]` auto-block tag (A16).
+    pub source_title: Option<String>,
+    /// Ranked candidate slots persisted with the proposal (A16).
+    pub candidates: Vec<ScoredSlot>,
+    /// Conflict metadata when raised by collision/rebalance (A16).
+    pub conflict: Option<serde_json::Value>,
 }
 
 /// Tenanted persistence of `calendar_proposals` for the supervisor.
@@ -81,6 +95,25 @@ pub trait SupervisorProposalRepository: Send + Sync {
         user_id: Uuid,
         status: Option<&str>,
     ) -> Result<Vec<StoredProposal>, SupervisorServiceError>;
+    /// Lists proposals optionally filtered by status and proposed-start time
+    /// window (`from` inclusive, `to` exclusive). Default delegates to
+    /// `list_by_status` for lightweight test doubles.
+    async fn list_filtered(
+        &self,
+        user_id: Uuid,
+        status: Option<&str>,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+    ) -> Result<Vec<StoredProposal>, SupervisorServiceError> {
+        let rows = self.list_by_status(user_id, status).await?;
+        Ok(rows
+            .into_iter()
+            .filter(|proposal| {
+                from.is_none_or(|start| proposal.proposed_start >= start)
+                    && to.is_none_or(|end| proposal.proposed_start < end)
+            })
+            .collect())
+    }
     /// Moves a row from `from` to `to`; false when the row was not in `from`.
     async fn transition_status(
         &self,
@@ -172,6 +205,22 @@ pub trait SupervisorRulesPort: Send + Sync {
     ) -> Result<Option<PrayerLocation>, SupervisorServiceError>;
     /// Every `calendar_auto_rules` row for the user.
     async fn auto_rules(&self, user_id: Uuid) -> Result<Vec<AutoRule>, SupervisorServiceError>;
+    /// Upserts one opt-in protective auto rule for this user (A17).
+    async fn upsert_rule(
+        &self,
+        _user_id: Uuid,
+        _rule: &AutoRule,
+    ) -> Result<AutoRule, SupervisorServiceError> {
+        Ok(_rule.clone())
+    }
+    /// Deletes one auto rule by type; false when absent (A17).
+    async fn delete_rule(
+        &self,
+        _user_id: Uuid,
+        _rule_type: &str,
+    ) -> Result<bool, SupervisorServiceError> {
+        Ok(false)
+    }
 }
 
 /// Identity context the supervisor needs for one scoring pass: the onboarding

@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use lifeos_application::calendar_supervisor::{
     ApprovedProposal, ProposalOutcome, RebalanceOutcome, ShiftedProposal, StoredProposal,
 };
-use lifeos_domain::calendar_supervisor::ScoredSlot;
+use lifeos_domain::calendar_supervisor::{AutoRule, ScoredSlot};
 use lifeos_domain::connectors::calendar::LifeOsEventId;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -32,7 +32,7 @@ pub struct ProposeProposalRequest {
 }
 
 /// One ranked alternative slot from the Optimal Slot Scorer.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct ScoredSlotDto {
     /// Slot start instant (UTC), aligned to the 15-minute grid.
     pub start: DateTime<Utc>,
@@ -84,6 +84,16 @@ pub struct ProposalDto {
     pub external_event_id: Option<String>,
     /// Canonical `lifeos:<uuid>` ownership tag once written.
     pub lifeos_event_id: Option<String>,
+    /// Original title before any `[LifeOS]` auto-block tag (A16).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_title: Option<String>,
+    /// Ranked candidate slots persisted with the proposal (A16).
+    pub candidates: Vec<ScoredSlotDto>,
+    /// Conflict metadata when raised by collision/rebalance (A16).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conflict: Option<serde_json::Value>,
+    /// Creation instant (A16).
+    pub created_at: DateTime<Utc>,
 }
 
 impl From<StoredProposal> for ProposalDto {
@@ -101,6 +111,14 @@ impl From<StoredProposal> for ProposalDto {
             lifeos_event_id: proposal
                 .lifeos_event_id
                 .map(|id| LifeOsEventId::from_uuid(id).tag()),
+            source_title: proposal.source_title,
+            candidates: proposal
+                .candidates
+                .into_iter()
+                .map(ScoredSlotDto::from)
+                .collect(),
+            conflict: proposal.conflict,
+            created_at: proposal.created_at,
         }
     }
 }
@@ -234,4 +252,55 @@ impl From<RebalanceOutcome> for RebalanceResponse {
 pub struct ProposalListQuery {
     /// Optional status filter (`pending|approved|shifted|dismissed`).
     pub status: Option<String>,
+    /// Optional lower bound on `proposed_start` (RFC3339 or `YYYY-MM-DD`).
+    pub from: Option<String>,
+    /// Optional exclusive upper bound on `proposed_start` (RFC3339 or `YYYY-MM-DD`; a date covers the whole day).
+    pub to: Option<String>,
+}
+
+/// One opt-in protective auto rule (A17).
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct AutoRuleDto {
+    /// Protective rule category (`highlight_lock|prayer_buffer|wind_down`).
+    pub rule_type: String,
+    /// Whether the rule is enabled.
+    pub enabled: bool,
+    /// Buffer minutes applied around the protected block.
+    pub buffer_minutes: u16,
+}
+
+impl From<AutoRule> for AutoRuleDto {
+    fn from(rule: AutoRule) -> Self {
+        Self {
+            rule_type: rule.rule_type,
+            enabled: rule.enabled,
+            buffer_minutes: rule.buffer_minutes,
+        }
+    }
+}
+
+/// List of opt-in protective auto rules.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AutoRuleListResponse {
+    /// Rules in `rule_type` order.
+    pub rules: Vec<AutoRuleDto>,
+}
+
+/// `PUT /api/v1/calendar/auto-rules` body (A17).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpsertAutoRuleRequest {
+    /// Protective rule category (`highlight_lock|prayer_buffer|wind_down`).
+    pub rule_type: String,
+    /// Whether the rule is enabled.
+    pub enabled: bool,
+    /// Buffer minutes around the protected block (0..=1440, default 0).
+    #[serde(default)]
+    pub buffer_minutes: Option<u16>,
+}
+
+/// Result of deleting one auto rule.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeleteAutoRuleResponse {
+    /// Whether a rule row was removed.
+    pub deleted: bool,
 }

@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use chrono::{Duration, NaiveDate};
 use lifeos_domain::time_focus::{next_action, HighlightStatus, LaserAction, LaserMode, PauseKind};
 use uuid::Uuid;
 
@@ -17,6 +18,10 @@ use super::ports::{
 
 /// Adhan auto-pause window (Doc 02 §6.2: "paused for up to 20 minutes").
 pub const PRAYER_AUTO_PAUSE_MAX_MINUTES: i64 = 20;
+/// Largest session-history range accepted by `GET /laser/sessions`.
+pub const MAX_SESSION_RANGE_DAYS: i64 = 366;
+/// Default history look-back when `from` is omitted (days ending today).
+pub const DEFAULT_SESSION_HISTORY_DAYS: i64 = 6;
 
 /// The outcome of one Laser transition.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +32,19 @@ pub struct LaserToggleView {
     pub replayed: bool,
     /// The session started, paused, completed, or previously written.
     pub session: LaserSessionRecord,
+}
+
+/// One page of Laser session history plus the live active session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LaserSessionsView {
+    /// First local calendar day of the range (inclusive).
+    pub from: NaiveDate,
+    /// Last local calendar day of the range (inclusive).
+    pub to: NaiveDate,
+    /// The currently active session, when one exists.
+    pub active: Option<LaserSessionRecord>,
+    /// Completed and active sessions started inside the range, newest first.
+    pub sessions: Vec<LaserSessionRecord>,
 }
 
 /// Module 2 Laser Mode use-case service.
@@ -217,6 +235,37 @@ impl LaserService {
         store
             .set_prayer_location(user_id, latitude, longitude, utc_offset_seconds)
             .await
+    }
+
+    /// Laser session history in `[from, to]` plus the live active session.
+    /// Defaults to the last seven local days ending today.
+    pub async fn sessions(
+        &self,
+        user_id: Uuid,
+        from: Option<NaiveDate>,
+        to: Option<NaiveDate>,
+    ) -> Result<LaserSessionsView, TimeFocusError> {
+        let today = self.time_focus.today_in_user_timezone(user_id).await?;
+        let to = to.unwrap_or(today);
+        let from = from.unwrap_or_else(|| to - Duration::days(DEFAULT_SESSION_HISTORY_DAYS));
+        if from > to {
+            return Err(TimeFocusError::Validation(
+                "from must not be after to".to_owned(),
+            ));
+        }
+        if (to - from).num_days() > MAX_SESSION_RANGE_DAYS {
+            return Err(TimeFocusError::Validation(
+                "date range may span at most 366 days".to_owned(),
+            ));
+        }
+        let active = self.store.active_laser_session(user_id).await?;
+        let sessions = self.store.laser_sessions_between(user_id, from, to).await?;
+        Ok(LaserSessionsView {
+            from,
+            to,
+            active,
+            sessions,
+        })
     }
 
     /// Today's Highlight + Anti-Vision excerpt for the macOS drift banner.
@@ -463,6 +512,33 @@ mod tests {
                 .insert((user_id, client_event_id.to_owned()), session_id);
             Ok(Some(completed))
         }
+
+        async fn laser_sessions_between(
+            &self,
+            user_id: Uuid,
+            from: NaiveDate,
+            to: NaiveDate,
+        ) -> Result<Vec<LaserSessionRecord>, TimeFocusError> {
+            let sessions = self.sessions.lock().unwrap();
+            let keys = self.keys.lock().unwrap();
+            let mut rows: Vec<LaserSessionRecord> = keys
+                .iter()
+                .filter(|((owner, _), _)| *owner == user_id)
+                .filter_map(|(_, id)| sessions.get(id))
+                .filter(|record| {
+                    let day = record.started_at.date_naive();
+                    day >= from && day <= to
+                })
+                .cloned()
+                .collect();
+            rows.sort_by(|left, right| {
+                right
+                    .started_at
+                    .cmp(&left.started_at)
+                    .then_with(|| right.id.cmp(&left.id))
+            });
+            Ok(rows)
+        }
     }
 
     struct FakeTimeFocusStore {
@@ -541,6 +617,15 @@ mod tests {
             _to: NaiveDate,
         ) -> Result<Vec<MemoryAnchorRecord>, TimeFocusError> {
             Ok(vec![])
+        }
+
+        async fn list_highlights(
+            &self,
+            _user_id: Uuid,
+            _from: NaiveDate,
+            _to: NaiveDate,
+        ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+            Ok(self.highlight.clone().into_iter().collect())
         }
     }
 
@@ -817,6 +902,39 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[tokio::test]
+    async fn sessions_returns_active_and_range_with_validation() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let (service, _events, _) = service_with_sync(Some(locked_highlight(today)), false);
+        let user = Uuid::new_v4();
+        let started = service
+            .start(user, "sess-start", LaserMode::Standard)
+            .await
+            .unwrap();
+        let actual_today = Utc::now().date_naive();
+        let Some(from) = actual_today.checked_sub_days(chrono::Days::new(1)) else {
+            return;
+        };
+        let Some(to) = actual_today.checked_add_days(chrono::Days::new(1)) else {
+            return;
+        };
+        let view = service.sessions(user, Some(from), Some(to)).await.unwrap();
+        assert_eq!(view.from, from);
+        assert_eq!(view.to, to);
+        assert_eq!(view.sessions.len(), 1);
+        assert_eq!(view.sessions[0].id, started.session.id);
+        assert_eq!(
+            view.active.as_ref().map(|session| session.id),
+            Some(started.session.id)
+        );
+        assert!(service.sessions(user, Some(to), Some(from)).await.is_err());
+        let too_wide = to + Duration::days(400);
+        assert!(service
+            .sessions(user, Some(from), Some(too_wide))
+            .await
+            .is_err());
     }
 
     #[tokio::test]

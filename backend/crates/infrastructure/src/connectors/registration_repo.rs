@@ -4,8 +4,9 @@
 //! encrypted credentials in `auth_encrypted` — see plan D4.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use lifeos_application::connectors::{
-    ConnectorRegistrationRepository, ConnectorServiceError, RegistrationRef,
+    ConnectorRegistrationRepository, ConnectorServiceError, RegistrationMetadata, RegistrationRef,
 };
 use lifeos_domain::connectors::WorkspaceTag;
 use sqlx::PgPool;
@@ -117,5 +118,101 @@ impl ConnectorRegistrationRepository for PgConnectorRegistrationRepository {
         .await
         .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
         Ok(result.rows_affected() > 0)
+    }
+    async fn metadata_for_user(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Vec<RegistrationMetadata>, ConnectorServiceError> {
+        let rows = sqlx::query_as::<
+            _,
+            (
+                Uuid,
+                Option<String>,
+                Option<String>,
+                String,
+                Option<String>,
+                Option<DateTime<Utc>>,
+                i64,
+            ),
+        >(
+            "SELECT s.id, s.display_name, s.team_name, s.sync_state, s.last_error, \
+                    s.last_synced_at, \
+                    (SELECT COUNT(*) FROM external_tasks t WHERE t.user_id = s.user_id \
+                       AND t.connector_id = s.id) AS task_count \
+             FROM mcp_servers s \
+             WHERE s.user_id = $1 AND s.name LIKE 'clickup:%' \
+             ORDER BY s.created_at, s.id",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(
+                    connector_id,
+                    display_name,
+                    team_name,
+                    sync_state,
+                    last_error,
+                    last_synced_at,
+                    task_count,
+                )| RegistrationMetadata {
+                    connector_id,
+                    display_name,
+                    team_name,
+                    sync_state,
+                    last_error,
+                    last_synced_at,
+                    task_count: u64::try_from(task_count.max(0)).unwrap_or(0),
+                },
+            )
+            .collect())
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: Uuid,
+        connector_id: Uuid,
+        display_name: Option<&str>,
+        team_name: Option<&str>,
+    ) -> Result<(), ConnectorServiceError> {
+        sqlx::query(
+            "UPDATE mcp_servers SET display_name = COALESCE($3, display_name), \
+                    team_name = COALESCE($4, team_name) \
+             WHERE user_id = $1 AND id = $2 AND name LIKE 'clickup:%'",
+        )
+        .bind(user_id)
+        .bind(connector_id)
+        .bind(display_name)
+        .bind(team_name)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
+        Ok(())
+    }
+
+    async fn record_sync_state(
+        &self,
+        user_id: Uuid,
+        connector_id: Uuid,
+        sync_state: &str,
+        last_error: Option<&str>,
+    ) -> Result<(), ConnectorServiceError> {
+        sqlx::query(
+            "UPDATE mcp_servers \
+             SET sync_state = $3, last_error = $4, \
+                 last_synced_at = CASE WHEN $3 = 'ok' THEN NOW() ELSE last_synced_at END \
+             WHERE user_id = $1 AND id = $2 AND name LIKE 'clickup:%'",
+        )
+        .bind(user_id)
+        .bind(connector_id)
+        .bind(sync_state)
+        .bind(last_error)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
+        Ok(())
     }
 }

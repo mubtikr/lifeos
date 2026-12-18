@@ -46,8 +46,9 @@ use lifeos_infrastructure::connectors::calendar::{
 use lifeos_infrastructure::connectors::vault::GOOGLE_CALENDAR_NAME_PREFIX;
 use lifeos_infrastructure::connectors::{
     spawn_connector_sync_runtime, AesGcmVault, ClickUpAdapterFactory, ClickUpConfig,
-    ClickUpWebhookCodec, ConnectorSettings, InMemoryRateLimiter, PgConnectorRegistrationRepository,
-    PgExternalTaskRepository, SystemClock, TracingConnectorEventPublisher, ValkeySyncCursorStore,
+    ClickUpWebhookCodec, ConnectorSettings, HttpClickUpDiscovery, HttpClickUpOAuth,
+    InMemoryRateLimiter, PgConnectorRegistrationRepository, PgExternalTaskRepository, SystemClock,
+    TracingConnectorEventPublisher, ValkeySyncCursorStore,
 };
 use lifeos_infrastructure::finance::{
     PgAccountRepository, PgRecurringScheduleRepository, PgTransactionRepository,
@@ -295,11 +296,19 @@ fn build_connector_service(
     let clock: Arc<dyn ConnectorClock> = Arc::new(SystemClock);
     let limiter: Arc<dyn ConnectorRateLimiter> =
         Arc::new(InMemoryRateLimiter::per_minute(settings.rate_limit_per_min));
+    let clickup_config = ClickUpConfig::new(settings.clickup_base_url.clone());
     let adapters = ClickUpAdapterFactory::new(
         Arc::clone(&vault),
         limiter,
         Arc::clone(&clock),
-        ClickUpConfig::new(settings.clickup_base_url.clone()),
+        clickup_config.clone(),
+    );
+    let discovery = HttpClickUpDiscovery::new(&clickup_config);
+    let oauth = HttpClickUpOAuth::new(
+        clickup_config,
+        settings.clickup_client_id.clone(),
+        settings.clickup_client_secret.clone(),
+        settings.clickup_oauth_authorize_url.clone(),
     );
     let service = Arc::new(ConnectorService::new(ConnectorPorts {
         registrations: Arc::clone(&registrations),
@@ -310,6 +319,8 @@ fn build_connector_service(
         cursors: Arc::new(ValkeySyncCursorStore::new(redis_client.clone())),
         webhooks: Arc::new(ClickUpWebhookCodec),
         clock,
+        discovery: Some(Arc::new(discovery)),
+        oauth: Some(Arc::new(oauth)),
     }));
     (service, registrations)
 }

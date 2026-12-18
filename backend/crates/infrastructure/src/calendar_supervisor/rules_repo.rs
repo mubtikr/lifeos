@@ -37,6 +37,10 @@ impl PgSupervisorRulesRepository {
     }
 }
 
+fn to_i16_minutes(value: u16) -> i16 {
+    i16::try_from(value).unwrap_or(i16::MAX)
+}
+
 fn buffer_minutes(raw: i16) -> u16 {
     u16::try_from(raw.max(0)).unwrap_or(0)
 }
@@ -91,5 +95,54 @@ impl SupervisorRulesPort for PgSupervisorRulesRepository {
                 buffer_minutes: buffer_minutes(row.buffer_minutes),
             })
             .collect())
+    }
+
+    async fn upsert_rule(
+        &self,
+        user_id: Uuid,
+        rule: &AutoRule,
+    ) -> Result<AutoRule, SupervisorServiceError> {
+        let minutes = to_i16_minutes(rule.buffer_minutes);
+        let updated = sqlx::query(
+            "UPDATE calendar_auto_rules \
+             SET enabled = $3, buffer_minutes = $4, updated_at = NOW() \
+             WHERE user_id = $1 AND rule_type = $2",
+        )
+        .bind(user_id)
+        .bind(&rule.rule_type)
+        .bind(rule.enabled)
+        .bind(minutes)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| SupervisorServiceError::Store(error.to_string()))?;
+        if updated.rows_affected() == 0 {
+            sqlx::query(
+                "INSERT INTO calendar_auto_rules (user_id, rule_type, enabled, buffer_minutes) \
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(user_id)
+            .bind(&rule.rule_type)
+            .bind(rule.enabled)
+            .bind(minutes)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| SupervisorServiceError::Store(error.to_string()))?;
+        }
+        Ok(rule.clone())
+    }
+
+    async fn delete_rule(
+        &self,
+        user_id: Uuid,
+        rule_type: &str,
+    ) -> Result<bool, SupervisorServiceError> {
+        let result =
+            sqlx::query("DELETE FROM calendar_auto_rules WHERE user_id = $1 AND rule_type = $2")
+                .bind(user_id)
+                .bind(rule_type)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| SupervisorServiceError::Store(error.to_string()))?;
+        Ok(result.rows_affected() > 0)
     }
 }

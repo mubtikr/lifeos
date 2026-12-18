@@ -18,7 +18,8 @@ use uuid::Uuid;
 
 use super::error::CalendarServiceError;
 use super::ports::{
-    CalendarOAuth, CalendarProposalRepository, CalendarProvider, CalendarRegistrationRepository,
+    CalendarOAuth, CalendarProposal, CalendarProposalRepository, CalendarProvider,
+    CalendarRegistrationRepository,
 };
 use crate::connectors::ports::{ConnectorCredentials, TokenVault};
 
@@ -64,6 +65,81 @@ pub struct CalendarWindow {
     pub busy: Vec<BusyInterval>,
     /// Events in the window (owned and external).
     pub events: Vec<CalendarEvent>,
+}
+
+/// Kind of one deduped timeline entry (A6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimelineKind {
+    /// LifeOS-owned event (`lifeos_event_id` present).
+    Owned,
+    /// External provider event without LifeOS ownership.
+    External,
+    /// Free/busy block not covered by an event.
+    Busy,
+    /// Pending/approved calendar proposal not yet written.
+    Proposal,
+}
+
+impl TimelineKind {
+    /// Stable wire label.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Owned => "owned",
+            Self::External => "external",
+            Self::Busy => "busy",
+            Self::Proposal => "proposal",
+        }
+    }
+}
+
+/// One deduped calendar timeline entry (A6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimelineEntry {
+    /// Stable entry id.
+    pub id: String,
+    /// Entry kind.
+    pub kind: TimelineKind,
+    /// Display title (never empty).
+    pub title: String,
+    /// Start instant.
+    pub start: DateTime<Utc>,
+    /// End instant.
+    pub end: DateTime<Utc>,
+    /// Calendar id, when known.
+    pub calendar_id: Option<String>,
+    /// All-day event flag.
+    pub all_day: bool,
+    /// Optional location.
+    pub location: Option<String>,
+    /// Optional notes/rationale.
+    pub notes: Option<String>,
+    /// Whether the entry is a LifeOS-owned editable event.
+    pub editable: bool,
+    /// Optional color key hint.
+    pub color_key: Option<String>,
+}
+
+/// Provider availability for the timeline response (A6/A7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimelineProviderStatus {
+    /// Google Calendar connected state.
+    pub google_connected: bool,
+    /// Apple Calendar allowed flag (native bridge supplied by the client).
+    pub apple_allowed: bool,
+}
+
+/// Deduped timeline response (A6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CalendarTimeline {
+    /// Generation instant.
+    pub generated_at: DateTime<Utc>,
+    /// Provider availability snapshot.
+    pub provider_status: TimelineProviderStatus,
+    /// All-day entries (also present in `entries` with `all_day = true`).
+    pub all_day_events: Vec<TimelineEntry>,
+    /// Deduped timeline entries ordered by start.
+    pub entries: Vec<TimelineEntry>,
 }
 
 /// Outcome of one approved proposal written to the calendar.
@@ -179,6 +255,43 @@ impl CalendarService {
             .await?;
         let events = self.ports.provider.list_events(user_id, start, end).await?;
         Ok(CalendarWindow { busy, events })
+    }
+
+    /// Builds the deduped Horizon calendar timeline (A6): merges owned and
+    /// external events, suppress duplicate events/busy blocks, fills missing
+    /// titles, preserves all-day events, and surfaces pending/approved
+    /// proposals not yet written to the calendar.
+    pub async fn timeline(
+        &self,
+        user_id: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<CalendarTimeline, CalendarServiceError> {
+        validate_range(start, end)?;
+        let status = self.status(user_id).await?;
+        let window = if status.connected {
+            self.window(user_id, start, end).await?
+        } else {
+            CalendarWindow {
+                busy: Vec::new(),
+                events: Vec::new(),
+            }
+        };
+        let proposals = self
+            .ports
+            .proposals
+            .list_window(user_id, start, end)
+            .await?;
+        Ok(build_timeline(
+            &window.events,
+            &window.busy,
+            &proposals,
+            TimelineProviderStatus {
+                google_connected: status.connected,
+                apple_allowed: false,
+            },
+            self.ports.clock.now(),
+        ))
     }
 
     /// Writes one approved proposal to the calendar. The `lifeos_event_id` is
@@ -323,6 +436,200 @@ impl CalendarService {
         }
         Ok(CleanupSummary { deleted })
     }
+}
+
+fn build_timeline(
+    events: &[CalendarEvent],
+    busy: &[BusyInterval],
+    proposals: &[CalendarProposal],
+    provider_status: TimelineProviderStatus,
+    generated_at: DateTime<Utc>,
+) -> CalendarTimeline {
+    let mut entries: Vec<TimelineEntry> = Vec::new();
+    let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut seen_provider_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    // Prefer LifeOS-owned records when both variants arrive for one provider
+    // id (e.g. the events list and an ownership-tagged duplicate).
+    let mut ordered: Vec<&CalendarEvent> = events.iter().collect();
+    ordered.sort_by_key(|event| {
+        event.kind() != lifeos_domain::connectors::calendar::CalendarEventKind::LifeOsOwned
+    });
+    for event in ordered {
+        if let Some(provider_id) = event.provider_event_id.as_deref() {
+            if seen_provider_ids.contains(provider_id) {
+                continue;
+            }
+        }
+        let owned =
+            event.kind() == lifeos_domain::connectors::calendar::CalendarEventKind::LifeOsOwned;
+        let title = clean_title(&event.title, "Untitled event");
+        let key = dedupe_key(event, &title);
+        if !seen_keys.insert(key) {
+            continue;
+        }
+        if let Some(provider_id) = &event.provider_event_id {
+            seen_provider_ids.insert(provider_id.clone());
+        }
+        let kind = if owned {
+            TimelineKind::Owned
+        } else {
+            TimelineKind::External
+        };
+        let id = entry_id(event, kind);
+        entries.push(TimelineEntry {
+            id,
+            kind,
+            title,
+            start: event.start,
+            end: event.end,
+            calendar_id: event.calendar_id.clone(),
+            all_day: event.all_day,
+            location: event.location.clone(),
+            notes: event.notes.clone(),
+            editable: owned,
+            color_key: Some(kind.as_str().to_owned()),
+        });
+    }
+
+    // Busy blocks are kept only when no event covers them; duplicates merge.
+    let mut seen_busy: std::collections::HashSet<(Option<String>, DateTime<Utc>, DateTime<Utc>)> =
+        std::collections::HashSet::new();
+    for interval in busy {
+        if interval.end <= interval.start {
+            continue;
+        }
+        if entries
+            .iter()
+            .any(|entry| entry.start < interval.end && entry.end > interval.start)
+        {
+            continue;
+        }
+        if !seen_busy.insert((interval.calendar_id.clone(), interval.start, interval.end)) {
+            continue;
+        }
+        let calendar = interval
+            .calendar_id
+            .clone()
+            .unwrap_or_else(|| "primary".to_owned());
+        entries.push(TimelineEntry {
+            id: format!(
+                "busy:{calendar}:{}:{}",
+                interval.start.timestamp_millis(),
+                interval.end.timestamp_millis()
+            ),
+            kind: TimelineKind::Busy,
+            title: "Busy".to_owned(),
+            start: interval.start,
+            end: interval.end,
+            calendar_id: interval.calendar_id.clone(),
+            all_day: false,
+            location: None,
+            notes: None,
+            editable: false,
+            color_key: Some("busy".to_owned()),
+        });
+    }
+
+    // Proposals not yet materialized as owned events.
+    for proposal in proposals {
+        if proposal.status == "dismissed" {
+            continue;
+        }
+        let already_written = entries.iter().any(|entry| {
+            entry.kind == TimelineKind::Owned
+                && ((proposal
+                    .lifeos_event_id
+                    .is_some_and(|id| entry.id == LifeOsEventId::from_uuid(id).tag()))
+                    || (proposal
+                        .external_event_id
+                        .as_deref()
+                        .is_some_and(|external| entry.id == external))
+                    || (entry.start == proposal.proposed_start
+                        && entry.end == proposal.proposed_end
+                        && entry.title == clean_title(&proposal.title, "Untitled event")))
+        });
+        if already_written {
+            continue;
+        }
+        let title = clean_title(&proposal.title, "Untitled event");
+        entries.push(TimelineEntry {
+            id: format!("proposal:{}", proposal.id),
+            kind: TimelineKind::Proposal,
+            title,
+            start: proposal.proposed_start,
+            end: proposal.proposed_end,
+            calendar_id: None,
+            all_day: false,
+            location: None,
+            notes: proposal.rationale.clone(),
+            editable: false,
+            color_key: Some("proposal".to_owned()),
+        });
+    }
+
+    entries.sort_by(|left, right| {
+        left.start
+            .cmp(&right.start)
+            .then_with(|| left.end.cmp(&right.end))
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    let all_day_events: Vec<TimelineEntry> = entries
+        .iter()
+        .filter(|entry| entry.all_day)
+        .cloned()
+        .collect();
+    CalendarTimeline {
+        generated_at,
+        provider_status,
+        all_day_events,
+        entries,
+    }
+}
+
+fn clean_title(raw: &str, fallback: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        fallback.to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn dedupe_key(event: &CalendarEvent, title: &str) -> String {
+    if let Some(tag) = &event.lifeos_event_id {
+        return format!("lifeos:{}", tag.tag());
+    }
+    if let Some(provider_id) = &event.provider_event_id {
+        return format!("provider:{provider_id}");
+    }
+    format!(
+        "content:{}:{}:{}:{}",
+        title.to_ascii_lowercase(),
+        event.start.timestamp_millis(),
+        event.end.timestamp_millis(),
+        event.all_day
+    )
+}
+
+fn entry_id(event: &CalendarEvent, kind: TimelineKind) -> String {
+    if let Some(tag) = &event.lifeos_event_id {
+        return tag.tag();
+    }
+    if let Some(provider_id) = &event.provider_event_id {
+        return provider_id.clone();
+    }
+    let calendar = event.calendar_id.as_deref().unwrap_or("primary");
+    let suffix = if kind == TimelineKind::Owned {
+        "owned"
+    } else {
+        "external"
+    };
+    format!(
+        "{suffix}:{calendar}:{}:{}",
+        event.start.timestamp_millis(),
+        event.end.timestamp_millis()
+    )
 }
 
 fn validate_range(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<(), CalendarServiceError> {
@@ -534,6 +841,26 @@ mod tests {
                 .iter()
                 .find(|proposal| proposal.id == proposal_id && proposal.user_id == user_id)
                 .cloned())
+        }
+
+        async fn list_window(
+            &self,
+            user_id: Uuid,
+            start: DateTime<Utc>,
+            end: DateTime<Utc>,
+        ) -> Result<Vec<CalendarProposal>, CalendarServiceError> {
+            Ok(self
+                .proposals
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|proposal| {
+                    proposal.user_id == user_id
+                        && proposal.proposed_start < end
+                        && proposal.proposed_end > start
+                })
+                .cloned()
+                .collect())
         }
 
         async fn stamp_external_event(

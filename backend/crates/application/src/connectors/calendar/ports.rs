@@ -81,6 +81,15 @@ pub trait CalendarProposalRepository: Send + Sync {
         user_id: Uuid,
         proposal_id: Uuid,
     ) -> Result<Option<CalendarProposal>, CalendarServiceError>;
+    /// Lists proposals overlapping `[start, end)` for the timeline (T-API-05 A6).
+    async fn list_window(
+        &self,
+        _user_id: Uuid,
+        _start: DateTime<Utc>,
+        _end: DateTime<Utc>,
+    ) -> Result<Vec<CalendarProposal>, CalendarServiceError> {
+        Ok(Vec::new())
+    }
     /// Records the provider id and LifeOS tag after a successful write.
     async fn stamp_external_event(
         &self,

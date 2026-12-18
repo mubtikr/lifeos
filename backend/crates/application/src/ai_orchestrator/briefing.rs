@@ -25,6 +25,33 @@ pub struct WeeklyReviewRecord {
     pub cards: Vec<CoachCard>,
 }
 
+/// One cached daily Morning Briefing (`ai_briefings` row).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BriefingRecord {
+    /// Calendar day the briefing belongs to.
+    pub date: NaiveDate,
+    /// Fast-tier briefing prose.
+    pub message: String,
+    /// Structured inline cards.
+    pub cards: Vec<CoachCard>,
+    /// When the cached row was last generated/refreshed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Metadata attached to a deferred weekly review run (above 85% of the
+/// 5-hour rolling quota window, TASK-404 AC2).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeferredWeeklyReview {
+    /// Human-readable reason for the deferral.
+    pub reason: String,
+    /// 5-hour rolling window usage percentage that triggered the deferral.
+    pub quota_used_pct: f64,
+    /// Seconds until capacity is expected to free up (>= 0).
+    pub retry_after_seconds: i64,
+    /// Instant when the rolling window is expected to free capacity.
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
 /// Result of one off-peak weekly review run.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WeeklyReviewOutcome {
@@ -32,7 +59,7 @@ pub enum WeeklyReviewOutcome {
     Completed(WeeklyReviewRecord),
     /// Quota is above the 85% deferral threshold; the job waits for the next
     /// off-peak slot (TASK-404 AC2).
-    Deferred,
+    Deferred(DeferredWeeklyReview),
 }
 
 /// Monday (UTC) of the week containing `now`.

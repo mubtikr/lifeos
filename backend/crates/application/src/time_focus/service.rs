@@ -273,6 +273,27 @@ impl TimeFocusService {
         self.store.find_highlight(user_id, date).await
     }
 
+    /// Highlights inside `[from, to]` (inclusive), ordered by date. The span
+    /// is bounded to one year so a malformed query cannot scan unbounded rows.
+    pub async fn highlight_range(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+        if from > to {
+            return Err(TimeFocusError::Validation(
+                "from must not be after to".to_owned(),
+            ));
+        }
+        if (to - from).num_days() > 366 {
+            return Err(TimeFocusError::Validation(
+                "date range may span at most 366 days".to_owned(),
+            ));
+        }
+        self.store.list_highlights(user_id, from, to).await
+    }
+
     /// Upserts the Evening Memory Anchor. A replayed `Idempotency-Key` returns
     /// the stored row and creates no duplicate (task AC2).
     pub async fn upsert_anchor(
@@ -610,6 +631,24 @@ mod tests {
                 .map(|(_, anchor)| anchor.clone())
                 .collect();
             rows.sort_by_key(|anchor| anchor.date);
+            Ok(rows)
+        }
+
+        async fn list_highlights(
+            &self,
+            user_id: Uuid,
+            from: NaiveDate,
+            to: NaiveDate,
+        ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+            let mut rows: Vec<HighlightRecord> = self
+                .highlights
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|((owner, day), _)| *owner == user_id && *day >= from && *day <= to)
+                .map(|(_, highlight)| highlight.clone())
+                .collect();
+            rows.sort_by_key(|highlight| highlight.date);
             Ok(rows)
         }
     }
@@ -1103,5 +1142,31 @@ mod tests {
             .await
             .expect_err("no signer");
         assert!(matches!(error, TimeFocusError::Unavailable(_)));
+    }
+
+    #[tokio::test]
+    async fn highlight_range_returns_sorted_rows_within_bounds() {
+        let (service, _store, _publisher) = service(date(2026, 12, 14));
+        let user = Uuid::new_v4();
+        for (key, day) in [("lock-12", 12), ("lock-14", 14)] {
+            let mut command = lock_command();
+            command.date = Some(date(2026, 12, day));
+            service.lock_highlight(user, key, command).await.unwrap();
+        }
+        let rows = service
+            .highlight_range(user, date(2026, 12, 10), date(2026, 12, 14))
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].date, date(2026, 12, 12));
+        assert_eq!(rows[1].date, date(2026, 12, 14));
+        assert!(service
+            .highlight_range(user, date(2026, 12, 14), date(2026, 12, 10))
+            .await
+            .is_err());
+        assert!(service
+            .highlight_range(user, date(2025, 1, 1), date(2026, 12, 14))
+            .await
+            .is_err());
     }
 }

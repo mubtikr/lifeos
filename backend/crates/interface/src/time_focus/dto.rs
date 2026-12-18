@@ -3,13 +3,15 @@
 
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::time_focus::ports::{
-    HighlightRecord, LaserSessionRecord, MemoryAnchorRecord,
+    HighlightRecord, LaserSessionRecord, MemoryAnchorRecord, TelemetryBlockRecord,
 };
 use lifeos_application::time_focus::service::{
     Filmstrip, FilmstripSlot, LockHighlightCommand, PhotoUpload, PhotoUploadCommand,
     UpdateHighlightCommand, UpsertAnchorCommand,
 };
-use lifeos_application::time_focus::{SummaryView, TimeFocusError};
+use lifeos_application::time_focus::{
+    LaserSessionsView, SummaryView, TimeFocusError, TimelineView,
+};
 use lifeos_domain::time_focus::{
     FocusClass, HighlightCategory, HighlightStatus, TelemetryBlockInput,
 };
@@ -60,6 +62,24 @@ impl From<HighlightRecord> for HighlightDto {
             updated_at: record.updated_at.to_rfc3339(),
         }
     }
+}
+
+/// `GET /api/v1/highlights/today` response (the day's Highlight, if locked).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TodayHighlightResponse {
+    /// The day's Highlight, or `null` when none exists yet.
+    pub highlight: Option<HighlightDto>,
+}
+
+/// `GET /api/v1/highlights/range` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct HighlightRangeResponse {
+    /// First calendar day of the requested range (inclusive).
+    pub from: NaiveDate,
+    /// Last calendar day of the requested range (inclusive).
+    pub to: NaiveDate,
+    /// Highlights in the range, ordered by date.
+    pub highlights: Vec<HighlightDto>,
 }
 
 /// One stored Evening Memory Anchor.
@@ -422,6 +442,13 @@ pub struct TelemetrySummaryResponse {
     pub other_sec: i64,
     /// Total tracked seconds.
     pub total_sec: i64,
+    /// Weighted focus score `0..=100` (Deep Work 100%, Work Maintenance
+    /// 50%); `null` when nothing was tracked for the day.
+    pub focus_score: Option<u8>,
+    /// Planned start of today's Highlight window, when scheduled.
+    pub highlight_planned_start: Option<String>,
+    /// Planned end of today's Highlight window, when scheduled.
+    pub highlight_ends_at: Option<String>,
     /// The active Laser session, when one exists.
     pub laser: Option<LaserSessionDto>,
     /// Today's locked Highlight, when one exists (popover status + CTA).
@@ -430,6 +457,16 @@ pub struct TelemetrySummaryResponse {
 
 impl From<SummaryView> for TelemetrySummaryResponse {
     fn from(view: SummaryView) -> Self {
+        let highlight_planned_start = view
+            .highlight
+            .as_ref()
+            .and_then(|highlight| highlight.scheduled_start)
+            .map(|value| value.to_rfc3339());
+        let highlight_ends_at = view
+            .highlight
+            .as_ref()
+            .and_then(|highlight| highlight.scheduled_end)
+            .map(|value| value.to_rfc3339());
         Self {
             date: view.date,
             deep_work_sec: view.summary.deep_work_sec,
@@ -437,8 +474,97 @@ impl From<SummaryView> for TelemetrySummaryResponse {
             drift_sec: view.summary.drift_sec,
             other_sec: view.summary.other_sec,
             total_sec: view.summary.total_sec,
+            focus_score: view.focus_score,
+            highlight_planned_start,
+            highlight_ends_at,
             laser: view.laser.map(LaserSessionDto::from),
             highlight: view.highlight.map(HighlightDto::from),
+        }
+    }
+}
+
+/// One stored 1-minute activity block.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TelemetryBlockDto {
+    /// Client-generated deduplication key.
+    pub client_event_id: String,
+    /// Block start (RFC 3339).
+    pub started_at: String,
+    /// Block length in seconds.
+    pub duration_sec: i32,
+    /// Originating device id, when known.
+    pub device_id: Option<Uuid>,
+    /// Frontmost application bundle id.
+    pub app_bundle_id: Option<String>,
+    /// Browser domain with query params stripped.
+    pub sanitized_domain: Option<String>,
+    /// Focus bucket (`deep_work|work_maintenance|drift|other`).
+    pub focus_class: String,
+}
+
+impl From<TelemetryBlockRecord> for TelemetryBlockDto {
+    fn from(record: TelemetryBlockRecord) -> Self {
+        Self {
+            client_event_id: record.client_event_id,
+            started_at: record.started_at.to_rfc3339(),
+            duration_sec: record.duration_sec,
+            device_id: record.device_id,
+            app_bundle_id: record.app_bundle_id,
+            sanitized_domain: record.sanitized_domain,
+            focus_class: record.focus_class,
+        }
+    }
+}
+
+/// `GET /api/v1/telemetry/sessions/timeline` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TelemetryTimelineResponse {
+    /// The resolved calendar day (`YYYY-MM-DD`).
+    pub date: NaiveDate,
+    /// Sum of block durations in seconds.
+    pub total_sec: i64,
+    /// Stored activity blocks ordered by start.
+    pub blocks: Vec<TelemetryBlockDto>,
+}
+
+impl From<TimelineView> for TelemetryTimelineResponse {
+    fn from(view: TimelineView) -> Self {
+        Self {
+            date: view.date,
+            total_sec: view.total_sec,
+            blocks: view
+                .blocks
+                .into_iter()
+                .map(TelemetryBlockDto::from)
+                .collect(),
+        }
+    }
+}
+
+/// `GET /api/v1/laser/sessions` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LaserSessionsResponse {
+    /// First local calendar day of the range.
+    pub from: NaiveDate,
+    /// Last local calendar day of the range.
+    pub to: NaiveDate,
+    /// The currently active session, when one exists.
+    pub active: Option<LaserSessionDto>,
+    /// Sessions started inside the range, newest first.
+    pub sessions: Vec<LaserSessionDto>,
+}
+
+impl From<LaserSessionsView> for LaserSessionsResponse {
+    fn from(view: LaserSessionsView) -> Self {
+        Self {
+            from: view.from,
+            to: view.to,
+            active: view.active.map(LaserSessionDto::from),
+            sessions: view
+                .sessions
+                .into_iter()
+                .map(LaserSessionDto::from)
+                .collect(),
         }
     }
 }

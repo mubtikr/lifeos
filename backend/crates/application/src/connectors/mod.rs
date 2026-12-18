@@ -8,12 +8,15 @@ pub mod service;
 
 pub use error::ConnectorServiceError;
 pub use ports::{
-    ConnectorAdapter, ConnectorAdapterFactory, ConnectorClock, ConnectorCredentials,
-    ConnectorEvent, ConnectorEventPublisher, ConnectorRateLimiter, ConnectorRegistrationRepository,
-    ConnectorWebhookCodec, ExternalTaskRecord, ExternalTaskRepository, NewExternalTask,
-    RegistrationRef, SyncCursorStore, TokenVault, UpsertOutcome,
+    ClickUpDiscovery, ClickUpDiscoveryPort, ClickUpListChoice, ClickUpOAuthPort, ClickUpOAuthToken,
+    ClickUpTeamChoice, ConnectorAdapter, ConnectorAdapterFactory, ConnectorClock,
+    ConnectorCredentials, ConnectorEvent, ConnectorEventPublisher, ConnectorRateLimiter,
+    ConnectorRegistrationRepository, ConnectorWebhookCodec, ExternalTaskFilter, ExternalTaskPage,
+    ExternalTaskRecord, ExternalTaskRepository, NewExternalTask, RegistrationMetadata,
+    RegistrationRef, SyncCursorStore, TaskStatusFilter, TokenVault, UpsertOutcome,
+    DEFAULT_TASK_PAGE_LIMIT, MAX_TASK_PAGE_LIMIT,
 };
 pub use service::{
-    ConnectorPorts, ConnectorService, FocusLogInput, RegisterWorkspace, SyncSummary,
-    WorkspaceSummary, MAX_FOCUS_LOG_SECS,
+    ClickUpConnectSelection, ClickUpOAuthStart, ConnectorPorts, ConnectorService, FocusLogInput,
+    RegisterWorkspace, SyncSummary, WorkspaceSummary, MAX_FOCUS_LOG_SECS,
 };

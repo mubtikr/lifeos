@@ -135,10 +135,21 @@ pub fn parse_freebusy(value: &Value) -> Result<Vec<BusyInterval>, NetError> {
 /// Serializes a LifeOS-owned draft with the idempotent ownership tag.
 #[must_use]
 pub fn to_google_event_payload(draft: &NewCalendarEvent) -> Value {
+    let (start_wire, end_wire) = if draft.all_day {
+        (
+            json!({ "date": draft.start.date_naive().format("%Y-%m-%d").to_string() }),
+            json!({ "date": draft.end.date_naive().format("%Y-%m-%d").to_string() }),
+        )
+    } else {
+        (
+            json!({ "dateTime": draft.start.to_rfc3339_opts(SecondsFormat::Secs, true) }),
+            json!({ "dateTime": draft.end.to_rfc3339_opts(SecondsFormat::Secs, true) }),
+        )
+    };
     let mut payload = json!({
         "summary": draft.title,
-        "start": { "dateTime": draft.start.to_rfc3339_opts(SecondsFormat::Secs, true) },
-        "end": { "dateTime": draft.end.to_rfc3339_opts(SecondsFormat::Secs, true) },
+        "start": start_wire,
+        "end": end_wire,
         "extendedProperties": {
             "private": { LIFEOS_EVENT_ID_KEY: draft.lifeos_event_id.tag() }
         },

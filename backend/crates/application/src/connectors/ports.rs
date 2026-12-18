@@ -146,6 +146,25 @@ pub struct RegistrationRef {
     pub connector_id: Uuid,
 }
 
+/// Enriched per-registration metadata shown on the workspace list (T-API-05 A9).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RegistrationMetadata {
+    /// Connector registration id.
+    pub connector_id: Uuid,
+    /// Human-readable workspace display name.
+    pub display_name: Option<String>,
+    /// ClickUp team name.
+    pub team_name: Option<String>,
+    /// Sync state: `ok|syncing|error|idle`.
+    pub sync_state: String,
+    /// Last sync error message, when the last run failed.
+    pub last_error: Option<String>,
+    /// Last successful sync instant.
+    pub last_synced_at: Option<DateTime<Utc>>,
+    /// Number of synced tasks in this workspace.
+    pub task_count: u64,
+}
+
 /// Persists connector registrations (`mcp_servers` rows — see the plan D4).
 #[async_trait]
 pub trait ConnectorRegistrationRepository: Send + Sync {
@@ -182,6 +201,95 @@ pub trait ConnectorRegistrationRepository: Send + Sync {
         user_id: Uuid,
         connector_id: Uuid,
     ) -> Result<bool, ConnectorServiceError>;
+
+    /// Lists enriched metadata for this user's registrations. Default empty
+    /// keeps lightweight test doubles source-compatible.
+    async fn metadata_for_user(
+        &self,
+        _user_id: Uuid,
+    ) -> Result<Vec<RegistrationMetadata>, ConnectorServiceError> {
+        Ok(Vec::new())
+    }
+
+    /// Records display/team labels after registration.
+    async fn update_profile(
+        &self,
+        _user_id: Uuid,
+        _connector_id: Uuid,
+        _display_name: Option<&str>,
+        _team_name: Option<&str>,
+    ) -> Result<(), ConnectorServiceError> {
+        Ok(())
+    }
+
+    /// Records sync lifecycle state (`syncing|ok|error`) plus last error.
+    async fn record_sync_state(
+        &self,
+        _user_id: Uuid,
+        _connector_id: Uuid,
+        _sync_state: &str,
+        _last_error: Option<&str>,
+    ) -> Result<(), ConnectorServiceError> {
+        Ok(())
+    }
+}
+
+/// One ClickUp team returned by guided discovery.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClickUpTeamChoice {
+    /// ClickUp team id.
+    pub id: String,
+    /// ClickUp team name.
+    pub name: String,
+}
+
+/// One ClickUp list returned by guided discovery.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClickUpListChoice {
+    /// ClickUp list id.
+    pub id: String,
+    /// ClickUp list name.
+    pub name: String,
+    /// Owning ClickUp team id.
+    pub team_id: String,
+    /// Owning space name, when known.
+    pub space_name: Option<String>,
+}
+
+/// Result of guided ClickUp discovery (`POST /connectors/clickup/discover`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ClickUpDiscovery {
+    /// Teams visible to the token.
+    pub teams: Vec<ClickUpTeamChoice>,
+    /// Lists visible to the token.
+    pub lists: Vec<ClickUpListChoice>,
+}
+
+/// Validates a ClickUp API token and lists selectable teams/lists.
+#[async_trait]
+pub trait ClickUpDiscoveryPort: Send + Sync {
+    /// Runs discovery against ClickUp without persisting the credential.
+    async fn discover(&self, api_token: &str) -> Result<ClickUpDiscovery, ConnectorServiceError>;
+}
+
+/// Token response of the ClickUp OAuth code exchange.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClickUpOAuthToken {
+    /// OAuth access token.
+    pub access_token: String,
+}
+
+/// ClickUp OAuth2 authorization-code port.
+#[async_trait]
+pub trait ClickUpOAuthPort: Send + Sync {
+    /// Builds the ClickUp consent URL bound to `state`.
+    fn authorization_url(
+        &self,
+        state: &str,
+        redirect_uri: &str,
+    ) -> Result<String, ConnectorServiceError>;
+    /// Exchanges an authorization code for an access token.
+    async fn exchange_code(&self, code: &str) -> Result<ClickUpOAuthToken, ConnectorServiceError>;
 }
 
 /// Insert payload for one ingested external task.
@@ -201,6 +309,20 @@ pub struct NewExternalTask {
     pub due_at: Option<DateTime<Utc>>,
     /// Persisted lifecycle status string.
     pub status: String,
+    /// Priority wire label (`urgent|high|normal|low`), when known.
+    pub priority: Option<String>,
+    /// Platform list name.
+    pub list_name: Option<String>,
+    /// Deep link on the source platform.
+    pub url: Option<String>,
+    /// Task description/notes.
+    pub description: Option<String>,
+    /// Assignee display name.
+    pub assignee_name: Option<String>,
+    /// Completion instant reported by the platform.
+    pub completed_at: Option<DateTime<Utc>>,
+    /// Parent task id for subtasks.
+    pub parent_id: Option<String>,
 }
 
 /// Outcome of an idempotent external-task upsert.
@@ -251,6 +373,92 @@ pub struct ExternalTaskRecord {
     pub status: String,
     /// Last update instant.
     pub updated_at: DateTime<Utc>,
+    /// Priority wire label (`urgent|high|normal|low`), when known.
+    pub priority: Option<String>,
+    /// Platform list name.
+    pub list_name: Option<String>,
+    /// Deep link on the source platform.
+    pub url: Option<String>,
+    /// Task description/notes.
+    pub description: Option<String>,
+    /// Assignee display name.
+    pub assignee_name: Option<String>,
+    /// Completion instant reported by the platform.
+    pub completed_at: Option<DateTime<Utc>>,
+    /// Parent task id for subtasks.
+    pub parent_id: Option<String>,
+    /// Sync state of this task row (`synced|pending|error`).
+    pub sync_state: String,
+}
+
+/// Status bucket filter accepted by the external-task list endpoint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TaskStatusFilter {
+    /// Open / in-progress tasks.
+    Open,
+    /// Completed / cancelled tasks.
+    Done,
+    /// Every task regardless of status (default, preserves legacy listing).
+    #[default]
+    All,
+}
+
+impl TaskStatusFilter {
+    /// Parses `open|done|all`.
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "open" => Some(Self::Open),
+            "done" => Some(Self::Done),
+            "all" => Some(Self::All),
+            _ => None,
+        }
+    }
+}
+
+/// Filter/query parsed for `GET /connectors/external-tasks`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExternalTaskFilter {
+    /// Optional workspace tag filter.
+    pub workspace_tag: Option<String>,
+    /// Status bucket (`open|done|all`).
+    pub status: TaskStatusFilter,
+    /// Only tasks due strictly before this instant.
+    pub due_before: Option<DateTime<Utc>>,
+    /// Page size (1..=200, default 50).
+    pub limit: u32,
+    /// Opaque pagination cursor from a previous page.
+    pub cursor: Option<String>,
+}
+
+impl Default for ExternalTaskFilter {
+    fn default() -> Self {
+        Self {
+            workspace_tag: None,
+            status: TaskStatusFilter::Open,
+            due_before: None,
+            limit: DEFAULT_TASK_PAGE_LIMIT,
+            cursor: None,
+        }
+    }
+}
+
+/// Default external-task page size.
+pub const DEFAULT_TASK_PAGE_LIMIT: u32 = 50;
+/// Maximum external-task page size.
+pub const MAX_TASK_PAGE_LIMIT: u32 = 200;
+
+/// Paginated external-task list plus workspace totals.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExternalTaskPage {
+    /// Tasks in the requested page.
+    pub tasks: Vec<ExternalTaskRecord>,
+    /// Open/in-progress tasks in this workspace scope (ignores status/due filters).
+    pub total_open: u64,
+    /// Completed/cancelled tasks in this workspace scope.
+    pub total_done: u64,
+    /// Cursor for the next page, when more rows remain.
+    pub next_cursor: Option<String>,
 }
 
 /// Tenanted persistence for `external_tasks` (Doc 07 §2).

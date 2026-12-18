@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use chrono::{TimeZone, Utc};
+use chrono::{NaiveDate, TimeZone, Utc};
 use lifeos_domain::ai_orchestrator::cards::{CoachCard, PillarMomentum};
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
 use lifeos_domain::ai_orchestrator::model::ModelTier;
@@ -14,9 +14,12 @@ use lifeos_domain::ai_orchestrator::tool::ToolDefinition;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::briefing::{WeeklyReviewOutcome, WeeklyReviewRecord};
+use super::briefing::{BriefingRecord, WeeklyReviewOutcome, WeeklyReviewRecord};
 use super::ports::{QuotaLedger, System2Gateway, System2Request, System2Response, ToolRegistry};
-use super::service::{ChatCommand, OrchestratorPorts, OrchestratorService, WeeklyReviewScheduler};
+use super::service::{
+    ChatCommand, OrchestratorPorts, OrchestratorService, WeeklyReviewScheduler,
+    DEFAULT_DEFERRED_RETRY_SECONDS,
+};
 
 struct SpyGateway {
     response: Mutex<System2Response>,
@@ -54,6 +57,8 @@ struct FakeLedger {
     bucket_pcts: Mutex<std::collections::HashMap<&'static str, f64>>,
     recorded: Mutex<Vec<(QuotaPurpose, String, u32, u32)>>,
     reviews: Mutex<Vec<(Uuid, WeeklyReviewRecord)>>,
+    briefings: Mutex<Vec<(Uuid, BriefingRecord)>>,
+    retry_after: Mutex<Option<i64>>,
 }
 
 impl FakeLedger {
@@ -65,6 +70,8 @@ impl FakeLedger {
             bucket_pcts: Mutex::new(std::collections::HashMap::new()),
             recorded: Mutex::new(Vec::new()),
             reviews: Mutex::new(Vec::new()),
+            briefings: Mutex::new(Vec::new()),
+            retry_after: Mutex::new(None),
         })
     }
 
@@ -81,6 +88,10 @@ impl FakeLedger {
 
     fn reviews(&self) -> Vec<(Uuid, WeeklyReviewRecord)> {
         self.reviews.lock().unwrap().clone()
+    }
+
+    fn set_retry_after(&self, seconds: i64) {
+        *self.retry_after.lock().unwrap() = Some(seconds);
     }
 }
 
@@ -148,6 +159,55 @@ impl QuotaLedger for FakeLedger {
             .rev()
             .find(|(owner, _)| *owner == user_id)
             .map(|(_, review)| review.clone()))
+    }
+
+    async fn cached_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<BriefingRecord>, AiOrchestratorError> {
+        Ok(self
+            .briefings
+            .lock()
+            .unwrap()
+            .iter()
+            .rev()
+            .find(|(owner, record)| *owner == user_id && record.date == date)
+            .map(|(_, record)| record.clone()))
+    }
+
+    async fn save_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        message: &str,
+        cards: &[CoachCard],
+    ) -> Result<chrono::DateTime<Utc>, AiOrchestratorError> {
+        let mut briefings = self.briefings.lock().unwrap();
+        briefings.retain(|(owner, record)| !(*owner == user_id && record.date == date));
+        let updated_at = Utc::now();
+        briefings.push((
+            user_id,
+            BriefingRecord {
+                date,
+                message: message.to_owned(),
+                cards: cards.to_vec(),
+                updated_at,
+            },
+        ));
+        Ok(updated_at)
+    }
+
+    async fn retry_after_seconds(
+        &self,
+        _user_id: Uuid,
+        window: QuotaWindow,
+    ) -> Result<Option<i64>, AiOrchestratorError> {
+        if window == QuotaWindow::FiveHour {
+            Ok(*self.retry_after.lock().unwrap())
+        } else {
+            Ok(None)
+        }
     }
 }
 
@@ -257,17 +317,95 @@ async fn interactive_chat_is_never_deferred_while_review_capacity_is_reserved() 
     assert_eq!(chat.text, "Let's plan your tomorrow.");
 
     // The non-urgent background job defers automatically to off-peak.
+    ledger.set_retry_after(900);
     let outcome = service
         .run_weekly_review(user, Utc.with_ymd_and_hms(2026, 12, 17, 3, 0, 0).unwrap())
         .await
         .unwrap();
-    assert_eq!(outcome, WeeklyReviewOutcome::Deferred);
+    let WeeklyReviewOutcome::Deferred(info) = outcome else {
+        panic!("expected the weekly review to defer above 85%");
+    };
+    assert_eq!(info.quota_used_pct, 90.0);
+    assert_eq!(info.retry_after_seconds, 900);
+    assert_eq!(
+        info.resets_at,
+        Some(Utc.with_ymd_and_hms(2026, 12, 17, 3, 15, 0).unwrap())
+    );
+    assert!(info.reason.contains("85%"));
     assert_eq!(
         gateway.captured().len(),
         1,
         "deferred job must not call the gateway"
     );
     assert!(ledger.reviews().is_empty());
+}
+
+#[tokio::test]
+async fn deferred_weekly_review_falls_back_to_default_retry_hint() {
+    let gateway = SpyGateway::new(reply("unused"));
+    let ledger = FakeLedger::with_pct(86.0, 0.0);
+    let service = build(gateway, ledger, Vec::new());
+    let now = Utc.with_ymd_and_hms(2026, 12, 17, 3, 0, 0).unwrap();
+    let outcome = service
+        .run_weekly_review(Uuid::new_v4(), now)
+        .await
+        .unwrap();
+    let WeeklyReviewOutcome::Deferred(info) = outcome else {
+        panic!("expected deferral");
+    };
+    assert_eq!(info.retry_after_seconds, DEFAULT_DEFERRED_RETRY_SECONDS);
+    assert_eq!(
+        info.resets_at,
+        Some(now + chrono::Duration::seconds(DEFAULT_DEFERRED_RETRY_SECONDS))
+    );
+}
+
+#[tokio::test]
+async fn daily_briefing_is_cached_until_refreshed() {
+    let gateway = SpyGateway::new(reply("Today's briefing."));
+    let ledger = FakeLedger::with_pct(0.0, 0.0);
+    let service = build(gateway.clone(), ledger.clone(), Vec::new());
+    let user = Uuid::new_v4();
+    let now = Utc.with_ymd_and_hms(2026, 12, 17, 6, 0, 0).unwrap();
+
+    let first = service
+        .daily_briefing(user, None, Some("Hesham"), now)
+        .await
+        .unwrap();
+    assert!(!first.cached);
+    assert_eq!(
+        first.record.date,
+        NaiveDate::from_ymd_opt(2026, 12, 17).unwrap()
+    );
+    assert_eq!(first.record.message, "Today's briefing.");
+    assert_eq!(gateway.captured().len(), 1);
+
+    let second = service
+        .daily_briefing(user, None, Some("Hesham"), now)
+        .await
+        .unwrap();
+    assert!(second.cached);
+    assert_eq!(second.record, first.record);
+    assert_eq!(gateway.captured().len(), 1, "cached read must not call LLM");
+
+    let refreshed = service
+        .refresh_briefing(user, None, None, now)
+        .await
+        .unwrap();
+    assert!(!refreshed.cached);
+    assert_eq!(gateway.captured().len(), 2);
+
+    let cached = service
+        .cached_briefing(user, NaiveDate::from_ymd_opt(2026, 12, 17).unwrap())
+        .await
+        .unwrap();
+    assert!(cached.is_some());
+
+    let future = NaiveDate::from_ymd_opt(2026, 12, 18).unwrap();
+    assert!(service
+        .daily_briefing(user, Some(future), None, now)
+        .await
+        .is_err());
 }
 
 #[tokio::test]

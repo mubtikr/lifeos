@@ -4,19 +4,25 @@ use axum::body::Bytes;
 use axum::extract::{OriginalUri, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::Json;
-use chrono::Utc;
-use lifeos_application::connectors::{FocusLogInput, RegisterWorkspace};
-use lifeos_domain::connectors::WorkspaceTag;
+use chrono::{DateTime, Utc};
+use lifeos_application::connectors::{
+    ClickUpConnectSelection, ExternalTaskFilter, FocusLogInput, RegisterWorkspace,
+    TaskStatusFilter, DEFAULT_TASK_PAGE_LIMIT,
+};
+use lifeos_domain::connectors::{ExternalTaskStatus, WorkspaceTag};
 use lifeos_domain::identity::PillarKey;
 use uuid::Uuid;
 
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::connectors::dto::{
-    AckDto, DeleteWorkspaceResponse, ExternalTaskDto, ExternalTaskListResponse, FocusTimeRequest,
-    ListTasksQuery, RegisterWorkspaceRequest, SyncSummaryDto, WorkspaceDto, WorkspaceListResponse,
+    AckDto, ClickUpDiscoveryDto, ClickUpListDto, ClickUpOAuthCallbackQuery,
+    ClickUpOAuthCallbackRequest, ClickUpOAuthStartDto, ClickUpOAuthStartRequest, ClickUpTeamDto,
+    DeleteWorkspaceResponse, DiscoverClickUpRequest, ExternalTaskDto, ExternalTaskListResponse,
+    ExternalTaskMetaDto, FocusTimeRequest, ListTasksQuery, RegisterWorkspaceRequest,
+    SyncSummaryDto, UpdateExternalTaskRequest, WorkspaceDto, WorkspaceListResponse,
 };
 use crate::connectors::error::{
     connector_problem, connectors_unavailable, invalid_webhook_signature,
@@ -43,10 +49,24 @@ pub fn connectors_routes() -> axum::Router<AppState> {
             "/connectors/clickup/webhook/{connector_id}",
             post(ingest_webhook),
         )
+        .route("/connectors/clickup/discover", post(discover_clickup))
+        .route("/connectors/clickup/oauth/start", post(start_clickup_oauth))
+        .route(
+            "/connectors/clickup/oauth/callback",
+            get(clickup_oauth_callback_get).post(clickup_oauth_callback_post),
+        )
         .route("/connectors/external-tasks", get(list_tasks))
+        .route(
+            "/connectors/external-tasks/{task_id}",
+            patch(update_external_task),
+        )
         .route(
             "/connectors/external-tasks/{task_id}/complete",
             post(complete_task),
+        )
+        .route(
+            "/connectors/external-tasks/{task_id}/reopen",
+            post(reopen_task),
         )
         .route(
             "/connectors/external-tasks/{task_id}/focus-time",
@@ -291,15 +311,22 @@ pub async fn ingest_webhook(
     }
 }
 
-/// `GET /api/v1/connectors/external-tasks`: list synced external tasks,
-/// optionally filtered by `workspace_tag`.
+/// `GET /api/v1/connectors/external-tasks`: list synced external tasks with
+/// A8 filters (`workspace_tag`, `status`, `due_before`, `limit`, `cursor`),
+/// enriched DTO fields, and workspace totals.
 #[utoipa::path(
     get,
     tag = "Connectors",
     operation_id = "list_external_tasks",
     path = "/api/v1/connectors/external-tasks",
     security(("bearer" = [])),
-    params(("workspace_tag" = Option<String>, Query, description = "Filter by workspace tag")),
+    params(
+        ("workspace_tag" = Option<String>, Query, description = "Filter by workspace tag"),
+        ("status" = Option<String>, Query, description = "Status bucket: open|done|all"),
+        ("due_before" = Option<String>, Query, description = "Only tasks due before this RFC 3339 instant"),
+        ("limit" = Option<u32>, Query, description = "Page size (1..=200, default 50)"),
+        ("cursor" = Option<String>, Query, description = "Opaque pagination cursor")
+    ),
     responses(
         (status = 200, body = ExternalTaskListResponse),
         (status = 400, body = ProblemDetails)
@@ -315,14 +342,153 @@ pub async fn list_tasks(
     let Some(connectors) = state.connectors() else {
         return connectors_unavailable(instance);
     };
-    match connectors
-        .list_tasks(user.user_id, query.workspace_tag.as_deref())
-        .await
-    {
-        Ok(tasks) => Json(ExternalTaskListResponse {
-            tasks: tasks.into_iter().map(ExternalTaskDto::from).collect(),
+    let filter = match parse_task_filter(query, &instance) {
+        Ok(filter) => filter,
+        Err(response) => return response,
+    };
+    match connectors.list_tasks_filtered(user.user_id, filter).await {
+        Ok(page) => Json(ExternalTaskListResponse {
+            tasks: page.tasks.into_iter().map(ExternalTaskDto::from).collect(),
+            meta: ExternalTaskMetaDto {
+                total_open: page.total_open,
+                total_done: page.total_done,
+            },
+            next_cursor: page.next_cursor,
         })
         .into_response(),
+        Err(error) => connector_problem(&error, instance),
+    }
+}
+
+fn parse_task_filter(
+    query: ListTasksQuery,
+    instance: &str,
+) -> Result<ExternalTaskFilter, Response> {
+    let status = match query.status.as_deref().map(str::trim) {
+        Some(raw) if !raw.is_empty() => TaskStatusFilter::parse(raw).ok_or_else(|| {
+            invalid_request(
+                instance.to_owned(),
+                format!("status must be one of open, done, all (got '{raw}')"),
+            )
+        })?,
+        _ => TaskStatusFilter::All,
+    };
+    let due_before = match query.due_before.as_deref().map(str::trim) {
+        Some(raw) if !raw.is_empty() => Some(
+            DateTime::parse_from_rfc3339(raw)
+                .map(|value| value.with_timezone(&Utc))
+                .map_err(|_| {
+                    invalid_request(
+                        instance.to_owned(),
+                        "due_before must be an RFC 3339 timestamp",
+                    )
+                })?,
+        ),
+        _ => None,
+    };
+    let limit = match query.limit.as_deref().map(str::trim) {
+        Some(raw) if !raw.is_empty() => raw.parse::<u32>().map_err(|_| {
+            invalid_request(instance.to_owned(), "limit must be a positive integer")
+        })?,
+        _ => DEFAULT_TASK_PAGE_LIMIT,
+    };
+    Ok(ExternalTaskFilter {
+        workspace_tag: query.workspace_tag,
+        status,
+        due_before,
+        limit,
+        cursor: query.cursor,
+    })
+}
+
+/// `PATCH /api/v1/connectors/external-tasks/{task_id}` (A10): update an
+/// external task status and push the mutation back to its source workspace.
+#[utoipa::path(
+    patch,
+    tag = "Connectors",
+    operation_id = "update_external_task",
+    path = "/api/v1/connectors/external-tasks/{task_id}",
+    security(("bearer" = [])),
+    request_body = UpdateExternalTaskRequest,
+    params(("task_id" = String, Path, description = "External task UUID")),
+    responses(
+        (status = 200, body = ExternalTaskDto),
+        (status = 400, body = ProblemDetails),
+        (status = 404, body = ProblemDetails)
+    )
+)]
+pub async fn update_external_task(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    Path(raw_id): Path<String>,
+    user: AuthUser,
+    ApiJson(body): ApiJson<UpdateExternalTaskRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(connectors) = state.connectors() else {
+        return connectors_unavailable(instance);
+    };
+    let task_id = match parse_uuid(&raw_id, "task id", instance.clone()) {
+        Ok(id) => id,
+        Err(response) => return response,
+    };
+    let status = match body.status.as_deref().map(str::trim) {
+        Some(raw) if !raw.is_empty() => {
+            let normalized = raw.to_ascii_lowercase();
+            match ExternalTaskStatus::parse(&normalized) {
+                Some(status) => Some(status),
+                None => {
+                    return invalid_request(
+                        instance,
+                        format!(
+                            "status must be one of open, in_progress, complete, cancelled (got '{raw}')"
+                        ),
+                    );
+                }
+            }
+        }
+        _ => None,
+    };
+    match connectors
+        .set_task_status(user.user_id, task_id, status)
+        .await
+    {
+        Ok(record) => Json(ExternalTaskDto::from(record)).into_response(),
+        Err(error) => connector_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/connectors/external-tasks/{task_id}/reopen` (A10): reopen a
+/// completed task and push `open` to the source workspace.
+#[utoipa::path(
+    post,
+    tag = "Connectors",
+    operation_id = "reopen_external_task",
+    path = "/api/v1/connectors/external-tasks/{task_id}/reopen",
+    security(("bearer" = [])),
+    params(("task_id" = String, Path, description = "External task UUID")),
+    responses(
+        (status = 200, body = ExternalTaskDto),
+        (status = 400, body = ProblemDetails),
+        (status = 404, body = ProblemDetails)
+    )
+)]
+pub async fn reopen_task(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    Path(raw_id): Path<String>,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(connectors) = state.connectors() else {
+        return connectors_unavailable(instance);
+    };
+    let task_id = match parse_uuid(&raw_id, "task id", instance.clone()) {
+        Ok(id) => id,
+        Err(response) => return response,
+    };
+    match connectors.reopen_task(user.user_id, task_id).await {
+        Ok(record) => Json(ExternalTaskDto::from(record)).into_response(),
         Err(error) => connector_problem(&error, instance),
     }
 }
@@ -405,4 +571,236 @@ pub async fn log_focus_time(
         Ok(ack) => Json(AckDto::from(ack)).into_response(),
         Err(error) => connector_problem(&error, instance),
     }
+}
+
+/// `POST /api/v1/connectors/clickup/discover` (A9): validate a ClickUp
+/// personal token and return selectable teams/lists without persisting it.
+#[utoipa::path(
+    post,
+    tag = "Connectors",
+    operation_id = "discover_clickup_workspaces",
+    path = "/api/v1/connectors/clickup/discover",
+    security(("bearer" = [])),
+    request_body = DiscoverClickUpRequest,
+    responses(
+        (status = 200, body = ClickUpDiscoveryDto),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails)
+    )
+)]
+pub async fn discover_clickup(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    _user: AuthUser,
+    ApiJson(body): ApiJson<DiscoverClickUpRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(connectors) = state.connectors() else {
+        return connectors_unavailable(instance);
+    };
+    match connectors.discover_clickup(&body.api_token).await {
+        Ok(discovery) => Json(ClickUpDiscoveryDto {
+            teams: discovery
+                .teams
+                .into_iter()
+                .map(|team| ClickUpTeamDto {
+                    id: team.id,
+                    name: team.name,
+                })
+                .collect(),
+            lists: discovery
+                .lists
+                .into_iter()
+                .map(|list| ClickUpListDto {
+                    id: list.id,
+                    name: list.name,
+                    team_id: list.team_id,
+                    space_name: list.space_name,
+                })
+                .collect(),
+        })
+        .into_response(),
+        Err(error) => connector_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/connectors/clickup/oauth/start` (A5/A9): returns the
+/// ClickUp consent URL bound to a user-scoped CSRF state.
+#[utoipa::path(
+    post,
+    tag = "Connectors",
+    operation_id = "start_clickup_oauth",
+    path = "/api/v1/connectors/clickup/oauth/start",
+    security(("bearer" = [])),
+    request_body = ClickUpOAuthStartRequest,
+    responses(
+        (status = 200, body = ClickUpOAuthStartDto),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails)
+    )
+)]
+pub async fn start_clickup_oauth(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    ApiJson(body): ApiJson<ClickUpOAuthStartRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(connectors) = state.connectors() else {
+        return connectors_unavailable(instance);
+    };
+    match connectors
+        .start_clickup_oauth(user.user_id, &body.redirect_uri)
+        .await
+    {
+        Ok(start) => Json(ClickUpOAuthStartDto {
+            url: start.url,
+            state: start.state,
+            expires_at: start.expires_at,
+        })
+        .into_response(),
+        Err(error) => connector_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/connectors/clickup/oauth/callback` (A9): finishes the OAuth
+/// flow from the browser redirect. The user is identified by the signed
+/// state prefix and verified by the service; no bearer header is required.
+#[utoipa::path(
+    get,
+    tag = "Connectors",
+    operation_id = "complete_clickup_oauth_get",
+    path = "/api/v1/connectors/clickup/oauth/callback",
+    params(
+        ("code" = String, Query, description = "Authorization code"),
+        ("state" = String, Query, description = "State issued by /oauth/start"),
+        ("workspace_tag" = String, Query, description = "Isolated workspace tag"),
+        ("pillar_key" = String, Query, description = "Pillar key"),
+        ("team_id" = String, Query, description = "ClickUp team id"),
+        ("list_ids" = String, Query, description = "Comma-separated ClickUp list ids"),
+        ("webhook_base_url" = String, Query, description = "Public webhook base URL"),
+        ("display_name" = Option<String>, Query, description = "Optional workspace label"),
+        ("team_name" = Option<String>, Query, description = "Optional team name")
+    ),
+    responses(
+        (status = 201, body = WorkspaceDto),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails)
+    )
+)]
+pub async fn clickup_oauth_callback_get(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    Query(query): Query<ClickUpOAuthCallbackQuery>,
+) -> Response {
+    let list_ids = query
+        .list_ids
+        .split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    finish_clickup_oauth(
+        state,
+        &uri,
+        &query.code,
+        &query.state,
+        &query.workspace_tag,
+        &query.pillar_key,
+        &query.team_id,
+        list_ids,
+        &query.webhook_base_url,
+        query.display_name.as_deref(),
+        query.team_name.as_deref(),
+    )
+    .await
+}
+
+/// `POST /api/v1/connectors/clickup/oauth/callback` (A9): JSON variant of the
+/// callback for SPA clients.
+#[utoipa::path(
+    post,
+    tag = "Connectors",
+    operation_id = "complete_clickup_oauth_post",
+    path = "/api/v1/connectors/clickup/oauth/callback",
+    request_body = ClickUpOAuthCallbackRequest,
+    responses(
+        (status = 201, body = WorkspaceDto),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails)
+    )
+)]
+pub async fn clickup_oauth_callback_post(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    ApiJson(body): ApiJson<ClickUpOAuthCallbackRequest>,
+) -> Response {
+    finish_clickup_oauth(
+        state,
+        &uri,
+        &body.code,
+        &body.state,
+        &body.workspace_tag,
+        &body.pillar_key,
+        &body.team_id,
+        body.list_ids,
+        &body.webhook_base_url,
+        body.display_name.as_deref(),
+        body.team_name.as_deref(),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn finish_clickup_oauth(
+    state: AppState,
+    uri: &axum::http::Uri,
+    code: &str,
+    state_token: &str,
+    workspace_tag: &str,
+    pillar_key: &str,
+    team_id: &str,
+    list_ids: Vec<String>,
+    webhook_base_url: &str,
+    display_name: Option<&str>,
+    team_name: Option<&str>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(connectors) = state.connectors() else {
+        return connectors_unavailable(instance);
+    };
+    let Some(user_id) = state_user_id(state_token) else {
+        return invalid_request(instance, "oauth state is invalid");
+    };
+    let workspace_tag = match WorkspaceTag::parse(workspace_tag) {
+        Ok(tag) => tag,
+        Err(error) => return invalid_request(instance, error.to_string()),
+    };
+    let Some(pillar_key) = PillarKey::parse(pillar_key) else {
+        return invalid_request(instance, format!("unknown pillar_key '{pillar_key}'"));
+    };
+    let selection = ClickUpConnectSelection {
+        workspace_tag,
+        pillar_key,
+        team_id: team_id.to_owned(),
+        list_ids,
+        webhook_base_url: webhook_base_url.to_owned(),
+        display_name: display_name.map(str::to_owned),
+        team_name: team_name.map(str::to_owned),
+    };
+    match connectors
+        .complete_clickup_oauth(user_id, selection, code, state_token)
+        .await
+    {
+        Ok(summary) => (StatusCode::CREATED, Json(WorkspaceDto::from(summary))).into_response(),
+        Err(error) => connector_problem(&error, instance),
+    }
+}
+
+fn state_user_id(state_token: &str) -> Option<Uuid> {
+    let (prefix, suffix) = state_token.trim().split_once(':')?;
+    if suffix.trim().is_empty() {
+        return None;
+    }
+    Uuid::parse_str(prefix).ok()
 }

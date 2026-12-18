@@ -490,6 +490,13 @@ async fn external_task_repo_upsert_dedup_and_tenancy() {
         title: "One".to_owned(),
         due_at: None,
         status: "open".to_owned(),
+        priority: None,
+        list_name: None,
+        url: None,
+        description: None,
+        assignee_name: None,
+        completed_at: None,
+        parent_id: None,
     };
     let UpsertOutcome::Inserted(task_id) = repo.upsert(user_a, &task).await.unwrap() else {
         panic!("first upsert must insert");
@@ -923,6 +930,8 @@ async fn sync_jobs_run_through_apalis_and_ingest_once() {
         cursors: cursor_store,
         webhooks: Arc::new(ClickUpWebhookCodec),
         clock: Arc::new(SystemClock),
+        discovery: None,
+        oauth: None,
     }));
 
     let summary = service

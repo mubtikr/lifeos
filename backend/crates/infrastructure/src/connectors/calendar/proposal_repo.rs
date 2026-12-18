@@ -69,6 +69,43 @@ impl CalendarProposalRepository for PgCalendarProposalRepository {
         }))
     }
 
+    async fn list_window(
+        &self,
+        user_id: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<Vec<CalendarProposal>, CalendarServiceError> {
+        let rows = sqlx::query_as::<_, ProposalRow>(
+            "SELECT id, user_id, source_module, title, proposed_start, proposed_end, \
+                    rationale, status, external_event_id, lifeos_event_id \
+             FROM calendar_proposals \
+             WHERE user_id = $1 AND status <> 'dismissed' \
+               AND proposed_start < $3 AND proposed_end > $2 \
+             ORDER BY proposed_start ASC, id ASC LIMIT 500",
+        )
+        .bind(user_id)
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
+        Ok(rows
+            .into_iter()
+            .map(|row| CalendarProposal {
+                id: row.id,
+                user_id: row.user_id,
+                source_module: row.source_module,
+                title: row.title,
+                proposed_start: row.proposed_start,
+                proposed_end: row.proposed_end,
+                rationale: row.rationale,
+                status: row.status,
+                external_event_id: row.external_event_id,
+                lifeos_event_id: row.lifeos_event_id,
+            })
+            .collect())
+    }
+
     async fn stamp_external_event(
         &self,
         user_id: Uuid,

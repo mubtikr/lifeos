@@ -2,6 +2,7 @@
 //! Doc 06 §2.2 hexagonal boundaries).
 
 use async_trait::async_trait;
+use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::ai_orchestrator::cards::CoachCard;
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
 use lifeos_domain::ai_orchestrator::model::ModelTier;
@@ -9,7 +10,7 @@ use lifeos_domain::ai_orchestrator::quota::{QuotaPurpose, QuotaWindow};
 use lifeos_domain::ai_orchestrator::tool::ToolDefinition;
 use uuid::Uuid;
 
-use super::briefing::WeeklyReviewRecord;
+use super::briefing::{BriefingRecord, WeeklyReviewRecord};
 
 /// Role of one chat message sent to the gateway.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,6 +142,31 @@ pub trait QuotaLedger: Send + Sync {
         &self,
         user_id: Uuid,
     ) -> Result<Option<WeeklyReviewRecord>, AiOrchestratorError>;
+
+    /// Cached Morning Briefing for `date`, when one was generated.
+    async fn cached_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<BriefingRecord>, AiOrchestratorError>;
+
+    /// Upserts the daily Morning Briefing for `date`; returns `updated_at`.
+    async fn save_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        message: &str,
+        cards: &[CoachCard],
+    ) -> Result<DateTime<Utc>, AiOrchestratorError>;
+
+    /// Estimated seconds until `window` frees capacity for `user_id`, when
+    /// the ledger can estimate it (used by the deferred weekly-review
+    /// contract).
+    async fn retry_after_seconds(
+        &self,
+        user_id: Uuid,
+        window: QuotaWindow,
+    ) -> Result<Option<i64>, AiOrchestratorError>;
 }
 
 /// Goal-scoped tool registry: Phase 5 tools plug in by implementing

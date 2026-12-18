@@ -22,8 +22,9 @@ use crate::auth::AuthUser;
 use crate::spiritual_relations::dto::{
     CadenceEntryDto, CreateRelationshipRequest, FloorCheckResponse, InteractionDto,
     LogInteractionRequest, LogPrayerRequest, LogPrayerResponse, PrayerAnalyticsQuery,
-    PrayerAnalyticsResponse, PrayerLogDto, PrayerRangeQuery, RelationshipDto, TinyHabitPresetDto,
-    UpdateRelationshipRequest, ZakatHawlQuery, ZakatHawlResponse,
+    PrayerAnalyticsResponse, PrayerLogDto, PrayerRangeQuery, PrayerSummaryResponse,
+    RelationshipDto, TinyHabitPresetDto, UpdateRelationshipRequest, ZakatHawlQuery,
+    ZakatHawlResponse,
 };
 use crate::spiritual_relations::error::{spiritual_problem, spiritual_unavailable};
 use crate::AppState;
@@ -35,6 +36,7 @@ pub fn spiritual_relations_routes() -> Router<AppState> {
             "/spiritual/prayer-logs",
             get(list_prayer_logs).post(log_prayer),
         )
+        .route("/spiritual/prayer-logs/summary", get(prayer_logs_summary))
         .route("/spiritual/prayer-analytics", get(prayer_analytics))
         .route("/spiritual/deen/tiny-habits", get(tiny_habits))
         .route(
@@ -215,6 +217,53 @@ pub async fn list_prayer_logs(
     };
     match service.prayer_range(user.user_id, from, to).await {
         Ok(logs) => Json(logs.iter().map(PrayerLogDto::from).collect::<Vec<_>>()).into_response(),
+        Err(error) => spiritual_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/spiritual/prayer-logs/summary`: performed/missed totals per
+/// prayer over `[from, to]` (latest log per day wins; defaults: last 30 days
+/// ending today UTC).
+#[utoipa::path(
+    get,
+    tag = "Spiritual",
+    operation_id = "prayer_logs_summary",
+    path = "/api/v1/spiritual/prayer-logs/summary",
+    security(("bearer" = [])),
+    params(PrayerRangeQuery),
+    responses(
+        (status = 200, body = PrayerSummaryResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn prayer_logs_summary(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(query): Query<PrayerRangeQuery>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.spiritual_relations() else {
+        return spiritual_unavailable(instance);
+    };
+    let today = Utc::now().date_naive();
+    let to = match query.to.as_deref() {
+        Some(raw) => match parse_date(raw, "to") {
+            Ok(date) => date,
+            Err(error) => return spiritual_problem(&error, instance),
+        },
+        None => today,
+    };
+    let from = match query.from.as_deref() {
+        Some(raw) => match parse_date(raw, "from") {
+            Ok(date) => date,
+            Err(error) => return spiritual_problem(&error, instance),
+        },
+        None => to - Duration::days(29),
+    };
+    match service.prayer_summary(user.user_id, from, to).await {
+        Ok(summary) => Json(PrayerSummaryResponse::from(&summary)).into_response(),
         Err(error) => spiritual_problem(&error, instance),
     }
 }

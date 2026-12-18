@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use lifeos_domain::ai_orchestrator::cards::CoachMessage;
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
 use lifeos_domain::ai_orchestrator::model::{validate_model, ModelTier, DEFAULT_SYSTEM2_MODEL};
@@ -15,10 +15,22 @@ use lifeos_domain::ai_orchestrator::redaction::redact_prompt;
 use uuid::Uuid;
 
 use super::briefing::{
-    morning_briefing_prompt, week_start_for, weekly_review_prompt, WeeklyReviewOutcome,
-    WeeklyReviewRecord, COACH_SYSTEM_PROMPT,
+    morning_briefing_prompt, week_start_for, weekly_review_prompt, BriefingRecord,
+    DeferredWeeklyReview, WeeklyReviewOutcome, WeeklyReviewRecord, COACH_SYSTEM_PROMPT,
 };
 use super::ports::{QuotaLedger, System2Gateway, System2Message, System2Request, ToolRegistry};
+
+/// Fallback retry hint when the ledger cannot estimate window release time.
+pub const DEFAULT_DEFERRED_RETRY_SECONDS: i64 = 300;
+
+/// One served Morning Briefing plus whether it came from the daily cache.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BriefingView {
+    /// The stored briefing row (freshly generated ones are already saved).
+    pub record: BriefingRecord,
+    /// True when an existing cached row was returned without an LLM call.
+    pub cached: bool,
+}
 
 /// The three collaborators the orchestrator needs.
 pub struct OrchestratorPorts {
@@ -110,8 +122,84 @@ impl OrchestratorService {
         })
     }
 
-    /// Fast-tier Morning Briefing generator (interactive/ritual bucket).
+    /// Fast-tier Morning Briefing generator (interactive/ritual bucket),
+    /// always calling the gateway without consulting the daily cache.
     pub async fn morning_briefing(
+        &self,
+        user_id: Uuid,
+        display_name: Option<&str>,
+    ) -> Result<CoachMessage, AiOrchestratorError> {
+        self.generate_briefing(user_id, display_name).await
+    }
+
+    /// Cached daily Morning Briefing: returns the stored row when present,
+    /// otherwise generates and caches one for `date` (defaults to `now`'s UTC
+    /// day; future dates are rejected).
+    pub async fn daily_briefing(
+        &self,
+        user_id: Uuid,
+        date: Option<NaiveDate>,
+        display_name: Option<&str>,
+        now: DateTime<Utc>,
+    ) -> Result<BriefingView, AiOrchestratorError> {
+        let resolved = resolve_briefing_date(date, now)?;
+        if let Some(record) = self.ports.ledger.cached_briefing(user_id, resolved).await? {
+            return Ok(BriefingView {
+                record,
+                cached: true,
+            });
+        }
+        self.generate_and_save_briefing(user_id, resolved, display_name)
+            .await
+    }
+
+    /// Forces regeneration of the daily Morning Briefing and overwrites the
+    /// cached row for `date`.
+    pub async fn refresh_briefing(
+        &self,
+        user_id: Uuid,
+        date: Option<NaiveDate>,
+        display_name: Option<&str>,
+        now: DateTime<Utc>,
+    ) -> Result<BriefingView, AiOrchestratorError> {
+        let resolved = resolve_briefing_date(date, now)?;
+        self.generate_and_save_briefing(user_id, resolved, display_name)
+            .await
+    }
+
+    /// Cached Morning Briefing for `date` without generating one.
+    pub async fn cached_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<BriefingRecord>, AiOrchestratorError> {
+        self.ports.ledger.cached_briefing(user_id, date).await
+    }
+
+    async fn generate_and_save_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        display_name: Option<&str>,
+    ) -> Result<BriefingView, AiOrchestratorError> {
+        let message = self.generate_briefing(user_id, display_name).await?;
+        let updated_at = self
+            .ports
+            .ledger
+            .save_briefing(user_id, date, &message.text, &message.cards)
+            .await?;
+        Ok(BriefingView {
+            record: BriefingRecord {
+                date,
+                message: message.text,
+                cards: message.cards,
+                updated_at,
+            },
+            cached: false,
+        })
+    }
+
+    async fn generate_briefing(
         &self,
         user_id: Uuid,
         display_name: Option<&str>,
@@ -171,7 +259,20 @@ impl OrchestratorService {
             .window_pct(user_id, QuotaWindow::FiveHour)
             .await?;
         if defer_needed(five_hour_pct, QuotaPurpose::WeeklyReview) {
-            return Ok(WeeklyReviewOutcome::Deferred);
+            let retry_after_seconds = self
+                .ports
+                .ledger
+                .retry_after_seconds(user_id, QuotaWindow::FiveHour)
+                .await?
+                .unwrap_or(DEFAULT_DEFERRED_RETRY_SECONDS)
+                .max(0);
+            let resets_at = now + Duration::seconds(retry_after_seconds);
+            return Ok(WeeklyReviewOutcome::Deferred(DeferredWeeklyReview {
+                reason: "5-hour rolling quota is above the 85% deferral threshold".to_owned(),
+                quota_used_pct: five_hour_pct,
+                retry_after_seconds,
+                resets_at: Some(resets_at),
+            }));
         }
         let week_pct = self
             .ports
@@ -349,7 +450,7 @@ impl WeeklyReviewScheduler {
         for user_id in users {
             match self.service.run_weekly_review(*user_id, now).await {
                 Ok(WeeklyReviewOutcome::Completed(_)) => tick.executed += 1,
-                Ok(WeeklyReviewOutcome::Deferred) => tick.deferred += 1,
+                Ok(WeeklyReviewOutcome::Deferred(_)) => tick.deferred += 1,
                 Err(error) => {
                     tick.failed += 1;
                     tracing::warn!(%error, %user_id, "weekly review tick failed for user");
@@ -357,5 +458,19 @@ impl WeeklyReviewScheduler {
             }
         }
         Ok(tick)
+    }
+}
+
+fn resolve_briefing_date(
+    date: Option<NaiveDate>,
+    now: DateTime<Utc>,
+) -> Result<NaiveDate, AiOrchestratorError> {
+    let today = now.date_naive();
+    match date {
+        Some(requested) if requested > today => Err(AiOrchestratorError::InvalidRequest(
+            "the date cannot be in the future".to_owned(),
+        )),
+        Some(requested) => Ok(requested),
+        None => Ok(today),
     }
 }

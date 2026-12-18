@@ -968,3 +968,66 @@ async fn duplicate_logs_for_the_same_prayer_count_once_in_analytics() {
     assert_eq!(analytics.fajr_logged_days, 1);
     assert_eq!(analytics.correlation.paired_days, 0);
 }
+
+#[tokio::test]
+async fn prayer_summary_folds_latest_state_per_day_and_prayer() {
+    let h = harness_with((Decimal::ZERO, Decimal::ZERO), Vec::new());
+    let logs = [
+        (
+            day(2026, 12, 16),
+            PrayerName::Fajr,
+            PrayerLogStatus::Congregation,
+        ),
+        (day(2026, 12, 17), PrayerName::Fajr, PrayerLogStatus::Late),
+        (
+            day(2026, 12, 17),
+            PrayerName::Dhuhr,
+            PrayerLogStatus::Missed,
+        ),
+    ];
+    for (index, (date, prayer_name, status)) in logs.into_iter().enumerate() {
+        h.service
+            .log_prayer(
+                USER,
+                &NewPrayerLog {
+                    date,
+                    prayer_name,
+                    status,
+                    client_event_id: format!("summary-{index}"),
+                },
+            )
+            .await
+            .unwrap();
+    }
+    let summary = h
+        .service
+        .prayer_summary(USER, day(2026, 12, 16), day(2026, 12, 17))
+        .await
+        .unwrap();
+    assert_eq!(summary.total_logs, 3);
+    assert_eq!(summary.performed, 2);
+    assert_eq!(summary.missed, 1);
+    assert_eq!(summary.prayers.len(), 5);
+    let fajr = summary
+        .prayers
+        .iter()
+        .find(|entry| entry.prayer_name == PrayerName::Fajr)
+        .unwrap();
+    assert_eq!(fajr.performed, 2);
+    assert_eq!(fajr.missed, 0);
+    assert_eq!(fajr.latest_status, Some(PrayerLogStatus::Late));
+    assert_eq!(fajr.last_logged_date, Some(day(2026, 12, 17)));
+    let dhuhr = summary
+        .prayers
+        .iter()
+        .find(|entry| entry.prayer_name == PrayerName::Dhuhr)
+        .unwrap();
+    assert_eq!(dhuhr.performed, 0);
+    assert_eq!(dhuhr.missed, 1);
+    assert_eq!(dhuhr.latest_status, Some(PrayerLogStatus::Missed));
+    assert!(h
+        .service
+        .prayer_summary(USER, day(2026, 12, 17), day(2026, 12, 16))
+        .await
+        .is_err());
+}
