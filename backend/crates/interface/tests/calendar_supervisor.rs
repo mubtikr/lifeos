@@ -402,6 +402,16 @@ async fn setup() -> Harness {
         provider: Arc::clone(&provider),
         oauth,
         registrations,
+        oauth_states: Arc::new(
+            lifeos_infrastructure::connectors::calendar::PgCalendarOAuthStateStore::new(
+                pool.clone(),
+            ),
+        ),
+        connections: Arc::new(
+            lifeos_infrastructure::connectors::calendar::PgCalendarConnectionRepository::new(
+                pool.clone(),
+            ),
+        ),
         proposals: Arc::new(PgCalendarProposalRepository::new(pool.clone())),
         vault,
         clock: Arc::clone(&clock),

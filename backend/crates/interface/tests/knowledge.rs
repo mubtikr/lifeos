@@ -24,7 +24,7 @@ use lifeos_application::health_habits::HabitService;
 use lifeos_application::knowledge::events::KnowledgeEvent;
 use lifeos_application::knowledge::ports::{
     CatalogResearchQueue, KnowledgeEventPublisher, NewCatalogItem, NewSubscription, SearchHit,
-    SearchProvider, SubscriptionRepository,
+    SearchOutcome, SearchProvider, SubscriptionRepository,
 };
 use lifeos_application::knowledge::{KnowledgePorts, KnowledgeService};
 use lifeos_domain::finance::money::Currency;
@@ -135,17 +135,47 @@ fn auth_service(pool: &PgPool) -> Arc<AuthService> {
 struct StubSearch {
     calls: AtomicUsize,
     paid_hits: Vec<SearchHit>,
+    free_hits: Mutex<Vec<SearchHit>>,
+    degraded: std::sync::atomic::AtomicBool,
+    failing: std::sync::atomic::AtomicBool,
+}
+
+impl StubSearch {
+    fn set_free_hits(&self, hits: Vec<SearchHit>) {
+        *self.free_hits.lock().unwrap() = hits;
+    }
+
+    fn set_degraded(&self, degraded: bool) {
+        self.degraded.store(degraded, Ordering::SeqCst);
+    }
+
+    fn set_failing(&self, failing: bool) {
+        self.failing.store(failing, Ordering::SeqCst);
+    }
 }
 
 #[async_trait]
 impl SearchProvider for StubSearch {
     async fn search(&self, query: &str) -> Result<Vec<SearchHit>, KnowledgeError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        if self.failing.load(Ordering::SeqCst) {
+            return Err(KnowledgeError::SearchUnavailable(
+                "stub search provider is offline".to_owned(),
+            ));
+        }
         if query.starts_with("price ") {
             Ok(self.paid_hits.clone())
         } else {
-            Ok(Vec::new())
+            Ok(self.free_hits.lock().unwrap().clone())
         }
+    }
+
+    async fn search_with_status(&self, query: &str) -> Result<SearchOutcome, KnowledgeError> {
+        let hits = self.search(query).await?;
+        Ok(SearchOutcome {
+            hits,
+            degraded: self.degraded.load(Ordering::SeqCst),
+        })
     }
 }
 
@@ -181,6 +211,9 @@ fn build_harness(pool: &PgPool, paid_hits: Vec<SearchHit>) -> KnowledgeHarness {
     let search = Arc::new(StubSearch {
         calls: AtomicUsize::new(0),
         paid_hits,
+        free_hits: Mutex::new(Vec::new()),
+        degraded: std::sync::atomic::AtomicBool::new(false),
+        failing: std::sync::atomic::AtomicBool::new(false),
     });
     let queue: Arc<dyn CatalogResearchQueue> = Arc::new(UnavailableCatalogResearchQueue);
     let service = Arc::new(KnowledgeService::new(KnowledgePorts {
@@ -406,6 +439,8 @@ async fn acquire_research_returns_tier1_and_tier2_with_exact_roi_card() {
                 course_title: "Executive Presence & Persuasion".to_owned(),
                 url: Some("https://almentor.net/course/persuasion".to_owned()),
                 topics: vec!["persuasion".to_owned(), "presence".to_owned()],
+                goal_relevance_score: None,
+                duration_min: None,
             }],
         )
         .await
@@ -509,6 +544,7 @@ async fn unused_subscription_audit_via_daily_runtime_emits_warning_event() {
             user,
             &NewSubscription {
                 primary_category_id: None,
+                provider_url: None,
                 provider_name: "almentor.net".to_owned(),
                 cost: dec("299.0000"),
                 currency: Currency::Egp,
@@ -774,6 +810,857 @@ async fn waterfall_tier4_reports_paid_option_and_budget_flag_over_http() {
     assert_eq!(outcome["budget"]["remaining"], "500.0000");
     assert_eq!(outcome["budget_ok"], true);
     assert!(harness.search.calls.load(Ordering::SeqCst) >= 2);
+}
+
+#[tokio::test]
+async fn acquire_research_structured_outcomes_cover_validation_degraded_no_results_and_outage() {
+    let (_pg, pool) = start_db().await;
+    let harness = build_harness(&pool, Vec::new());
+    let token = register(&harness.router, "knowledge-outcomes@example.com").await;
+
+    for invalid in [json!({"query_topic": ""}), json!({"query_topic": "   "})] {
+        let (status, headers, body) = send(
+            &harness.router,
+            authorized(
+                Method::POST,
+                "/api/v1/knowledge/acquire-research",
+                &token,
+                Some(invalid.clone()),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "blank query: {body}");
+        assert_eq!(
+            headers.get(header::CONTENT_TYPE).unwrap(),
+            "application/problem+json"
+        );
+        assert_eq!(body["code"], "invalid_request");
+    }
+    let too_long = "a".repeat(201);
+    let (status, _, body) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/acquire-research",
+            &token,
+            Some(json!({"query_topic": too_long})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "201 chars: {body}");
+    assert_eq!(body["code"], "invalid_request");
+    assert_eq!(harness.search.calls.load(Ordering::SeqCst), 0);
+
+    harness.search.set_free_hits(vec![SearchHit {
+        title: "Free Pricing Guide".to_owned(),
+        url: "https://free.example/pricing-guide".to_owned(),
+        snippet: "A free guide to pricing experiments".to_owned(),
+    }]);
+    harness.search.set_degraded(true);
+    let (status, _, free) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/acquire-research",
+            &token,
+            Some(json!({"query_topic": "learn pricing"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "degraded free result: {free}");
+    Uuid::parse_str(free["recommendation_id"].as_str().unwrap()).unwrap();
+    assert_eq!(free["status"], "resolved");
+    assert_eq!(free["tier_resolved"], "tier_3_free_alternatives");
+    assert_eq!(free["search_degraded"], true);
+    assert_eq!(free["free_option"]["title"], "Free Pricing Guide");
+    assert_eq!(free["candidates"].as_array().unwrap().len(), 1);
+    assert_eq!(free["candidates"][0]["kind"], "free_alternative");
+    assert_eq!(
+        free["candidates"][0]["url"],
+        "https://free.example/pricing-guide"
+    );
+    let skipped: Vec<&str> = free["skipped_tiers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tier| tier["tier"].as_str().unwrap())
+        .collect();
+    assert!(skipped.contains(&"tier_1_owned"));
+    assert!(skipped.contains(&"tier_2_active_subscription"));
+    assert!(skipped.contains(&"tier_4_cheapest_paid"));
+    assert_eq!(harness.search.calls.load(Ordering::SeqCst), 1);
+
+    harness.search.set_free_hits(Vec::new());
+    let (status, _, none) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/acquire-research",
+            &token,
+            Some(json!({"query_topic": "learn pricing"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "no results stays 200: {none}");
+    Uuid::parse_str(none["recommendation_id"].as_str().unwrap()).unwrap();
+    assert_eq!(none["status"], "no_results");
+    assert!(none["tier_resolved"].is_null());
+    assert_eq!(none["resolution_reason"], "no_results");
+    assert_eq!(none["search_degraded"], true);
+    assert!(none["free_option"].is_null());
+    assert!(none["paid_option"].is_null());
+    assert!(none["budget"].is_null());
+    assert!(none["budget_ok"].is_null());
+    assert_eq!(none["candidates"].as_array().unwrap().len(), 0);
+    assert_eq!(none["skipped_tiers"].as_array().unwrap().len(), 4);
+    assert_eq!(none["skipped_tiers"][3]["tier"], "tier_4_cheapest_paid");
+    assert_eq!(none["skipped_tiers"][3]["reason"], "no_paid_results");
+
+    harness.search.set_failing(true);
+    let (status, headers, outage) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/acquire-research",
+            &token,
+            Some(json!({"query_topic": "learn pricing"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "outage: {outage}");
+    assert_eq!(
+        headers.get(header::CONTENT_TYPE).unwrap(),
+        "application/problem+json"
+    );
+    assert_eq!(outage["code"], "search_unavailable");
+    assert!(outage["title"].is_string());
+}
+
+#[tokio::test]
+async fn knowledge_items_cover_enrichment_filters_cursor_detail_chunks_progress_and_tenancy() {
+    let (_pg, pool) = start_db().await;
+    let harness = build_harness(&pool, Vec::new());
+    let token = register(&harness.router, "knowledge-items@example.com").await;
+    let other_token = register(&harness.router, "knowledge-items-other@example.com").await;
+    let user = user_id_by_email(&pool, "knowledge-items@example.com").await;
+    let pillar_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO life_pillars (user_id, pillar_key) VALUES ($1::uuid, 'growth') RETURNING id",
+    )
+    .bind(user)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let category_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO life_categories (user_id, pillar_id, name, slug) \
+         VALUES ($1::uuid, $2, 'Pricing', 'pricing') RETURNING id",
+    )
+    .bind(user)
+    .bind(pillar_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+
+    let (status, _, full) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/items",
+            &token,
+            Some(json!({
+                "primary_category_id": category_id,
+                "item_type": "book",
+                "title": "Pricing Strategy",
+                "topics": ["pricing", "b2b"],
+                "progress_pct": "25",
+                "isbn": "9781234567890",
+                "url": "https://books.example/pricing",
+                "author": "Jane Author",
+                "total_pages": 320,
+                "estimated_hours": "8.5",
+                "cover_url": "https://cdn.example/cover.jpg"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "create enriched item: {full}");
+    let first_id = full["id"].as_str().unwrap().to_owned();
+    assert_eq!(full["category_name"], "Pricing");
+    assert_eq!(full["isbn"], "9781234567890");
+    assert_eq!(full["url"], "https://books.example/pricing");
+    assert_eq!(full["author"], "Jane Author");
+    assert_eq!(full["total_pages"], 320);
+    assert_eq!(dec(full["estimated_hours"].as_str().unwrap()), dec("8.5"));
+    assert_eq!(full["cover_url"], "https://cdn.example/cover.jpg");
+    assert_eq!(dec(full["progress_pct"].as_str().unwrap()), dec("25"));
+    assert_eq!(full["chunks_count"], 0);
+    assert_eq!(full["experiments_count"], 0);
+
+    let (status, _, alpha) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/items",
+            &token,
+            Some(json!({
+                "item_type": "course",
+                "title": "Alpha Course",
+                "topics": ["persuasion"],
+                "progress_pct": "80",
+                "author": "Other Author"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "second item: {alpha}");
+    let alpha_id = alpha["id"].as_str().unwrap().to_owned();
+    let (status, _, beta) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/items",
+            &token,
+            Some(json!({
+                "item_type": "book",
+                "title": "Beta Book",
+                "topics": ["habits"],
+                "progress_pct": "10"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "third item: {beta}");
+    let beta_id = beta["id"].as_str().unwrap().to_owned();
+
+    let (status, _, page_one) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            "/api/v1/knowledge/items?sort=title&limit=2",
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "page one: {page_one}");
+    let items = page_one["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["title"], "Alpha Course");
+    assert_eq!(items[1]["title"], "Beta Book");
+    let cursor = page_one["next_cursor"].as_str().unwrap().to_owned();
+    let (status, _, page_two) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items?sort=title&limit=2&cursor={cursor}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "page two: {page_two}");
+    let items = page_two["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["title"], "Pricing Strategy");
+    assert!(page_two["next_cursor"].is_null());
+
+    let (status, _, searched) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            "/api/v1/knowledge/items?q=other%20author",
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "q filter: {searched}");
+    assert_eq!(searched["items"].as_array().unwrap().len(), 1);
+    assert_eq!(searched["items"][0]["id"], alpha_id);
+    let (status, _, by_isbn) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            "/api/v1/knowledge/items?q=9781234567890",
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "isbn search: {by_isbn}");
+    assert_eq!(by_isbn["items"][0]["id"], first_id);
+    let (status, _, categorized) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items?primary_category_id={category_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "category filter: {categorized}");
+    assert_eq!(categorized["items"].as_array().unwrap().len(), 1);
+    assert_eq!(categorized["items"][0]["id"], first_id);
+    let (status, _, by_progress) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            "/api/v1/knowledge/items?sort=progress&limit=10",
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(by_progress["items"][0]["id"], alpha_id);
+
+    for invalid_uri in [
+        "/api/v1/knowledge/items?sort=unknown",
+        "/api/v1/knowledge/items?limit=0",
+        "/api/v1/knowledge/items?limit=101",
+        "/api/v1/knowledge/items?limit=abc",
+        "/api/v1/knowledge/items?cursor=not-a-cursor",
+        "/api/v1/knowledge/items?item_type=podcast",
+    ] {
+        let (status, _, body) = send(
+            &harness.router,
+            authorized(Method::GET, invalid_uri, &token, None),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{invalid_uri}: {body}");
+        assert_eq!(body["code"], "invalid_request");
+    }
+
+    let (status, _, detail) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items/{first_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "detail: {detail}");
+    assert_eq!(detail["category_name"], "Pricing");
+    assert_eq!(detail["chunks"].as_array().unwrap().len(), 0);
+    assert_eq!(detail["chunks_count"], 0);
+    let (status, _, chunk) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            &format!("/api/v1/knowledge/items/{first_id}/chunks"),
+            &token,
+            Some(json!({"content": "Chapter 2: anchor prices with tiered packages"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "chunk: {chunk}");
+    let (status, _, chunks) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items/{first_id}/chunks"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "chunks: {chunks}");
+    assert_eq!(chunks.as_array().unwrap().len(), 1);
+    assert_eq!(
+        chunks[0]["content"],
+        "Chapter 2: anchor prices with tiered packages"
+    );
+    let (status, _, experiment) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/experiments",
+            &token,
+            Some(json!({
+                "knowledge_item_id": first_id,
+                "target": "seven_day_experiment",
+                "title": "Test a tiered package"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "experiment: {experiment}");
+    let (status, _, detail) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items/{first_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(detail["chunks_count"], 1);
+    assert_eq!(detail["experiments_count"], 1);
+    assert_eq!(detail["chunks"].as_array().unwrap().len(), 1);
+
+    let (status, _, patched) = send(
+        &harness.router,
+        authorized(
+            Method::PATCH,
+            &format!("/api/v1/knowledge/items/{first_id}"),
+            &token,
+            Some(json!({
+                "progress_pct": "60",
+                "isbn": null,
+                "current_chapter": "Chapter 3"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "patch progress: {patched}");
+    assert_eq!(dec(patched["progress_pct"].as_str().unwrap()), dec("60"));
+    assert!(patched["isbn"].is_null());
+    assert_eq!(patched["current_chapter"], "Chapter 3");
+    assert_eq!(patched["author"], "Jane Author");
+    for invalid_patch in [
+        json!({"progress_pct": "150"}),
+        json!({"progress_pct": "-1"}),
+        json!({"isbn": "123"}),
+        json!({"url": "ftp://bad.example"}),
+        json!({"total_pages": 0}),
+    ] {
+        let (status, _, body) = send(
+            &harness.router,
+            authorized(
+                Method::PATCH,
+                &format!("/api/v1/knowledge/items/{first_id}"),
+                &token,
+                Some(invalid_patch.clone()),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{invalid_patch}: {body}");
+        assert_eq!(body["code"], "invalid_request");
+    }
+
+    let (status, _, body) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items/{first_id}"),
+            &other_token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "cross-tenant get: {body}");
+    assert_eq!(body["code"], "not_found");
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::PATCH,
+            &format!("/api/v1/knowledge/items/{first_id}"),
+            &other_token,
+            Some(json!({"progress_pct": "90"})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items/{first_id}/chunks"),
+            &other_token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::DELETE,
+            &format!("/api/v1/knowledge/items/{first_id}"),
+            &other_token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _, other_list) = send(
+        &harness.router,
+        authorized(Method::GET, "/api/v1/knowledge/items", &other_token, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(other_list["items"].as_array().unwrap().len(), 0);
+
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::DELETE,
+            &format!("/api/v1/knowledge/items/{beta_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _, gone) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/items/{beta_id}"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "deleted item: {gone}");
+}
+
+#[tokio::test]
+async fn subscriptions_sync_patch_catalog_and_retry_cover_contract_fields() {
+    let (_pg, pool) = start_db().await;
+    let harness = build_harness(&pool, Vec::new());
+    let token = register(&harness.router, "knowledge-subs@example.com").await;
+    let other_token = register(&harness.router, "knowledge-subs-other@example.com").await;
+    let user = user_id_by_email(&pool, "knowledge-subs@example.com").await;
+    let account_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO accounts (user_id, name, account_type, currency, balance) \
+         VALUES ($1::uuid, 'Wallet', 'cash', 'EGP', 5000) RETURNING id",
+    )
+    .bind(user)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    for (index, key) in ["sync-tx-1", "sync-tx-2"].into_iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO transactions \
+             (user_id, account_id, direction, amount, currency, merchant, idempotency_key) \
+             VALUES ($1::uuid, $2, 'debit', 299.0000, 'EGP', 'almentor.net', $3)",
+        )
+        .bind(user)
+        .bind(account_id)
+        .bind(key)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let _ = index;
+    }
+
+    let (status, _, synced) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/subscriptions/sync",
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "sync: {synced}");
+    assert_eq!(synced["detected"], 1);
+    assert_eq!(synced["created"], 1);
+    let (status, _, synced_again) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            "/api/v1/knowledge/subscriptions/sync",
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(synced_again["detected"], 1);
+    assert_eq!(synced_again["created"], 0, "sync must be idempotent");
+
+    let (status, _, listed) = send(
+        &harness.router,
+        authorized(Method::GET, "/api/v1/knowledge/subscriptions", &token, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "list subscriptions: {listed}");
+    let rows = listed.as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    let subscription = &rows[0]["subscription"];
+    let subscription_id = subscription["id"].as_str().unwrap().to_owned();
+    assert_eq!(rows[0]["catalog_items"], 0);
+    assert_eq!(subscription["provider_name"], "almentor.net");
+    assert_eq!(subscription["provider_url"], "https://almentor.net");
+    assert_eq!(dec(subscription["cost"].as_str().unwrap()), dec("299"));
+    assert_eq!(subscription["currency"], "EGP");
+    assert_eq!(subscription["billing_cycle"], "monthly");
+    assert_eq!(subscription["usage_source"], "estimated");
+    assert_eq!(subscription["catalog_status"], "pending");
+    assert!(subscription["catalog_indexed_at"].is_null());
+    assert!(subscription["last_synced_at"].is_string());
+    assert_eq!(subscription["active"], true);
+
+    harness
+        .service
+        .run_renewal_audit(user, Utc::now().date_naive())
+        .await
+        .unwrap();
+    let (status, _, listed) = send(
+        &harness.router,
+        authorized(Method::GET, "/api/v1/knowledge/subscriptions", &token, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        listed[0]["subscription"]["usage_source"], "telemetry",
+        "audit syncs usage provenance"
+    );
+    assert_eq!(
+        dec(listed[0]["subscription"]["last_30d_usage_min"]
+            .as_str()
+            .unwrap()),
+        Decimal::ZERO
+    );
+
+    harness.search.set_free_hits(vec![
+        SearchHit {
+            title: "Pricing Foundations".to_owned(),
+            url: "https://almentor.net/course/pricing-foundations".to_owned(),
+            snippet: "Pricing fundamentals course".to_owned(),
+        },
+        SearchHit {
+            title: "Negotiation Basics".to_owned(),
+            url: "https://almentor.net/course/negotiation-basics".to_owned(),
+            snippet: "Negotiation basics course".to_owned(),
+        },
+    ]);
+    let indexed = harness
+        .service
+        .research_subscription_catalog(user, Uuid::parse_str(&subscription_id).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(indexed, 2);
+
+    let (status, _, listed) = send(
+        &harness.router,
+        authorized(Method::GET, "/api/v1/knowledge/subscriptions", &token, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed[0]["catalog_items"], 2);
+    assert_eq!(listed[0]["subscription"]["catalog_status"], "indexed");
+    assert!(listed[0]["subscription"]["catalog_indexed_at"].is_string());
+    assert!(listed[0]["subscription"]["last_synced_at"].is_string());
+
+    sqlx::query(
+        "UPDATE subscription_catalog_items \
+         SET duration_min = 45, indexed_at = NOW() - INTERVAL '10 days' \
+         WHERE user_id = $1::uuid AND subscription_id = $2",
+    )
+    .bind(user)
+    .bind(Uuid::parse_str(&subscription_id).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (status, _, catalog) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}/catalog"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "catalog: {catalog}");
+    let catalog_rows = catalog.as_array().unwrap();
+    assert_eq!(catalog_rows.len(), 2);
+    for row in catalog_rows {
+        assert_eq!(row["course_title"].as_str().is_some(), true);
+        assert!(row["url"].is_string());
+        assert!(row["topics"].is_array());
+        assert!(
+            dec(row["goal_relevance_score"].as_str().unwrap()) >= Decimal::ZERO,
+            "catalog research stores goal relevance: {row}"
+        );
+        assert_eq!(row["duration_min"], 45);
+        assert!(row["indexed_at"].is_string());
+        assert_eq!(row["provider_url"], "https://almentor.net");
+        assert_eq!(row["is_stale"], true);
+    }
+    sqlx::query(
+        "UPDATE subscription_catalog_items \
+         SET indexed_at = NOW() \
+         WHERE user_id = $1::uuid AND subscription_id = $2",
+    )
+    .bind(user)
+    .bind(Uuid::parse_str(&subscription_id).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (status, _, catalog) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}/catalog"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(catalog[0]["is_stale"], false);
+
+    let (status, _, patched) = send(
+        &harness.router,
+        authorized(
+            Method::PATCH,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}"),
+            &token,
+            Some(json!({
+                "provider_name": "coursera.org",
+                "cost": "199.5",
+                "currency": "USD",
+                "billing_cycle": "yearly",
+                "next_renewal_date": "2027-01-15"
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "patch subscription: {patched}");
+    assert_eq!(patched["provider_name"], "coursera.org");
+    assert_eq!(patched["provider_url"], "https://coursera.org");
+    assert_eq!(dec(patched["cost"].as_str().unwrap()), dec("199.5"));
+    assert_eq!(patched["currency"], "USD");
+    assert_eq!(patched["billing_cycle"], "yearly");
+    assert_eq!(patched["next_renewal_date"], "2027-01-15");
+    assert_eq!(patched["active"], true);
+    let (status, _, catalog) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}/catalog"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(catalog[0]["provider_url"], "https://coursera.org");
+
+    for invalid_patch in [
+        json!({"cost": "-5"}),
+        json!({"billing_cycle": "daily"}),
+        json!({"next_renewal_date": "15-01-2027"}),
+    ] {
+        let (status, _, body) = send(
+            &harness.router,
+            authorized(
+                Method::PATCH,
+                &format!("/api/v1/knowledge/subscriptions/{subscription_id}"),
+                &token,
+                Some(invalid_patch.clone()),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{invalid_patch}: {body}");
+        assert_eq!(body["code"], "invalid_request");
+    }
+
+    let (status, _, body) = send(
+        &harness.router,
+        authorized(
+            Method::PATCH,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}"),
+            &other_token,
+            Some(json!({"active": false})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "cross-tenant patch: {body}");
+    assert_eq!(body["code"], "not_found");
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::GET,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}/catalog"),
+            &other_token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}/catalog/retry"),
+            &other_token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    sqlx::query(
+        "UPDATE subscriptions SET catalog_status = 'failed', updated_at = NOW() \
+         WHERE user_id = $1::uuid AND id = $2",
+    )
+    .bind(user)
+    .bind(Uuid::parse_str(&subscription_id).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}/catalog/retry"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    let (status, _, listed) = send(
+        &harness.router,
+        authorized(Method::GET, "/api/v1/knowledge/subscriptions", &token, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed[0]["subscription"]["catalog_status"], "pending");
+    assert!(listed[0]["subscription"]["catalog_indexed_at"].is_null());
+
+    let (status, _, canceled) = send(
+        &harness.router,
+        authorized(
+            Method::PATCH,
+            &format!("/api/v1/knowledge/subscriptions/{subscription_id}"),
+            &token,
+            Some(json!({"active": false})),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "cancel subscription: {canceled}");
+    assert_eq!(canceled["active"], false);
+    let (status, _, listed) = send(
+        &harness.router,
+        authorized(Method::GET, "/api/v1/knowledge/subscriptions", &token, None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed[0]["subscription"]["active"], false);
+
+    let unknown = Uuid::new_v4();
+    let (status, _, _) = send(
+        &harness.router,
+        authorized(
+            Method::POST,
+            &format!("/api/v1/knowledge/subscriptions/{unknown}/catalog/retry"),
+            &token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

@@ -59,6 +59,37 @@ fn store_error(error: impl std::fmt::Display) -> AiOrchestratorError {
 
 #[async_trait]
 impl QuotaLedger for PgQuotaLedger {
+    fn caps(&self) -> QuotaCaps {
+        self.caps
+    }
+
+    async fn window_reset_at(
+        &self,
+        user_id: Uuid,
+        window: QuotaWindow,
+    ) -> Result<Option<DateTime<Utc>>, AiOrchestratorError> {
+        let sql = match window {
+            QuotaWindow::FiveHour => {
+                "SELECT MIN(created_at) + INTERVAL '5 hours' FROM ai_quota_usage \
+                 WHERE user_id = $1 AND created_at > now() - INTERVAL '5 hours'"
+            }
+            QuotaWindow::Week => {
+                "SELECT MIN(created_at) + INTERVAL '7 days' FROM ai_quota_usage \
+                 WHERE user_id = $1 AND created_at > now() - INTERVAL '7 days'"
+            }
+            QuotaWindow::Month => {
+                "SELECT MIN(created_at) + INTERVAL '30 days' FROM ai_quota_usage \
+                 WHERE user_id = $1 AND created_at > now() - INTERVAL '30 days'"
+            }
+        };
+        let reset: Option<DateTime<Utc>> = sqlx::query_scalar(sql)
+            .bind(user_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(store_error)?;
+        Ok(reset)
+    }
+
     async fn record_usage(
         &self,
         user_id: Uuid,

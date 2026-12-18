@@ -33,7 +33,8 @@ use lifeos_application::connectors::TokenVault;
 use lifeos_infrastructure::auth::{Argon2Hasher, Ed25519Issuer, PgAuthStore};
 use lifeos_infrastructure::connectors::calendar::{
     GoogleCalendarConfig, GoogleCalendarDeps, GoogleCalendarProvider, GoogleOAuthConfig,
-    HttpGoogleOAuth, PgCalendarProposalRepository, PgCalendarRegistrationRepository,
+    HttpGoogleOAuth, PgCalendarConnectionRepository, PgCalendarOAuthStateStore,
+    PgCalendarProposalRepository, PgCalendarRegistrationRepository,
 };
 use lifeos_infrastructure::connectors::vault::GOOGLE_CALENDAR_NAME_PREFIX;
 use lifeos_infrastructure::connectors::{AesGcmVault, SystemClock};
@@ -142,6 +143,7 @@ impl GoogleStub {
 fn stub_router(state: Arc<GoogleStub>) -> Router {
     Router::new()
         .route("/token", post(stub_token))
+        .route("/revoke", post(stub_revoke))
         .route("/calendar/v3/freeBusy", post(stub_freebusy))
         .route(
             "/calendar/v3/calendars/primary/events",
@@ -156,8 +158,19 @@ fn stub_router(state: Arc<GoogleStub>) -> Router {
         .with_state(state)
 }
 
-async fn stub_token(body: Bytes) -> Json<Value> {
+/// Unsigned stub ID token carrying `email = stub-user@example.com` so the
+/// email-claim parsing path is exercised end-to-end.
+const STUB_ID_TOKEN: &str = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJlbWFpbCI6InN0dWItdXNlckBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfQ.sig";
+
+async fn stub_token(body: Bytes) -> Response {
     let form = String::from_utf8_lossy(&body);
+    if form.contains("code=bad-code") {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "invalid_grant", "error_description": "Bad Request" })),
+        )
+            .into_response();
+    }
     let refresh_token = if form.contains("grant_type=refresh_token") {
         Value::Null
     } else {
@@ -167,8 +180,20 @@ async fn stub_token(body: Bytes) -> Json<Value> {
         "access_token": "stub-access-token",
         "token_type": "Bearer",
         "expires_in": 3600,
-        "refresh_token": refresh_token
+        "refresh_token": refresh_token,
+        "id_token": STUB_ID_TOKEN
     }))
+    .into_response()
+}
+
+async fn stub_revoke(State(state): State<Arc<GoogleStub>>, body: Bytes) -> StatusCode {
+    state.record("POST", "/revoke");
+    let form = String::from_utf8_lossy(&body);
+    assert!(
+        form.contains("token=stub-refresh-token"),
+        "revocation must send the stored refresh token"
+    );
+    StatusCode::OK
 }
 
 async fn stub_freebusy(State(state): State<Arc<GoogleStub>>) -> Json<Value> {
@@ -436,6 +461,8 @@ async fn setup() -> Harness {
         provider,
         oauth,
         registrations,
+        oauth_states: Arc::new(PgCalendarOAuthStateStore::new(pool.clone())),
+        connections: Arc::new(PgCalendarConnectionRepository::new(pool.clone())),
         proposals: Arc::new(PgCalendarProposalRepository::new(pool.clone())),
         vault,
         clock,
@@ -477,7 +504,16 @@ async fn connect_google(harness: &Harness) {
     let url = auth["url"].as_str().unwrap().to_owned();
     assert!(url.contains("client_id=test-client-id"), "url: {url}");
     let state = auth["state"].as_str().unwrap().to_owned();
-    assert!(state.starts_with(&format!("{}:", harness.user_id)));
+    assert_eq!(state.len(), 64, "high-entropy state must be 64 hex chars");
+    assert!(state.chars().all(|ch| ch.is_ascii_hexdigit()));
+    assert!(
+        !state.contains(&harness.user_id.to_string()),
+        "state must not embed the user id"
+    );
+    assert!(
+        auth["expires_at"].is_string(),
+        "authorize-url must return expires_at"
+    );
 
     let (status, _, body) = send(
         &harness.app,
@@ -496,6 +532,11 @@ async fn connect_google(harness: &Harness) {
         &body,
     );
     assert_eq!(body["connected"], json!(true));
+    assert_eq!(body["email"], json!("stub-user@example.com"));
+    assert_eq!(body["calendar_id"], json!("primary"));
+    assert!(body["connected_at"].is_string());
+    assert_eq!(body["token_expired"], json!(false));
+    assert_eq!(body["last_error"], Value::Null);
 
     let (status, _, status_body) = send(
         &harness.app,
@@ -509,6 +550,8 @@ async fn connect_google(harness: &Harness) {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(status_body["connected"], json!(true));
+    assert_eq!(status_body["email"], json!("stub-user@example.com"));
+    assert_eq!(status_body["calendar_id"], json!("primary"));
 }
 
 async fn seed_proposal(pool: &PgPool, user_id: Uuid, status: &str, title: &str) -> Uuid {
@@ -970,7 +1013,7 @@ async fn busy_window_returns_freebusy_blocks_and_events() {
 #[tokio::test]
 async fn oauth_callback_rejects_mismatched_state() {
     let harness = setup().await;
-    let (status, _, body) = send(
+    let (status, headers, body) = send(
         &harness.app,
         bearer(
             Method::POST,
@@ -981,9 +1024,381 @@ async fn oauth_callback_rejects_mismatched_state() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/problem+json")
+    );
+    assert_eq!(body["code"], json!("invalid_state"));
     evidence(
         "POST /api/v1/connectors/google-calendar/callback (mismatched state)",
         status,
         &body,
     );
+}
+
+fn sha256_hex(value: &str) -> String {
+    use sha2::Digest as _;
+    sha2::Sha256::digest(value.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// Raw request helper for HTML responses (the shared `send` helper expects
+/// JSON, which is not what the browser callback returns).
+async fn send_text(app: &Router, request: Request<Body>) -> (StatusCode, HeaderMap, String) {
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    let headers = response.headers().clone();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    (
+        status,
+        headers,
+        String::from_utf8_lossy(&bytes).into_owned(),
+    )
+}
+
+async fn authorize_state(app: &Router, token: &str) -> String {
+    let (status, _, auth) = send(
+        app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/authorize-url",
+            token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "authorize-url: {auth}");
+    auth["state"].as_str().unwrap().to_owned()
+}
+
+#[tokio::test]
+async fn oauth_state_is_single_use_and_bound_to_user() {
+    let harness = setup().await;
+    let other_token = register_user(&harness.app, "other-oauth@example.com").await;
+
+    // State issued for the first user cannot be redeemed by another user.
+    let state = authorize_state(&harness.app, &harness.token).await;
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::POST,
+            "/api/v1/connectors/google-calendar/callback",
+            &other_token,
+            Some(json!({ "code": "auth-code-1", "state": state })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "cross user: {body}");
+    assert_eq!(body["code"], json!("invalid_state"));
+
+    // The burned state cannot be replayed by its rightful owner either.
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::POST,
+            "/api/v1/connectors/google-calendar/callback",
+            &harness.token,
+            Some(json!({ "code": "auth-code-1", "state": state })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "cross user replay: {body}");
+    assert_eq!(body["code"], json!("invalid_state"));
+
+    // A fresh state works exactly once.
+    let fresh = authorize_state(&harness.app, &harness.token).await;
+    assert_ne!(fresh, state);
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::POST,
+            "/api/v1/connectors/google-calendar/callback",
+            &harness.token,
+            Some(json!({ "code": "auth-code-1", "state": fresh })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "fresh state: {body}");
+    assert_eq!(body["connected"], json!(true));
+
+    let (status, _, replay) = send(
+        &harness.app,
+        bearer(
+            Method::POST,
+            "/api/v1/connectors/google-calendar/callback",
+            &harness.token,
+            Some(json!({ "code": "auth-code-1", "state": fresh })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "replay: {replay}");
+    assert_eq!(replay["code"], json!("invalid_state"));
+
+    // Other user remains disconnected (state was bound to user A only).
+    let (status, _, other_status) = send(
+        &harness.app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/status",
+            &other_token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(other_status["connected"], json!(false));
+}
+
+#[tokio::test]
+async fn oauth_state_expiry_is_reported_as_state_expired() {
+    let harness = setup().await;
+    let state = "expired-state-token-value";
+    sqlx::query(
+        "INSERT INTO google_oauth_states (state_hash, user_id, expires_at, created_at) \
+         VALUES ($1, $2, NOW() - INTERVAL '1 minute', NOW() - INTERVAL '11 minutes')",
+    )
+    .bind(sha256_hex(state))
+    .bind(harness.user_id)
+    .execute(&harness.pool)
+    .await
+    .unwrap();
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::POST,
+            "/api/v1/connectors/google-calendar/callback",
+            &harness.token,
+            Some(json!({ "code": "auth-code-1", "state": state })),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "expired: {body}");
+    assert_eq!(body["code"], json!("state_expired"));
+
+    // Raw state values are never persisted — only their SHA-256 hash.
+    let stored: Vec<String> =
+        sqlx::query_scalar("SELECT state_hash FROM google_oauth_states WHERE user_id = $1")
+            .bind(harness.user_id)
+            .fetch_all(&harness.pool)
+            .await
+            .unwrap();
+    assert!(stored.iter().any(|hash| hash == &sha256_hex(state)));
+    assert!(stored.iter().all(|hash| hash != state));
+}
+
+#[tokio::test]
+async fn browser_callback_get_handles_success_denial_and_exchange_failure() {
+    let harness = setup().await;
+
+    // Error query: access_denied renders a safe HTML page.
+    let (status, headers, html) = send_text(
+        &harness.app,
+        Request::builder()
+            .method(Method::GET)
+            .uri("/api/v1/connectors/google-calendar/callback?error=access_denied&state=whatever")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("text/html; charset=utf-8")
+    );
+    assert!(html.contains("access_denied"), "html: {html}");
+    assert!(html.contains("Google Calendar connection cancelled"));
+    assert!(!html.contains("stub-access-token"));
+
+    // Missing state / missing code errors render safe HTML too.
+    let (status, _, html) = send_text(
+        &harness.app,
+        Request::builder()
+            .method(Method::GET)
+            .uri("/api/v1/connectors/google-calendar/callback?code=abc")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(html.contains("invalid_state"), "html: {html}");
+
+    let state = authorize_state(&harness.app, &harness.token).await;
+    let (status, _, html) = send_text(
+        &harness.app,
+        Request::builder()
+            .method(Method::GET)
+            .uri(format!(
+                "/api/v1/connectors/google-calendar/callback?state={state}"
+            ))
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(html.contains("invalid_request"), "html: {html}");
+
+    // Provider rejection maps to oauth_exchange_failed (502) and stores nothing.
+    let failing_state = authorize_state(&harness.app, &harness.token).await;
+    let (status, _, html) = send_text(
+        &harness.app,
+        Request::builder()
+            .method(Method::GET)
+            .uri(format!(
+                "/api/v1/connectors/google-calendar/callback?code=bad-code&state={failing_state}"
+            ))
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "html: {html}");
+    assert!(html.contains("oauth_exchange_failed"), "html: {html}");
+    let (status, _, status_body) = send(
+        &harness.app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/status",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status_body["connected"], json!(false));
+
+    // Happy path: GET callback completes the connect without any bearer JWT.
+    let browser_state = authorize_state(&harness.app, &harness.token).await;
+    let (status, headers, html) = send_text(
+        &harness.app,
+        Request::builder()
+            .method(Method::GET)
+            .uri(format!(
+                "/api/v1/connectors/google-calendar/callback?code=auth-code-1&state={browser_state}"
+            ))
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "html: {html}");
+    assert_eq!(
+        headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("text/html; charset=utf-8")
+    );
+    assert!(html.contains("Google Calendar connected"));
+    assert!(html.contains("stub-user@example.com"));
+    assert!(!html.contains("stub-access-token"));
+    assert!(!html.contains("stub-refresh-token"));
+
+    let (status, _, status_body) = send(
+        &harness.app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/status",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status_body["connected"], json!(true));
+    assert_eq!(status_body["email"], json!("stub-user@example.com"));
+    assert_eq!(status_body["calendar_id"], json!("primary"));
+}
+
+#[tokio::test]
+async fn disconnect_revokes_tokens_clears_vault_and_status() {
+    let harness = setup().await;
+    connect_google(&harness).await;
+
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::DELETE,
+            "/api/v1/connectors/google-calendar",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "disconnect: {body}");
+    assert_eq!(body["connected"], json!(false));
+    assert_eq!(body["email"], Value::Null);
+    assert_eq!(body["calendar_id"], Value::Null);
+
+    // Best-effort revocation hit the provider with the stored refresh token.
+    assert!(harness
+        .stub
+        .requests()
+        .iter()
+        .any(|(method, path)| method == "POST" && path == "/revoke"));
+
+    // Registration row, connection metadata and vault entries are cleared.
+    let registrations: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM mcp_servers WHERE user_id = $1")
+            .bind(harness.user_id)
+            .fetch_one(&harness.pool)
+            .await
+            .unwrap();
+    assert_eq!(registrations, 0);
+    let connections: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM google_calendar_connections WHERE user_id = $1")
+            .bind(harness.user_id)
+            .fetch_one(&harness.pool)
+            .await
+            .unwrap();
+    assert_eq!(connections, 0);
+    let credentials: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM mcp_servers WHERE user_id = $1 AND auth_encrypted IS NOT NULL",
+    )
+    .bind(harness.user_id)
+    .fetch_one(&harness.pool)
+    .await
+    .unwrap();
+    assert_eq!(credentials, 0);
+
+    let (status, _, status_body) = send(
+        &harness.app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/status",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status_body["connected"], json!(false));
+    assert_eq!(status_body["token_expired"], json!(false));
+
+    // Disconnect is idempotent and requires authentication.
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::DELETE,
+            "/api/v1/connectors/google-calendar",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "second disconnect: {body}");
+    let (status, _, _) = send(
+        &harness.app,
+        Request::builder()
+            .method(Method::DELETE)
+            .uri("/api/v1/connectors/google-calendar")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 }

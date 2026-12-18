@@ -56,4 +56,14 @@ impl CalendarRegistrationRepository for PgCalendarRegistrationRepository {
         .await
         .map_err(|error| CalendarServiceError::store(error.to_string()))
     }
+
+    async fn delete(&self, user_id: Uuid) -> Result<bool, CalendarServiceError> {
+        let result = sqlx::query("DELETE FROM mcp_servers WHERE user_id = $1 AND name = $2")
+            .bind(user_id)
+            .bind(GOOGLE_CALENDAR_REGISTRATION_NAME)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| CalendarServiceError::store(error.to_string()))?;
+        Ok(result.rows_affected() > 0)
+    }
 }

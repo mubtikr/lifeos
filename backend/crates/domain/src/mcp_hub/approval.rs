@@ -68,6 +68,9 @@ impl PendingApproval {
             tool: self.tool.clone(),
             arguments: self.arguments.clone(),
             read_only: false,
+            approval_id: Some(self.id),
+            expires: None,
+            status: Some(crate::mcp_hub::ApprovalStatus::Pending.as_str().to_owned()),
         }
     }
 }

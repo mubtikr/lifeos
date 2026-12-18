@@ -10,7 +10,9 @@ mod tests;
 
 pub use events::KnowledgeEvent;
 pub use service::{
-    AcquisitionOutcome, AuditTickSummary, ConvertExperimentCommand, ConvertExperimentOutcome,
-    CreateItemCommand, KnowledgePorts, KnowledgeService, PaidOption, RegisterSubscriptionCommand,
-    RenewalAuditSummary, RenewalWarning, SubscriptionSummary, SyncSummary, UpdateItemCommand,
+    AcquisitionCandidate, AcquisitionOutcome, AcquisitionStatus, AuditTickSummary,
+    ConvertExperimentCommand, ConvertExperimentOutcome, CreateItemCommand, ItemPage,
+    KnowledgePorts, KnowledgeService, ListItemsCommand, PaidOption, RegisterSubscriptionCommand,
+    RenewalAuditSummary, RenewalWarning, SkippedTier, SubscriptionSummary, SyncSummary,
+    UpdateItemCommand, UpdateSubscriptionCommand,
 };

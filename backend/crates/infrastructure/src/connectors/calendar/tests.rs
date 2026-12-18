@@ -155,6 +155,10 @@ fn google_freebusy_and_event_list_map_google_payloads() {
     assert!(parse_event_list(&json!({}), "primary").unwrap().is_empty());
 }
 
+async fn stub_revoke() -> axum::http::StatusCode {
+    axum::http::StatusCode::OK
+}
+
 async fn stub_token_endpoint(body: Bytes) -> Json<Value> {
     let form = String::from_utf8_lossy(&body);
     if form.contains("grant_type=refresh_token") {
@@ -168,14 +172,20 @@ async fn stub_token_endpoint(body: Bytes) -> Json<Value> {
             "access_token": "code-token",
             "token_type": "Bearer",
             "expires_in": 3600,
-            "refresh_token": "refresh-1"
+            "refresh_token": "refresh-1",
+            "id_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJlbWFpbCI6InN0dWItdXNlckBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfQ.sig"
         }))
     }
 }
 
 #[tokio::test]
 async fn google_oauth_exchanges_and_refreshes_credentials() {
-    let base = start_stub(Router::new().route("/token", post(stub_token_endpoint))).await;
+    let base = start_stub(
+        Router::new()
+            .route("/token", post(stub_token_endpoint))
+            .route("/revoke", post(stub_revoke)),
+    )
+    .await;
     let config = GoogleOAuthConfig::new(
         format!("{base}/auth"),
         format!("{base}/token"),
@@ -183,6 +193,7 @@ async fn google_oauth_exchanges_and_refreshes_credentials() {
         Some("client-secret".to_owned()),
         "http://lifeos.test/callback",
     );
+    assert_eq!(config.revoke_url, format!("{base}/revoke"));
     let now = at(12);
     let oauth = HttpGoogleOAuth::new(config, Arc::new(FixedClock(now)));
 
@@ -198,6 +209,9 @@ async fn google_oauth_exchanges_and_refreshes_credentials() {
     assert_eq!(exchanged.access_token, "code-token");
     assert_eq!(exchanged.refresh_token.as_deref(), Some("refresh-1"));
     assert_eq!(exchanged.expires_at_unix, now.timestamp() + 3600);
+    assert_eq!(exchanged.email.as_deref(), Some("stub-user@example.com"));
+
+    oauth.revoke("refresh-1").await.unwrap();
 
     let credentials = ConnectorCredentials {
         workspace_tag: "google_calendar".to_owned(),
@@ -231,5 +245,11 @@ async fn google_oauth_without_client_credentials_reports_configuration_error() {
     let error = oauth
         .authorization_url(uuid::Uuid::from_u128(1), "state")
         .unwrap_err();
-    assert!(matches!(error, CalendarServiceError::Validation(_)));
+    assert!(matches!(error, CalendarServiceError::ConfigMissing));
+
+    let exchange_error = oauth.exchange_code("code").await.unwrap_err();
+    assert!(matches!(
+        exchange_error,
+        CalendarServiceError::ConfigMissing
+    ));
 }

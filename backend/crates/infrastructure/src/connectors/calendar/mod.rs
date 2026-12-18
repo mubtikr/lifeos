@@ -3,6 +3,7 @@
 pub mod event_mapping;
 pub mod google_client;
 pub mod google_oauth;
+pub mod oauth_state_repo;
 pub mod proposal_repo;
 pub mod registration_repo;
 
@@ -16,8 +17,9 @@ pub use google_client::{
 };
 pub use google_oauth::{
     GoogleOAuthConfig, HttpGoogleOAuth, DEFAULT_GOOGLE_AUTH_URL, DEFAULT_GOOGLE_REDIRECT_URI,
-    DEFAULT_GOOGLE_TOKEN_URL, GOOGLE_CALENDAR_SCOPES,
+    DEFAULT_GOOGLE_REVOKE_URL, DEFAULT_GOOGLE_TOKEN_URL, GOOGLE_CALENDAR_SCOPES,
 };
+pub use oauth_state_repo::{PgCalendarConnectionRepository, PgCalendarOAuthStateStore};
 pub use proposal_repo::PgCalendarProposalRepository;
 pub use registration_repo::{
     PgCalendarRegistrationRepository, GOOGLE_CALENDAR_ENDPOINT, GOOGLE_CALENDAR_REGISTRATION_NAME,

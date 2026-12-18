@@ -26,6 +26,8 @@ pub struct OwnedItem {
     pub id: Uuid,
     /// Optional taxonomy category.
     pub primary_category_id: Option<Uuid>,
+    /// Resolved taxonomy category name when assigned.
+    pub category_name: Option<String>,
     /// Resource kind.
     pub item_type: ItemType,
     /// Display title.
@@ -36,6 +38,24 @@ pub struct OwnedItem {
     pub progress_pct: Decimal,
     /// Deterministic Goal Relevance Score.
     pub goal_relevance_score: Option<Decimal>,
+    /// Optional ISBN (10 or 13 digits, hyphens allowed).
+    pub isbn: Option<String>,
+    /// Optional canonical resource URL.
+    pub url: Option<String>,
+    /// Optional author / instructor.
+    pub author: Option<String>,
+    /// Optional page count.
+    pub total_pages: Option<i32>,
+    /// Optional estimated study hours.
+    pub estimated_hours: Option<Decimal>,
+    /// Optional cover image URL.
+    pub cover_url: Option<String>,
+    /// Optional current chapter marker for reading progress.
+    pub current_chapter: Option<String>,
+    /// Number of indexed chunks (notes/highlights).
+    pub chunks_count: i64,
+    /// Number of converted experiments.
+    pub experiments_count: i64,
     /// Creation instant.
     pub created_at: DateTime<Utc>,
     /// Last update instant.
@@ -57,6 +77,18 @@ pub struct NewOwnedItem {
     pub progress_pct: Decimal,
     /// Deterministic Goal Relevance Score.
     pub goal_relevance_score: Decimal,
+    /// Optional ISBN.
+    pub isbn: Option<String>,
+    /// Optional canonical resource URL.
+    pub url: Option<String>,
+    /// Optional author / instructor.
+    pub author: Option<String>,
+    /// Optional page count.
+    pub total_pages: Option<i32>,
+    /// Optional estimated study hours.
+    pub estimated_hours: Option<Decimal>,
+    /// Optional cover image URL.
+    pub cover_url: Option<String>,
 }
 
 /// Partial update of one owned resource (`None` leaves a field untouched).
@@ -72,6 +104,76 @@ pub struct UpdateOwnedItem {
     pub primary_category_id: Option<Option<Uuid>>,
     /// Recomputed Goal Relevance Score.
     pub goal_relevance_score: Option<Decimal>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub isbn: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub url: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub author: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub total_pages: Option<Option<i32>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub estimated_hours: Option<Option<Decimal>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub cover_url: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub current_chapter: Option<Option<String>>,
+}
+
+/// Ordering options for the owned-resource library listing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ItemSort {
+    /// Goal Relevance Score descending (default).
+    #[default]
+    Relevance,
+    /// Completion percentage descending.
+    Progress,
+    /// Most recently updated first.
+    Updated,
+    /// Title ascending (case-insensitive).
+    Title,
+}
+
+impl ItemSort {
+    /// Wire string accepted by `GET /knowledge/items?sort=`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Relevance => "relevance",
+            Self::Progress => "progress",
+            Self::Updated => "updated",
+            Self::Title => "title",
+        }
+    }
+
+    /// Parses the wire string (case-insensitive).
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "relevance" => Some(Self::Relevance),
+            "progress" => Some(Self::Progress),
+            "updated" => Some(Self::Updated),
+            "title" => Some(Self::Title),
+            _ => None,
+        }
+    }
+}
+
+/// Filter + pagination parameters for `list_items`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ItemListFilter {
+    /// Optional free-text match over title, author, ISBN and topics.
+    pub q: Option<String>,
+    /// Optional item type filter.
+    pub item_type: Option<ItemType>,
+    /// Optional category filter.
+    pub primary_category_id: Option<Uuid>,
+    /// Sort order.
+    pub sort: ItemSort,
+    /// Page size (the service requests `limit + 1` to detect a next page).
+    pub limit: i64,
+    /// Rows to skip.
+    pub offset: i64,
 }
 
 /// Stored `knowledge_chunks` row.
@@ -98,6 +200,44 @@ pub struct OwnedItemHit {
     pub lex_rank: Decimal,
 }
 
+/// Catalog indexing lifecycle state shown on subscription cards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatalogStatus {
+    /// Research job queued or running.
+    Pending,
+    /// Catalog indexed with at least one course.
+    Indexed,
+    /// Last research attempt failed; retry available.
+    Failed,
+    /// Research completed but found no included courses.
+    Empty,
+}
+
+impl CatalogStatus {
+    /// Wire string stored in `subscriptions.catalog_status`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Indexed => "indexed",
+            Self::Failed => "failed",
+            Self::Empty => "empty",
+        }
+    }
+
+    /// Parses the stored wire string.
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "pending" => Some(Self::Pending),
+            "indexed" => Some(Self::Indexed),
+            "failed" => Some(Self::Failed),
+            "empty" => Some(Self::Empty),
+            _ => None,
+        }
+    }
+}
+
 /// Stored `subscriptions` row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubscriptionRecord {
@@ -107,6 +247,8 @@ pub struct SubscriptionRecord {
     pub primary_category_id: Option<Uuid>,
     /// Provider name (e.g. `almentor.net`).
     pub provider_name: String,
+    /// Best-known provider website for catalog links.
+    pub provider_url: Option<String>,
     /// Per-cycle cost.
     pub cost: Decimal,
     /// Cost currency.
@@ -117,8 +259,16 @@ pub struct SubscriptionRecord {
     pub next_renewal_date: Option<NaiveDate>,
     /// Usage minutes over the last 30 days.
     pub last_30d_usage_min: Option<Decimal>,
+    /// Where the usage minutes came from (`estimated` / `telemetry`).
+    pub usage_source: String,
     /// Whether the subscription is active.
     pub active: bool,
+    /// Last successful sync/import instant.
+    pub last_synced_at: Option<DateTime<Utc>>,
+    /// Catalog indexing lifecycle state.
+    pub catalog_status: CatalogStatus,
+    /// When the catalog was last indexed.
+    pub catalog_indexed_at: Option<DateTime<Utc>>,
     /// Creation instant.
     pub created_at: DateTime<Utc>,
     /// Last update instant.
@@ -132,6 +282,8 @@ pub struct NewSubscription {
     pub primary_category_id: Option<Uuid>,
     /// Provider name.
     pub provider_name: String,
+    /// Best-known provider website for catalog links.
+    pub provider_url: Option<String>,
     /// Per-cycle cost.
     pub cost: Decimal,
     /// Cost currency.
@@ -140,6 +292,25 @@ pub struct NewSubscription {
     pub billing_cycle: BillingCycle,
     /// Next renewal date when known.
     pub next_renewal_date: Option<NaiveDate>,
+}
+
+/// Fully merged values written by `update_subscription`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubscriptionUpdate {
+    /// Provider name.
+    pub provider_name: String,
+    /// Provider website.
+    pub provider_url: Option<String>,
+    /// Per-cycle cost.
+    pub cost: Decimal,
+    /// Cost currency.
+    pub currency: Currency,
+    /// Renewal cadence.
+    pub billing_cycle: BillingCycle,
+    /// Next renewal date when known.
+    pub next_renewal_date: Option<NaiveDate>,
+    /// Whether the subscription remains active.
+    pub active: bool,
 }
 
 /// Stored `subscription_catalog_items` row.
@@ -155,8 +326,27 @@ pub struct CatalogItem {
     pub url: Option<String>,
     /// Normalized topic tags.
     pub topics: Vec<String>,
+    /// Goal Relevance Score of the course (when scored).
+    pub goal_relevance_score: Option<Decimal>,
+    /// Optional course duration in minutes.
+    pub duration_min: Option<i32>,
+    /// When this catalog row was last indexed.
+    pub indexed_at: DateTime<Utc>,
+    /// Provider website resolved from the owning subscription.
+    pub provider_url: Option<String>,
     /// Creation instant.
     pub created_at: DateTime<Utc>,
+}
+
+/// Number of days after which an indexed catalog is reported as stale.
+pub const CATALOG_STALE_AFTER_DAYS: i64 = 7;
+
+impl CatalogItem {
+    /// Whether the catalog row is older than [`CATALOG_STALE_AFTER_DAYS`].
+    #[must_use]
+    pub fn is_stale_at(&self, now: DateTime<Utc>) -> bool {
+        self.indexed_at < now - chrono::Duration::days(CATALOG_STALE_AFTER_DAYS)
+    }
 }
 
 /// Fields for one catalog row to index.
@@ -168,6 +358,10 @@ pub struct NewCatalogItem {
     pub url: Option<String>,
     /// Normalized topic tags.
     pub topics: Vec<String>,
+    /// Goal Relevance Score of the course (when scored).
+    pub goal_relevance_score: Option<Decimal>,
+    /// Optional course duration in minutes.
+    pub duration_min: Option<i32>,
 }
 
 /// Tier-2 hit: one included course plus its active subscription.
@@ -225,13 +419,22 @@ pub struct SearchHit {
     pub snippet: String,
 }
 
+/// Result of one web search including whether a fallback/degraded path served it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchOutcome {
+    /// Returned hits (possibly empty).
+    pub hits: Vec<SearchHit>,
+    /// True when the primary provider failed and a fallback answered.
+    pub degraded: bool,
+}
+
 /// Fields to persist one acquisition recommendation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewAcquisition {
     /// Query topic as asked.
     pub query_topic: String,
-    /// Tier where the waterfall resolved.
-    pub tier_resolved: Tier,
+    /// Tier where the waterfall resolved; `None` for no-results outcomes.
+    pub tier_resolved: Option<Tier>,
     /// Serialized best free option (or first free hit).
     pub free_option: Option<Value>,
     /// Serialized paid option when Tier 4 resolved.
@@ -247,8 +450,8 @@ pub struct AcquisitionRecord {
     pub id: Uuid,
     /// Query topic as asked.
     pub query_topic: String,
-    /// Tier where the waterfall resolved.
-    pub tier_resolved: Tier,
+    /// Tier where the waterfall resolved; `None` for no-results outcomes.
+    pub tier_resolved: Option<Tier>,
     /// Serialized free option.
     pub free_option: Option<Value>,
     /// Serialized paid option.
@@ -303,11 +506,11 @@ pub trait KnowledgeItemRepository: Send + Sync {
         new: &NewOwnedItem,
     ) -> Result<OwnedItem, KnowledgeError>;
 
-    /// Lists owned resources ordered by Goal Relevance Score desc.
+    /// Lists owned resources filtered, sorted and paginated by the library query.
     async fn list_items(
         &self,
         user_id: Uuid,
-        item_type: Option<ItemType>,
+        filter: &ItemListFilter,
     ) -> Result<Vec<OwnedItem>, KnowledgeError>;
 
     /// Fetches one owned resource.
@@ -335,6 +538,13 @@ pub trait KnowledgeItemRepository: Send + Sync {
         item_id: Uuid,
         content: &str,
     ) -> Result<Option<KnowledgeChunk>, KnowledgeError>;
+
+    /// Lists chunks for one owned resource; `None` when the item is absent.
+    async fn list_chunks(
+        &self,
+        user_id: Uuid,
+        item_id: Uuid,
+    ) -> Result<Option<Vec<KnowledgeChunk>>, KnowledgeError>;
 
     /// Tier-1 lexical search over item titles/topics and chunk tsvectors.
     async fn search_owned(
@@ -398,6 +608,23 @@ pub trait SubscriptionRepository: Send + Sync {
         user_id: Uuid,
         subscription_id: Uuid,
         usage_min: Decimal,
+    ) -> Result<(), KnowledgeError>;
+
+    /// Applies an edit/cancel to one subscription; `None` when absent.
+    async fn update_subscription(
+        &self,
+        user_id: Uuid,
+        subscription_id: Uuid,
+        update: &SubscriptionUpdate,
+    ) -> Result<Option<SubscriptionRecord>, KnowledgeError>;
+
+    /// Advances the catalog indexing lifecycle state.
+    async fn update_catalog_status(
+        &self,
+        user_id: Uuid,
+        subscription_id: Uuid,
+        status: CatalogStatus,
+        indexed_at: Option<DateTime<Utc>>,
     ) -> Result<(), KnowledgeError>;
 
     /// Lists indexed catalog items for one subscription.
@@ -522,6 +749,14 @@ pub trait PrivateTaskCreator: Send + Sync {
 pub trait SearchProvider: Send + Sync {
     /// Runs one web search and returns up to a handful of hits.
     async fn search(&self, query: &str) -> Result<Vec<SearchHit>, KnowledgeError>;
+
+    /// Runs one search and reports whether a fallback answered (degraded).
+    async fn search_with_status(&self, query: &str) -> Result<SearchOutcome, KnowledgeError> {
+        Ok(SearchOutcome {
+            hits: self.search(query).await?,
+            degraded: false,
+        })
+    }
 }
 
 /// Publishes Module 5 domain events.

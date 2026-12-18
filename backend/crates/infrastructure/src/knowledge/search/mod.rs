@@ -12,7 +12,7 @@ pub mod searxng;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use lifeos_application::knowledge::ports::{SearchHit, SearchProvider};
+use lifeos_application::knowledge::ports::{SearchHit, SearchOutcome, SearchProvider};
 use lifeos_domain::knowledge::KnowledgeError;
 
 use super::config::KnowledgeSettings;
@@ -40,19 +40,32 @@ impl SearchRouter {
 #[async_trait]
 impl SearchProvider for SearchRouter {
     async fn search(&self, query: &str) -> Result<Vec<SearchHit>, KnowledgeError> {
+        self.search_with_status(query)
+            .await
+            .map(|outcome| outcome.hits)
+    }
+
+    async fn search_with_status(&self, query: &str) -> Result<SearchOutcome, KnowledgeError> {
         let mut last_error: Option<KnowledgeError> = None;
+        let mut primary_failed = false;
         if let Some(primary) = &self.primary {
-            match primary.search(query).await {
-                Ok(hits) => return Ok(hits),
+            match primary.search_with_status(query).await {
+                Ok(outcome) => return Ok(outcome),
                 Err(error) => {
                     tracing::warn!(%error, "primary search provider failed; falling back");
+                    primary_failed = true;
                     last_error = Some(error);
                 }
             }
         }
         if let Some(fallback) = &self.fallback {
-            match fallback.search(query).await {
-                Ok(hits) => return Ok(hits),
+            match fallback.search_with_status(query).await {
+                Ok(outcome) => {
+                    return Ok(SearchOutcome {
+                        hits: outcome.hits,
+                        degraded: outcome.degraded || primary_failed,
+                    });
+                }
                 Err(error) => last_error = Some(error),
             }
         }
@@ -169,6 +182,7 @@ mod tests {
         });
         let router = SearchRouter::new(Some(Arc::clone(&brave_ok)), Some(Arc::clone(&searxng)));
         assert_eq!(router.search("q").await.unwrap()[0].title, "brave");
+        assert!(!router.search_with_status("q").await.unwrap().degraded);
 
         let brave_down: Arc<dyn SearchProvider> = Arc::new(StubProvider {
             hits: Vec::new(),
@@ -176,6 +190,12 @@ mod tests {
         });
         let router = SearchRouter::new(Some(brave_down), Some(searxng));
         assert_eq!(router.search("q").await.unwrap()[0].title, "searxng");
+        let degraded = router.search_with_status("q").await.unwrap();
+        assert_eq!(degraded.hits[0].title, "searxng");
+        assert!(
+            degraded.degraded,
+            "fallback success after primary failure is reported as degraded"
+        );
     }
 
     #[tokio::test]

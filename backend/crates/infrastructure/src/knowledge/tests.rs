@@ -15,9 +15,9 @@ use chrono::{Duration as ChronoDuration, NaiveDate, Utc};
 use lifeos_application::health_habits::HabitService;
 use lifeos_application::knowledge::ports::{
     AcquisitionRepository, BudgetReader, CatalogResearchQueue, ExperimentRepository,
-    FinanceLedgerReader, KnowledgeItemRepository, NewCatalogItem, NewExperiment, NewOwnedItem,
-    NewSubscription, SearchHit, SearchProvider, SeasonReader, SubscriptionRepository,
-    UsageTelemetryReader,
+    FinanceLedgerReader, ItemListFilter, ItemSort, KnowledgeItemRepository, NewCatalogItem,
+    NewExperiment, NewOwnedItem, NewSubscription, SearchHit, SearchProvider, SeasonReader,
+    SubscriptionRepository, UsageTelemetryReader,
 };
 use lifeos_application::knowledge::{KnowledgePorts, KnowledgeService};
 use lifeos_domain::finance::money::Currency;
@@ -125,6 +125,23 @@ fn item(title: &str, topics: &[&str], score: &str) -> NewOwnedItem {
         topics: topics.iter().map(|topic| (*topic).to_owned()).collect(),
         progress_pct: dec("10"),
         goal_relevance_score: dec(score),
+        isbn: None,
+        url: None,
+        author: None,
+        total_pages: None,
+        estimated_hours: None,
+        cover_url: None,
+    }
+}
+
+fn list_filter(item_type: Option<ItemType>) -> ItemListFilter {
+    ItemListFilter {
+        q: None,
+        item_type,
+        primary_category_id: None,
+        sort: ItemSort::Relevance,
+        limit: 100,
+        offset: 0,
     }
 }
 
@@ -146,21 +163,27 @@ async fn knowledge_item_repo_crud_ranks_by_goal_relevance_and_respects_tenancy()
         )
         .await
         .unwrap();
-    let ranked = repo.list_items(user, None).await.unwrap();
+    let ranked = repo.list_items(user, &list_filter(None)).await.unwrap();
     assert_eq!(
         ranked[0].id, high.id,
         "Goal Relevance Score orders the queue"
     );
     assert_eq!(ranked[1].id, low.id);
     assert_eq!(
-        repo.list_items(user, Some(ItemType::Course))
+        repo.list_items(user, &list_filter(Some(ItemType::Course)))
             .await
             .unwrap()
             .len(),
         0
     );
     assert_eq!(repo.get_item(other, high.id).await.unwrap(), None);
-    assert_eq!(repo.list_items(other, None).await.unwrap().len(), 0);
+    assert_eq!(
+        repo.list_items(other, &list_filter(None))
+            .await
+            .unwrap()
+            .len(),
+        0
+    );
 
     let chunk = repo
         .add_chunk(
@@ -276,6 +299,7 @@ async fn subscription_repo_upsert_catalog_indexing_and_included_search() {
     let other = insert_user(&pool, "knowledge-subs-other@example.com").await;
     let new = NewSubscription {
         primary_category_id: None,
+        provider_url: None,
         provider_name: "almentor.net".to_owned(),
         cost: dec("299.0000"),
         currency: Currency::Egp,
@@ -307,6 +331,8 @@ async fn subscription_repo_upsert_catalog_indexing_and_included_search() {
                 course_title: "Executive Presence & Persuasion".to_owned(),
                 url: Some("https://almentor.net/course/persuasion".to_owned()),
                 topics: vec!["persuasion".to_owned(), "presence".to_owned()],
+                goal_relevance_score: None,
+                duration_min: None,
             }],
         )
         .await
@@ -338,6 +364,8 @@ async fn subscription_repo_upsert_catalog_indexing_and_included_search() {
                 course_title: "Executive Presence & Persuasion".to_owned(),
                 url: None,
                 topics: vec!["persuasion".to_owned()],
+                goal_relevance_score: None,
+                duration_min: None,
             }],
         )
         .await
@@ -544,6 +572,7 @@ async fn catalog_research_job_runs_through_apalis_and_indexes_once() {
             user,
             &NewSubscription {
                 primary_category_id: None,
+                provider_url: None,
                 provider_name: "almentor.net".to_owned(),
                 cost: dec("299.0000"),
                 currency: Currency::Egp,
@@ -620,6 +649,7 @@ async fn acquire_research_persists_tier_and_budget_in_postgres() {
             user,
             &NewSubscription {
                 primary_category_id: None,
+                provider_url: None,
                 provider_name: "almentor.net".to_owned(),
                 cost: dec("299.0000"),
                 currency: Currency::Egp,
@@ -638,6 +668,8 @@ async fn acquire_research_persists_tier_and_budget_in_postgres() {
                 course_title: "Executive Presence & Persuasion".to_owned(),
                 url: Some("https://almentor.net/course/persuasion".to_owned()),
                 topics: vec!["persuasion".to_owned()],
+                goal_relevance_score: None,
+                duration_min: None,
             }],
         )
         .await
@@ -654,7 +686,7 @@ async fn acquire_research_persists_tier_and_budget_in_postgres() {
         .acquire_research(user, "learn persuasion")
         .await
         .unwrap();
-    assert_eq!(outcome.tier_resolved, Tier::ActiveSubscription);
+    assert_eq!(outcome.tier_resolved, Some(Tier::ActiveSubscription));
     assert_eq!(outcome.subscription_hits.len(), 1);
     assert!(outcome.paid_option.is_none());
     assert_eq!(stub.calls.load(Ordering::SeqCst), 0);
@@ -663,7 +695,7 @@ async fn acquire_research_persists_tier_and_budget_in_postgres() {
         .await
         .unwrap();
     assert_eq!(saved.len(), 1);
-    assert_eq!(saved[0].tier_resolved, Tier::ActiveSubscription);
+    assert_eq!(saved[0].tier_resolved, Some(Tier::ActiveSubscription));
     assert_eq!(
         PgAcquisitionRepository::new(pool.clone())
             .list(Uuid::new_v4())

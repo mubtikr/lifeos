@@ -134,6 +134,13 @@ impl AppState {
         self.account.as_deref()
     }
 
+    /// Shared handle to the System 2 service (for streaming responses that
+    /// must outlive the handler future).
+    #[must_use]
+    pub fn ai_orchestrator_arc(&self) -> Option<Arc<OrchestratorService>> {
+        self.ai_orchestrator.clone()
+    }
+
     /// Attaches the auth services (register/login/refresh/logout/delete).
     #[must_use]
     pub fn with_auth(mut self, auth: Arc<AuthService>) -> Self {

@@ -47,6 +47,14 @@ pub fn ai_problem(error: &AiOrchestratorError, instance: String) -> Response {
             "quota_exhausted",
         )
         .into_response(),
+        AiOrchestratorError::NotFound(_) => ProblemDetails::new(
+            StatusCode::NOT_FOUND,
+            "Not Found",
+            error.to_string(),
+            instance,
+            "not_found",
+        )
+        .into_response(),
         AiOrchestratorError::Gateway(_) => {
             tracing::warn!(%error, "system 2 gateway failure");
             ProblemDetails::new(

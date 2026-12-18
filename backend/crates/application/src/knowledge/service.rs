@@ -27,15 +27,24 @@ use uuid::Uuid;
 use super::events::KnowledgeEvent;
 use super::ports::{
     AcquisitionRecord, AcquisitionRepository, BudgetReader, BudgetSnapshot, CatalogHit,
-    CatalogItem, CatalogResearchQueue, ExperimentRecord, ExperimentRepository, FinanceLedgerReader,
-    HabitCreator, KnowledgeChunk, KnowledgeEventPublisher, KnowledgeItemRepository, NewAcquisition,
-    NewCatalogItem, NewExperiment, NewOwnedItem, NewSubscription, OwnedItem, OwnedItemHit,
-    PrivateTaskCreator, SearchHit, SearchProvider, SeasonReader, SubscriptionRecord,
-    SubscriptionRepository, UpdateOwnedItem, UsageTelemetryReader,
+    CatalogItem, CatalogResearchQueue, CatalogStatus, ExperimentRecord, ExperimentRepository,
+    FinanceLedgerReader, HabitCreator, ItemListFilter, ItemSort, KnowledgeChunk,
+    KnowledgeEventPublisher, KnowledgeItemRepository, NewAcquisition, NewCatalogItem,
+    NewExperiment, NewOwnedItem, NewSubscription, OwnedItem, OwnedItemHit, PrivateTaskCreator,
+    SearchHit, SearchProvider, SeasonReader, SubscriptionRecord, SubscriptionRepository,
+    SubscriptionUpdate, UpdateOwnedItem, UsageTelemetryReader,
 };
 
 /// Tier-1/Tier-2 maximum hits returned by the waterfall.
 const WATERFALL_HIT_LIMIT: i64 = 5;
+/// Maximum web candidates returned for the top-N list.
+const WATERFALL_CANDIDATE_LIMIT: usize = 5;
+/// Maximum characters accepted for an acquisition query or library search.
+const MAX_QUERY_CHARS: usize = 200;
+/// Default page size for `GET /knowledge/items`.
+const DEFAULT_ITEM_PAGE_LIMIT: u32 = 20;
+/// Maximum page size for `GET /knowledge/items`.
+const MAX_ITEM_PAGE_LIMIT: u32 = 100;
 /// Lookback window (days) for recurring finance charges.
 const LEDGER_LOOKBACK_DAYS: u64 = 31;
 /// 30-day telemetry window for usage minutes.
@@ -84,6 +93,18 @@ pub struct CreateItemCommand {
     pub topics: Vec<String>,
     /// Completion percentage.
     pub progress_pct: Decimal,
+    /// Optional ISBN.
+    pub isbn: Option<String>,
+    /// Optional canonical resource URL.
+    pub url: Option<String>,
+    /// Optional author / instructor.
+    pub author: Option<String>,
+    /// Optional page count.
+    pub total_pages: Option<i32>,
+    /// Optional estimated study hours.
+    pub estimated_hours: Option<Decimal>,
+    /// Optional cover image URL.
+    pub cover_url: Option<String>,
 }
 
 /// Input to partially update an owned resource.
@@ -97,6 +118,46 @@ pub struct UpdateItemCommand {
     pub progress_pct: Option<Decimal>,
     /// `None` untouched, `Some(None)` clears, `Some(Some(id))` replaces.
     pub primary_category_id: Option<Option<Uuid>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub isbn: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub url: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub author: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub total_pages: Option<Option<i32>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub estimated_hours: Option<Option<Decimal>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub cover_url: Option<Option<String>>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(value))` replaces.
+    pub current_chapter: Option<Option<String>>,
+}
+
+/// Filters + pagination input for `list_items`.
+#[derive(Debug, Clone, Default)]
+pub struct ListItemsCommand {
+    /// Optional free-text query (≤200 chars).
+    pub q: Option<String>,
+    /// Optional item type filter.
+    pub item_type: Option<ItemType>,
+    /// Optional category filter.
+    pub primary_category_id: Option<Uuid>,
+    /// Sort order (defaults to relevance).
+    pub sort: ItemSort,
+    /// Requested page size (defaults to 20, capped at 100).
+    pub limit: Option<u32>,
+    /// Opaque cursor from a previous page.
+    pub cursor: Option<String>,
+}
+
+/// One page of owned resources.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ItemPage {
+    /// Rows on this page.
+    pub items: Vec<OwnedItem>,
+    /// Opaque cursor for the next page when more rows exist.
+    pub next_cursor: Option<String>,
 }
 
 /// Input to manually register a subscription.
@@ -112,6 +173,23 @@ pub struct RegisterSubscriptionCommand {
     pub billing_cycle: String,
     /// Next renewal date when known.
     pub next_renewal_date: Option<NaiveDate>,
+}
+
+/// Input to edit or cancel a subscription (all fields optional).
+#[derive(Debug, Clone, Default)]
+pub struct UpdateSubscriptionCommand {
+    /// New provider name.
+    pub provider_name: Option<String>,
+    /// New per-cycle cost.
+    pub cost: Option<Decimal>,
+    /// New currency.
+    pub currency: Option<Currency>,
+    /// New billing cycle wire string.
+    pub billing_cycle: Option<String>,
+    /// `None` untouched, `Some(None)` clears, `Some(Some(date))` replaces.
+    pub next_renewal_date: Option<Option<NaiveDate>>,
+    /// `Some(false)` marks the subscription cancelled.
+    pub active: Option<bool>,
 }
 
 /// Subscription list row with its catalog count.
@@ -145,6 +223,50 @@ pub struct PaidOption {
     pub price: Option<String>,
 }
 
+/// Outcome status of the acquisition waterfall (distinct from provider failure).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AcquisitionStatus {
+    /// A tier resolved a recommendation.
+    Resolved,
+    /// Every tier ran without finding a recommendation (HTTP 200, not 404).
+    NoResults,
+}
+
+impl AcquisitionStatus {
+    /// Wire string returned to clients.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Resolved => "resolved",
+            Self::NoResults => "no_results",
+        }
+    }
+}
+
+/// A tier that was not evaluated (or came back empty) with its reason.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkippedTier {
+    /// Tier wire string.
+    pub tier: String,
+    /// Machine-readable reason code.
+    pub reason: String,
+}
+
+/// One top-N web candidate returned alongside the best option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AcquisitionCandidate {
+    /// `free_alternative` or `paid`.
+    pub kind: String,
+    /// Candidate title.
+    pub title: String,
+    /// Candidate URL.
+    pub url: String,
+    /// Candidate snippet.
+    pub snippet: String,
+    /// Exact price label when one was parsed.
+    pub price: Option<String>,
+}
+
 /// Outcome of the 4-tier acquisition waterfall.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AcquisitionOutcome {
@@ -152,8 +274,12 @@ pub struct AcquisitionOutcome {
     pub recommendation_id: Uuid,
     /// Query topic as asked.
     pub query_topic: String,
-    /// Tier where the waterfall resolved.
-    pub tier_resolved: Tier,
+    /// `resolved` or `no_results`.
+    pub status: AcquisitionStatus,
+    /// Tier where the waterfall resolved; `None` when `no_results`.
+    pub tier_resolved: Option<Tier>,
+    /// Why the waterfall resolved or returned no results.
+    pub resolution_reason: Option<String>,
     /// Tier-1 owned hits (empty unless Tier 1 resolved).
     pub owned_hits: Vec<OwnedItemHit>,
     /// Tier-2 included-course hits (empty unless Tier 2 resolved).
@@ -166,6 +292,14 @@ pub struct AcquisitionOutcome {
     pub budget: Option<BudgetSnapshot>,
     /// Budget verdict when Tier 4 ran.
     pub budget_ok: Option<bool>,
+    /// True when a web search was served by a degraded/fallback provider path.
+    pub search_degraded: bool,
+    /// Tiers bypassed or empty along the waterfall.
+    pub skipped_tiers: Vec<SkippedTier>,
+    /// Top-N web candidates (Tier 3/4 hits).
+    pub candidates: Vec<AcquisitionCandidate>,
+    /// When the recommendation row was persisted.
+    pub created_at: chrono::DateTime<Utc>,
 }
 
 /// Input to the experiment converter.
@@ -250,6 +384,18 @@ impl KnowledgeService {
         let title = validate_title(&command.title)?;
         let topics = normalize_topics(&command.topics)?;
         let progress_pct = validate_progress(command.progress_pct)?;
+        let isbn = validate_isbn(command.isbn)?;
+        let url = validate_url(command.url, "url")?;
+        let author = validate_optional_text(command.author, "author", 200)?;
+        let total_pages = command
+            .total_pages
+            .map(validate_total_pages_value)
+            .transpose()?;
+        let estimated_hours = command
+            .estimated_hours
+            .map(validate_estimated_hours_value)
+            .transpose()?;
+        let cover_url = validate_url(command.cover_url, "cover_url")?;
         let season = self.ports.seasons.season_context(user_id).await?;
         let goal_relevance_score = score(
             &title,
@@ -268,18 +414,77 @@ impl KnowledgeService {
                     topics,
                     progress_pct,
                     goal_relevance_score,
+                    isbn,
+                    url,
+                    author,
+                    total_pages,
+                    estimated_hours,
+                    cover_url,
                 },
             )
             .await
     }
 
-    /// Lists owned resources ordered by Goal Relevance Score desc.
+    /// Lists owned resources with search, filter, sort and cursor pagination.
     pub async fn list_items(
         &self,
         user_id: Uuid,
-        item_type: Option<ItemType>,
-    ) -> Result<Vec<OwnedItem>, KnowledgeError> {
-        self.ports.items.list_items(user_id, item_type).await
+        command: ListItemsCommand,
+    ) -> Result<ItemPage, KnowledgeError> {
+        let q = match command.q {
+            Some(raw) => {
+                let trimmed = raw.trim();
+                if trimmed.chars().count() > MAX_QUERY_CHARS {
+                    return Err(KnowledgeError::Validation(format!(
+                        "q must be at most {MAX_QUERY_CHARS} characters"
+                    )));
+                }
+                if trimmed.is_empty() {
+                    None
+                } else {
+                    Some(trimmed.to_owned())
+                }
+            }
+            None => None,
+        };
+        let limit = command.limit.unwrap_or(DEFAULT_ITEM_PAGE_LIMIT);
+        if limit == 0 || limit > MAX_ITEM_PAGE_LIMIT {
+            return Err(KnowledgeError::Validation(format!(
+                "limit must be between 1 and {MAX_ITEM_PAGE_LIMIT}"
+            )));
+        }
+        let offset = match command.cursor {
+            Some(raw) => decode_cursor(&raw)?,
+            None => 0,
+        };
+        let fetch_limit = i64::from(limit) + 1;
+        let mut items = self
+            .ports
+            .items
+            .list_items(
+                user_id,
+                &ItemListFilter {
+                    q,
+                    item_type: command.item_type,
+                    primary_category_id: command.primary_category_id,
+                    sort: command.sort,
+                    limit: fetch_limit,
+                    offset: i64::from(offset),
+                },
+            )
+            .await?;
+        let has_more = usize::try_from(fetch_limit)
+            .map(|expected| items.len() >= expected)
+            .unwrap_or(false);
+        if has_more {
+            items.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+        }
+        let next_cursor = if has_more {
+            offset.checked_add(limit).map(encode_cursor)
+        } else {
+            None
+        };
+        Ok(ItemPage { items, next_cursor })
     }
 
     /// Fetches one owned resource.
@@ -326,6 +531,22 @@ impl KnowledgeService {
         } else {
             None
         };
+        let isbn = merge_optional_text(command.isbn, "isbn", 32, validate_isbn_value)?;
+        let url = merge_optional_text(command.url, "url", 2048, |value| {
+            validate_url_named(value, "url")
+        })?;
+        let author =
+            merge_optional_text(command.author, "author", 200, |value| Ok(value.to_owned()))?;
+        let cover_url = merge_optional_text(command.cover_url, "cover_url", 2048, |value| {
+            validate_url_named(value, "cover_url")
+        })?;
+        let current_chapter =
+            merge_optional_text(command.current_chapter, "current_chapter", 200, |value| {
+                Ok(value.to_owned())
+            })?;
+        let total_pages = merge_optional_value(command.total_pages, validate_total_pages_value)?;
+        let estimated_hours =
+            merge_optional_value(command.estimated_hours, validate_estimated_hours_value)?;
         self.ports
             .items
             .update_item(
@@ -337,6 +558,13 @@ impl KnowledgeService {
                     progress_pct,
                     primary_category_id: command.primary_category_id,
                     goal_relevance_score,
+                    isbn,
+                    url,
+                    author,
+                    total_pages,
+                    estimated_hours,
+                    cover_url,
+                    current_chapter,
                 },
             )
             .await?
@@ -373,6 +601,19 @@ impl KnowledgeService {
             .ok_or(KnowledgeError::NotFound("knowledge item"))
     }
 
+    /// Lists chunks (chapter notes/highlights) for one owned resource.
+    pub async fn list_chunks(
+        &self,
+        user_id: Uuid,
+        item_id: Uuid,
+    ) -> Result<Vec<KnowledgeChunk>, KnowledgeError> {
+        self.ports
+            .items
+            .list_chunks(user_id, item_id)
+            .await?
+            .ok_or(KnowledgeError::NotFound("knowledge item"))
+    }
+
     /// Registers a subscription manually and enqueues catalog research.
     pub async fn register_subscription(
         &self,
@@ -397,6 +638,7 @@ impl KnowledgeService {
                 user_id,
                 &NewSubscription {
                     primary_category_id: None,
+                    provider_url: default_provider_url(&provider_name),
                     provider_name,
                     cost: command.cost,
                     currency: command.currency,
@@ -407,6 +649,94 @@ impl KnowledgeService {
             .await?;
         self.enqueue_research(user_id, record.id).await;
         Ok(record)
+    }
+
+    /// Edits or cancels an existing subscription (PATCH semantics).
+    pub async fn update_subscription(
+        &self,
+        user_id: Uuid,
+        subscription_id: Uuid,
+        command: UpdateSubscriptionCommand,
+    ) -> Result<SubscriptionRecord, KnowledgeError> {
+        let existing = self
+            .ports
+            .subscriptions
+            .get_subscription(user_id, subscription_id)
+            .await?
+            .ok_or(KnowledgeError::NotFound("subscription"))?;
+        let provider_name = match command.provider_name {
+            Some(raw) => validate_provider(&raw)?,
+            None => existing.provider_name.clone(),
+        };
+        let cost = match command.cost {
+            Some(value) => {
+                if value.is_sign_negative() {
+                    return Err(KnowledgeError::Validation(
+                        "cost must be non-negative".to_owned(),
+                    ));
+                }
+                value
+            }
+            None => existing.cost,
+        };
+        let currency = command.currency.unwrap_or(existing.currency);
+        let billing_cycle = match command.billing_cycle {
+            Some(raw) => BillingCycle::parse(&raw).ok_or_else(|| {
+                KnowledgeError::Validation(
+                    "billing_cycle must be weekly, monthly, quarterly or yearly".to_owned(),
+                )
+            })?,
+            None => existing.billing_cycle,
+        };
+        let next_renewal_date = match command.next_renewal_date {
+            Some(value) => value,
+            None => existing.next_renewal_date,
+        };
+        let active = command.active.unwrap_or(existing.active);
+        let provider_url = if provider_name.eq_ignore_ascii_case(&existing.provider_name) {
+            existing
+                .provider_url
+                .clone()
+                .or_else(|| default_provider_url(&provider_name))
+        } else {
+            default_provider_url(&provider_name)
+        };
+        self.ports
+            .subscriptions
+            .update_subscription(
+                user_id,
+                subscription_id,
+                &SubscriptionUpdate {
+                    provider_name,
+                    provider_url,
+                    cost,
+                    currency,
+                    billing_cycle,
+                    next_renewal_date,
+                    active,
+                },
+            )
+            .await?
+            .ok_or(KnowledgeError::NotFound("subscription"))
+    }
+
+    /// Re-queues catalog research for one subscription (K12 retry).
+    pub async fn retry_catalog_research(
+        &self,
+        user_id: Uuid,
+        subscription_id: Uuid,
+    ) -> Result<(), KnowledgeError> {
+        self.ports
+            .subscriptions
+            .get_subscription(user_id, subscription_id)
+            .await?
+            .ok_or(KnowledgeError::NotFound("subscription"))?;
+        self.ports
+            .subscriptions
+            .update_catalog_status(user_id, subscription_id, CatalogStatus::Pending, None)
+            .await?;
+        self.enqueue_research(user_id, subscription_id).await;
+        Ok(())
     }
 
     /// Lists the user's subscriptions with their catalog counts.
@@ -473,6 +803,7 @@ impl KnowledgeService {
             detected += 1;
             let new = NewSubscription {
                 primary_category_id: None,
+                provider_url: default_provider_url(&provider_name),
                 provider_name,
                 cost: group.amount,
                 currency: group.currency,
@@ -512,20 +843,62 @@ impl KnowledgeService {
                 "subscription provider produced an empty search query".to_owned(),
             ));
         }
-        let hits = self.ports.search.search(&query).await?;
+        let hits = match self.ports.search.search_with_status(&query).await {
+            Ok(outcome) => {
+                if outcome.degraded {
+                    tracing::warn!(
+                        subscription_id = %subscription_id,
+                        "catalog research served by degraded search fallback"
+                    );
+                }
+                outcome.hits
+            }
+            Err(error) => {
+                if let Err(mark_error) = self
+                    .ports
+                    .subscriptions
+                    .update_catalog_status(user_id, subscription_id, CatalogStatus::Failed, None)
+                    .await
+                {
+                    tracing::warn!(%mark_error, subscription_id = %subscription_id, "failed to mark catalog indexing failed");
+                }
+                return Err(error);
+            }
+        };
+        let season = self.ports.seasons.season_context(user_id).await?;
         let items: Vec<NewCatalogItem> = hits
             .into_iter()
             .filter(|hit| !hit.title.trim().is_empty() && !hit.url.trim().is_empty())
-            .map(|hit| NewCatalogItem {
-                topics: tokenize(&hit.title).into_iter().take(8).collect(),
-                course_title: hit.title.trim().to_owned(),
-                url: Some(hit.url.trim().to_owned()),
+            .map(|hit| {
+                let topics: Vec<String> = tokenize(&hit.title).into_iter().take(8).collect();
+                let goal_relevance_score = score(
+                    hit.title.trim(),
+                    &topics,
+                    season.active_season.as_deref(),
+                    &season.boss_fights,
+                );
+                NewCatalogItem {
+                    topics,
+                    course_title: hit.title.trim().to_owned(),
+                    url: Some(hit.url.trim().to_owned()),
+                    goal_relevance_score: Some(goal_relevance_score),
+                    duration_min: None,
+                }
             })
             .collect();
         let indexed = self
             .ports
             .subscriptions
             .replace_catalog_items(user_id, subscription_id, &items)
+            .await?;
+        let status = if indexed > 0 {
+            CatalogStatus::Indexed
+        } else {
+            CatalogStatus::Empty
+        };
+        self.ports
+            .subscriptions
+            .update_catalog_status(user_id, subscription_id, status, Some(Utc::now()))
             .await?;
         self.ports
             .events
@@ -571,6 +944,11 @@ impl KnowledgeService {
                 "query_topic must not be blank".to_owned(),
             ));
         }
+        if query.chars().count() > MAX_QUERY_CHARS {
+            return Err(KnowledgeError::Validation(format!(
+                "query_topic must be at most {MAX_QUERY_CHARS} characters"
+            )));
+        }
         let tokens = tokenize(&query);
         if tokens.is_empty() {
             return Err(KnowledgeError::Validation(
@@ -599,19 +977,29 @@ impl KnowledgeService {
             ..TierEvidence::default()
         })
         .unwrap_or(Tier::Owned);
-        let recommendation_id = self
-            .persist_acquisition(user_id, &query, tier_resolved, None, None, None)
+        let resolution_reason = match tier_resolved {
+            Tier::Owned => "owned_match",
+            _ => "active_subscription_match",
+        };
+        let record = self
+            .persist_acquisition(user_id, &query, Some(tier_resolved), None, None, None)
             .await?;
         Ok(AcquisitionOutcome {
-            recommendation_id,
+            recommendation_id: record.id,
             query_topic: query,
-            tier_resolved,
+            status: AcquisitionStatus::Resolved,
+            tier_resolved: Some(tier_resolved),
+            resolution_reason: Some(resolution_reason.to_owned()),
             owned_hits,
             subscription_hits,
             free_option: None,
             paid_option: None,
             budget: None,
             budget_ok: None,
+            search_degraded: false,
+            skipped_tiers: skipped_tiers_for_resolution(tier_resolved),
+            candidates: Vec::new(),
+            created_at: record.created_at,
         })
     }
 
@@ -621,36 +1009,64 @@ impl KnowledgeService {
         query: String,
     ) -> Result<AcquisitionOutcome, KnowledgeError> {
         let sanitized = sanitize_query(&query);
-        let free_hits = self
+        let free_outcome = self
             .ports
             .search
-            .search(&format!("free {sanitized}"))
+            .search_with_status(&format!("free {sanitized}"))
             .await?;
+        let search_degraded = free_outcome.degraded;
+        let free_hits: Vec<SearchHit> = free_outcome
+            .hits
+            .into_iter()
+            .filter(|hit| !hit.title.trim().is_empty() && !hit.url.trim().is_empty())
+            .collect();
         if let Some(free) = free_hits.first().cloned() {
+            let candidates = free_hits
+                .iter()
+                .take(WATERFALL_CANDIDATE_LIMIT)
+                .map(|hit| AcquisitionCandidate {
+                    kind: "free_alternative".to_owned(),
+                    title: hit.title.clone(),
+                    url: hit.url.clone(),
+                    snippet: hit.snippet.clone(),
+                    price: extract_price(&format!("{} {}", hit.title, hit.snippet))
+                        .filter(|(_, currency)| {
+                            *currency == Currency::Egp || *currency == Currency::Usd
+                        })
+                        .map(format_price),
+                })
+                .collect();
             let free_value = serde_json::to_value(&free).map_err(KnowledgeError::store)?;
-            let recommendation_id = self
+            let record = self
                 .persist_acquisition(
                     user_id,
                     &query,
-                    Tier::FreeAlternatives,
+                    Some(Tier::FreeAlternatives),
                     Some(free_value),
                     None,
                     None,
                 )
                 .await?;
             return Ok(AcquisitionOutcome {
-                recommendation_id,
+                recommendation_id: record.id,
                 query_topic: query,
-                tier_resolved: Tier::FreeAlternatives,
+                status: AcquisitionStatus::Resolved,
+                tier_resolved: Some(Tier::FreeAlternatives),
+                resolution_reason: Some("free_alternative_found".to_owned()),
                 owned_hits: Vec::new(),
                 subscription_hits: Vec::new(),
                 free_option: Some(free),
                 paid_option: None,
                 budget: None,
                 budget_ok: None,
+                search_degraded,
+                skipped_tiers: skipped_tiers_for_resolution(Tier::FreeAlternatives),
+                candidates,
+                created_at: record.created_at,
             });
         }
-        self.resolve_paid_tier(user_id, query, &sanitized).await
+        self.resolve_paid_tier(user_id, query, &sanitized, search_degraded)
+            .await
     }
 
     async fn resolve_paid_tier(
@@ -658,17 +1074,42 @@ impl KnowledgeService {
         user_id: Uuid,
         query: String,
         sanitized: &str,
+        mut search_degraded: bool,
     ) -> Result<AcquisitionOutcome, KnowledgeError> {
-        let paid_hits = self
+        let paid_outcome = self
             .ports
             .search
-            .search(&format!("price {sanitized}"))
+            .search_with_status(&format!("price {sanitized}"))
             .await?;
+        search_degraded |= paid_outcome.degraded;
+        let paid_hits = paid_outcome.hits;
+        if paid_hits.is_empty() {
+            let record = self
+                .persist_acquisition(user_id, &query, None, None, None, None)
+                .await?;
+            return Ok(AcquisitionOutcome {
+                recommendation_id: record.id,
+                query_topic: query,
+                status: AcquisitionStatus::NoResults,
+                tier_resolved: None,
+                resolution_reason: Some("no_results".to_owned()),
+                owned_hits: Vec::new(),
+                subscription_hits: Vec::new(),
+                free_option: None,
+                paid_option: None,
+                budget: None,
+                budget_ok: None,
+                search_degraded,
+                skipped_tiers: evaluated_empty_tiers(),
+                candidates: Vec::new(),
+                created_at: record.created_at,
+            });
+        }
         let tier_resolved = resolve_tier(TierEvidence {
             paid_hits: paid_hits.len(),
             ..TierEvidence::default()
         })
-        .ok_or(KnowledgeError::NotFound("acquisition option"))?;
+        .unwrap_or(Tier::CheapestPaid);
         let today = Utc::now().date_naive();
         let budget = self.ports.budgets.budget_snapshot(user_id, today).await?;
         let budget_ok = Some(
@@ -678,7 +1119,7 @@ impl KnowledgeService {
         );
         // Cheapest quality paid option first: whenever any hit names an exact
         // price, pick the lowest one; otherwise keep the best-ranked hit.
-        let mut ranked: Vec<(Option<Decimal>, &super::ports::SearchHit)> = paid_hits
+        let mut ranked: Vec<(Option<Decimal>, &SearchHit)> = paid_hits
             .iter()
             .map(|hit| {
                 let price = extract_price(&format!("{} {}", hit.title, hit.snippet))
@@ -701,24 +1142,49 @@ impl KnowledgeService {
             snippet: hit.snippet.clone(),
             price: extract_price(&format!("{} {}", hit.title, hit.snippet)).map(format_price),
         });
+        let candidates = ranked
+            .iter()
+            .filter(|(_, hit)| !hit.title.trim().is_empty() && !hit.url.trim().is_empty())
+            .take(WATERFALL_CANDIDATE_LIMIT)
+            .map(|(_, hit)| AcquisitionCandidate {
+                kind: "paid".to_owned(),
+                title: hit.title.clone(),
+                url: hit.url.clone(),
+                snippet: hit.snippet.clone(),
+                price: extract_price(&format!("{} {}", hit.title, hit.snippet)).map(format_price),
+            })
+            .collect();
         let paid_value = paid_option
             .as_ref()
             .map(serde_json::to_value)
             .transpose()
             .map_err(KnowledgeError::store)?;
-        let recommendation_id = self
-            .persist_acquisition(user_id, &query, tier_resolved, None, paid_value, budget_ok)
+        let record = self
+            .persist_acquisition(
+                user_id,
+                &query,
+                Some(tier_resolved),
+                None,
+                paid_value,
+                budget_ok,
+            )
             .await?;
         Ok(AcquisitionOutcome {
-            recommendation_id,
+            recommendation_id: record.id,
             query_topic: query,
-            tier_resolved,
+            status: AcquisitionStatus::Resolved,
+            tier_resolved: Some(tier_resolved),
+            resolution_reason: Some("cheapest_paid_option".to_owned()),
             owned_hits: Vec::new(),
             subscription_hits: Vec::new(),
             free_option: None,
             paid_option,
             budget,
             budget_ok,
+            search_degraded,
+            skipped_tiers: skipped_tiers_for_resolution(tier_resolved),
+            candidates,
+            created_at: record.created_at,
         })
     }
 
@@ -726,13 +1192,12 @@ impl KnowledgeService {
         &self,
         user_id: Uuid,
         query_topic: &str,
-        tier_resolved: Tier,
+        tier_resolved: Option<Tier>,
         free_option: Option<serde_json::Value>,
         paid_option: Option<serde_json::Value>,
         budget_ok: Option<bool>,
-    ) -> Result<Uuid, KnowledgeError> {
-        let record: AcquisitionRecord = self
-            .ports
+    ) -> Result<AcquisitionRecord, KnowledgeError> {
+        self.ports
             .acquisitions
             .save(
                 user_id,
@@ -744,8 +1209,7 @@ impl KnowledgeService {
                     budget_ok,
                 },
             )
-            .await?;
-        Ok(record.id)
+            .await
     }
 
     /// Converts a finished chapter/course into a 7-day experiment, a Module 3
@@ -915,4 +1379,232 @@ impl KnowledgeService {
             warned,
         })
     }
+}
+
+fn validate_optional_text(
+    raw: Option<String>,
+    field: &str,
+    max: usize,
+) -> Result<Option<String>, KnowledgeError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > max {
+        return Err(KnowledgeError::Validation(format!(
+            "{field} needs at most {max} characters"
+        )));
+    }
+    Ok(Some(trimmed.to_owned()))
+}
+
+fn validate_isbn_value(raw: &str) -> Result<String, KnowledgeError> {
+    let compact: Vec<char> = raw.chars().filter(|ch| *ch != '-' && *ch != ' ').collect();
+    let isbn10 = compact.len() == 10;
+    let isbn13 = compact.len() == 13;
+    let digits_ok = compact.iter().enumerate().all(|(index, ch)| {
+        ch.is_ascii_digit() || (isbn10 && index == 9 && (*ch == 'X' || *ch == 'x'))
+    });
+    if !(isbn10 || isbn13) || !digits_ok {
+        return Err(KnowledgeError::Validation(
+            "isbn must be 10 or 13 digits (hyphens allowed)".to_owned(),
+        ));
+    }
+    Ok(raw.to_owned())
+}
+
+fn validate_isbn(raw: Option<String>) -> Result<Option<String>, KnowledgeError> {
+    validate_optional_text(raw, "isbn", 32)?
+        .map(|value| validate_isbn_value(&value))
+        .transpose()
+}
+
+fn validate_url_named(raw: &str, field: &str) -> Result<String, KnowledgeError> {
+    let lowered = raw.to_ascii_lowercase();
+    let scheme_ok = lowered.starts_with("http://") || lowered.starts_with("https://");
+    if !scheme_ok || raw.chars().any(char::is_whitespace) {
+        return Err(KnowledgeError::Validation(format!(
+            "{field} must be an http(s) URL"
+        )));
+    }
+    Ok(raw.to_owned())
+}
+
+fn validate_url(raw: Option<String>, field: &str) -> Result<Option<String>, KnowledgeError> {
+    validate_optional_text(raw, field, 2048)?
+        .map(|value| validate_url_named(&value, field))
+        .transpose()
+}
+
+fn validate_total_pages_value(value: i32) -> Result<i32, KnowledgeError> {
+    if !(1..=100_000).contains(&value) {
+        return Err(KnowledgeError::Validation(
+            "total_pages must be between 1 and 100000".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn validate_estimated_hours_value(value: Decimal) -> Result<Decimal, KnowledgeError> {
+    if value.is_sign_negative() || value > Decimal::from(100_000) {
+        return Err(KnowledgeError::Validation(
+            "estimated_hours must be between 0 and 100000".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn merge_optional_text<F>(
+    update: Option<Option<String>>,
+    field: &str,
+    max: usize,
+    validate: F,
+) -> Result<Option<Option<String>>, KnowledgeError>
+where
+    F: Fn(&str) -> Result<String, KnowledgeError>,
+{
+    match update {
+        None => Ok(None),
+        Some(None) => Ok(Some(None)),
+        Some(Some(raw)) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Ok(Some(None));
+            }
+            if trimmed.chars().count() > max {
+                return Err(KnowledgeError::Validation(format!(
+                    "{field} needs at most {max} characters"
+                )));
+            }
+            Ok(Some(Some(validate(trimmed)?)))
+        }
+    }
+}
+
+fn merge_optional_value<T, F>(
+    update: Option<Option<T>>,
+    validate: F,
+) -> Result<Option<Option<T>>, KnowledgeError>
+where
+    F: Fn(T) -> Result<T, KnowledgeError>,
+{
+    match update {
+        None => Ok(None),
+        Some(None) => Ok(Some(None)),
+        Some(Some(value)) => Ok(Some(Some(validate(value)?))),
+    }
+}
+
+fn encode_cursor(offset: u32) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let raw = format!("k1:{offset}");
+    let mut encoded = String::with_capacity(raw.len() * 2);
+    for byte in raw.as_bytes() {
+        encoded.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        encoded.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
+    }
+    encoded
+}
+
+fn decode_cursor(raw: &str) -> Result<u32, KnowledgeError> {
+    let invalid = || KnowledgeError::Validation("cursor is not valid".to_owned());
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() % 2 != 0 {
+        return Err(invalid());
+    }
+    let bytes = trimmed.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len() / 2);
+    for pair in bytes.chunks_exact(2) {
+        let [high, low] = pair else {
+            return Err(invalid());
+        };
+        let high = char::from(*high).to_digit(16).ok_or_else(invalid)?;
+        let low = char::from(*low).to_digit(16).ok_or_else(invalid)?;
+        let value = u8::try_from(high * 16 + low).map_err(|_| invalid())?;
+        decoded.push(value);
+    }
+    let text = String::from_utf8(decoded).map_err(|_| invalid())?;
+    let digits = text.strip_prefix("k1:").ok_or_else(invalid)?;
+    digits.parse::<u32>().map_err(|_| invalid())
+}
+
+fn default_provider_url(provider: &str) -> Option<String> {
+    let trimmed = provider.trim();
+    let lowered = trimmed.to_ascii_lowercase();
+    if lowered.starts_with("http://") || lowered.starts_with("https://") {
+        return Some(trimmed.to_owned());
+    }
+    if trimmed.contains('.') && !trimmed.chars().any(char::is_whitespace) {
+        return Some(format!("https://{trimmed}"));
+    }
+    None
+}
+
+fn skipped_lower_tiers(resolved: Tier) -> Vec<SkippedTier> {
+    let reason = format!("{}_resolved", resolved.as_str());
+    [
+        Tier::ActiveSubscription,
+        Tier::FreeAlternatives,
+        Tier::CheapestPaid,
+    ]
+    .into_iter()
+    .filter(|tier| tier.number() > resolved.number())
+    .map(|tier| SkippedTier {
+        tier: tier.as_str().to_owned(),
+        reason: reason.clone(),
+    })
+    .collect()
+}
+
+fn skipped_tiers_for_resolution(resolved: Tier) -> Vec<SkippedTier> {
+    let owned = SkippedTier {
+        tier: Tier::Owned.as_str().to_owned(),
+        reason: "no_owned_match".to_owned(),
+    };
+    let included = SkippedTier {
+        tier: Tier::ActiveSubscription.as_str().to_owned(),
+        reason: "no_included_course_match".to_owned(),
+    };
+    let free = SkippedTier {
+        tier: Tier::FreeAlternatives.as_str().to_owned(),
+        reason: "no_free_results".to_owned(),
+    };
+    match resolved {
+        Tier::Owned => skipped_lower_tiers(Tier::Owned),
+        Tier::ActiveSubscription => {
+            let mut tiers = vec![owned];
+            tiers.extend(skipped_lower_tiers(Tier::ActiveSubscription));
+            tiers
+        }
+        Tier::FreeAlternatives => {
+            let mut tiers = vec![owned, included];
+            tiers.extend(skipped_lower_tiers(Tier::FreeAlternatives));
+            tiers
+        }
+        Tier::CheapestPaid => vec![owned, included, free],
+    }
+}
+
+fn evaluated_empty_tiers() -> Vec<SkippedTier> {
+    vec![
+        SkippedTier {
+            tier: Tier::Owned.as_str().to_owned(),
+            reason: "no_owned_match".to_owned(),
+        },
+        SkippedTier {
+            tier: Tier::ActiveSubscription.as_str().to_owned(),
+            reason: "no_included_course_match".to_owned(),
+        },
+        SkippedTier {
+            tier: Tier::FreeAlternatives.as_str().to_owned(),
+            reason: "no_free_results".to_owned(),
+        },
+        SkippedTier {
+            tier: Tier::CheapestPaid.as_str().to_owned(),
+            reason: "no_paid_results".to_owned(),
+        },
+    ]
 }

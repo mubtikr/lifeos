@@ -20,6 +20,23 @@ pub struct OAuthTokenSet {
     pub refresh_token: Option<String>,
     /// Access-token expiry as a Unix timestamp (seconds).
     pub expires_at_unix: i64,
+    /// Google account email parsed from the ID token, when present.
+    pub email: Option<String>,
+}
+
+/// Persisted connection metadata shown by the status endpoint.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CalendarConnection {
+    /// Google account email, when known.
+    pub email: Option<String>,
+    /// Synced Google calendar id (`primary` by default).
+    pub calendar_id: Option<String>,
+    /// When the account was connected (or reconnected).
+    pub connected_at: Option<DateTime<Utc>>,
+    /// When the calendar was last synced.
+    pub last_sync_at: Option<DateTime<Utc>>,
+    /// Last recorded OAuth/provider error message (never contains tokens).
+    pub last_error: Option<String>,
 }
 
 /// One `calendar_proposals` row (Module 2 baseline, Doc 07 §2).
@@ -61,6 +78,61 @@ pub trait CalendarOAuth: Send + Sync {
         credentials: &ConnectorCredentials,
         now: DateTime<Utc>,
     ) -> Result<OAuthTokenSet, CalendarServiceError>;
+    /// Best-effort token revocation at the provider (disconnect flow).
+    async fn revoke(&self, token: &str) -> Result<(), CalendarServiceError>;
+}
+
+/// Server-side single-use OAuth state store (T-P4-01).
+#[async_trait]
+pub trait CalendarOAuthStateStore: Send + Sync {
+    /// Stores a fresh high-entropy state bound to `user_id` until `expires_at`.
+    async fn save(
+        &self,
+        user_id: Uuid,
+        state: &str,
+        expires_at: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) -> Result<(), CalendarServiceError>;
+
+    /// Atomically consumes `state` once, returning the bound user id.
+    ///
+    /// Fails with [`CalendarServiceError::InvalidState`] for unknown or
+    /// already-consumed states and [`CalendarServiceError::StateExpired`]
+    /// when the TTL elapsed.
+    async fn consume(&self, state: &str, now: DateTime<Utc>) -> Result<Uuid, CalendarServiceError>;
+}
+
+/// Persistence of Google Calendar connection metadata shown by `status`.
+#[async_trait]
+pub trait CalendarConnectionRepository: Send + Sync {
+    /// Upserts connection metadata after a successful OAuth exchange.
+    async fn upsert_connected(
+        &self,
+        user_id: Uuid,
+        email: Option<&str>,
+        calendar_id: Option<&str>,
+        now: DateTime<Utc>,
+    ) -> Result<(), CalendarServiceError>;
+
+    /// Loads the connection metadata, when a row exists.
+    async fn get(&self, user_id: Uuid) -> Result<Option<CalendarConnection>, CalendarServiceError>;
+
+    /// Clears the connection metadata on disconnect.
+    async fn clear(&self, user_id: Uuid) -> Result<(), CalendarServiceError>;
+
+    /// Records a best-effort sync timestamp.
+    async fn mark_synced(
+        &self,
+        user_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<(), CalendarServiceError>;
+
+    /// Records the last non-secret error message.
+    async fn record_error(
+        &self,
+        user_id: Uuid,
+        message: Option<&str>,
+    ) -> Result<(), CalendarServiceError>;
 }
 
 /// Persistence of the Google Calendar registration row in `mcp_servers`.
@@ -70,6 +142,8 @@ pub trait CalendarRegistrationRepository: Send + Sync {
     async fn ensure(&self, user_id: Uuid) -> Result<Uuid, CalendarServiceError>;
     /// Returns the user's registration id when the row exists.
     async fn find(&self, user_id: Uuid) -> Result<Option<Uuid>, CalendarServiceError>;
+    /// Removes the user's Google registration row (disconnect flow).
+    async fn delete(&self, user_id: Uuid) -> Result<bool, CalendarServiceError>;
 }
 
 /// Persistence of `calendar_proposals` rows (tenanted on every statement).

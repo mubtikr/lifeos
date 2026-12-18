@@ -19,13 +19,15 @@ pub struct OAuthCallbackRequest {
     pub state: String,
 }
 
-/// Consent URL plus the state nonce.
+/// Consent URL plus the single-use state nonce and its expiry.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AuthorizeUrlResponse {
     /// Google consent URL to open in the client.
     pub url: String,
-    /// CSRF state token to echo back on the callback.
+    /// Single-use CSRF state token echoed back on the callback.
     pub state: String,
+    /// Instant after which the state token is rejected (10-minute TTL).
+    pub expires_at: DateTime<Utc>,
 }
 
 impl From<AuthorizationUrl> for AuthorizeUrlResponse {
@@ -33,6 +35,7 @@ impl From<AuthorizationUrl> for AuthorizeUrlResponse {
         Self {
             url: source.url,
             state: source.state,
+            expires_at: source.expires_at,
         }
     }
 }
@@ -42,12 +45,30 @@ impl From<AuthorizationUrl> for AuthorizeUrlResponse {
 pub struct GoogleCalendarStatusResponse {
     /// Whether encrypted credentials are stored for this user.
     pub connected: bool,
+    /// Google account email, when known.
+    pub email: Option<String>,
+    /// Synced Google calendar id (`primary` by default).
+    pub calendar_id: Option<String>,
+    /// When the account was connected (or reconnected).
+    pub connected_at: Option<DateTime<Utc>>,
+    /// When the calendar was last synced.
+    pub last_sync_at: Option<DateTime<Utc>>,
+    /// Whether the stored access token expiry has passed.
+    pub token_expired: bool,
+    /// Last recorded OAuth/provider error message (never contains tokens).
+    pub last_error: Option<String>,
 }
 
 impl From<GoogleCalendarStatus> for GoogleCalendarStatusResponse {
     fn from(source: GoogleCalendarStatus) -> Self {
         Self {
             connected: source.connected,
+            email: source.email,
+            calendar_id: source.calendar_id,
+            connected_at: source.connected_at,
+            last_sync_at: source.last_sync_at,
+            token_expired: source.token_expired,
+            last_error: source.last_error,
         }
     }
 }
@@ -268,6 +289,12 @@ impl From<TimelineProviderStatus> for TimelineProviderStatusDto {
         Self {
             google: GoogleCalendarStatusResponse {
                 connected: status.google_connected,
+                email: None,
+                calendar_id: None,
+                connected_at: None,
+                last_sync_at: None,
+                token_expired: false,
+                last_error: None,
             },
             apple: AppleCalendarStatusDto {
                 allowed: status.apple_allowed,

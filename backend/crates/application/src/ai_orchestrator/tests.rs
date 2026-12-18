@@ -442,7 +442,10 @@ async fn morning_briefing_uses_fast_tier_and_weekly_review_uses_heavy_tier() {
                 pillar: "health".to_owned(),
                 momentum: 72.0,
             }],
-            memory_strip_days: 7,
+            memory_strip_days: 0,
+            week_start: None,
+            memory_days: Vec::new(),
+            review_id: None,
         }],
         tokens_in: 55,
         tokens_out: 35,
@@ -506,6 +509,9 @@ async fn goal_scoped_tools_are_injected_and_mcp_write_cards_are_preserved() {
             tool: "log_game".to_owned(),
             arguments: json!({"result": "win"}),
             read_only: false,
+            approval_id: None,
+            expires: None,
+            status: None,
         }],
         tokens_in: 30,
         tokens_out: 15,
@@ -533,6 +539,9 @@ async fn goal_scoped_tools_are_injected_and_mcp_write_cards_are_preserved() {
             tool: "log_game".to_owned(),
             arguments: json!({"result": "win"}),
             read_only: false,
+            approval_id: None,
+            expires: None,
+            status: None,
         }]
     );
 }

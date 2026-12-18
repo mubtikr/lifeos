@@ -68,6 +68,44 @@ pub fn calendar_problem(error: &CalendarServiceError, instance: String) -> Respo
             instance,
             "calendar_not_connected",
         ),
+        CalendarServiceError::AccessDenied => problem(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "the google consent screen was denied",
+            instance,
+            "access_denied",
+        ),
+        CalendarServiceError::InvalidState => problem(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "the oauth state is invalid or has already been used",
+            instance,
+            "invalid_state",
+        ),
+        CalendarServiceError::StateExpired => problem(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "the oauth state has expired",
+            instance,
+            "state_expired",
+        ),
+        CalendarServiceError::ConfigMissing => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Service Unavailable",
+            "google oauth client configuration is missing on this instance",
+            instance,
+            "config_missing",
+        ),
+        CalendarServiceError::OAuthExchangeFailed(_) => {
+            tracing::warn!(%error, "google oauth exchange failure");
+            problem(
+                StatusCode::BAD_GATEWAY,
+                "Bad Gateway",
+                "the google authorization code exchange failed",
+                instance,
+                "oauth_exchange_failed",
+            )
+        }
         CalendarServiceError::Guardrail(violation) => problem(
             StatusCode::FORBIDDEN,
             "Forbidden",

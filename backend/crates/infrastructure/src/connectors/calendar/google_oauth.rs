@@ -8,6 +8,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use lifeos_application::connectors::calendar::{
     CalendarOAuth, CalendarServiceError, OAuthTokenSet,
@@ -21,11 +23,16 @@ use uuid::Uuid;
 pub const DEFAULT_GOOGLE_AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 /// Default Google token endpoint.
 pub const DEFAULT_GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
+/// Default Google token revocation endpoint.
+pub const DEFAULT_GOOGLE_REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 /// Default callback URL (must be registered on the Google OAuth client).
 pub const DEFAULT_GOOGLE_REDIRECT_URI: &str =
     "http://localhost:8080/api/v1/connectors/google-calendar/callback";
-/// Scopes requested: read calendar/busy + read/write LifeOS-created events.
-pub const GOOGLE_CALENDAR_SCOPES: [&str; 2] = [
+/// Scopes requested: OpenID email (for the connected account email) plus
+/// read calendar/busy + read/write LifeOS-created events.
+pub const GOOGLE_CALENDAR_SCOPES: [&str; 4] = [
+    "openid",
+    "email",
     "https://www.googleapis.com/auth/calendar.readonly",
     "https://www.googleapis.com/auth/calendar.events",
 ];
@@ -38,6 +45,8 @@ pub struct GoogleOAuthConfig {
     pub auth_url: String,
     /// Token exchange/refresh endpoint.
     pub token_url: String,
+    /// Token revocation endpoint (disconnect flow).
+    pub revoke_url: String,
     /// OAuth client id (`GOOGLE_OAUTH_CLIENT_ID`).
     pub client_id: Option<String>,
     /// OAuth client secret (`GOOGLE_OAUTH_CLIENT_SECRET`).
@@ -58,9 +67,12 @@ impl GoogleOAuthConfig {
         client_secret: Option<String>,
         redirect_uri: impl Into<String>,
     ) -> Self {
+        let token_url = token_url.into();
+        let revoke_url = derive_revoke_url(&token_url);
         Self {
             auth_url: auth_url.into(),
-            token_url: token_url.into(),
+            token_url,
+            revoke_url,
             client_id: client_id.filter(|value| !value.trim().is_empty()),
             client_secret: client_secret.filter(|value| !value.trim().is_empty()),
             redirect_uri: redirect_uri.into(),
@@ -85,8 +97,21 @@ impl GoogleOAuthConfig {
             .unwrap_or_else(|| DEFAULT_GOOGLE_AUTH_URL.to_owned());
         let token_url = non_empty_env("GOOGLE_OAUTH_TOKEN_URL")
             .unwrap_or_else(|| DEFAULT_GOOGLE_TOKEN_URL.to_owned());
-        Self::new(auth_url, token_url, client_id, client_secret, redirect_uri)
+        let mut config = Self::new(auth_url, token_url, client_id, client_secret, redirect_uri);
+        if let Some(revoke_url) = non_empty_env("GOOGLE_OAUTH_REVOKE_URL") {
+            config.revoke_url = revoke_url;
+        }
+        config
     }
+}
+
+/// Derives the revocation endpoint from the token endpoint (`/token` →
+/// `/revoke`), falling back to Google's public revocation URL.
+fn derive_revoke_url(token_url: &str) -> String {
+    token_url.strip_suffix("/token").map_or_else(
+        || DEFAULT_GOOGLE_REVOKE_URL.to_owned(),
+        |base| format!("{base}/revoke"),
+    )
 }
 
 fn non_empty_env(name: &str) -> Option<String> {
@@ -130,6 +155,20 @@ fn token_request<'a>(
         .form(form)
 }
 
+/// Extracts the account email from the `email` claim of a Google `id_token`
+/// (JWT payload, when the provider returned one).
+fn email_from_id_token(body: &Value) -> Option<String> {
+    let id_token = body.get("id_token").and_then(Value::as_str)?;
+    let payload = id_token.split('.').nth(1)?;
+    let decoded = URL_SAFE_NO_PAD.decode(payload).ok()?;
+    let claims: Value = serde_json::from_slice(&decoded).ok()?;
+    claims
+        .get("email")
+        .and_then(Value::as_str)
+        .filter(|email| !email.trim().is_empty())
+        .map(str::to_owned)
+}
+
 fn parse_token_set(
     body: &Value,
     now: DateTime<Utc>,
@@ -158,6 +197,7 @@ fn parse_token_set(
         access_token,
         refresh_token,
         expires_at_unix: now.timestamp() + expires_in,
+        email: email_from_id_token(body),
     })
 }
 
@@ -200,16 +240,10 @@ impl HttpGoogleOAuth {
 
     fn client_credentials(&self) -> Result<(&str, &str), CalendarServiceError> {
         let Some(client_id) = self.config.client_id.as_deref() else {
-            return Err(CalendarServiceError::Validation(
-                "google calendar oauth is not configured: GOOGLE_OAUTH_CLIENT_ID is missing"
-                    .to_owned(),
-            ));
+            return Err(CalendarServiceError::ConfigMissing);
         };
         let Some(client_secret) = self.config.client_secret.as_deref() else {
-            return Err(CalendarServiceError::Validation(
-                "google calendar oauth is not configured: GOOGLE_OAUTH_CLIENT_SECRET is missing"
-                    .to_owned(),
-            ));
+            return Err(CalendarServiceError::ConfigMissing);
         };
         Ok((client_id, client_secret))
     }
@@ -262,7 +296,7 @@ impl CalendarOAuth for HttpGoogleOAuth {
         .map_err(|error| net_error_from_reqwest(&error))?;
         let (status, body) = response_json(response).await?;
         if status != 200 {
-            return Err(CalendarServiceError::Validation(format!(
+            return Err(CalendarServiceError::OAuthExchangeFailed(format!(
                 "google rejected the authorization code (HTTP {status})"
             )));
         }
@@ -324,6 +358,25 @@ impl CalendarOAuth for HttpGoogleOAuth {
             )));
         }
         parse_token_set(&body, now)
+    }
+
+    async fn revoke(&self, token: &str) -> Result<(), CalendarServiceError> {
+        let response = self
+            .http
+            .post(&self.config.revoke_url)
+            .timeout(DEFAULT_TOKEN_TIMEOUT)
+            .form(&[("token", token)])
+            .send()
+            .await
+            .map_err(|error| net_error_from_reqwest(&error))?;
+        if response.status().is_success() {
+            Ok(())
+        } else {
+            Err(CalendarServiceError::OAuthExchangeFailed(format!(
+                "google rejected the token revocation (HTTP {})",
+                response.status().as_u16()
+            )))
+        }
     }
 }
 

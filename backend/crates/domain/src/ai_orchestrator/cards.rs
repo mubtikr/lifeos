@@ -1,8 +1,10 @@
 //! Structured inline coach cards rendered inside Future Self replies
 //! (Doc 07 §6.4 #47–51).
 
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use uuid::Uuid;
 
 /// One pillar's momentum line inside a Weekly Scorecard.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -11,6 +13,61 @@ pub struct PillarMomentum {
     pub pillar: String,
     /// Momentum score shown as a ring percentage (0..100).
     pub momentum: f64,
+}
+
+/// Structured subset of an Acquisition ROI comparison (T-P2-01, T-P3-01).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AcquisitionRoiStructured {
+    /// Persisted acquisition recommendation id, when one exists.
+    #[serde(default)]
+    pub recommendation_id: Option<Uuid>,
+    /// Tier that resolved the waterfall (`owned`, `subscription`, `web`, `paid`).
+    #[serde(default)]
+    pub tier_resolved: Option<String>,
+    /// Free option URL.
+    #[serde(default)]
+    pub free_url: Option<String>,
+    /// Best-value paid option URL.
+    #[serde(default)]
+    pub paid_url: Option<String>,
+    /// Exact paid option price label.
+    #[serde(default)]
+    pub paid_price: Option<String>,
+    /// Whether the Module 4 learning budget allows the paid option.
+    #[serde(default)]
+    pub budget_ok: Option<bool>,
+    /// Decimal string remaining budget.
+    #[serde(default)]
+    pub budget_remaining: Option<String>,
+    /// ISO-4217 currency of the budget snapshot.
+    #[serde(default)]
+    pub budget_currency: Option<String>,
+    /// Tiers bypassed or evaluated empty along the waterfall.
+    #[serde(default)]
+    pub skipped_tiers: Vec<String>,
+}
+
+/// One Memory Strip day rendered inside a Weekly Scorecard card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct MemoryDay {
+    /// Calendar day.
+    #[serde(default)]
+    pub date: Option<NaiveDate>,
+    /// Single distinguishing sentence for the day.
+    #[serde(default)]
+    pub sentence: Option<String>,
+    /// Optional thumbnail URL (when the model supplied one).
+    #[serde(default)]
+    pub thumbnail_url: Option<String>,
+    /// Object-storage key of the day's photo.
+    #[serde(default)]
+    pub thumbnail_r2_key: Option<String>,
+    /// Compact thumbnail reference (photo key alias for card renderers).
+    #[serde(default)]
+    pub thumbnail: Option<String>,
+    /// Review/anchor id the day links to.
+    #[serde(default)]
+    pub review_id: Option<Uuid>,
 }
 
 /// A structured inline card returned by System 2 (Doc 07 §6.4).
@@ -25,6 +82,9 @@ pub enum CoachCard {
         paid_option: String,
         /// Budget check outcome line.
         budget_check: String,
+        /// Structured subset backing the card actions (T-P2-01).
+        #[serde(default)]
+        structured: Option<AcquisitionRoiStructured>,
     },
     /// Weekly Life Review scorecard (Doc 07 §6.4-51).
     WeeklyScorecard {
@@ -34,6 +94,15 @@ pub enum CoachCard {
         pillar_momentum: Vec<PillarMomentum>,
         /// Memory Strip day thumbnails rendered with the card.
         memory_strip_days: u32,
+        /// Monday of the reviewed week.
+        #[serde(default)]
+        week_start: Option<NaiveDate>,
+        /// Memory Strip days with thumbnails and review ids.
+        #[serde(default)]
+        memory_days: Vec<MemoryDay>,
+        /// Persisted weekly review id, when available.
+        #[serde(default)]
+        review_id: Option<Uuid>,
     },
     /// Supervisor schedule proposal (Doc 07 §6.4-48; Phase 5 plugs in).
     SupervisorProposal {
@@ -41,6 +110,21 @@ pub enum CoachCard {
         title: String,
         /// Proposed schedule summary.
         summary: String,
+        /// Stable `calendar_proposals.id` used by approve/shift/dismiss.
+        #[serde(default)]
+        proposal_id: Option<Uuid>,
+        /// Proposed slot start instant.
+        #[serde(default)]
+        start: Option<DateTime<Utc>>,
+        /// Proposed slot end instant.
+        #[serde(default)]
+        end: Option<DateTime<Utc>>,
+        /// Why this slot was chosen.
+        #[serde(default)]
+        rationale: Option<String>,
+        /// Lifecycle status (`pending|approved|shifted|dismissed`).
+        #[serde(default)]
+        status: Option<String>,
     },
     /// Approval-gated MCP write tool card (Doc 07 §6.4-50).
     McpApproval {
@@ -52,6 +136,15 @@ pub enum CoachCard {
         arguments: Value,
         /// True when the tool is read-only (auto-executed by the host).
         read_only: bool,
+        /// Stable `mcp_tool_approvals.id` used by confirm/deny.
+        #[serde(default)]
+        approval_id: Option<Uuid>,
+        /// Expiry instant of the pending approval.
+        #[serde(default)]
+        expires: Option<DateTime<Utc>>,
+        /// Lifecycle status (`pending|confirmed|denied|expired`).
+        #[serde(default)]
+        status: Option<String>,
     },
 }
 
@@ -116,6 +209,7 @@ mod tests {
                 free_option: "Free guide".to_owned(),
                 paid_option: "Course 500 EGP".to_owned(),
                 budget_check: "Within learning budget".to_owned(),
+                structured: None,
             }
         );
     }
@@ -129,17 +223,35 @@ mod tests {
                     pillar: "health".to_owned(),
                     momentum: 72.0,
                 }],
-                memory_strip_days: 7,
+                memory_strip_days: 1,
+                week_start: None,
+                memory_days: vec![MemoryDay {
+                    date: NaiveDate::from_ymd_opt(2026, 12, 14),
+                    sentence: Some("Finished the draft".to_owned()),
+                    thumbnail_url: None,
+                    thumbnail_r2_key: Some("memory-anchors/u/2026-12-14/a.jpg".to_owned()),
+                    thumbnail: Some("memory-anchors/u/2026-12-14/a.jpg".to_owned()),
+                    review_id: Some(Uuid::nil()),
+                }],
+                review_id: None,
             },
             CoachCard::SupervisorProposal {
                 title: "Shift deep work".to_owned(),
                 summary: "Move the 9am block to 10am".to_owned(),
+                proposal_id: None,
+                start: None,
+                end: None,
+                rationale: None,
+                status: None,
             },
             CoachCard::McpApproval {
                 server: "chess".to_owned(),
                 tool: "log_game".to_owned(),
                 arguments: json!({"result": "win"}),
                 read_only: false,
+                approval_id: None,
+                expires: None,
+                status: None,
             },
         ];
         let payload = json!({ "cards": cards });

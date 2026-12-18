@@ -18,13 +18,17 @@ use uuid::Uuid;
 
 use super::error::CalendarServiceError;
 use super::ports::{
-    CalendarOAuth, CalendarProposal, CalendarProposalRepository, CalendarProvider,
-    CalendarRegistrationRepository,
+    CalendarConnection, CalendarConnectionRepository, CalendarOAuth, CalendarOAuthStateStore,
+    CalendarProposal, CalendarProposalRepository, CalendarProvider, CalendarRegistrationRepository,
+    OAuthTokenSet,
 };
 use crate::connectors::ports::{ConnectorCredentials, TokenVault};
 
 /// How far back the automated cleanup looks for expired blocks.
 pub const CLEANUP_LOOKBACK_DAYS: i64 = 30;
+
+/// Lifetime of a single-use OAuth `state` value (10 minutes, T-P4-01).
+pub const OAUTH_STATE_TTL_SECS: i64 = 600;
 
 /// All ports the calendar service depends on (Doc 06 §2.2).
 pub struct CalendarPorts {
@@ -34,6 +38,10 @@ pub struct CalendarPorts {
     pub oauth: Arc<dyn CalendarOAuth>,
     /// `mcp_servers` Google registration persistence.
     pub registrations: Arc<dyn CalendarRegistrationRepository>,
+    /// Server-side single-use OAuth state persistence.
+    pub oauth_states: Arc<dyn CalendarOAuthStateStore>,
+    /// Connection metadata shown by the status endpoint.
+    pub connections: Arc<dyn CalendarConnectionRepository>,
     /// `calendar_proposals` persistence.
     pub proposals: Arc<dyn CalendarProposalRepository>,
     /// AES-256-GCM credential vault.
@@ -42,20 +50,49 @@ pub struct CalendarPorts {
     pub clock: Arc<dyn ConnectorClock>,
 }
 
-/// Authorization URL plus the state nonce bound to the authenticated user.
+/// Authorization URL plus the single-use state nonce and its expiry.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthorizationUrl {
     /// Google consent URL the client opens.
     pub url: String,
-    /// CSRF state token that must be echoed back to the callback.
+    /// High-entropy single-use CSRF state token echoed back to the callback.
     pub state: String,
+    /// Expiry of the state token (10 minutes after issue).
+    pub expires_at: DateTime<Utc>,
 }
 
 /// Connection status of the user's Google Calendar registration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GoogleCalendarStatus {
     /// Whether encrypted credentials are stored for this user.
     pub connected: bool,
+    /// Google account email, when known.
+    pub email: Option<String>,
+    /// Synced Google calendar id (`primary` by default).
+    pub calendar_id: Option<String>,
+    /// When the account was connected (or reconnected).
+    pub connected_at: Option<DateTime<Utc>>,
+    /// When the calendar was last synced.
+    pub last_sync_at: Option<DateTime<Utc>>,
+    /// Whether the stored access token expiry has passed.
+    pub token_expired: bool,
+    /// Last recorded OAuth/provider error message (never contains tokens).
+    pub last_error: Option<String>,
+}
+
+impl GoogleCalendarStatus {
+    fn disconnected(connection: Option<CalendarConnection>) -> Self {
+        let connection = connection.unwrap_or_default();
+        Self {
+            connected: false,
+            email: connection.email,
+            calendar_id: connection.calendar_id,
+            connected_at: connection.connected_at,
+            last_sync_at: connection.last_sync_at,
+            token_expired: false,
+            last_error: connection.last_error,
+        }
+    }
 }
 
 /// Read-through Horizon window: busy blocks plus provider events.
@@ -170,19 +207,31 @@ impl CalendarService {
         Self { ports }
     }
 
-    /// Builds the Google consent URL with a state nonce bound to `user_id`.
-    pub fn authorization_url(
+    /// Issues a high-entropy single-use `state` bound to `user_id` (10-minute
+    /// TTL) and builds the Google consent URL that embeds it (T-P4-01).
+    pub async fn authorization_url(
         &self,
         user_id: Uuid,
     ) -> Result<AuthorizationUrl, CalendarServiceError> {
-        let state = format!("{user_id}:{}", Uuid::new_v4());
+        // 2 × 128-bit random UUIDs => 64 hex chars of high-entropy state.
+        let state = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+        let now = self.ports.clock.now();
+        let expires_at = now + Duration::seconds(OAUTH_STATE_TTL_SECS);
+        self.ports
+            .oauth_states
+            .save(user_id, &state, expires_at, now)
+            .await?;
         let url = self.ports.oauth.authorization_url(user_id, &state)?;
-        Ok(AuthorizationUrl { url, state })
+        Ok(AuthorizationUrl {
+            url,
+            state,
+            expires_at,
+        })
     }
 
-    /// Completes the OAuth code exchange: validates the state binding, stores
-    /// the encrypted credentials on the user's Google registration, and reports
-    /// the connected status.
+    /// Completes the OAuth code exchange for the authenticated native flow:
+    /// consumes the single-use state, verifies it belongs to `user_id`, stores
+    /// the encrypted credentials and records the connection metadata.
     pub async fn complete_oauth(
         &self,
         user_id: Uuid,
@@ -195,21 +244,94 @@ impl CalendarService {
                 "authorization code must not be empty".to_owned(),
             ));
         }
-        let expected_prefix = format!("{user_id}:");
-        if !state.trim().starts_with(&expected_prefix)
-            || state.trim().len() <= expected_prefix.len()
-        {
-            return Err(CalendarServiceError::Validation(
-                "oauth state does not match the authenticated user".to_owned(),
-            ));
+        let state = state.trim();
+        if state.is_empty() {
+            return Err(CalendarServiceError::InvalidState);
         }
-        let tokens = self.ports.oauth.exchange_code(code).await?;
+        let now = self.ports.clock.now();
+        let bound_user = self.ports.oauth_states.consume(state, now).await?;
+        if bound_user != user_id {
+            return Err(CalendarServiceError::InvalidState);
+        }
+        let tokens = exchange_code(&*self.ports.oauth, code).await?;
+        self.store_credentials(user_id, &tokens, now).await?;
+        self.status(user_id).await
+    }
+
+    /// Completes the browser-facing GET callback flow (no bearer JWT):
+    /// handles `error=access_denied`, missing state/code, state validation and
+    /// the code exchange with structured error codes (T-P4-01).
+    pub async fn complete_oauth_browser(
+        &self,
+        code: Option<&str>,
+        state: Option<&str>,
+        error: Option<&str>,
+    ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
+        if let Some(error) = error.map(str::trim).filter(|value| !value.is_empty()) {
+            return if error == "access_denied" {
+                Err(CalendarServiceError::AccessDenied)
+            } else {
+                Err(CalendarServiceError::OAuthExchangeFailed(format!(
+                    "google returned error={error}"
+                )))
+            };
+        }
+        let Some(state) = state.map(str::trim).filter(|value| !value.is_empty()) else {
+            return Err(CalendarServiceError::InvalidState);
+        };
+        let Some(code) = code.map(str::trim).filter(|value| !value.is_empty()) else {
+            return Err(CalendarServiceError::Validation(
+                "authorization code is missing from the callback".to_owned(),
+            ));
+        };
+        let now = self.ports.clock.now();
+        let user_id = self.ports.oauth_states.consume(state, now).await?;
+        let tokens = exchange_code(&*self.ports.oauth, code).await?;
+        self.store_credentials(user_id, &tokens, now).await?;
+        self.status(user_id).await
+    }
+
+    /// Disconnects Google Calendar: best-effort token revocation at Google,
+    /// clears the vault entry, deletes the registration row and connection
+    /// metadata.
+    pub async fn disconnect(
+        &self,
+        user_id: Uuid,
+    ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
+        if let Some(connector_id) = self.ports.registrations.find(user_id).await? {
+            if let Some(stored) = self.ports.vault.load(user_id, connector_id).await? {
+                let token = stored
+                    .refresh_token
+                    .as_deref()
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or(stored.api_token.as_str());
+                if !token.is_empty() {
+                    // Best effort: a provider revoke failure must not block
+                    // local disconnect.
+                    let _ = self.ports.oauth.revoke(token).await;
+                }
+            }
+            self.ports.vault.delete(user_id, connector_id).await?;
+            self.ports.registrations.delete(user_id).await?;
+        }
+        self.ports.connections.clear(user_id).await?;
+        Ok(GoogleCalendarStatus::disconnected(None))
+    }
+
+    /// Stores the encrypted tokens on the user's Google registration and
+    /// records connection metadata.
+    async fn store_credentials(
+        &self,
+        user_id: Uuid,
+        tokens: &OAuthTokenSet,
+        now: DateTime<Utc>,
+    ) -> Result<(), CalendarServiceError> {
         let connector_id = self.ports.registrations.ensure(user_id).await?;
         let credentials = ConnectorCredentials {
             workspace_tag: "google_calendar".to_owned(),
             pillar_key: "time_focus".to_owned(),
-            api_token: tokens.access_token,
-            refresh_token: tokens.refresh_token,
+            api_token: tokens.access_token.clone(),
+            refresh_token: tokens.refresh_token.clone(),
             expires_at_unix: Some(tokens.expires_at_unix),
             webhook_secret: String::new(),
             team_id: "primary".to_owned(),
@@ -222,21 +344,47 @@ impl CalendarService {
             .vault
             .store(user_id, connector_id, &credentials)
             .await?;
-        Ok(GoogleCalendarStatus { connected: true })
+        self.ports
+            .connections
+            .upsert_connected(user_id, tokens.email.as_deref(), Some("primary"), now)
+            .await?;
+        Ok(())
     }
 
-    /// Reports whether the user has stored, non-empty Google credentials.
+    /// Reports whether the user has stored, non-empty Google credentials plus
+    /// the connection metadata (email, calendar id, timestamps, expiry, last
+    /// error).
     pub async fn status(
         &self,
         user_id: Uuid,
     ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
+        let connection = self.ports.connections.get(user_id).await?;
         let Some(connector_id) = self.ports.registrations.find(user_id).await? else {
-            return Ok(GoogleCalendarStatus { connected: false });
+            return Ok(GoogleCalendarStatus::disconnected(connection));
         };
         let credentials = self.ports.vault.load(user_id, connector_id).await?;
-        let connected = credentials
-            .is_some_and(|stored| !stored.api_token.is_empty() || stored.refresh_token.is_some());
-        Ok(GoogleCalendarStatus { connected })
+        let now_unix = self.ports.clock.now().timestamp();
+        let (connected, token_expired) = match credentials {
+            Some(stored) => {
+                let connected = !stored.api_token.is_empty() || stored.refresh_token.is_some();
+                let expired = connected
+                    && stored
+                        .expires_at_unix
+                        .is_some_and(|expiry| expiry <= now_unix);
+                (connected, expired)
+            }
+            None => (false, false),
+        };
+        let connection = connection.unwrap_or_default();
+        Ok(GoogleCalendarStatus {
+            connected,
+            email: connection.email,
+            calendar_id: connection.calendar_id,
+            connected_at: connection.connected_at,
+            last_sync_at: connection.last_sync_at,
+            token_expired,
+            last_error: connection.last_error,
+        })
     }
 
     /// Read-through Horizon window: busy blocks plus provider events inside
@@ -641,6 +789,24 @@ fn validate_range(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<(), Calend
     Ok(())
 }
 
+/// Maps every code-exchange failure to the stable `oauth_exchange_failed`
+/// code (except missing configuration, which stays `config_missing`).
+async fn exchange_code(
+    oauth: &dyn CalendarOAuth,
+    code: &str,
+) -> Result<OAuthTokenSet, CalendarServiceError> {
+    oauth
+        .exchange_code(code)
+        .await
+        .map_err(|error| match error {
+            CalendarServiceError::ConfigMissing => CalendarServiceError::ConfigMissing,
+            CalendarServiceError::OAuthExchangeFailed(reason) => {
+                CalendarServiceError::OAuthExchangeFailed(reason)
+            }
+            other => CalendarServiceError::OAuthExchangeFailed(other.to_string()),
+        })
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -776,6 +942,18 @@ mod tests {
 
     struct FakeOAuth {
         exchanged: Mutex<Vec<String>>,
+        revoked: Mutex<Vec<String>>,
+        fail_exchange: bool,
+    }
+
+    impl FakeOAuth {
+        fn new() -> Self {
+            Self {
+                exchanged: Mutex::new(Vec::new()),
+                revoked: Mutex::new(Vec::new()),
+                fail_exchange: false,
+            }
+        }
     }
 
     #[async_trait]
@@ -792,10 +970,16 @@ mod tests {
 
         async fn exchange_code(&self, code: &str) -> Result<OAuthTokenSet, CalendarServiceError> {
             self.exchanged.lock().unwrap().push(code.to_owned());
+            if self.fail_exchange {
+                return Err(CalendarServiceError::OAuthExchangeFailed(
+                    "stub provider failure".to_owned(),
+                ));
+            }
             Ok(OAuthTokenSet {
                 access_token: "access-token".to_owned(),
                 refresh_token: Some("refresh-token".to_owned()),
                 expires_at_unix: 1_900_000_000,
+                email: Some("time.focus@example.com".to_owned()),
             })
         }
 
@@ -805,6 +989,11 @@ mod tests {
             _now: DateTime<Utc>,
         ) -> Result<OAuthTokenSet, CalendarServiceError> {
             Err(CalendarServiceError::Net(NetError::Timeout))
+        }
+
+        async fn revoke(&self, token: &str) -> Result<(), CalendarServiceError> {
+            self.revoked.lock().unwrap().push(token.to_owned());
+            Ok(())
         }
     }
 
@@ -817,7 +1006,114 @@ mod tests {
         }
 
         async fn find(&self, _user_id: Uuid) -> Result<Option<Uuid>, CalendarServiceError> {
-            Ok(None)
+            Ok(Some(Uuid::from_u128(42)))
+        }
+
+        async fn delete(&self, _user_id: Uuid) -> Result<bool, CalendarServiceError> {
+            Ok(true)
+        }
+    }
+
+    #[derive(Default)]
+    struct FakeStateStore {
+        states: Mutex<Vec<(String, Uuid, DateTime<Utc>, bool)>>,
+    }
+
+    #[async_trait]
+    impl CalendarOAuthStateStore for FakeStateStore {
+        async fn save(
+            &self,
+            user_id: Uuid,
+            state: &str,
+            expires_at: DateTime<Utc>,
+            _now: DateTime<Utc>,
+        ) -> Result<(), CalendarServiceError> {
+            self.states
+                .lock()
+                .unwrap()
+                .push((state.to_owned(), user_id, expires_at, false));
+            Ok(())
+        }
+
+        async fn consume(
+            &self,
+            state: &str,
+            now: DateTime<Utc>,
+        ) -> Result<Uuid, CalendarServiceError> {
+            let mut states = self.states.lock().unwrap();
+            let Some(entry) = states.iter_mut().find(|entry| entry.0 == state) else {
+                return Err(CalendarServiceError::InvalidState);
+            };
+            if entry.3 {
+                return Err(CalendarServiceError::InvalidState);
+            }
+            if entry.2 <= now {
+                return Err(CalendarServiceError::StateExpired);
+            }
+            entry.3 = true;
+            Ok(entry.1)
+        }
+    }
+
+    #[derive(Default)]
+    struct FakeConnections {
+        connections: Mutex<std::collections::HashMap<Uuid, CalendarConnection>>,
+    }
+
+    #[async_trait]
+    impl CalendarConnectionRepository for FakeConnections {
+        async fn upsert_connected(
+            &self,
+            user_id: Uuid,
+            email: Option<&str>,
+            calendar_id: Option<&str>,
+            now: DateTime<Utc>,
+        ) -> Result<(), CalendarServiceError> {
+            self.connections.lock().unwrap().insert(
+                user_id,
+                CalendarConnection {
+                    email: email.map(str::to_owned),
+                    calendar_id: calendar_id.map(str::to_owned),
+                    connected_at: Some(now),
+                    last_sync_at: None,
+                    last_error: None,
+                },
+            );
+            Ok(())
+        }
+
+        async fn get(
+            &self,
+            user_id: Uuid,
+        ) -> Result<Option<CalendarConnection>, CalendarServiceError> {
+            Ok(self.connections.lock().unwrap().get(&user_id).cloned())
+        }
+
+        async fn clear(&self, user_id: Uuid) -> Result<(), CalendarServiceError> {
+            self.connections.lock().unwrap().remove(&user_id);
+            Ok(())
+        }
+
+        async fn mark_synced(
+            &self,
+            user_id: Uuid,
+            now: DateTime<Utc>,
+        ) -> Result<(), CalendarServiceError> {
+            if let Some(connection) = self.connections.lock().unwrap().get_mut(&user_id) {
+                connection.last_sync_at = Some(now);
+            }
+            Ok(())
+        }
+
+        async fn record_error(
+            &self,
+            user_id: Uuid,
+            message: Option<&str>,
+        ) -> Result<(), CalendarServiceError> {
+            if let Some(connection) = self.connections.lock().unwrap().get_mut(&user_id) {
+                connection.last_error = message.map(str::to_owned);
+            }
+            Ok(())
         }
     }
 
@@ -908,10 +1204,11 @@ mod tests {
             _user_id: Uuid,
             _connector_id: Uuid,
         ) -> Result<Option<ConnectorCredentials>, AuthError> {
-            Ok(None)
+            Ok(self.stored.lock().unwrap().last().cloned())
         }
 
         async fn delete(&self, _user_id: Uuid, _connector_id: Uuid) -> Result<(), AuthError> {
+            self.stored.lock().unwrap().clear();
             Ok(())
         }
     }
@@ -948,23 +1245,28 @@ mod tests {
         event
     }
 
-    fn service(
-        provider: Arc<FakeProvider>,
-        proposals: Arc<FakeProposals>,
-    ) -> (CalendarService, Arc<FakeOAuth>, Arc<FakeVault>) {
-        let oauth = Arc::new(FakeOAuth {
-            exchanged: Mutex::new(Vec::new()),
-        });
+    type ServiceParts = (
+        CalendarService,
+        Arc<FakeOAuth>,
+        Arc<FakeVault>,
+        Arc<FakeStateStore>,
+    );
+
+    fn service(provider: Arc<FakeProvider>, proposals: Arc<FakeProposals>) -> ServiceParts {
+        let oauth = Arc::new(FakeOAuth::new());
         let vault = Arc::new(FakeVault::default());
+        let states = Arc::new(FakeStateStore::default());
         let service = CalendarService::new(CalendarPorts {
             provider,
             oauth: oauth.clone(),
             registrations: Arc::new(FakeRegistrations),
+            oauth_states: states.clone(),
+            connections: Arc::new(FakeConnections::default()),
             proposals,
             vault: vault.clone(),
             clock: Arc::new(FixedClock(at(12))),
         });
-        (service, oauth, vault)
+        (service, oauth, vault, states)
     }
 
     #[tokio::test]
@@ -974,7 +1276,7 @@ mod tests {
             9,
         )]));
         let proposals = Arc::new(FakeProposals::default());
-        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let (service, _, _, _) = service(Arc::clone(&provider), proposals);
         let error = service
             .cleanup_expired_blocks(Uuid::from_u128(1), at(12))
             .await
@@ -998,7 +1300,7 @@ mod tests {
             owned_event("owned-fresh", 11),
         ]));
         let proposals = Arc::new(FakeProposals::default());
-        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let (service, _, _, _) = service(Arc::clone(&provider), proposals);
         let summary = service
             .cleanup_expired_blocks(Uuid::from_u128(1), at(10))
             .await
@@ -1014,7 +1316,7 @@ mod tests {
             9,
         )]));
         let proposals = Arc::new(FakeProposals::default());
-        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let (service, _, _, _) = service(Arc::clone(&provider), proposals);
 
         let patch = EventPatch {
             title: Some("Hijacked".to_owned()),
@@ -1040,7 +1342,7 @@ mod tests {
     async fn update_and_delete_allow_owned_event() {
         let provider = Arc::new(FakeProvider::with_events(vec![owned_event("owned-1", 9)]));
         let proposals = Arc::new(FakeProposals::default());
-        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let (service, _, _, _) = service(Arc::clone(&provider), proposals);
 
         let patch = EventPatch {
             title: Some("Renamed".to_owned()),
@@ -1077,7 +1379,7 @@ mod tests {
             external_event_id: None,
             lifeos_event_id: None,
         });
-        let (service, _, _) = service(Arc::clone(&provider), Arc::clone(&proposals));
+        let (service, _, _, _) = service(Arc::clone(&provider), Arc::clone(&proposals));
 
         let first = service
             .schedule_proposal(user_id, proposal_id)
@@ -1125,7 +1427,7 @@ mod tests {
             external_event_id: None,
             lifeos_event_id: None,
         });
-        let (service, _, _) = service(Arc::clone(&provider), proposals);
+        let (service, _, _, _) = service(Arc::clone(&provider), proposals);
         let error = service
             .schedule_proposal(user_id, proposal_id)
             .await
@@ -1138,33 +1440,144 @@ mod tests {
     async fn complete_oauth_rejects_mismatched_state_and_stores_tokens() {
         let provider = Arc::new(FakeProvider::default());
         let proposals = Arc::new(FakeProposals::default());
-        let (service, oauth, vault) = service(provider, proposals);
+        let (service, oauth, vault, _) = service(provider, proposals);
         let user_id = Uuid::from_u128(9);
 
         let error = service
-            .complete_oauth(user_id, "auth-code", "other-user:nonce")
+            .complete_oauth(user_id, "auth-code", "unknown-state")
             .await
             .unwrap_err();
-        assert!(matches!(error, CalendarServiceError::Validation(_)));
+        assert!(matches!(error, CalendarServiceError::InvalidState));
         assert!(oauth.exchanged.lock().unwrap().is_empty());
 
+        let issued = service.authorization_url(user_id).await.unwrap();
+        // Another user presenting the issued state is rejected and the state
+        // is burned (single-use).
+        let cross_user = service
+            .complete_oauth(Uuid::from_u128(10), "auth-code", &issued.state)
+            .await
+            .unwrap_err();
+        assert!(matches!(cross_user, CalendarServiceError::InvalidState));
+        assert!(oauth.exchanged.lock().unwrap().is_empty());
+
+        let reissued = service.authorization_url(user_id).await.unwrap();
         let status = service
-            .complete_oauth(user_id, "auth-code", &format!("{user_id}:nonce"))
+            .complete_oauth(user_id, "auth-code", &reissued.state)
             .await
             .unwrap();
         assert!(status.connected);
+        assert_eq!(status.email.as_deref(), Some("time.focus@example.com"));
+        assert_eq!(status.calendar_id.as_deref(), Some("primary"));
+        assert!(!status.token_expired);
         assert_eq!(oauth.exchanged.lock().unwrap().as_slice(), ["auth-code"]);
         assert_eq!(vault.stored.lock().unwrap()[0].api_token, "access-token");
+
+        // Replaying the consumed state is rejected.
+        let replay = service
+            .complete_oauth(user_id, "auth-code", &reissued.state)
+            .await
+            .unwrap_err();
+        assert!(matches!(replay, CalendarServiceError::InvalidState));
+        assert_eq!(oauth.exchanged.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
-    async fn authorization_url_binds_state_to_user() {
+    async fn complete_oauth_rejects_expired_state() {
         let provider = Arc::new(FakeProvider::default());
         let proposals = Arc::new(FakeProposals::default());
-        let (service, _, _) = service(provider, proposals);
+        let (service, oauth, _, states) = service(provider, proposals);
+        let user_id = Uuid::from_u128(11);
+        let issued = service.authorization_url(user_id).await.unwrap();
+        {
+            let mut guard = states.states.lock().unwrap();
+            guard[0].2 = at(11);
+        }
+        let error = service
+            .complete_oauth(user_id, "auth-code", &issued.state)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CalendarServiceError::StateExpired));
+        assert!(oauth.exchanged.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn browser_callback_handles_denied_error_and_missing_code() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, oauth, _, _) = service(provider, proposals);
+        let user_id = Uuid::from_u128(12);
+
+        let denied = service
+            .complete_oauth_browser(None, None, Some("access_denied"))
+            .await
+            .unwrap_err();
+        assert!(matches!(denied, CalendarServiceError::AccessDenied));
+
+        let missing_state = service
+            .complete_oauth_browser(Some("code"), None, None)
+            .await
+            .unwrap_err();
+        assert!(matches!(missing_state, CalendarServiceError::InvalidState));
+
+        let issued = service.authorization_url(user_id).await.unwrap();
+        let missing_code = service
+            .complete_oauth_browser(None, Some(&issued.state), None)
+            .await
+            .unwrap_err();
+        assert!(matches!(missing_code, CalendarServiceError::Validation(_)));
+
+        let status = service
+            .complete_oauth_browser(Some("browser-code"), Some(&issued.state), None)
+            .await
+            .unwrap();
+        assert!(status.connected);
+        assert_eq!(oauth.exchanged.lock().unwrap().as_slice(), ["browser-code"]);
+    }
+
+    #[tokio::test]
+    async fn disconnect_revokes_tokens_and_clears_status() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, oauth, vault, _) = service(provider, proposals);
+        let user_id = Uuid::from_u128(13);
+        let issued = service.authorization_url(user_id).await.unwrap();
+        service
+            .complete_oauth(user_id, "auth-code", &issued.state)
+            .await
+            .unwrap();
+        assert_eq!(vault.stored.lock().unwrap().len(), 1);
+
+        let status = service.disconnect(user_id).await.unwrap();
+        assert!(!status.connected);
+        assert!(status.email.is_none());
+        assert!(vault.stored.lock().unwrap().is_empty());
+        assert_eq!(oauth.revoked.lock().unwrap().as_slice(), ["refresh-token"]);
+
+        // Status after disconnect is reported without credentials.
+        let after = service.status(user_id).await.unwrap();
+        assert!(!after.connected);
+        assert!(!after.token_expired);
+    }
+
+    #[tokio::test]
+    async fn authorization_url_issues_high_entropy_expiring_state() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _, _, _) = service(provider, proposals);
         let user_id = Uuid::from_u128(5);
-        let auth = service.authorization_url(user_id).unwrap();
+        let auth = service.authorization_url(user_id).await.unwrap();
         assert!(auth.url.contains(&auth.state));
-        assert!(auth.state.starts_with(&format!("{user_id}:")));
+        assert_eq!(auth.state.len(), 64, "state must be 64 hex chars");
+        assert!(auth.state.chars().all(|ch| ch.is_ascii_hexdigit()));
+        assert!(
+            !auth.state.contains(&user_id.to_string()),
+            "state must not embed the user id"
+        );
+        assert_eq!(
+            auth.expires_at,
+            at(12) + Duration::seconds(OAUTH_STATE_TTL_SECS)
+        );
+        let second = service.authorization_url(user_id).await.unwrap();
+        assert_ne!(auth.state, second.state);
     }
 }

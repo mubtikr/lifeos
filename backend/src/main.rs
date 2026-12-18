@@ -43,7 +43,8 @@ use lifeos_infrastructure::calendar_supervisor::{
 };
 use lifeos_infrastructure::connectors::calendar::{
     GoogleCalendarConfig, GoogleCalendarDeps, GoogleCalendarProvider, GoogleOAuthConfig,
-    HttpGoogleOAuth, PgCalendarProposalRepository, PgCalendarRegistrationRepository,
+    HttpGoogleOAuth, PgCalendarConnectionRepository, PgCalendarOAuthStateStore,
+    PgCalendarProposalRepository, PgCalendarRegistrationRepository,
 };
 use lifeos_infrastructure::connectors::vault::GOOGLE_CALENDAR_NAME_PREFIX;
 use lifeos_infrastructure::connectors::{
@@ -411,6 +412,8 @@ fn build_calendar_service(
         provider: Arc::clone(&provider),
         oauth,
         registrations,
+        oauth_states: Arc::new(PgCalendarOAuthStateStore::new(pool.clone())),
+        connections: Arc::new(PgCalendarConnectionRepository::new(pool.clone())),
         proposals: Arc::new(PgCalendarProposalRepository::new(pool)),
         vault,
         clock,
@@ -720,11 +723,22 @@ async fn start_ai_orchestrator(
     // SQL registry, wrapped by the TASK-501 supervisor tool decorator so
     // calendar-supervisor tools stay injected.
     let registry = Arc::new(SupervisorAwareToolRegistry::new(mcp_registry));
-    let service = Arc::new(OrchestratorService::new(OrchestratorPorts {
-        gateway,
-        ledger,
-        registry,
-    }));
+    let service = Arc::new(
+        OrchestratorService::new(OrchestratorPorts {
+            gateway,
+            ledger,
+            registry,
+        })
+        .with_coach_repository(Arc::new(
+            lifeos_infrastructure::ai_orchestrator::PgCoachRepository::new(pool.clone()),
+        ))
+        .with_context_reader(Arc::new(
+            lifeos_infrastructure::ai_orchestrator::PgCoachContextReader::new(pool.clone()),
+        ))
+        .with_card_enricher(Arc::new(
+            lifeos_infrastructure::ai_orchestrator::PgCoachCardEnricher::new(pool.clone()),
+        )),
+    );
     if let Err(error) =
         spawn_ai_orchestrator_runtime(settings, valkey_url, Arc::clone(&service), pool.clone())
             .await

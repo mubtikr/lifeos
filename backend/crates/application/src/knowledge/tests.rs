@@ -20,12 +20,12 @@ use uuid::Uuid;
 use super::events::KnowledgeEvent;
 use super::ports::{
     AcquisitionRecord, AcquisitionRepository, BudgetReader, BudgetSnapshot, CatalogHit,
-    CatalogItem, CatalogResearchQueue, ExperimentRecord, ExperimentRepository, FinanceLedgerReader,
-    HabitCreator, KnowledgeChunk, KnowledgeEventPublisher, KnowledgeItemRepository,
-    LedgerChargeGroup, NewAcquisition, NewCatalogItem, NewExperiment, NewOwnedItem,
-    NewSubscription, OwnedItem, OwnedItemHit, PrivateTaskCreator, SearchHit, SearchProvider,
-    SeasonContext, SeasonReader, SubscriptionRecord, SubscriptionRepository, UpdateOwnedItem,
-    UsageTelemetryReader,
+    CatalogItem, CatalogResearchQueue, CatalogStatus, ExperimentRecord, ExperimentRepository,
+    FinanceLedgerReader, HabitCreator, ItemListFilter, ItemSort, KnowledgeChunk,
+    KnowledgeEventPublisher, KnowledgeItemRepository, LedgerChargeGroup, NewAcquisition,
+    NewCatalogItem, NewExperiment, NewOwnedItem, NewSubscription, OwnedItem, OwnedItemHit,
+    PrivateTaskCreator, SearchHit, SearchProvider, SeasonContext, SeasonReader, SubscriptionRecord,
+    SubscriptionRepository, SubscriptionUpdate, UpdateOwnedItem, UsageTelemetryReader,
 };
 use super::service::{
     ConvertExperimentCommand, CreateItemCommand, KnowledgePorts, KnowledgeService,
@@ -94,11 +94,21 @@ impl FakeBackend {
             OwnedItem {
                 id,
                 primary_category_id: None,
+                category_name: None,
                 item_type: ItemType::Book,
                 title: title.to_owned(),
                 topics: topics.iter().map(|topic| (*topic).to_owned()).collect(),
                 progress_pct: Decimal::ZERO,
                 goal_relevance_score: Some(dec("0.7000")),
+                isbn: None,
+                url: None,
+                author: None,
+                total_pages: None,
+                estimated_hours: None,
+                cover_url: None,
+                current_chapter: None,
+                chunks_count: 0,
+                experiments_count: 0,
                 created_at: now,
                 updated_at: now,
             },
@@ -122,12 +132,17 @@ impl FakeBackend {
                 id,
                 primary_category_id: None,
                 provider_name: provider.to_owned(),
+                provider_url: None,
                 cost: dec(cost),
                 currency: Currency::Egp,
                 billing_cycle: cycle,
                 next_renewal_date: renewal,
                 last_30d_usage_min: None,
+                usage_source: "estimated".to_owned(),
                 active: true,
+                last_synced_at: None,
+                catalog_status: CatalogStatus::Pending,
+                catalog_indexed_at: None,
                 created_at: now,
                 updated_at: now,
             },
@@ -150,6 +165,10 @@ impl FakeBackend {
                 course_title: title.to_owned(),
                 url: Some("https://almentor.net/course/persuasion".to_owned()),
                 topics: topics.iter().map(|topic| (*topic).to_owned()).collect(),
+                goal_relevance_score: None,
+                duration_min: None,
+                indexed_at: Utc::now(),
+                provider_url: None,
                 created_at: Utc::now(),
             },
         ));
@@ -180,11 +199,21 @@ impl KnowledgeItemRepository for FakeBackend {
         let item = OwnedItem {
             id: Uuid::new_v4(),
             primary_category_id: new.primary_category_id,
+            category_name: None,
             item_type: new.item_type,
             title: new.title.clone(),
             topics: new.topics.clone(),
             progress_pct: new.progress_pct,
             goal_relevance_score: Some(new.goal_relevance_score),
+            isbn: new.isbn.clone(),
+            url: new.url.clone(),
+            author: new.author.clone(),
+            total_pages: new.total_pages,
+            estimated_hours: new.estimated_hours,
+            cover_url: new.cover_url.clone(),
+            current_chapter: None,
+            chunks_count: 0,
+            experiments_count: 0,
             created_at: now,
             updated_at: now,
         };
@@ -195,24 +224,56 @@ impl KnowledgeItemRepository for FakeBackend {
     async fn list_items(
         &self,
         user_id: Uuid,
-        item_type: Option<ItemType>,
+        filter: &ItemListFilter,
     ) -> Result<Vec<OwnedItem>, KnowledgeError> {
+        let needle = filter.q.as_ref().map(|q| q.to_lowercase());
         let mut items: Vec<OwnedItem> = self
             .lock()
             .items
             .iter()
             .filter(|(owner, item)| {
-                *owner == user_id && item_type.is_none_or(|kind| item.item_type == kind)
+                *owner == user_id
+                    && filter.item_type.is_none_or(|kind| item.item_type == kind)
+                    && filter
+                        .primary_category_id
+                        .is_none_or(|id| item.primary_category_id == Some(id))
+                    && needle.as_ref().is_none_or(|needle| {
+                        item.title.to_lowercase().contains(needle)
+                            || item
+                                .topics
+                                .iter()
+                                .any(|topic| topic.to_lowercase().contains(needle))
+                            || item
+                                .author
+                                .as_deref()
+                                .is_some_and(|author| author.to_lowercase().contains(needle))
+                            || item
+                                .isbn
+                                .as_deref()
+                                .is_some_and(|isbn| isbn.to_lowercase().contains(needle))
+                    })
             })
             .map(|(_, item)| item.clone())
             .collect();
-        items.sort_by(|left, right| {
-            right
-                .goal_relevance_score
-                .cmp(&left.goal_relevance_score)
-                .then_with(|| left.created_at.cmp(&right.created_at))
-        });
-        Ok(items)
+        match filter.sort {
+            ItemSort::Relevance => items.sort_by(|left, right| {
+                right
+                    .goal_relevance_score
+                    .cmp(&left.goal_relevance_score)
+                    .then_with(|| left.created_at.cmp(&right.created_at))
+            }),
+            ItemSort::Progress => {
+                items.sort_by(|left, right| right.progress_pct.cmp(&left.progress_pct));
+            }
+            ItemSort::Updated => {
+                items.sort_by(|left, right| right.updated_at.cmp(&left.updated_at));
+            }
+            ItemSort::Title => items
+                .sort_by(|left, right| left.title.to_lowercase().cmp(&right.title.to_lowercase())),
+        }
+        let offset = usize::try_from(filter.offset).unwrap_or(0);
+        let limit = usize::try_from(filter.limit).unwrap_or(usize::MAX);
+        Ok(items.into_iter().skip(offset).take(limit).collect())
     }
 
     async fn get_item(
@@ -252,6 +313,27 @@ impl KnowledgeItemRepository for FakeBackend {
         if let Some(score) = update.goal_relevance_score {
             item.goal_relevance_score = Some(score);
         }
+        if let Some(isbn) = &update.isbn {
+            item.isbn.clone_from(isbn);
+        }
+        if let Some(url) = &update.url {
+            item.url.clone_from(url);
+        }
+        if let Some(author) = &update.author {
+            item.author.clone_from(author);
+        }
+        if let Some(total_pages) = update.total_pages {
+            item.total_pages = total_pages;
+        }
+        if let Some(estimated_hours) = update.estimated_hours {
+            item.estimated_hours = estimated_hours;
+        }
+        if let Some(cover_url) = &update.cover_url {
+            item.cover_url.clone_from(cover_url);
+        }
+        if let Some(current_chapter) = &update.current_chapter {
+            item.current_chapter.clone_from(current_chapter);
+        }
         item.updated_at = Utc::now();
         Ok(Some(item.clone()))
     }
@@ -282,6 +364,24 @@ impl KnowledgeItemRepository for FakeBackend {
         };
         self.lock().chunks.push((user_id, chunk.clone()));
         Ok(Some(chunk))
+    }
+
+    async fn list_chunks(
+        &self,
+        user_id: Uuid,
+        item_id: Uuid,
+    ) -> Result<Option<Vec<KnowledgeChunk>>, KnowledgeError> {
+        if self.item_by_id(user_id, item_id).is_none() {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.lock()
+                .chunks
+                .iter()
+                .filter(|(owner, chunk)| *owner == user_id && chunk.knowledge_item_id == item_id)
+                .map(|(_, chunk)| chunk.clone())
+                .collect(),
+        ))
     }
 
     async fn search_owned(
@@ -376,12 +476,17 @@ impl SubscriptionRepository for FakeBackend {
             id: Uuid::new_v4(),
             primary_category_id: new.primary_category_id,
             provider_name: new.provider_name.clone(),
+            provider_url: new.provider_url.clone(),
             cost: new.cost,
             currency: new.currency,
             billing_cycle: new.billing_cycle,
             next_renewal_date: new.next_renewal_date,
             last_30d_usage_min: None,
+            usage_source: "estimated".to_owned(),
             active: true,
+            last_synced_at: None,
+            catalog_status: CatalogStatus::Pending,
+            catalog_indexed_at: None,
             created_at: now,
             updated_at: now,
         };
@@ -446,6 +551,52 @@ impl SubscriptionRepository for FakeBackend {
         Ok(())
     }
 
+    async fn update_subscription(
+        &self,
+        user_id: Uuid,
+        subscription_id: Uuid,
+        update: &SubscriptionUpdate,
+    ) -> Result<Option<SubscriptionRecord>, KnowledgeError> {
+        let mut state = self.lock();
+        let Some((_, record)) = state
+            .subscriptions
+            .iter_mut()
+            .find(|(owner, record)| *owner == user_id && record.id == subscription_id)
+        else {
+            return Ok(None);
+        };
+        record.provider_name.clone_from(&update.provider_name);
+        record.provider_url.clone_from(&update.provider_url);
+        record.cost = update.cost;
+        record.currency = update.currency;
+        record.billing_cycle = update.billing_cycle;
+        record.next_renewal_date = update.next_renewal_date;
+        record.active = update.active;
+        record.updated_at = Utc::now();
+        Ok(Some(record.clone()))
+    }
+
+    async fn update_catalog_status(
+        &self,
+        user_id: Uuid,
+        subscription_id: Uuid,
+        status: CatalogStatus,
+        indexed_at: Option<DateTime<Utc>>,
+    ) -> Result<(), KnowledgeError> {
+        let mut state = self.lock();
+        if let Some((_, record)) = state
+            .subscriptions
+            .iter_mut()
+            .find(|(owner, record)| *owner == user_id && record.id == subscription_id)
+        {
+            record.catalog_status = status;
+            if indexed_at.is_some() {
+                record.catalog_indexed_at = indexed_at;
+            }
+        }
+        Ok(())
+    }
+
     async fn list_catalog_items(
         &self,
         user_id: Uuid,
@@ -479,6 +630,10 @@ impl SubscriptionRepository for FakeBackend {
                     course_title: new.course_title.clone(),
                     url: new.url.clone(),
                     topics: new.topics.clone(),
+                    goal_relevance_score: new.goal_relevance_score,
+                    duration_min: new.duration_min,
+                    indexed_at: Utc::now(),
+                    provider_url: None,
                     created_at: Utc::now(),
                 },
             ));
@@ -751,6 +906,12 @@ async fn waterfall_resolves_tier1_before_tier2_and_never_recommends_a_paid_dupli
                 title: "The Lean Startup".to_owned(),
                 topics: vec!["pricing".to_owned(), "startup".to_owned()],
                 progress_pct: dec("40"),
+                isbn: None,
+                url: None,
+                author: None,
+                total_pages: None,
+                estimated_hours: None,
+                cover_url: None,
             },
         )
         .await
@@ -777,7 +938,7 @@ async fn waterfall_resolves_tier1_before_tier2_and_never_recommends_a_paid_dupli
         .acquire_research(USER, "learn pricing")
         .await
         .unwrap();
-    assert_eq!(owned.tier_resolved, Tier::Owned);
+    assert_eq!(owned.tier_resolved, Some(Tier::Owned));
     assert_eq!(owned.owned_hits.len(), 1);
     assert_eq!(owned.subscription_hits.len(), 0);
     assert!(owned.paid_option.is_none());
@@ -787,7 +948,7 @@ async fn waterfall_resolves_tier1_before_tier2_and_never_recommends_a_paid_dupli
         .acquire_research(USER, "learn persuasion")
         .await
         .unwrap();
-    assert_eq!(subscribed.tier_resolved, Tier::ActiveSubscription);
+    assert_eq!(subscribed.tier_resolved, Some(Tier::ActiveSubscription));
     assert_eq!(subscribed.subscription_hits.len(), 1);
     assert_eq!(
         subscribed.subscription_hits[0].provider_name,
@@ -821,7 +982,7 @@ async fn waterfall_falls_through_to_free_search_then_paid_with_budget_flag() {
         .acquire_research(USER, "learn pricing")
         .await
         .unwrap();
-    assert_eq!(free.tier_resolved, Tier::FreeAlternatives);
+    assert_eq!(free.tier_resolved, Some(Tier::FreeAlternatives));
     assert_eq!(
         free.free_option.unwrap().url,
         "https://youtube.com/free-pricing"
@@ -847,7 +1008,7 @@ async fn waterfall_falls_through_to_free_search_then_paid_with_budget_flag() {
         .acquire_research(USER, "learn pricing")
         .await
         .unwrap();
-    assert_eq!(paid.tier_resolved, Tier::CheapestPaid);
+    assert_eq!(paid.tier_resolved, Some(Tier::CheapestPaid));
     let option = paid.paid_option.unwrap();
     assert_eq!(
         option.title, "Budget Pricing Course",
@@ -1040,7 +1201,7 @@ async fn search_queries_are_pii_sanitized_before_reaching_the_provider() {
         .acquire_research(USER, "learn persuasion ahmed@example.com +20 100 123 4567")
         .await
         .unwrap();
-    assert_eq!(outcome.tier_resolved, Tier::CheapestPaid);
+    assert_eq!(outcome.tier_resolved, Some(Tier::CheapestPaid));
     let queries = backend.lock().search_queries.clone();
     assert_eq!(queries.len(), 2, "free search then paid search");
     for query in &queries {
@@ -1108,6 +1269,12 @@ async fn update_item_recomputes_relevance_and_crud_enforces_tenancy() {
                 title: "General History".to_owned(),
                 topics: vec!["history".to_owned()],
                 progress_pct: Decimal::ZERO,
+                isbn: None,
+                url: None,
+                author: None,
+                total_pages: None,
+                estimated_hours: None,
+                cover_url: None,
             },
         )
         .await

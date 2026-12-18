@@ -35,11 +35,12 @@ struct RecommendationRow {
 }
 
 fn into_record(row: RecommendationRow) -> Result<AcquisitionRecord, KnowledgeError> {
-    let tier = row
-        .tier_resolved
-        .as_deref()
-        .and_then(Tier::parse)
-        .ok_or_else(|| KnowledgeError::store("unknown tier_resolved value"))?;
+    let tier = match row.tier_resolved.as_deref() {
+        Some(raw) => Some(
+            Tier::parse(raw).ok_or_else(|| KnowledgeError::store("unknown tier_resolved value"))?,
+        ),
+        None => None,
+    };
     Ok(AcquisitionRecord {
         id: row.id,
         query_topic: row.query_topic,
@@ -66,7 +67,7 @@ impl AcquisitionRepository for PgAcquisitionRepository {
         )
         .bind(user_id)
         .bind(&new.query_topic)
-        .bind(new.tier_resolved.as_str())
+        .bind(new.tier_resolved.map(Tier::as_str))
         .bind(&new.free_option)
         .bind(&new.paid_option)
         .bind(new.budget_ok)
