@@ -1701,4 +1701,689 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get todayHomePrayerIsha => 'العشاء';
+
+  @override
+  String get supervisorAlternativeSlots => 'أوقات بديلة';
+
+  @override
+  String get supervisorConflictNotice => 'تتعارض هذه الفترة مع موعد آخر.';
+
+  @override
+  String get supervisorNoCalendarNotice => 'لم يُربط تقويم قابل للكتابة بعد.';
+
+  @override
+  String get supervisorConnectCalendar => 'اربط تقويمًا';
+
+  @override
+  String get supervisorShiftedToNextSlot => 'نُقل إلى أفضل فترة تالية.';
+
+  @override
+  String get supervisorChangeReverted => 'أُعيد المقترح إلى مكانه.';
+
+  @override
+  String get supervisorActionInFlight => 'جارٍ تحديث المقترح…';
+
+  @override
+  String get warRoomTitle => 'غرفة الاستراتيجية';
+
+  @override
+  String get warRoomGroupReview => 'المراجعة';
+
+  @override
+  String get warRoomGroupWork => 'العمل';
+
+  @override
+  String get warRoomGroupModules => 'الوحدات';
+
+  @override
+  String get warRoomGroupSystem => 'النظام';
+
+  @override
+  String get warRoomToday => 'اليوم';
+
+  @override
+  String get warRoomWeeklyWarRoom => 'غرفة الاستراتيجية الأسبوعية';
+
+  @override
+  String get warRoomMemoryTimeline => 'الخط الزمني للملاحظات';
+
+  @override
+  String get warRoomClickupWorkspaces => 'مساحات عمل ClickUp';
+
+  @override
+  String get warRoomFinanceLedger => 'السجل المالي';
+
+  @override
+  String get warRoomHealthHabits => 'الصحة والعادات';
+
+  @override
+  String get warRoomKnowledgeLibrary => 'مكتبة المعرفة';
+
+  @override
+  String get warRoomConnectorsSettings => 'التكاملات والإعدادات';
+
+  @override
+  String get warRoomGraceMode => 'وضع التسامح';
+
+  @override
+  String get warRoomMemoryInspector => 'مستكشف الذاكرة';
+
+  @override
+  String get warRoomExportData => 'تصدير البيانات';
+
+  @override
+  String get warRoomDeleteAccount => 'حذف الحساب';
+
+  @override
+  String get warRoomExportDeleteAccount => 'تصدير البيانات / حذف الحساب';
+
+  @override
+  String get warRoomCollapseRail => 'طيّ التنقل';
+
+  @override
+  String get warRoomExpandRail => 'توسيع التنقل';
+
+  @override
+  String get warRoomCollapseInspector => 'طيّ لوحة المساعد';
+
+  @override
+  String get warRoomExpandInspector => 'توسيع لوحة المساعد';
+
+  @override
+  String get warRoomCollapseCanvas => 'طيّ مساحة العمل';
+
+  @override
+  String get warRoomExpandCanvas => 'توسيع مساحة العمل';
+
+  @override
+  String get warRoomPaletteTrigger => 'الأوامر ⌘K';
+
+  @override
+  String get warRoomPaletteTrigger2 => 'الأوامر ⌃K';
+
+  @override
+  String get warRoomPaletteHint => 'اضغط ⌘K للأوامر';
+
+  @override
+  String get warRoomPaletteHint2 => 'اضغط ⌃K للأوامر';
+
+  @override
+  String get warRoomPaletteTitle => 'لوحة الأوامر';
+
+  @override
+  String get warRoomPaletteSearchHint => 'انتقل إلى قسم أو إجراء…';
+
+  @override
+  String get warRoomPaletteEmpty => 'لا توجد نتائج مطابقة. جرّب كلمة أخرى.';
+
+  @override
+  String get warRoomPaletteSections => 'الأقسام';
+
+  @override
+  String get warRoomPaletteActions => 'الإجراءات';
+
+  @override
+  String get warRoomPaletteSettings => 'الإعدادات';
+
+  @override
+  String get warRoomPaletteRecent => 'الأخيرة';
+
+  @override
+  String get warRoomActionToday => 'افتح خط اليوم';
+
+  @override
+  String get warRoomActionWeekly => 'افتح غرفة الاستراتيجية الأسبوعية';
+
+  @override
+  String get warRoomActionMemory => 'افتح الخط الزمني للملاحظات';
+
+  @override
+  String get warRoomActionClickup => 'افتح مساحات عمل ClickUp';
+
+  @override
+  String get warRoomActionFinance => 'افتح السجل المالي';
+
+  @override
+  String get warRoomActionHealth => 'افتح الصحة والعادات';
+
+  @override
+  String get warRoomActionKnowledge => 'افتح مكتبة المعرفة';
+
+  @override
+  String get warRoomActionSettings => 'افتح التكاملات والإعدادات';
+
+  @override
+  String get warRoomActionMemoryInspector => 'افتح مستكشف الذاكرة';
+
+  @override
+  String get warRoomActionDayView => 'الانتقال إلى عرض اليوم';
+
+  @override
+  String get warRoomActionWeekView => 'الانتقال إلى عرض الأسبوع';
+
+  @override
+  String get warRoomActionRefresh => 'تحديث بيانات غرفة الاستراتيجية';
+
+  @override
+  String get warRoomActionRunReview => 'ابدأ المراجعة الأسبوعية';
+
+  @override
+  String get warRoomActionRefreshBriefing => 'حدّث ملخص اليوم';
+
+  @override
+  String get warRoomActionToggleInspector => 'إظهار/طيّ لوحة المساعد';
+
+  @override
+  String get warRoomActionToggleRail => 'إظهار/طيّ شريط التنقل';
+
+  @override
+  String get warRoomActionToggleCanvas => 'إظهار/طيّ مساحة العمل';
+
+  @override
+  String get warRoomActionOpenProposals => 'مراجعة مقترحات الجدولة';
+
+  @override
+  String get warRoomActionOpenReview => 'افتح المراجعة الأسبوعية';
+
+  @override
+  String get warRoomDetailDayGrid => 'الفعلي مقابل المخطّط، ساعة بساعة';
+
+  @override
+  String get warRoomDetailWeekChart => 'أعمدة قياسات السبعة أيام بالدقائق';
+
+  @override
+  String get warRoomDetailRefresh => 'أعد تحميل أحدث لقطة للوحة';
+
+  @override
+  String get warRoomDetailRunReview => 'أنشئ المراجعة الأسبوعية';
+
+  @override
+  String get warRoomDetailRefreshBriefing => 'أعد توليد ملخص اليوم';
+
+  @override
+  String get warRoomDetailOpenProposals =>
+      'وافق أو انقل أو تجاهل الفترات المقترحة';
+
+  @override
+  String get warRoomDetailOpenReview => 'أحدث مراجعة أسبوعية وبطاقات الرؤى';
+
+  @override
+  String get warRoomDetailToggleInspector => 'طيّ أو توسيع المساعد في الجانب';
+
+  @override
+  String get warRoomDetailToggleRail => 'طيّ أو توسيع شريط التنقل';
+
+  @override
+  String get warRoomDetailToggleCanvas => 'طيّ أو توسيع مساحة العمل';
+
+  @override
+  String get warRoomActualHeading => 'الفعلي · قياسات جهاز Mac';
+
+  @override
+  String get warRoomActualHeading2 => 'الفعلي · قياسات الجهاز';
+
+  @override
+  String get warRoomPlannedHeading => 'المخطّط · المرتكزات';
+
+  @override
+  String get warRoomDayView => 'اليوم';
+
+  @override
+  String get warRoomWeekView => 'الأسبوع';
+
+  @override
+  String get warRoomLegendActual => 'الفعلي';
+
+  @override
+  String get warRoomLegendPlanned => 'المخطّط';
+
+  @override
+  String get warRoomLegendHighlight => 'إنجاز اليوم';
+
+  @override
+  String get warRoomLegendPrayers => 'الصلاة';
+
+  @override
+  String get warRoomLegendProposals => 'المقترحات';
+
+  @override
+  String get warRoomLegendNow => 'الآن';
+
+  @override
+  String get warRoomPrayersLabel => 'مواقيت الصلاة';
+
+  @override
+  String get warRoomDeepWorkLabel => 'عمل عميق';
+
+  @override
+  String get warRoomWorkMaintenanceLabel => 'أعمال المتابعة';
+
+  @override
+  String get warRoomDriftLabel => 'تشتت';
+
+  @override
+  String get warRoomOtherLabel => 'أخرى';
+
+  @override
+  String get warRoomCalendarLayerLabel => 'التقويم';
+
+  @override
+  String get warRoomLaserActive => 'وضع الليزر نشط';
+
+  @override
+  String get warRoomLaserIdle => 'وضع الليزر غير نشط';
+
+  @override
+  String get warRoomAllDayLabel => 'طوال اليوم';
+
+  @override
+  String get warRoomProposedMarkerLabel => 'مقترح';
+
+  @override
+  String get warRoomApprovedMarkerLabel => 'أُضيف إلى التقويم';
+
+  @override
+  String get warRoomDismissedMarkerLabel => 'مُتجاهل';
+
+  @override
+  String get warRoomNothingPlannedForDay =>
+      'لم تسجّل إنجازاً أو صلاةً لهذا اليوم.';
+
+  @override
+  String get warRoomNoTelemetryForDay => 'لم تستلم قياسات جهاز Mac لهذا اليوم.';
+
+  @override
+  String get warRoomNoActualBlocksForDay => 'لم تُسجّل فترات فعلية لهذا اليوم.';
+
+  @override
+  String get warRoomNoPlannedAnchorsForDay => 'لا شيء مخطّط لهذا اليوم.';
+
+  @override
+  String warRoomTotalActualLabel(String arg1) {
+    return 'الفعلي: $arg1';
+  }
+
+  @override
+  String warRoomTotalFocusedLabel(String arg1) {
+    return 'التركيز: $arg1';
+  }
+
+  @override
+  String get warRoomWeekDelta => 'مثل الأسبوع الماضي';
+
+  @override
+  String warRoomWeekDelta2(String arg1) {
+    return '+$arg1 عن الأسبوع الماضي';
+  }
+
+  @override
+  String warRoomWeekDelta3(String arg1) {
+    return '−$arg1 عن الأسبوع الماضي';
+  }
+
+  @override
+  String warRoomHighlightWindowSemantics(String arg1, String arg2) {
+    return 'إنجاز اليوم $arg1، $arg2';
+  }
+
+  @override
+  String warRoomActualBlockSemantics(String arg1, String arg2, String arg3) {
+    return 'فترة فعلية $arg1، $arg2، $arg3';
+  }
+
+  @override
+  String warRoomPrayerAnchorSemantics(String arg1, String arg2, String arg3) {
+    return '$arg1، $arg2، $arg3';
+  }
+
+  @override
+  String warRoomTimelineEntrySemantics(String arg1, String arg2) {
+    return '$arg1، $arg2';
+  }
+
+  @override
+  String warRoomWeekBarTooltip(
+    String arg1,
+    String arg2,
+    String arg3,
+    String arg4,
+  ) {
+    return '$arg1 · تركيز $arg2 · متابعة $arg3 · تشتت $arg4';
+  }
+
+  @override
+  String get warRoomEmptyTitle => 'تبدأ غرفة الاستراتيجية مع أول إنجاز مثبّت.';
+
+  @override
+  String get warRoomEmptyMessage =>
+      'ثبّت إنجاز اليوم ثم تابع وقتك الفعلي إلى جانب مرتكزاتك المخططة.';
+
+  @override
+  String get warRoomEmptyCta => 'ثبّت إنجاز اليوم';
+
+  @override
+  String get warRoomMemoryEmptyTitle => 'ستظهر ملاحظاتك هنا';
+
+  @override
+  String get warRoomMemoryEmptyMessage =>
+      'الحقائق التي تؤكدها والكتب التي تضيفها ستظهر في هذا الخط الزمني.';
+
+  @override
+  String get warRoomClickupEmptyTitle => 'لم تُربط مساحة ClickUp بعد';
+
+  @override
+  String get warRoomClickupEmptyMessage =>
+      'اربط مساحة عمل ClickUp لعرض مهامها هنا.';
+
+  @override
+  String get warRoomClickupConnectCta => 'اربط ClickUp';
+
+  @override
+  String get warRoomErrorTitle => 'تعذّر تحميل غرفة الاستراتيجية';
+
+  @override
+  String get warRoomErrorMessage => 'أعد المحاولة — بياناتك محفوظة بأمان.';
+
+  @override
+  String get warRoomRetry => 'أعد المحاولة';
+
+  @override
+  String get warRoomOfflineBanner => 'غير متصل — نعرض آخر بيانات محفوظة.';
+
+  @override
+  String warRoomOfflineBannerWithSync(String arg1) {
+    return 'غير متصل — نعرض آخر بيانات محفوظة. آخر مزامنة $arg1.';
+  }
+
+  @override
+  String get warRoomRefresh => 'تحديث';
+
+  @override
+  String warRoomLastSynced(String arg1) {
+    return 'آخر مزامنة $arg1';
+  }
+
+  @override
+  String get warRoomSyncing => 'جارٍ التحديث…';
+
+  @override
+  String get warRoomMinWidthTitle =>
+      'وسّع النافذة إلى 1024 بكسل أو أكثر لفتح غرفة الاستراتيجية.';
+
+  @override
+  String get warRoomMinWidthSubcopy =>
+      'غرفة الاستراتيجية مصمّمة لشاشة الحاسوب.';
+
+  @override
+  String get warRoomDesktopRequiredTitle => 'غرفة الاستراتيجية على الحاسوب';
+
+  @override
+  String get warRoomDesktopRequiredMessage =>
+      'افتح غرفة الاستراتيجية من تطبيق الحاسوب لتجربة المكتب الكاملة.';
+
+  @override
+  String get warRoomBackToPulse => 'العودة إلى النبض';
+
+  @override
+  String get warRoomInspectorTitle => 'مساعد السياق الذكي';
+
+  @override
+  String get warRoomInspectorTabAssistant => 'المساعد';
+
+  @override
+  String get warRoomInspectorTabReview => 'المراجعة';
+
+  @override
+  String get warRoomPriorityTitle => 'توزيع وقت اليوم';
+
+  @override
+  String get warRoomLinkedNotesTitle => 'كتب وملاحظات مرتبطة';
+
+  @override
+  String get warRoomOpenLibrary => 'افتح المكتبة';
+
+  @override
+  String warRoomMoreNotes(String arg1) {
+    return '+$arg1 أخرى';
+  }
+
+  @override
+  String get warRoomReviewStudioTitle => 'المراجعة الأسبوعية';
+
+  @override
+  String get warRoomBriefingLabel => 'ملخص اليوم';
+
+  @override
+  String get warRoomNoBriefing => 'لم نُعدّ ملخص اليوم بعد.';
+
+  @override
+  String get warRoomRefreshBriefing => 'حدّث الملخص';
+
+  @override
+  String get warRoomBriefingCached => 'ملخص محفوظ';
+
+  @override
+  String get warRoomBriefingRefreshFailed =>
+      'تعذّر تحديث الملخص. حاول مرة أخرى.';
+
+  @override
+  String get warRoomNoLinkedNotes => 'لا توجد ملاحظات مرتبطة بعد.';
+
+  @override
+  String get warRoomNoReview =>
+      'لم تبدأ مراجعتك الأسبوعية بعد — ابدأ أول مراجعة.';
+
+  @override
+  String get warRoomRunningReview => 'جارٍ إعداد المراجعة الأسبوعية…';
+
+  @override
+  String get warRoomReviewFailed =>
+      'تعذّر إعداد المراجعة الأسبوعية الآن. أعد المحاولة بعد قليل.';
+
+  @override
+  String get warRoomReviewDeferredTitle => 'المراجعة الأسبوعية مؤجلة مؤقتًا';
+
+  @override
+  String get warRoomReviewDeferredMessage =>
+      'الحصة مشغولة الآن. نحفظ مكانك — أعد المحاولة بعد قليل.';
+
+  @override
+  String warRoomReviewDeferredMessage2(String arg1) {
+    return 'الحصة مشغولة الآن. أعد المحاولة خلال $arg1 تقريبًا.';
+  }
+
+  @override
+  String warRoomQuotaUsed(String arg1) {
+    return 'استُخدم $arg1% من حصة هذه الفترة';
+  }
+
+  @override
+  String get warRoomRetryReview => 'أعد المحاولة';
+
+  @override
+  String warRoomReviewWeek(String arg1) {
+    return 'أسبوع $arg1';
+  }
+
+  @override
+  String warRoomGeneratedAt(String arg1) {
+    return 'أُنشئ $arg1';
+  }
+
+  @override
+  String get warRoomInspectorEmptyTitle => 'مساعد السياق بانتظار بياناتك';
+
+  @override
+  String get warRoomInspectorEmptyMessage =>
+      'سيظهر هنا ملخص اليوم والملاحظات المرتبطة والمراجعة الأسبوعية.';
+
+  @override
+  String get warRoomPrayerName => 'الفجر';
+
+  @override
+  String get warRoomPrayerName2 => 'الظهر';
+
+  @override
+  String get warRoomPrayerName3 => 'العصر';
+
+  @override
+  String get warRoomPrayerName4 => 'المغرب';
+
+  @override
+  String get warRoomPrayerName5 => 'العشاء';
+
+  @override
+  String get warRoomPrayerStatus => 'تمّت';
+
+  @override
+  String get warRoomPrayerStatus2 => 'جماعة';
+
+  @override
+  String get warRoomPrayerStatus3 => 'متأخرة';
+
+  @override
+  String get warRoomPrayerStatus4 => 'لم تُسجّل';
+
+  @override
+  String get warRoomPrayerStatus5 => 'لم يحن بعد';
+
+  @override
+  String get warRoomPrayerStatus6 => 'في وقتها';
+
+  @override
+  String get warRoomFocusClassLabel => 'عمل عميق';
+
+  @override
+  String get warRoomFocusClassLabel2 => 'أعمال المتابعة';
+
+  @override
+  String get warRoomFocusClassLabel3 => 'أعمال إدارية خفيفة';
+
+  @override
+  String get warRoomFocusClassLabel4 => 'مشاوير';
+
+  @override
+  String get warRoomFocusClassLabel5 => 'تواصل';
+
+  @override
+  String get warRoomClickupWorkspaceTag => 'العمل';
+
+  @override
+  String get warRoomClickupWorkspaceTag2 => 'المشروع الخاص';
+
+  @override
+  String get warRoomClickupWorkspaceTag3 => 'مساحة عمل';
+
+  @override
+  String get warRoomClickupStatus => 'مفتوحة';
+
+  @override
+  String get warRoomClickupStatus2 => 'قيد التنفيذ';
+
+  @override
+  String get warRoomClickupStatus3 => 'مكتملة';
+
+  @override
+  String get warRoomClickupStatus4 => 'مغلقة';
+
+  @override
+  String get warRoomClickupStatus5 => 'قيد المتابعة';
+
+  @override
+  String get warRoomClickupGroupPrivate => 'الخاص';
+
+  @override
+  String warRoomClickupDue(String arg1) {
+    return 'مستحقة $arg1';
+  }
+
+  @override
+  String get warRoomClickupComplete => 'إكمال';
+
+  @override
+  String get warRoomClickupFocus => 'بدء التركيز';
+
+  @override
+  String get warRoomClickupPriority => 'أولوية عالية';
+
+  @override
+  String get warRoomClickupPriority2 => 'أولوية متوسطة';
+
+  @override
+  String get warRoomClickupPriority3 => 'أولوية منخفضة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken => 'كتاب';
+
+  @override
+  String get warRoomLinkedNoteTypeToken2 => 'دورة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken3 => 'ملاحظة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken4 => 'حقيقة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken5 => 'معرفة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken6 => 'ذاكرة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken7 => 'مالية';
+
+  @override
+  String get warRoomLinkedNoteTypeToken8 => 'صحة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken9 => 'مهنة';
+
+  @override
+  String get warRoomLinkedNoteTypeToken10 => 'مشروع';
+
+  @override
+  String get warRoomLinkedNoteTypeToken11 => 'روحاني';
+
+  @override
+  String get warRoomLinkedNoteTypeToken12 => 'علاقات';
+
+  @override
+  String get warRoomReviewCardKind => 'بطاقة النتائج الأسبوعية';
+
+  @override
+  String get warRoomReviewCardKind2 => 'مقترح جدولة';
+
+  @override
+  String get warRoomReviewCardKind3 => 'موافقة تكامل';
+
+  @override
+  String get warRoomReviewCardKind4 => 'جدوى الاستحواذ';
+
+  @override
+  String get warRoomReviewCardKind5 => 'بطاقة رؤى';
+
+  @override
+  String get warRoomProposalSourceLabel => 'المالية';
+
+  @override
+  String get warRoomProposalSourceLabel2 => 'الصحة';
+
+  @override
+  String get warRoomProposalSourceLabel3 => 'المهنة';
+
+  @override
+  String get warRoomProposalSourceLabel4 => 'المشروع';
+
+  @override
+  String get warRoomProposalSourceLabel5 => 'المعرفة';
+
+  @override
+  String get warRoomProposalSourceLabel6 => 'الروحاني';
+
+  @override
+  String get warRoomProposalSourceLabel7 => 'العلاقات';
+
+  @override
+  String get warRoomProposalSourceLabel8 => 'الجدولة';
 }

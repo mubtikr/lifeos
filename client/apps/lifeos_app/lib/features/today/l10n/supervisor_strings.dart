@@ -105,6 +105,28 @@ class SupervisorStrings {
   /// Retry label.
   String get retry => _l10n.supervisorRetry;
 
+  /// Heading for the ranked alternative slots attached to a proposal.
+  String get alternativeSlots => _l10n.supervisorAlternativeSlots;
+
+  /// Accessible hint that a proposed slot overlaps another event.
+  String get conflictNotice => _l10n.supervisorConflictNotice;
+
+  /// Explanation when no writable calendar is connected.
+  String get noCalendarNotice => _l10n.supervisorNoCalendarNotice;
+
+  /// CTA that opens the calendar connectors settings.
+  String get connectCalendar => _l10n.supervisorConnectCalendar;
+
+  /// Calm confirmation after shifting a proposal to its next slot.
+  String get shiftedToNextSlot => _l10n.supervisorShiftedToNextSlot;
+
+  /// Quiet action to undo the last optimistic change when the backend
+  /// rejected it (the queue restores the previous proposal automatically).
+  String get changeReverted => _l10n.supervisorChangeReverted;
+
+  /// Semantics label announcing that a proposal action is in flight.
+  String get actionInFlight => _l10n.supervisorActionInFlight;
+
   // --------------------------------------------------- Today Home banner
 
   /// Supervisor summary row inside the collapsible triage banner.

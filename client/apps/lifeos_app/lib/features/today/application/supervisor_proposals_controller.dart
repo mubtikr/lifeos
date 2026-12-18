@@ -374,6 +374,10 @@ class SupervisorProposals extends _$SupervisorProposals {
       rationale: fromResponse.rationale,
       cognitiveProfile: fromResponse.cognitiveProfile,
       lifeosEventId: fromResponse.lifeosEventId ?? fallback.lifeosEventId,
+      candidates: fromResponse.candidates,
+      conflict: fromResponse.conflict,
+      sourceTitle: fromResponse.sourceTitle ?? fallback.sourceTitle,
+      createdAt: fromResponse.createdAt ?? fallback.createdAt,
     );
   }
 

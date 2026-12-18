@@ -106,6 +106,8 @@ class FakeSupervisorGateway implements SupervisorGateway {
       rationale: base.rationale,
       cognitiveProfile: base.cognitiveProfile,
       lifeosEventId: 'lifeos:test-${base.id}',
+      sourceTitle: base.sourceTitle,
+      createdAt: base.createdAt,
     );
     pending = [
       for (final proposal in pending)
@@ -142,6 +144,9 @@ class FakeSupervisorGateway implements SupervisorGateway {
           proposedEnd: base.proposedEnd.add(const Duration(days: 1)),
           rationale: 'Moved to the next free window.',
           cognitiveProfile: base.cognitiveProfile,
+          candidates: base.candidates,
+          sourceTitle: base.sourceTitle,
+          createdAt: base.createdAt,
         );
     pending = [
       for (final proposal in pending)
@@ -171,6 +176,10 @@ class FakeSupervisorGateway implements SupervisorGateway {
       proposedEnd: base.proposedEnd,
       rationale: base.rationale,
       cognitiveProfile: base.cognitiveProfile,
+      candidates: base.candidates,
+      conflict: base.conflict,
+      sourceTitle: base.sourceTitle,
+      createdAt: base.createdAt,
     );
   }
 
@@ -205,6 +214,9 @@ class FakeSupervisorGateway implements SupervisorGateway {
       proposedEnd: first.proposedEnd.add(const Duration(days: 1)),
       rationale: 'Moved to the next optimal slot.',
       cognitiveProfile: first.cognitiveProfile,
+      candidates: first.candidates,
+      sourceTitle: first.sourceTitle,
+      createdAt: first.createdAt,
     );
     pending = [
       for (final proposal in pending)
@@ -264,6 +276,10 @@ SupervisorProposalView sampleProposal({
   String? rationale = 'Post-Asr free gap · low cognitive energy needed.',
   String? cognitiveProfile = 'physical_errand',
   String? lifeosEventId,
+  List<SupervisorSlotCandidate> candidates = const [],
+  SupervisorProposalConflict? conflict,
+  String? sourceTitle,
+  DateTime? createdAt,
 }) => SupervisorProposalView(
   id: id,
   title: title,
@@ -274,6 +290,10 @@ SupervisorProposalView sampleProposal({
   rationale: rationale,
   cognitiveProfile: cognitiveProfile,
   lifeosEventId: lifeosEventId,
+  candidates: candidates,
+  conflict: conflict,
+  sourceTitle: sourceTitle,
+  createdAt: createdAt,
 );
 
 /// A second deterministic pending proposal with a different profile.
@@ -285,6 +305,18 @@ SupervisorProposalView sampleSecondProposal() => sampleProposal(
   end: DateTime(2026, 12, 18, 10, 30),
   rationale: null,
   cognitiveProfile: 'deep_creative',
+  candidates: [
+    SupervisorSlotCandidate(
+      start: DateTime(2026, 12, 18, 9),
+      end: DateTime(2026, 12, 18, 10, 30),
+      compatibility: 91,
+    ),
+    SupervisorSlotCandidate(
+      start: DateTime(2026, 12, 18, 14),
+      end: DateTime(2026, 12, 18, 15, 30),
+      compatibility: 76,
+    ),
+  ],
 );
 
 /// A populated Supervisor state for widget and golden fixtures.

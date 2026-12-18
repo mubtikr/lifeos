@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
 import 'package:lifeos_app/features/today/data/supervisor_gateway.dart';
@@ -43,6 +44,9 @@ Future<void> _pump(
       home: WarRoomScreen(onOpenModule: onOpenModule),
       variant: goldenVariants[arabic ? 2 : 0],
       overrides: [
+        platformCapabilitiesProvider.overrideWithValue(
+          const PlatformCapabilities(platform: TargetPlatform.macOS),
+        ),
         warRoomControllerProvider.overrideWith(
           () => pending
               ? PendingWarRoomController()
@@ -91,7 +95,8 @@ void main() {
       'Connectors & Settings',
       'Grace Mode',
       'Memory Inspector',
-      'Export / Delete Account',
+      'Export data',
+      'Delete account',
     ];
     final railTop = tester.getTopLeft(find.byType(WarRoomLeftRail)).dy;
     var previousY = -1.0;
@@ -238,9 +243,12 @@ void main() {
     );
     expect(find.byType(EmptyStateView), findsNWidgets(2));
     expect(
-      find.text('Your War Room wakes up with your first confirmed Highlight.'),
+      find.text(
+        'The Strategy War Room begins with your first locked-in Highlight.',
+      ),
       findsOneWidget,
     );
+    expect(find.text('Lock today’s Highlight'), findsOneWidget);
     expect(find.byType(LifeOsButton), findsOneWidget);
     await tester.tap(find.byType(LifeOsButton));
     await tester.pumpAndSettle();
@@ -252,7 +260,11 @@ void main() {
   ) async {
     await _pump(tester, const WarRoomError());
     expect(find.byType(ErrorStateView), findsNWidgets(2));
-    expect(find.text('The War Room couldn’t load'), findsNWidgets(2));
+    expect(find.text('The Strategy War Room couldn’t load'), findsNWidgets(2));
+    expect(
+      find.text('Try again — your data is safely stored.'),
+      findsNWidgets(2),
+    );
     expect(find.text('Retry'), findsNWidgets(2));
   });
 
@@ -262,7 +274,7 @@ void main() {
     await _pump(tester, warRoomPopulated(offline: true));
     expect(find.byType(OfflineBanner), findsNWidgets(2));
     expect(
-      find.text('Offline — showing cached strategy data.'),
+      find.textContaining('Offline — showing the last cached data.'),
       findsNWidgets(2),
     );
   });
@@ -272,13 +284,17 @@ void main() {
   ) async {
     await _pump(tester, warRoomPopulated());
     expect(find.text('Actual · Mac telemetry'), findsOneWidget);
-    expect(find.text('Planned · Anchors'), findsOneWidget);
     expect(find.text('System 2 Context Assistant'), findsOneWidget);
     expect(find.text('Priority breakdown'), findsOneWidget);
     expect(find.text('Linked books & notes'), findsOneWidget);
-    expect(find.text('Weekly Strategy Review Studio'), findsOneWidget);
     expect(find.text('The Effective Executive'), findsOneWidget);
     expect(find.text('Ship Shelvo Auth'), findsNothing);
+    // The review studio lives on the Review tab.
+    await tester.tap(
+      find.byKey(const ValueKey('war_room_inspector_tab_review')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Weekly Strategy Review Studio'), findsOneWidget);
     await tester.tap(
       find.descendant(
         of: find.byType(WarRoomLeftRail),
@@ -286,7 +302,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Ship Shelvo Auth'), findsOneWidget);
+    expect(find.text('Planned'), findsWidgets);
+    expect(find.text('Ship Shelvo Auth'), findsWidgets);
   });
 
   testWidgets('Memory timeline and ClickUp sections render their own lists', (
@@ -321,7 +338,7 @@ void main() {
         inspector: emptyWarRoomInspector,
       ),
     );
-    expect(find.text('No memory notes yet'), findsOneWidget);
+    expect(find.text('Your notes will appear here'), findsOneWidget);
 
     await _pump(
       tester,
@@ -330,19 +347,31 @@ void main() {
         inspector: emptyWarRoomInspector,
       ),
     );
-    expect(find.text('No ClickUp tasks synced'), findsOneWidget);
+    expect(find.text('No ClickUp workspace connected yet'), findsOneWidget);
   });
 
   testWidgets('review studio shows in-flight and failure faces', (
     tester,
   ) async {
-    await _pump(tester, warRoomPopulated(reviewRunning: true));
-    expect(find.text('Running your weekly review…'), findsOneWidget);
+    await _pump(
+      tester,
+      warRoomPopulated(
+        reviewRunning: true,
+        inspectorTab: WarRoomInspectorTab.review,
+      ),
+    );
+    expect(find.text('Preparing your weekly review…'), findsOneWidget);
 
-    await _pump(tester, warRoomPopulated(reviewFailed: true));
+    await _pump(
+      tester,
+      warRoomPopulated(
+        reviewFailed: true,
+        inspectorTab: WarRoomInspectorTab.review,
+      ),
+    );
     expect(
       find.text(
-        'The weekly review couldn’t run right now. Try again later.',
+        'The weekly review couldn’t be prepared right now. Try again shortly.',
       ),
       findsOneWidget,
     );
@@ -356,7 +385,7 @@ void main() {
     expect(find.byType(WarRoomLeftRail), findsNothing);
     expect(
       find.text(
-        'Widen the window to 1024px to open the Strategy War Room.',
+        'Widen the window to 1024px or more to open the Strategy War Room.',
       ),
       findsOneWidget,
     );
@@ -403,7 +432,10 @@ void main() {
   ) async {
     await _pump(
       tester,
-      warRoomPopulated(section: WarRoomSection.today),
+      warRoomPopulated(
+        section: WarRoomSection.today,
+        inspectorTab: WarRoomInspectorTab.proposals,
+      ),
       supervisor: samplePopulated(proposals: [sampleProposal()]),
     );
     expect(find.text('Supervisor Schedule Queue'), findsOneWidget);
@@ -446,7 +478,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        warRoomPopulated(),
+        warRoomPopulated(inspectorTab: WarRoomInspectorTab.proposals),
         supervisor: const SupervisorProposalsLoading(),
       );
       expect(
@@ -459,7 +491,7 @@ void main() {
 
       await _pump(
         tester,
-        warRoomPopulated(),
+        warRoomPopulated(inspectorTab: WarRoomInspectorTab.proposals),
         supervisor: const SupervisorProposalsEmpty(),
       );
       expect(
@@ -473,7 +505,7 @@ void main() {
 
       await _pump(
         tester,
-        warRoomPopulated(),
+        warRoomPopulated(inspectorTab: WarRoomInspectorTab.proposals),
         supervisor: const SupervisorProposalsError(),
       );
       expect(
@@ -487,7 +519,7 @@ void main() {
 
       await _pump(
         tester,
-        warRoomPopulated(),
+        warRoomPopulated(inspectorTab: WarRoomInspectorTab.proposals),
         supervisor: samplePopulated(offline: true),
       );
       expect(
@@ -508,9 +540,15 @@ void main() {
         home: const WarRoomScreen(),
         variant: goldenVariants.first,
         overrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            const PlatformCapabilities(platform: TargetPlatform.macOS),
+          ),
           warRoomControllerProvider.overrideWith(
             () => FixedWarRoomController(
-              warRoomPopulated(section: WarRoomSection.today),
+              warRoomPopulated(
+                section: WarRoomSection.today,
+                inspectorTab: WarRoomInspectorTab.proposals,
+              ),
             ),
           ),
           supervisorGatewayProvider.overrideWithValue(gateway),
@@ -542,9 +580,15 @@ void main() {
           home: const WarRoomScreen(),
           variant: goldenVariants.first,
           overrides: [
+            platformCapabilitiesProvider.overrideWithValue(
+              const PlatformCapabilities(platform: TargetPlatform.macOS),
+            ),
             warRoomControllerProvider.overrideWith(
               () => FixedWarRoomController(
-                warRoomPopulated(section: WarRoomSection.today),
+                warRoomPopulated(
+                  section: WarRoomSection.today,
+                  inspectorTab: WarRoomInspectorTab.proposals,
+                ),
               ),
             ),
             supervisorGatewayProvider.overrideWithValue(gateway),
@@ -581,9 +625,15 @@ void main() {
         home: const WarRoomScreen(),
         variant: goldenVariants.first,
         overrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            const PlatformCapabilities(platform: TargetPlatform.macOS),
+          ),
           warRoomControllerProvider.overrideWith(
             () => FixedWarRoomController(
-              warRoomPopulated(section: WarRoomSection.today),
+              warRoomPopulated(
+                section: WarRoomSection.today,
+                inspectorTab: WarRoomInspectorTab.proposals,
+              ),
             ),
           ),
           supervisorGatewayProvider.overrideWithValue(gateway),
@@ -609,7 +659,10 @@ void main() {
   ) async {
     await _pump(
       tester,
-      warRoomPopulated(section: WarRoomSection.today),
+      warRoomPopulated(
+        section: WarRoomSection.today,
+        inspectorTab: WarRoomInspectorTab.proposals,
+      ),
       supervisor: samplePopulated(
         proposals: [sampleProposal()],
         scheduled: [

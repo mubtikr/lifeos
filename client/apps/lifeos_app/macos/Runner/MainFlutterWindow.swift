@@ -16,7 +16,18 @@ class MainFlutterWindow: NSWindow {
       alpha: 1
     )
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+    // T-W6-02 / Doc 01 §8-10: the Strategy War Room 3-column desk needs a
+    // 1024x720 logical minimum; enforce it on launch and on resize so the
+    // layout never opens below its supported window size.
+    let minimumSize = NSSize(width: 1024, height: 720)
+    self.minSize = minimumSize
+    let launchFrame = NSRect(
+      x: windowFrame.origin.x,
+      y: windowFrame.origin.y,
+      width: max(windowFrame.width, minimumSize.width),
+      height: max(windowFrame.height, minimumSize.height)
+    )
+    self.setFrame(launchFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     // TASK-106: Pigeon MacTelemetryService host (Doc 07 §3.2-11).

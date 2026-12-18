@@ -1701,4 +1701,699 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayHomePrayerIsha => 'Isha';
+
+  @override
+  String get supervisorAlternativeSlots => 'Alternative times';
+
+  @override
+  String get supervisorConflictNotice => 'This slot overlaps another event.';
+
+  @override
+  String get supervisorNoCalendarNotice =>
+      'No writable calendar is connected yet.';
+
+  @override
+  String get supervisorConnectCalendar => 'Connect a calendar';
+
+  @override
+  String get supervisorShiftedToNextSlot => 'Moved to the next best slot.';
+
+  @override
+  String get supervisorChangeReverted =>
+      'Change reverted — the proposal is back.';
+
+  @override
+  String get supervisorActionInFlight => 'Updating the proposal…';
+
+  @override
+  String get warRoomTitle => 'Strategy War Room';
+
+  @override
+  String get warRoomGroupReview => 'REVIEW';
+
+  @override
+  String get warRoomGroupWork => 'WORK';
+
+  @override
+  String get warRoomGroupModules => 'MODULES';
+
+  @override
+  String get warRoomGroupSystem => 'SYSTEM';
+
+  @override
+  String get warRoomToday => 'Today';
+
+  @override
+  String get warRoomWeeklyWarRoom => 'Weekly War Room';
+
+  @override
+  String get warRoomMemoryTimeline => 'Memory Timeline';
+
+  @override
+  String get warRoomClickupWorkspaces => 'ClickUp Workspaces';
+
+  @override
+  String get warRoomFinanceLedger => 'Finance Ledger';
+
+  @override
+  String get warRoomHealthHabits => 'Health & Habits';
+
+  @override
+  String get warRoomKnowledgeLibrary => 'Knowledge Library';
+
+  @override
+  String get warRoomConnectorsSettings => 'Connectors & Settings';
+
+  @override
+  String get warRoomGraceMode => 'Grace Mode';
+
+  @override
+  String get warRoomMemoryInspector => 'Memory Inspector';
+
+  @override
+  String get warRoomExportData => 'Export data';
+
+  @override
+  String get warRoomDeleteAccount => 'Delete account';
+
+  @override
+  String get warRoomExportDeleteAccount => 'Export / Delete Account';
+
+  @override
+  String get warRoomCollapseRail => 'Collapse navigation';
+
+  @override
+  String get warRoomExpandRail => 'Expand navigation';
+
+  @override
+  String get warRoomCollapseInspector => 'Collapse inspector';
+
+  @override
+  String get warRoomExpandInspector => 'Expand inspector';
+
+  @override
+  String get warRoomCollapseCanvas => 'Collapse canvas';
+
+  @override
+  String get warRoomExpandCanvas => 'Expand canvas';
+
+  @override
+  String get warRoomPaletteTrigger => 'Commands ⌘K';
+
+  @override
+  String get warRoomPaletteTrigger2 => 'Commands Ctrl+K';
+
+  @override
+  String get warRoomPaletteHint => 'Press ⌘K for commands';
+
+  @override
+  String get warRoomPaletteHint2 => 'Press Ctrl+K for commands';
+
+  @override
+  String get warRoomPaletteTitle => 'Command Palette';
+
+  @override
+  String get warRoomPaletteSearchHint => 'Jump to a section or action…';
+
+  @override
+  String get warRoomPaletteEmpty => 'No matching results. Try another word.';
+
+  @override
+  String get warRoomPaletteSections => 'Sections';
+
+  @override
+  String get warRoomPaletteActions => 'Actions';
+
+  @override
+  String get warRoomPaletteSettings => 'Settings';
+
+  @override
+  String get warRoomPaletteRecent => 'Recent';
+
+  @override
+  String get warRoomActionToday => 'Open Today timeline';
+
+  @override
+  String get warRoomActionWeekly => 'Open Weekly War Room';
+
+  @override
+  String get warRoomActionMemory => 'Open Memory Timeline';
+
+  @override
+  String get warRoomActionClickup => 'Open ClickUp Workspaces';
+
+  @override
+  String get warRoomActionFinance => 'Open Finance Ledger';
+
+  @override
+  String get warRoomActionHealth => 'Open Health & Habits';
+
+  @override
+  String get warRoomActionKnowledge => 'Open Knowledge Library';
+
+  @override
+  String get warRoomActionSettings => 'Open Connectors & Settings';
+
+  @override
+  String get warRoomActionMemoryInspector => 'Open Memory Inspector';
+
+  @override
+  String get warRoomActionDayView => 'Switch to Day grid';
+
+  @override
+  String get warRoomActionWeekView => 'Switch to Week grid';
+
+  @override
+  String get warRoomActionRefresh => 'Refresh War Room data';
+
+  @override
+  String get warRoomActionRunReview => 'Run weekly review';
+
+  @override
+  String get warRoomActionRefreshBriefing => 'Refresh today’s briefing';
+
+  @override
+  String get warRoomActionToggleInspector => 'Toggle inspector';
+
+  @override
+  String get warRoomActionToggleRail => 'Toggle navigation rail';
+
+  @override
+  String get warRoomActionToggleCanvas => 'Toggle main canvas';
+
+  @override
+  String get warRoomActionOpenProposals => 'Review schedule proposals';
+
+  @override
+  String get warRoomActionOpenReview => 'Open weekly review';
+
+  @override
+  String get warRoomDetailDayGrid => 'Actual vs planned, hour by hour';
+
+  @override
+  String get warRoomDetailWeekChart => 'Seven-day telemetry bars in minutes';
+
+  @override
+  String get warRoomDetailRefresh => 'Reload the latest dashboard snapshot';
+
+  @override
+  String get warRoomDetailRunReview => 'Generate the weekly strategy review';
+
+  @override
+  String get warRoomDetailRefreshBriefing => 'Regenerate today’s AI briefing';
+
+  @override
+  String get warRoomDetailOpenProposals =>
+      'Approve, shift or dismiss proposed slots';
+
+  @override
+  String get warRoomDetailOpenReview =>
+      'Latest weekly review and insight cards';
+
+  @override
+  String get warRoomDetailToggleInspector =>
+      'Collapse or expand the right assistant';
+
+  @override
+  String get warRoomDetailToggleRail =>
+      'Collapse or expand the left navigation';
+
+  @override
+  String get warRoomDetailToggleCanvas => 'Collapse or expand the center desk';
+
+  @override
+  String get warRoomActualHeading => 'Actual · Mac telemetry';
+
+  @override
+  String get warRoomActualHeading2 => 'Actual · Device telemetry';
+
+  @override
+  String get warRoomPlannedHeading => 'Planned · Anchors';
+
+  @override
+  String get warRoomDayView => 'Day';
+
+  @override
+  String get warRoomWeekView => 'Week';
+
+  @override
+  String get warRoomLegendActual => 'Actual';
+
+  @override
+  String get warRoomLegendPlanned => 'Planned';
+
+  @override
+  String get warRoomLegendHighlight => 'Highlight';
+
+  @override
+  String get warRoomLegendPrayers => 'Prayers';
+
+  @override
+  String get warRoomLegendProposals => 'Proposals';
+
+  @override
+  String get warRoomLegendNow => 'Now';
+
+  @override
+  String get warRoomPrayersLabel => 'Prayer anchors';
+
+  @override
+  String get warRoomDeepWorkLabel => 'Deep Work';
+
+  @override
+  String get warRoomWorkMaintenanceLabel => 'Work Maintenance';
+
+  @override
+  String get warRoomDriftLabel => 'Drift';
+
+  @override
+  String get warRoomOtherLabel => 'Other';
+
+  @override
+  String get warRoomCalendarLayerLabel => 'Calendar';
+
+  @override
+  String get warRoomLaserActive => 'Laser focus active';
+
+  @override
+  String get warRoomLaserIdle => 'Laser focus idle';
+
+  @override
+  String get warRoomAllDayLabel => 'All day';
+
+  @override
+  String get warRoomProposedMarkerLabel => 'Proposed';
+
+  @override
+  String get warRoomApprovedMarkerLabel => 'Added to calendar';
+
+  @override
+  String get warRoomDismissedMarkerLabel => 'Dismissed';
+
+  @override
+  String get warRoomNothingPlannedForDay =>
+      'No Highlight or prayer logged for this day.';
+
+  @override
+  String get warRoomNoTelemetryForDay =>
+      'No Mac telemetry received for this day.';
+
+  @override
+  String get warRoomNoActualBlocksForDay =>
+      'No actual blocks recorded for this day.';
+
+  @override
+  String get warRoomNoPlannedAnchorsForDay => 'Nothing planned for this day.';
+
+  @override
+  String warRoomTotalActualLabel(String arg1) {
+    return 'Actual: $arg1';
+  }
+
+  @override
+  String warRoomTotalFocusedLabel(String arg1) {
+    return 'Focused: $arg1';
+  }
+
+  @override
+  String get warRoomWeekDelta => 'Same as last week';
+
+  @override
+  String warRoomWeekDelta2(String arg1) {
+    return '+$arg1 vs last week';
+  }
+
+  @override
+  String warRoomWeekDelta3(String arg1) {
+    return '−$arg1 vs last week';
+  }
+
+  @override
+  String warRoomHighlightWindowSemantics(String arg1, String arg2) {
+    return 'Highlight $arg1, $arg2';
+  }
+
+  @override
+  String warRoomActualBlockSemantics(String arg1, String arg2, String arg3) {
+    return 'Actual block $arg1, $arg2, $arg3';
+  }
+
+  @override
+  String warRoomPrayerAnchorSemantics(String arg1, String arg2, String arg3) {
+    return '$arg1, $arg2, $arg3';
+  }
+
+  @override
+  String warRoomTimelineEntrySemantics(String arg1, String arg2) {
+    return '$arg1, $arg2';
+  }
+
+  @override
+  String warRoomWeekBarTooltip(
+    String arg1,
+    String arg2,
+    String arg3,
+    String arg4,
+  ) {
+    return '$arg1 · Focused $arg2 · Maintenance $arg3 · Drift $arg4';
+  }
+
+  @override
+  String get warRoomEmptyTitle =>
+      'The Strategy War Room begins with your first locked-in Highlight.';
+
+  @override
+  String get warRoomEmptyMessage =>
+      'Lock today’s Highlight, then follow your actual time beside your planned anchors.';
+
+  @override
+  String get warRoomEmptyCta => 'Lock today’s Highlight';
+
+  @override
+  String get warRoomMemoryEmptyTitle => 'Your notes will appear here';
+
+  @override
+  String get warRoomMemoryEmptyMessage =>
+      'Facts you confirm and books you add will appear on this timeline.';
+
+  @override
+  String get warRoomClickupEmptyTitle => 'No ClickUp workspace connected yet';
+
+  @override
+  String get warRoomClickupEmptyMessage =>
+      'Connect a ClickUp workspace to see its tasks here.';
+
+  @override
+  String get warRoomClickupConnectCta => 'Connect ClickUp';
+
+  @override
+  String get warRoomErrorTitle => 'The Strategy War Room couldn’t load';
+
+  @override
+  String get warRoomErrorMessage => 'Try again — your data is safely stored.';
+
+  @override
+  String get warRoomRetry => 'Retry';
+
+  @override
+  String get warRoomOfflineBanner => 'Offline — showing the last cached data.';
+
+  @override
+  String warRoomOfflineBannerWithSync(String arg1) {
+    return 'Offline — showing the last cached data. Last synced $arg1.';
+  }
+
+  @override
+  String get warRoomRefresh => 'Refresh';
+
+  @override
+  String warRoomLastSynced(String arg1) {
+    return 'Last synced $arg1';
+  }
+
+  @override
+  String get warRoomSyncing => 'Syncing…';
+
+  @override
+  String get warRoomMinWidthTitle =>
+      'Widen the window to 1024px or more to open the Strategy War Room.';
+
+  @override
+  String get warRoomMinWidthSubcopy =>
+      'The Strategy War Room is designed for a desktop screen.';
+
+  @override
+  String get warRoomDesktopRequiredTitle =>
+      'The Strategy War Room is on desktop';
+
+  @override
+  String get warRoomDesktopRequiredMessage =>
+      'Open the Strategy War Room from the desktop app for the full desk.';
+
+  @override
+  String get warRoomBackToPulse => 'Back to Pulse';
+
+  @override
+  String get warRoomInspectorTitle => 'System 2 Context Assistant';
+
+  @override
+  String get warRoomInspectorTabAssistant => 'Assistant';
+
+  @override
+  String get warRoomInspectorTabReview => 'Review';
+
+  @override
+  String get warRoomPriorityTitle => 'Priority breakdown';
+
+  @override
+  String get warRoomLinkedNotesTitle => 'Linked books & notes';
+
+  @override
+  String get warRoomOpenLibrary => 'Open library';
+
+  @override
+  String warRoomMoreNotes(String arg1) {
+    return '+$arg1 more';
+  }
+
+  @override
+  String get warRoomReviewStudioTitle => 'Weekly Strategy Review Studio';
+
+  @override
+  String get warRoomBriefingLabel => 'Today’s briefing';
+
+  @override
+  String get warRoomNoBriefing => 'Today’s briefing hasn’t been prepared yet.';
+
+  @override
+  String get warRoomRefreshBriefing => 'Refresh briefing';
+
+  @override
+  String get warRoomBriefingCached => 'Saved briefing';
+
+  @override
+  String get warRoomBriefingRefreshFailed =>
+      'Couldn’t refresh the briefing. Try again.';
+
+  @override
+  String get warRoomNoLinkedNotes => 'No linked notes yet.';
+
+  @override
+  String get warRoomNoReview =>
+      'Your weekly review hasn’t started yet — begin your first review.';
+
+  @override
+  String get warRoomRunningReview => 'Preparing your weekly review…';
+
+  @override
+  String get warRoomReviewFailed =>
+      'The weekly review couldn’t be prepared right now. Try again shortly.';
+
+  @override
+  String get warRoomReviewDeferredTitle => 'Weekly review is queued for later';
+
+  @override
+  String get warRoomReviewDeferredMessage =>
+      'Your quota is busy right now. We’ll keep your place — retry in a little while.';
+
+  @override
+  String warRoomReviewDeferredMessage2(String arg1) {
+    return 'Your quota is busy right now. Try again in about $arg1.';
+  }
+
+  @override
+  String warRoomQuotaUsed(String arg1) {
+    return '$arg1% of this window’s quota used';
+  }
+
+  @override
+  String get warRoomRetryReview => 'Retry review';
+
+  @override
+  String warRoomReviewWeek(String arg1) {
+    return 'Week of $arg1';
+  }
+
+  @override
+  String warRoomGeneratedAt(String arg1) {
+    return 'Generated $arg1';
+  }
+
+  @override
+  String get warRoomInspectorEmptyTitle =>
+      'The context assistant is waiting for your data';
+
+  @override
+  String get warRoomInspectorEmptyMessage =>
+      'Your briefing, linked notes and weekly review will appear here.';
+
+  @override
+  String get warRoomPrayerName => 'Fajr';
+
+  @override
+  String get warRoomPrayerName2 => 'Dhuhr';
+
+  @override
+  String get warRoomPrayerName3 => 'Asr';
+
+  @override
+  String get warRoomPrayerName4 => 'Maghrib';
+
+  @override
+  String get warRoomPrayerName5 => 'Isha';
+
+  @override
+  String get warRoomPrayerStatus => 'Logged';
+
+  @override
+  String get warRoomPrayerStatus2 => 'In congregation';
+
+  @override
+  String get warRoomPrayerStatus3 => 'Late';
+
+  @override
+  String get warRoomPrayerStatus4 => 'Not logged';
+
+  @override
+  String get warRoomPrayerStatus5 => 'Upcoming';
+
+  @override
+  String get warRoomPrayerStatus6 => 'Scheduled';
+
+  @override
+  String get warRoomFocusClassLabel => 'Deep work';
+
+  @override
+  String get warRoomFocusClassLabel2 => 'Maintenance';
+
+  @override
+  String get warRoomFocusClassLabel3 => 'Light admin';
+
+  @override
+  String get warRoomFocusClassLabel4 => 'Errands';
+
+  @override
+  String get warRoomFocusClassLabel5 => 'Connection';
+
+  @override
+  String get warRoomClickupWorkspaceTag => 'Work';
+
+  @override
+  String get warRoomClickupWorkspaceTag2 => 'Private project';
+
+  @override
+  String get warRoomClickupWorkspaceTag3 => 'Workspace';
+
+  @override
+  String get warRoomClickupStatus => 'Open';
+
+  @override
+  String get warRoomClickupStatus2 => 'In progress';
+
+  @override
+  String get warRoomClickupStatus3 => 'Done';
+
+  @override
+  String get warRoomClickupStatus4 => 'Closed';
+
+  @override
+  String get warRoomClickupStatus5 => 'In review';
+
+  @override
+  String get warRoomClickupGroupPrivate => 'Private';
+
+  @override
+  String warRoomClickupDue(String arg1) {
+    return 'Due $arg1';
+  }
+
+  @override
+  String get warRoomClickupComplete => 'Complete';
+
+  @override
+  String get warRoomClickupFocus => 'Focus';
+
+  @override
+  String get warRoomClickupPriority => 'High priority';
+
+  @override
+  String get warRoomClickupPriority2 => 'Medium priority';
+
+  @override
+  String get warRoomClickupPriority3 => 'Low priority';
+
+  @override
+  String get warRoomLinkedNoteTypeToken => 'Book';
+
+  @override
+  String get warRoomLinkedNoteTypeToken2 => 'Course';
+
+  @override
+  String get warRoomLinkedNoteTypeToken3 => 'Note';
+
+  @override
+  String get warRoomLinkedNoteTypeToken4 => 'Fact';
+
+  @override
+  String get warRoomLinkedNoteTypeToken5 => 'Knowledge';
+
+  @override
+  String get warRoomLinkedNoteTypeToken6 => 'Memory';
+
+  @override
+  String get warRoomLinkedNoteTypeToken7 => 'Finance';
+
+  @override
+  String get warRoomLinkedNoteTypeToken8 => 'Health';
+
+  @override
+  String get warRoomLinkedNoteTypeToken9 => 'Career';
+
+  @override
+  String get warRoomLinkedNoteTypeToken10 => 'Business';
+
+  @override
+  String get warRoomLinkedNoteTypeToken11 => 'Spiritual';
+
+  @override
+  String get warRoomLinkedNoteTypeToken12 => 'Relationships';
+
+  @override
+  String get warRoomReviewCardKind => 'Weekly scorecard';
+
+  @override
+  String get warRoomReviewCardKind2 => 'Schedule proposal';
+
+  @override
+  String get warRoomReviewCardKind3 => 'Integration approval';
+
+  @override
+  String get warRoomReviewCardKind4 => 'Acquisition ROI';
+
+  @override
+  String get warRoomReviewCardKind5 => 'Insight card';
+
+  @override
+  String get warRoomProposalSourceLabel => 'Finance';
+
+  @override
+  String get warRoomProposalSourceLabel2 => 'Health';
+
+  @override
+  String get warRoomProposalSourceLabel3 => 'Career';
+
+  @override
+  String get warRoomProposalSourceLabel4 => 'Business';
+
+  @override
+  String get warRoomProposalSourceLabel5 => 'Knowledge';
+
+  @override
+  String get warRoomProposalSourceLabel6 => 'Spiritual';
+
+  @override
+  String get warRoomProposalSourceLabel7 => 'Relationships';
+
+  @override
+  String get warRoomProposalSourceLabel8 => 'Schedule';
 }

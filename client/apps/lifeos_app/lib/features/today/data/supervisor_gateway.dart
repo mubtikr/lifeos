@@ -96,9 +96,10 @@ class DioSupervisorGateway implements SupervisorGateway {
     if (parsed == null) {
       throw const FormatException('expected a proposal list body');
     }
+    final rawById = _rawProposalsById(response.data);
     final pending = [
       for (final dto in parsed.proposals)
-        if (dto.status == 'pending') _proposal(dto),
+        if (dto.status == 'pending') _proposal(dto, raw: rawById[dto.id]),
     ];
     return sortSupervisorProposals(pending);
   });
@@ -118,8 +119,10 @@ class DioSupervisorGateway implements SupervisorGateway {
       throw const FormatException('expected an approve response body');
     }
     final event = parsed.event;
+    final rawMap = _asMap(response.data);
+    final rawProposal = rawMap == null ? null : _asMap(rawMap['proposal']);
     return ApproveProposalOutcome(
-      proposal: _proposal(parsed.proposal),
+      proposal: _proposal(parsed.proposal, raw: rawProposal),
       event: ApprovedCalendarEventView(
         title: event.title,
         start: event.start.toUtc(),
@@ -140,7 +143,9 @@ class DioSupervisorGateway implements SupervisorGateway {
     if (parsed == null) {
       throw const FormatException('expected a shift response body');
     }
-    return _proposal(parsed.proposal);
+    final rawMap = _asMap(response.data);
+    final rawProposal = rawMap == null ? null : _asMap(rawMap['proposal']);
+    return _proposal(parsed.proposal, raw: rawProposal);
   });
 
   @override
@@ -152,7 +157,7 @@ class DioSupervisorGateway implements SupervisorGateway {
     if (parsed == null) {
       throw const FormatException('expected a proposal body');
     }
-    return _proposal(parsed);
+    return _proposal(parsed, raw: _asMap(response.data));
   });
 
   @override
@@ -165,30 +170,88 @@ class DioSupervisorGateway implements SupervisorGateway {
     if (parsed == null) {
       throw const FormatException('expected a rebalance response body');
     }
+    final rawShifts = _rawListField(response.data, 'shifts');
     return RebalancePlanView(
       triggered: parsed.triggered,
       reason: parsed.reason,
       shifts: [
-        for (final shift in parsed.shifts)
+        for (var i = 0; i < parsed.shifts.length; i++)
           RebalanceShiftView(
-            previousProposalId: shift.previousProposalId,
-            proposal: _proposal(shift.proposal),
+            previousProposalId: parsed.shifts[i].previousProposalId,
+            proposal: _proposal(
+              parsed.shifts[i].proposal,
+              raw: i < rawShifts.length
+                  ? _asMap(rawShifts[i]?['proposal'])
+                  : null,
+            ),
           ),
       ],
     );
   });
 
-  SupervisorProposalView _proposal(ProposalDto dto) => SupervisorProposalView(
-    id: dto.id,
-    title: dto.title,
-    sourceModule: dto.sourceModule,
-    status: dto.status,
-    proposedStart: dto.proposedStart.toUtc(),
-    proposedEnd: dto.proposedEnd.toUtc(),
-    rationale: dto.rationale,
-    cognitiveProfile: dto.cognitiveProfile,
-    lifeosEventId: dto.lifeosEventId,
-  );
+  static List<Map<String, Object?>?> _rawListField(Object? body, String field) {
+    final map = _asMap(body);
+    final list = map?[field];
+    if (list is! List) return const [];
+    return [
+      for (final item in list) _asMap(item),
+    ];
+  }
+
+  SupervisorProposalView _proposal(
+    ProposalDto dto, {
+    Map<String, Object?>? raw,
+  }) {
+    final merged = <String, Object?>{
+      if (raw != null) ...raw,
+      'id': dto.id,
+      'title': dto.title,
+      'source_module': dto.sourceModule,
+      'status': dto.status,
+      'proposed_start': dto.proposedStart.toUtc().toIso8601String(),
+      'proposed_end': dto.proposedEnd.toUtc().toIso8601String(),
+      if (dto.rationale != null) 'rationale': dto.rationale,
+      if (dto.cognitiveProfile != null)
+        'cognitive_profile': dto.cognitiveProfile,
+      if (dto.lifeosEventId != null) 'lifeos_event_id': dto.lifeosEventId,
+    };
+    final enriched = SupervisorProposalView.fromJson(merged);
+    return SupervisorProposalView(
+      id: enriched.id,
+      title: enriched.title,
+      sourceModule: enriched.sourceModule,
+      status: enriched.status,
+      proposedStart: enriched.proposedStart,
+      proposedEnd: enriched.proposedEnd,
+      rationale: enriched.rationale,
+      cognitiveProfile: enriched.cognitiveProfile,
+      lifeosEventId: enriched.lifeosEventId,
+      candidates: enriched.candidates,
+      conflict: enriched.conflict,
+      sourceTitle: enriched.sourceTitle,
+      createdAt: enriched.createdAt,
+    );
+  }
+
+  static Map<String, Object?>? _asMap(Object? raw) {
+    if (raw is Map<String, Object?>) return raw;
+    if (raw is Map) return raw.cast<String, Object?>();
+    return null;
+  }
+
+  static Map<String, Map<String, Object?>> _rawProposalsById(Object? body) {
+    final map = _asMap(body);
+    if (map == null) return const {};
+    final list = map['proposals'];
+    if (list is! List) return const {};
+    final out = <String, Map<String, Object?>>{};
+    for (final item in list) {
+      final entry = _asMap(item);
+      final id = entry?['id'];
+      if (entry != null && id is String) out[id] = entry;
+    }
+    return out;
+  }
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {

@@ -3031,6 +3031,1277 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Isha'**
   String get todayHomePrayerIsha;
+
+  /// Heading for ranked alternative slots on a proposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternative times'**
+  String get supervisorAlternativeSlots;
+
+  /// Accessible hint that a proposed slot conflicts with another event.
+  ///
+  /// In en, this message translates to:
+  /// **'This slot overlaps another event.'**
+  String get supervisorConflictNotice;
+
+  /// Shown when no writable calendar is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'No writable calendar is connected yet.'**
+  String get supervisorNoCalendarNotice;
+
+  /// CTA opening calendar connector settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a calendar'**
+  String get supervisorConnectCalendar;
+
+  /// Confirmation after shifting a proposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to the next best slot.'**
+  String get supervisorShiftedToNextSlot;
+
+  /// Shown after an optimistic change is reverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Change reverted — the proposal is back.'**
+  String get supervisorChangeReverted;
+
+  /// Accessibility announcement while a proposal action runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating the proposal…'**
+  String get supervisorActionInFlight;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Strategy War Room'**
+  String get warRoomTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'REVIEW'**
+  String get warRoomGroupReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'WORK'**
+  String get warRoomGroupWork;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'MODULES'**
+  String get warRoomGroupModules;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'SYSTEM'**
+  String get warRoomGroupSystem;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get warRoomToday;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly War Room'**
+  String get warRoomWeeklyWarRoom;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory Timeline'**
+  String get warRoomMemoryTimeline;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'ClickUp Workspaces'**
+  String get warRoomClickupWorkspaces;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance Ledger'**
+  String get warRoomFinanceLedger;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Health & Habits'**
+  String get warRoomHealthHabits;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge Library'**
+  String get warRoomKnowledgeLibrary;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Connectors & Settings'**
+  String get warRoomConnectorsSettings;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Grace Mode'**
+  String get warRoomGraceMode;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory Inspector'**
+  String get warRoomMemoryInspector;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get warRoomExportData;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get warRoomDeleteAccount;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Export / Delete Account'**
+  String get warRoomExportDeleteAccount;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse navigation'**
+  String get warRoomCollapseRail;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Expand navigation'**
+  String get warRoomExpandRail;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse inspector'**
+  String get warRoomCollapseInspector;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Expand inspector'**
+  String get warRoomExpandInspector;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse canvas'**
+  String get warRoomCollapseCanvas;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Expand canvas'**
+  String get warRoomExpandCanvas;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Commands ⌘K'**
+  String get warRoomPaletteTrigger;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Commands Ctrl+K'**
+  String get warRoomPaletteTrigger2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Press ⌘K for commands'**
+  String get warRoomPaletteHint;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Press Ctrl+K for commands'**
+  String get warRoomPaletteHint2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Command Palette'**
+  String get warRoomPaletteTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to a section or action…'**
+  String get warRoomPaletteSearchHint;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'No matching results. Try another word.'**
+  String get warRoomPaletteEmpty;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get warRoomPaletteSections;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get warRoomPaletteActions;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get warRoomPaletteSettings;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get warRoomPaletteRecent;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Today timeline'**
+  String get warRoomActionToday;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Weekly War Room'**
+  String get warRoomActionWeekly;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Memory Timeline'**
+  String get warRoomActionMemory;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open ClickUp Workspaces'**
+  String get warRoomActionClickup;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Finance Ledger'**
+  String get warRoomActionFinance;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Health & Habits'**
+  String get warRoomActionHealth;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Knowledge Library'**
+  String get warRoomActionKnowledge;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Connectors & Settings'**
+  String get warRoomActionSettings;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Memory Inspector'**
+  String get warRoomActionMemoryInspector;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Day grid'**
+  String get warRoomActionDayView;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Week grid'**
+  String get warRoomActionWeekView;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh War Room data'**
+  String get warRoomActionRefresh;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Run weekly review'**
+  String get warRoomActionRunReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh today’s briefing'**
+  String get warRoomActionRefreshBriefing;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle inspector'**
+  String get warRoomActionToggleInspector;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle navigation rail'**
+  String get warRoomActionToggleRail;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle main canvas'**
+  String get warRoomActionToggleCanvas;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Review schedule proposals'**
+  String get warRoomActionOpenProposals;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open weekly review'**
+  String get warRoomActionOpenReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual vs planned, hour by hour'**
+  String get warRoomDetailDayGrid;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Seven-day telemetry bars in minutes'**
+  String get warRoomDetailWeekChart;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Reload the latest dashboard snapshot'**
+  String get warRoomDetailRefresh;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Generate the weekly strategy review'**
+  String get warRoomDetailRunReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate today’s AI briefing'**
+  String get warRoomDetailRefreshBriefing;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Approve, shift or dismiss proposed slots'**
+  String get warRoomDetailOpenProposals;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Latest weekly review and insight cards'**
+  String get warRoomDetailOpenReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse or expand the right assistant'**
+  String get warRoomDetailToggleInspector;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse or expand the left navigation'**
+  String get warRoomDetailToggleRail;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse or expand the center desk'**
+  String get warRoomDetailToggleCanvas;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual · Mac telemetry'**
+  String get warRoomActualHeading;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual · Device telemetry'**
+  String get warRoomActualHeading2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Planned · Anchors'**
+  String get warRoomPlannedHeading;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get warRoomDayView;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get warRoomWeekView;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get warRoomLegendActual;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get warRoomLegendPlanned;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get warRoomLegendHighlight;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayers'**
+  String get warRoomLegendPrayers;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Proposals'**
+  String get warRoomLegendProposals;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get warRoomLegendNow;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer anchors'**
+  String get warRoomPrayersLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Work'**
+  String get warRoomDeepWorkLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Work Maintenance'**
+  String get warRoomWorkMaintenanceLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Drift'**
+  String get warRoomDriftLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get warRoomOtherLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get warRoomCalendarLayerLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Laser focus active'**
+  String get warRoomLaserActive;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Laser focus idle'**
+  String get warRoomLaserIdle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get warRoomAllDayLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get warRoomProposedMarkerLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Added to calendar'**
+  String get warRoomApprovedMarkerLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get warRoomDismissedMarkerLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'No Highlight or prayer logged for this day.'**
+  String get warRoomNothingPlannedForDay;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'No Mac telemetry received for this day.'**
+  String get warRoomNoTelemetryForDay;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'No actual blocks recorded for this day.'**
+  String get warRoomNoActualBlocksForDay;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned for this day.'**
+  String get warRoomNoPlannedAnchorsForDay;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual: {arg1}'**
+  String warRoomTotalActualLabel(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Focused: {arg1}'**
+  String warRoomTotalFocusedLabel(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last week'**
+  String get warRoomWeekDelta;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'+{arg1} vs last week'**
+  String warRoomWeekDelta2(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'−{arg1} vs last week'**
+  String warRoomWeekDelta3(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight {arg1}, {arg2}'**
+  String warRoomHighlightWindowSemantics(String arg1, String arg2);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual block {arg1}, {arg2}, {arg3}'**
+  String warRoomActualBlockSemantics(String arg1, String arg2, String arg3);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'{arg1}, {arg2}, {arg3}'**
+  String warRoomPrayerAnchorSemantics(String arg1, String arg2, String arg3);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'{arg1}, {arg2}'**
+  String warRoomTimelineEntrySemantics(String arg1, String arg2);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'{arg1} · Focused {arg2} · Maintenance {arg3} · Drift {arg4}'**
+  String warRoomWeekBarTooltip(
+    String arg1,
+    String arg2,
+    String arg3,
+    String arg4,
+  );
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'The Strategy War Room begins with your first locked-in Highlight.'**
+  String get warRoomEmptyTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Lock today’s Highlight, then follow your actual time beside your planned anchors.'**
+  String get warRoomEmptyMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Lock today’s Highlight'**
+  String get warRoomEmptyCta;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes will appear here'**
+  String get warRoomMemoryEmptyTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Facts you confirm and books you add will appear on this timeline.'**
+  String get warRoomMemoryEmptyMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'No ClickUp workspace connected yet'**
+  String get warRoomClickupEmptyTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a ClickUp workspace to see its tasks here.'**
+  String get warRoomClickupEmptyMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect ClickUp'**
+  String get warRoomClickupConnectCta;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'The Strategy War Room couldn’t load'**
+  String get warRoomErrorTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again — your data is safely stored.'**
+  String get warRoomErrorMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get warRoomRetry;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing the last cached data.'**
+  String get warRoomOfflineBanner;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing the last cached data. Last synced {arg1}.'**
+  String warRoomOfflineBannerWithSync(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get warRoomRefresh;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {arg1}'**
+  String warRoomLastSynced(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get warRoomSyncing;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Widen the window to 1024px or more to open the Strategy War Room.'**
+  String get warRoomMinWidthTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'The Strategy War Room is designed for a desktop screen.'**
+  String get warRoomMinWidthSubcopy;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'The Strategy War Room is on desktop'**
+  String get warRoomDesktopRequiredTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Strategy War Room from the desktop app for the full desk.'**
+  String get warRoomDesktopRequiredMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Pulse'**
+  String get warRoomBackToPulse;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'System 2 Context Assistant'**
+  String get warRoomInspectorTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get warRoomInspectorTabAssistant;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get warRoomInspectorTabReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Priority breakdown'**
+  String get warRoomPriorityTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Linked books & notes'**
+  String get warRoomLinkedNotesTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open library'**
+  String get warRoomOpenLibrary;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'+{arg1} more'**
+  String warRoomMoreNotes(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly Strategy Review Studio'**
+  String get warRoomReviewStudioTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s briefing'**
+  String get warRoomBriefingLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s briefing hasn’t been prepared yet.'**
+  String get warRoomNoBriefing;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh briefing'**
+  String get warRoomRefreshBriefing;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved briefing'**
+  String get warRoomBriefingCached;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t refresh the briefing. Try again.'**
+  String get warRoomBriefingRefreshFailed;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'No linked notes yet.'**
+  String get warRoomNoLinkedNotes;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly review hasn’t started yet — begin your first review.'**
+  String get warRoomNoReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your weekly review…'**
+  String get warRoomRunningReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'The weekly review couldn’t be prepared right now. Try again shortly.'**
+  String get warRoomReviewFailed;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly review is queued for later'**
+  String get warRoomReviewDeferredTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Your quota is busy right now. We’ll keep your place — retry in a little while.'**
+  String get warRoomReviewDeferredMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Your quota is busy right now. Try again in about {arg1}.'**
+  String warRoomReviewDeferredMessage2(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'{arg1}% of this window’s quota used'**
+  String warRoomQuotaUsed(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Retry review'**
+  String get warRoomRetryReview;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {arg1}'**
+  String warRoomReviewWeek(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {arg1}'**
+  String warRoomGeneratedAt(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'The context assistant is waiting for your data'**
+  String get warRoomInspectorEmptyTitle;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Your briefing, linked notes and weekly review will appear here.'**
+  String get warRoomInspectorEmptyMessage;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr'**
+  String get warRoomPrayerName;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Dhuhr'**
+  String get warRoomPrayerName2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Asr'**
+  String get warRoomPrayerName3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib'**
+  String get warRoomPrayerName4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Isha'**
+  String get warRoomPrayerName5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Logged'**
+  String get warRoomPrayerStatus;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'In congregation'**
+  String get warRoomPrayerStatus2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get warRoomPrayerStatus3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Not logged'**
+  String get warRoomPrayerStatus4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get warRoomPrayerStatus5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get warRoomPrayerStatus6;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Deep work'**
+  String get warRoomFocusClassLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get warRoomFocusClassLabel2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Light admin'**
+  String get warRoomFocusClassLabel3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Errands'**
+  String get warRoomFocusClassLabel4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get warRoomFocusClassLabel5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get warRoomClickupWorkspaceTag;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Private project'**
+  String get warRoomClickupWorkspaceTag2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get warRoomClickupWorkspaceTag3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get warRoomClickupStatus;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get warRoomClickupStatus2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get warRoomClickupStatus3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get warRoomClickupStatus4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get warRoomClickupStatus5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get warRoomClickupGroupPrivate;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Due {arg1}'**
+  String warRoomClickupDue(String arg1);
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get warRoomClickupComplete;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get warRoomClickupFocus;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'High priority'**
+  String get warRoomClickupPriority;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Medium priority'**
+  String get warRoomClickupPriority2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Low priority'**
+  String get warRoomClickupPriority3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get warRoomLinkedNoteTypeToken;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Course'**
+  String get warRoomLinkedNoteTypeToken2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get warRoomLinkedNoteTypeToken3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Fact'**
+  String get warRoomLinkedNoteTypeToken4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge'**
+  String get warRoomLinkedNoteTypeToken5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get warRoomLinkedNoteTypeToken6;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get warRoomLinkedNoteTypeToken7;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get warRoomLinkedNoteTypeToken8;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Career'**
+  String get warRoomLinkedNoteTypeToken9;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get warRoomLinkedNoteTypeToken10;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Spiritual'**
+  String get warRoomLinkedNoteTypeToken11;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Relationships'**
+  String get warRoomLinkedNoteTypeToken12;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly scorecard'**
+  String get warRoomReviewCardKind;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule proposal'**
+  String get warRoomReviewCardKind2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Integration approval'**
+  String get warRoomReviewCardKind3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Acquisition ROI'**
+  String get warRoomReviewCardKind4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Insight card'**
+  String get warRoomReviewCardKind5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get warRoomProposalSourceLabel;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get warRoomProposalSourceLabel2;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Career'**
+  String get warRoomProposalSourceLabel3;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get warRoomProposalSourceLabel4;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge'**
+  String get warRoomProposalSourceLabel5;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Spiritual'**
+  String get warRoomProposalSourceLabel6;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Relationships'**
+  String get warRoomProposalSourceLabel7;
+
+  /// Strategy War Room copy (T-P6-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get warRoomProposalSourceLabel8;
 }
 
 class _AppLocalizationsDelegate
