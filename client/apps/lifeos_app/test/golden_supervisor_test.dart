@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/future_self/domain/future_self_models.dart';
 import 'package:lifeos_app/features/future_self/presentation/widgets/coach_cards/supervisor_proposal_card.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
@@ -92,18 +93,25 @@ void main() {
     for (final variant in goldenVariants) {
       testWidgets('golden supervisor_${scene}_${variant.name}', (tester) async {
         final isWarRoom = scene == 'war_room_queue';
-        // The 320px inspector stacks the queue below linked notes; a taller
-        // 1440px surface keeps the whole macOS column (queue + review studio)
-        // inside the golden frame.
+        // The 320px inspector stacks the queue inside the Proposals tab; a
+        // taller surface keeps both proposals and the rebalance action inside
+        // the golden frame.
         final surface = scene == 'war_room_queue'
-            ? const Size(WarRoomLayout.goldenWidth, 1440)
+            ? const Size(WarRoomLayout.goldenWidth, 1200)
             : const Size(390, 844);
         applyVariant(tester, variant, surface: surface);
         final overrides = <Object>[
           if (isWarRoom)
+            platformCapabilitiesProvider.overrideWithValue(
+              const PlatformCapabilities(platform: TargetPlatform.macOS),
+            ),
+          if (isWarRoom)
             warRoomControllerProvider.overrideWith(
               () => FixedWarRoomController(
-                warRoomPopulated(section: WarRoomSection.today),
+                warRoomPopulated(
+                  section: WarRoomSection.today,
+                  inspectorTab: WarRoomInspectorTab.proposals,
+                ),
               ),
             ),
           supervisorProposalsProvider.overrideWith(

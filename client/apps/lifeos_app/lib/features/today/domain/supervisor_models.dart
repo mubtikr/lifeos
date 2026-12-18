@@ -10,6 +10,105 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
+/// One ranked alternative slot attached to a proposal (`candidates` in
+/// T-API-05). Tolerant of snake/camel keys and partial payloads.
+@immutable
+class SupervisorSlotCandidate {
+  /// Creates a candidate slot.
+  const SupervisorSlotCandidate({
+    required this.start,
+    required this.end,
+    this.compatibility,
+  });
+
+  /// Parses a candidate slot from the wire payload.
+  factory SupervisorSlotCandidate.fromJson(Map<String, Object?> json) {
+    final start =
+        DateTime.tryParse(
+          (json['start'] ?? json['proposed_start'] ?? json['proposedStart'])
+                  as String? ??
+              '',
+        ) ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    final end =
+        DateTime.tryParse(
+          (json['end'] ?? json['proposed_end'] ?? json['proposedEnd'])
+                  as String? ??
+              '',
+        ) ??
+        start.add(const Duration(hours: 1));
+    final rawScore = json['compatibility'] ?? json['score'] ?? json['total'];
+    return SupervisorSlotCandidate(
+      start: start,
+      end: end,
+      compatibility: rawScore is num
+          ? rawScore.round()
+          : int.tryParse(rawScore?.toString() ?? ''),
+    );
+  }
+
+  /// Candidate start instant.
+  final DateTime start;
+
+  /// Candidate end instant.
+  final DateTime end;
+
+  /// Optional compatibility score (0–100).
+  final int? compatibility;
+
+  /// Serializes for the encrypted cache.
+  Map<String, Object?> toJson() => {
+    'start': start.toUtc().toIso8601String(),
+    'end': end.toUtc().toIso8601String(),
+    if (compatibility != null) 'compatibility': compatibility,
+  };
+}
+
+/// A conflict note attached to a proposal (`conflict` in T-API-05).
+@immutable
+class SupervisorProposalConflict {
+  /// Creates a conflict note.
+  const SupervisorProposalConflict({this.kind, this.message});
+
+  /// Tolerant parser: accepts a map (`kind`, `message`, `detail`, …), a bool
+  /// (`true` means a conflict exists) or a string message.
+  static SupervisorProposalConflict? tryParse(Object? raw) {
+    if (raw == null || raw == false) return null;
+    if (raw == true) return const SupervisorProposalConflict();
+    if (raw is String) {
+      final trimmed = raw.trim();
+      return trimmed.isEmpty
+          ? null
+          : SupervisorProposalConflict(message: trimmed);
+    }
+    if (raw is Map) {
+      final map = raw.cast<String, Object?>();
+      final kind = (map['kind'] ?? map['type'] ?? map['code']) as String?;
+      final message =
+          (map['message'] ??
+                  map['detail'] ??
+                  map['reason'] ??
+                  map['summary'] ??
+                  map['description'])
+              as String?;
+      return SupervisorProposalConflict(kind: kind, message: message);
+    }
+    return const SupervisorProposalConflict();
+  }
+
+  /// Conflict kind/code when reported.
+  final String? kind;
+
+  /// Raw backend detail (localized copy is preferred in the UI).
+  final String? message;
+
+  /// Serializes for the encrypted cache.
+  Map<String, Object?> toJson() => {
+    if (kind != null) 'kind': kind,
+    if (message != null) 'message': message,
+  };
+}
+
 /// One schedule proposal the Supervisor asks the user to approve, shift or
 /// dismiss (Level 1 Propose & Ask — Doc 02 §2.4.14).
 @immutable
@@ -25,6 +124,10 @@ class SupervisorProposalView {
     this.rationale,
     this.cognitiveProfile,
     this.lifeosEventId,
+    this.candidates = const [],
+    this.conflict,
+    this.sourceTitle,
+    this.createdAt,
   });
 
   /// Restores a cached proposal.
@@ -43,7 +146,23 @@ class SupervisorProposalView {
         rationale: json['rationale'] as String?,
         cognitiveProfile: json['cognitive_profile'] as String?,
         lifeosEventId: json['lifeos_event_id'] as String?,
+        candidates: _candidatesFromJson(json['candidates']),
+        conflict: SupervisorProposalConflict.tryParse(json['conflict']),
+        sourceTitle: (json['source_title'] ?? json['sourceTitle']) as String?,
+        createdAt: DateTime.tryParse(
+          (json['created_at'] ?? json['createdAt']) as String? ?? '',
+        ),
       );
+
+  /// Parses candidates list tolerantly.
+  static List<SupervisorSlotCandidate> _candidatesFromJson(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final entry in raw)
+        if (entry is Map)
+          SupervisorSlotCandidate.fromJson(entry.cast<String, Object?>()),
+    ];
+  }
 
   /// Proposal primary key.
   final String id;
@@ -74,8 +193,35 @@ class SupervisorProposalView {
   /// Idempotent ownership tag (`lifeos:<uuid>`) once written.
   final String? lifeosEventId;
 
+  /// Ranked alternative slots when the backend provides them.
+  final List<SupervisorSlotCandidate> candidates;
+
+  /// Calendar conflict note when the proposed slot collides.
+  final SupervisorProposalConflict? conflict;
+
+  /// Optional source title for context.
+  final String? sourceTitle;
+
+  /// Proposal creation instant when reported.
+  final DateTime? createdAt;
+
   /// True while the proposal still awaits a decision.
   bool get isPending => status == 'pending';
+
+  /// Top alternative slots (at most two) excluding the proposed slot when it
+  /// duplicates a candidate.
+  List<SupervisorSlotCandidate> get alternativeSlots {
+    final out = <SupervisorSlotCandidate>[];
+    for (final candidate in candidates) {
+      final sameAsProposed =
+          candidate.start.toUtc() == proposedStart.toUtc() &&
+          candidate.end.toUtc() == proposedEnd.toUtc();
+      if (sameAsProposed) continue;
+      out.add(candidate);
+      if (out.length == 2) break;
+    }
+    return out;
+  }
 
   /// Serializes for the encrypted cache (wire-compatible keys).
   Map<String, Object?> toJson() => {
@@ -88,6 +234,13 @@ class SupervisorProposalView {
     if (rationale != null) 'rationale': rationale,
     if (cognitiveProfile != null) 'cognitive_profile': cognitiveProfile,
     if (lifeosEventId != null) 'lifeos_event_id': lifeosEventId,
+    if (candidates.isNotEmpty)
+      'candidates': [
+        for (final candidate in candidates) candidate.toJson(),
+      ],
+    if (conflict != null) 'conflict': conflict!.toJson(),
+    if (sourceTitle != null) 'source_title': sourceTitle,
+    if (createdAt != null) 'created_at': createdAt!.toUtc().toIso8601String(),
   };
 
   /// Restores cached proposals from the encrypted payload.

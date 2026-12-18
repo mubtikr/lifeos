@@ -1,8 +1,9 @@
-/// Cmd+K Command Palette for the Strategy War Room (TASK-405, Doc 01 §8-10).
+/// Command Palette for the Strategy War Room (T-W6-02, Doc 01 §8-10).
 ///
-/// The first command palette in the client: a token-styled modal card with
-/// search, keyboard navigation (↑ ↓ Enter Esc), hover rows and 48dp targets.
-/// Opened/closed by the screen's `SingleActivator(meta + K)` shortcut.
+/// Grouped commands (Recent, Sections, Actions, Settings) with search over
+/// labels/keywords, keyboard navigation (↑ ↓ Enter Esc), a highlighted-action
+/// preview footer, shortcut keycaps, hover rows and 48dp targets. Opened and
+/// closed by the screen's `⌘K` / `Ctrl+K` shortcut.
 library;
 
 import 'package:flutter/services.dart';
@@ -12,13 +13,32 @@ import 'package:lifeos_app/features/war_room/l10n/war_room_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One palette entry (a rail section or a module action).
+/// Semantic group a palette action belongs to.
+enum WarRoomPaletteGroup {
+  /// Navigation destinations inside the Strategy Desk.
+  sections,
+
+  /// Real commands (views, refresh, review, layout toggles).
+  actions,
+
+  /// Module/settings destinations.
+  settings,
+
+  /// Recently chosen commands (rendered first when unfiltered).
+  recent,
+}
+
+/// One palette entry (a section, command or module action).
 class WarRoomPaletteAction {
   /// Creates a palette action.
   const WarRoomPaletteAction({
     required this.id,
     required this.label,
     required this.icon,
+    this.group = WarRoomPaletteGroup.sections,
+    this.keywords = const [],
+    this.detail,
+    this.shortcut,
   });
 
   /// Stable action id (`today`, `weekly`, `finance`, ...).
@@ -29,15 +49,29 @@ class WarRoomPaletteAction {
 
   /// Leading icon.
   final IconData icon;
+
+  /// Group this action renders under.
+  final WarRoomPaletteGroup group;
+
+  /// Extra searchable terms (kept language-independent for discovery).
+  final List<String> keywords;
+
+  /// Optional preview detail rendered for the highlighted action.
+  final String? detail;
+
+  /// Optional shortcut keycap rendered on the row.
+  final String? shortcut;
 }
 
-/// The Cmd+K command palette dialog.
+/// The Cmd+K / Ctrl+K command palette dialog.
 class WarRoomCommandPalette extends StatefulWidget {
   /// Creates the palette.
   const WarRoomCommandPalette({
     required this.actions,
     required this.onSelected,
     required this.onDismiss,
+    this.recentIds = const [],
+    this.isMac = true,
     super.key,
   });
 
@@ -49,6 +83,12 @@ class WarRoomCommandPalette extends StatefulWidget {
 
   /// Called on Esc or scrim tap.
   final VoidCallback onDismiss;
+
+  /// Recently chosen action ids (most recent first).
+  final List<String> recentIds;
+
+  /// Whether keyboard hints render the Mac `⌘` glyph.
+  final bool isMac;
 
   @override
   State<WarRoomCommandPalette> createState() => _WarRoomCommandPaletteState();
@@ -77,15 +117,59 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
     super.dispose();
   }
 
-  List<WarRoomPaletteAction> get _filtered {
+  List<WarRoomPaletteAction> get _matching {
     final needle = _filter.trim().toLowerCase();
     if (needle.isEmpty) return widget.actions;
-    return widget.actions
-        .where(
-          (action) => action.label.toLowerCase().contains(needle),
-        )
-        .toList();
+    return widget.actions.where((action) {
+      if (action.label.toLowerCase().contains(needle)) return true;
+      final detail = action.detail?.toLowerCase();
+      if (detail != null && detail.contains(needle)) return true;
+      return action.keywords.any((term) => term.toLowerCase().contains(needle));
+    }).toList();
   }
+
+  List<({WarRoomPaletteGroup group, List<WarRoomPaletteAction> actions})>
+  get _groups {
+    final needle = _filter.trim().toLowerCase();
+    final recent = <WarRoomPaletteAction>[];
+    if (needle.isEmpty && widget.recentIds.isNotEmpty) {
+      for (final id in widget.recentIds) {
+        for (final action in widget.actions) {
+          if (action.id == id && !recent.any((entry) => entry.id == id)) {
+            recent.add(action);
+          }
+        }
+      }
+    }
+    final recentIds = {for (final action in recent) action.id};
+    final matching = _matching;
+    final groups =
+        <({WarRoomPaletteGroup group, List<WarRoomPaletteAction> actions})>[];
+    if (recent.isNotEmpty) {
+      groups.add((
+        group: WarRoomPaletteGroup.recent,
+        actions: recent,
+      ));
+    }
+    for (final group in const [
+      WarRoomPaletteGroup.sections,
+      WarRoomPaletteGroup.actions,
+      WarRoomPaletteGroup.settings,
+    ]) {
+      final items = [
+        for (final action in matching)
+          if (action.group == group && !recentIds.contains(action.id)) action,
+      ];
+      if (items.isNotEmpty) {
+        groups.add((group: group, actions: items));
+      }
+    }
+    return groups;
+  }
+
+  List<WarRoomPaletteAction> get _visible => [
+    for (final group in _groups) ...group.actions,
+  ];
 
   void _choose(List<WarRoomPaletteAction> results) {
     if (results.isEmpty) return;
@@ -93,9 +177,17 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
     widget.onSelected(results[index]);
   }
 
+  String _groupLabel(WarRoomStrings strings, WarRoomPaletteGroup group) =>
+      switch (group) {
+        WarRoomPaletteGroup.sections => strings.paletteSections,
+        WarRoomPaletteGroup.actions => strings.paletteActions,
+        WarRoomPaletteGroup.settings => strings.paletteSettings,
+        WarRoomPaletteGroup.recent => strings.paletteRecent,
+      };
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final results = _filtered;
+    final results = _visible;
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
       widget.onDismiss();
@@ -122,10 +214,47 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = WarRoomStrings.of(context);
+    final strings = WarRoomStrings.of(context, isMac: widget.isMac);
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
-    final results = _filtered;
+    final groups = _groups;
+    final visible = _visible;
+    final highlighted = visible.isEmpty
+        ? null
+        : visible[_highlighted.clamp(0, visible.length - 1)];
+    final rows = <Widget>[];
+    var rowIndex = 0;
+    for (final group in groups) {
+      rows.add(
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: LifeOSTokens.spaceXs,
+            top: rowIndex == 0 ? 0 : LifeOSTokens.spaceXs / 2,
+            bottom: LifeOSTokens.spaceXs / 2,
+          ),
+          child: Text(
+            _groupLabel(strings, group.group),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: muted,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+      );
+      for (final action in group.actions) {
+        final index = rowIndex;
+        rows.add(
+          _PaletteRow(
+            action: action,
+            highlighted: index == _highlighted,
+            onHover: () => setState(() => _highlighted = index),
+            onTap: () => widget.onSelected(action),
+          ),
+        );
+        rowIndex += 1;
+      }
+    }
     return Focus(
       onKeyEvent: _onKey,
       child: SizedBox(
@@ -150,6 +279,7 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
                       style: theme.textTheme.titleSmall,
                     ),
                   ),
+                  _Keycap(label: strings.shortcutOpenPalette),
                 ],
               ),
               const SizedBox(height: LifeOSTokens.spaceXs),
@@ -161,7 +291,7 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
                   _filter = value;
                   _highlighted = 0;
                 }),
-                onSubmitted: (_) => _choose(results),
+                onSubmitted: (_) => _choose(visible),
                 style: theme.textTheme.bodyMedium,
                 decoration: InputDecoration(
                   hintText: strings.paletteSearchHint,
@@ -193,7 +323,7 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
                 constraints: const BoxConstraints(
                   maxHeight: WarRoomLayout.paletteListHeight,
                 ),
-                child: results.isEmpty
+                child: rows.isEmpty
                     ? Padding(
                         padding: const EdgeInsetsDirectional.symmetric(
                           vertical: LifeOSTokens.spaceSm,
@@ -205,18 +335,19 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
                           ),
                         ),
                       )
-                    : ListView.builder(
+                    : ListView(
                         primary: false,
                         shrinkWrap: true,
-                        itemCount: results.length,
-                        itemBuilder: (context, index) => _PaletteRow(
-                          action: results[index],
-                          highlighted: index == _highlighted,
-                          onHover: () => setState(() => _highlighted = index),
-                          onTap: () => widget.onSelected(results[index]),
-                        ),
+                        children: rows,
                       ),
               ),
+              if (highlighted != null) ...[
+                const SizedBox(height: LifeOSTokens.spaceXs),
+                _PalettePreview(
+                  action: highlighted,
+                  groupLabel: _groupLabel(strings, highlighted.group),
+                ),
+              ],
               const SizedBox(height: LifeOSTokens.spaceXs),
               Text(
                 strings.paletteDismissHint,
@@ -225,6 +356,92 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Keycap extends StatelessWidget {
+  const _Keycap({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: elevatedColor(context),
+        borderRadius: BorderRadius.circular(LifeOSTokens.spaceXs / 2),
+        border: Border.all(color: borderColor(context)),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: LifeOSTokens.spaceXs,
+          vertical: 2,
+        ),
+        child: LifeOsTabularText(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: LifeOsTheme.secondaryText(theme.brightness),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PalettePreview extends StatelessWidget {
+  const _PalettePreview({required this.action, required this.groupLabel});
+
+  final WarRoomPaletteAction action;
+  final String groupLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = LifeOsTheme.mutedText(theme.brightness);
+    final detail = action.detail;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
+      decoration: BoxDecoration(
+        color: elevatedColor(context),
+        borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardMacos),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            action.icon,
+            size: LifeOSTokens.spaceSm,
+            color: LifeOSTokens.pillarHighlight,
+          ),
+          const SizedBox(width: LifeOSTokens.spaceXs),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  groupLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (detail != null && detail.isNotEmpty)
+                  Text(
+                    detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: LifeOsTheme.secondaryText(theme.brightness),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (action.shortcut != null) _Keycap(label: action.shortcut!),
+        ],
       ),
     );
   }
@@ -298,6 +515,10 @@ class _PaletteRowState extends State<_PaletteRow> {
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
+                if (widget.action.shortcut != null) ...[
+                  const SizedBox(width: LifeOSTokens.spaceXs),
+                  _Keycap(label: widget.action.shortcut!),
+                ],
               ],
             ),
           ),

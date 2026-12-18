@@ -136,6 +136,35 @@ class SupervisorStrings {
   /// Retry label.
   String get retry => _t('Retry', 'إعادة المحاولة');
 
+  /// Heading for the ranked alternative slots attached to a proposal.
+  String get alternativeSlots => _t('Alternative times', 'أوقات بديلة');
+
+  /// Accessible hint that a proposed slot overlaps another event.
+  String get conflictNotice =>
+      _t('This slot overlaps another event.', 'تتعارض هذه الفترة مع موعد آخر.');
+
+  /// Explanation when no writable calendar is connected.
+  String get noCalendarNotice => _t(
+    'No writable calendar is connected yet.',
+    'لم يُربط تقويم قابل للكتابة بعد.',
+  );
+
+  /// CTA that opens the calendar connectors settings.
+  String get connectCalendar => _t('Connect a calendar', 'اربط تقويمًا');
+
+  /// Calm confirmation after shifting a proposal to its next slot.
+  String get shiftedToNextSlot =>
+      _t('Moved to the next best slot.', 'نُقل إلى أفضل فترة تالية.');
+
+  /// Quiet action to undo the last optimistic change when the backend
+  /// rejected it (the queue restores the previous proposal automatically).
+  String get changeReverted =>
+      _t('Change reverted — the proposal is back.', 'أُعيد المقترح إلى مكانه.');
+
+  /// Semantics label announcing that a proposal action is in flight.
+  String get actionInFlight =>
+      _t('Updating the proposal…', 'جارٍ تحديث المقترح…');
+
   // --------------------------------------------------- Today Home banner
 
   /// Supervisor summary row inside the collapsible triage banner.

@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/war_room/application/war_room_controller.dart';
 import 'package:lifeos_app/features/war_room/domain/war_room_layout.dart';
@@ -22,10 +23,22 @@ WarRoomState _stateFor(String scene) => switch (scene) {
   'clickup_workspaces' => warRoomPopulated(
     section: WarRoomSection.clickupWorkspaces,
   ),
+  'proposals_tab' => warRoomPopulated(
+    section: WarRoomSection.today,
+    inspectorTab: WarRoomInspectorTab.proposals,
+  ),
+  'review_tab' => warRoomPopulated(inspectorTab: WarRoomInspectorTab.review),
+  'review_deferred' => warRoomPopulated(
+    inspectorTab: WarRoomInspectorTab.review,
+    reviewDeferred: true,
+    reviewRetryAfterSeconds: 180,
+    reviewQuotaUsedPct: 100,
+  ),
   'empty' => const WarRoomEmpty(),
   'error' => const WarRoomError(),
   'offline' => warRoomPopulated(offline: true),
   'min_width' => warRoomPopulated(),
+  'mobile_gate' => warRoomPopulated(),
   _ => warRoomPopulated(),
 };
 
@@ -39,17 +52,26 @@ void main() {
     'palette_open',
     'memory_timeline',
     'clickup_workspaces',
+    'proposals_tab',
+    'review_tab',
+    'review_deferred',
     'empty',
     'error',
     'offline',
     'min_width',
+    'mobile_gate',
   ];
 
   for (final scene in scenes) {
     for (final variant in goldenVariants) {
       testWidgets('golden war_room_${scene}_${variant.name}', (tester) async {
-        final surface = scene == 'min_width'
+        final isMobileGate = scene == 'mobile_gate';
+        final surface = isMobileGate
+            ? const Size(390, 844)
+            : scene == 'min_width'
             ? const Size(900, 900)
+            : scene == 'proposals_tab' || scene == 'review_tab'
+            ? const Size(WarRoomLayout.goldenWidth, 1100)
             : const Size(
                 WarRoomLayout.goldenWidth,
                 WarRoomLayout.goldenHeight,
@@ -66,6 +88,13 @@ void main() {
           goldenApp(
             variant: variant,
             overrides: [
+              platformCapabilitiesProvider.overrideWithValue(
+                PlatformCapabilities(
+                  platform: isMobileGate
+                      ? TargetPlatform.iOS
+                      : TargetPlatform.macOS,
+                ),
+              ),
               override,
               supervisorProposalsProvider.overrideWith(
                 () => FixedSupervisorProposals(warRoomSupervisor()),
@@ -78,9 +107,11 @@ void main() {
         if (scene != 'loading') {
           await tester.pumpAndSettle();
         }
-        final finder = scene == 'min_width'
-            ? find.byType(WarRoomMinWidthNotice)
-            : find.byType(WarRoomScreen);
+        final finder = switch (scene) {
+          'min_width' => find.byType(WarRoomMinWidthNotice),
+          'mobile_gate' => find.byType(WarRoomDesktopGate),
+          _ => find.byType(WarRoomScreen),
+        };
         await expectLater(
           finder,
           matchesGoldenFile('goldens/war_room_${scene}_${variant.name}.png'),
