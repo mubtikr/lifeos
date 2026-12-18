@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/finance/application/finance_dashboard_controller.dart';
 import 'package:lifeos_app/features/finance/application/finance_triage_controller.dart';
 import 'package:lifeos_app/features/finance/application/shortcuts_wizard_controller.dart';
@@ -6,6 +7,7 @@ import 'package:lifeos_app/features/finance/data/finance_gateway.dart';
 import 'package:lifeos_app/features/finance/data/finance_repository.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:lifeos_app/features/finance/domain/triage_status.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_deep_view_screen.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_triage_sheet.dart';
@@ -261,6 +263,66 @@ void main() {
       expect(find.text('Quick expense'), findsOneWidget);
       expect(find.text('e.g. 50 taxi cash'), findsOneWidget);
     });
+
+    testWidgets(
+      'iOS entry card opens the shortcuts wizard in one tap',
+      (tester) async {
+        await pumpScene(
+          tester,
+          const FinanceDeepViewScreen(),
+          overrides: [
+            platformCapabilitiesProvider.overrideWithValue(
+              const PlatformCapabilities(platform: TargetPlatform.iOS),
+            ),
+            financeDashboardControllerProvider.overrideWith(
+              () => FixedFinanceDashboardController(populatedState()),
+            ),
+            shortcutsWizardControllerProvider.overrideWith(
+              () => FixedShortcutsWizardController(
+                const ShortcutsWizardState(),
+              ),
+            ),
+          ],
+        );
+        expect(find.text('Automatic capture'), findsOneWidget);
+        await tester.tap(find.text('Automatic capture'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ShortcutsWizardScreen), findsOneWidget);
+        expect(find.text('Set up iOS Shortcuts'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'non-iOS entry card opens the honest unavailable wizard state',
+      (tester) async {
+        await pumpScene(
+          tester,
+          const FinanceDeepViewScreen(),
+          overrides: [
+            platformCapabilitiesProvider.overrideWithValue(
+              const PlatformCapabilities(platform: TargetPlatform.macOS),
+            ),
+            financeDashboardControllerProvider.overrideWith(
+              () => FixedFinanceDashboardController(populatedState()),
+            ),
+            shortcutsWizardControllerProvider.overrideWith(
+              () => FixedShortcutsWizardController(
+                const ShortcutsWizardState(),
+              ),
+            ),
+          ],
+        );
+        expect(find.text('Automatic capture'), findsOneWidget);
+        await tester.tap(find.text('Automatic capture'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Automatic capture is available on iPhone'),
+          findsOneWidget,
+        );
+        expect(find.text('Personal Automation steps'), findsNothing);
+        expect(find.byType(TextField), findsNothing);
+      },
+    );
   });
 
   group('Finance Triage sheet states', () {
@@ -442,103 +504,262 @@ void main() {
   });
 
   group('Shortcuts wizard + Test SMS Sandbox', () {
-    testWidgets('overview lists all sources, intro copy and sandbox hint', (
+    List<Object> iosOverrides({
+      ShortcutsWizardState? fixed,
+      List<Object> extra = const [],
+    }) => [
+      platformCapabilitiesProvider.overrideWithValue(
+        const PlatformCapabilities(platform: TargetPlatform.iOS),
+      ),
+      if (fixed != null)
+        shortcutsWizardControllerProvider.overrideWith(
+          () => FixedShortcutsWizardController(fixed),
+        ),
+      ...extra,
+    ];
+
+    Future<void> tapSource(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> scrollToAndTap(WidgetTester tester, String label) async {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('overview lists all sources, progress and honest copy', (
       tester,
     ) async {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          shortcutsWizardControllerProvider.overrideWith(
-            () => FixedShortcutsWizardController(
-              const ShortcutsWizardState(),
-            ),
-          ),
-        ],
+        overrides: iosOverrides(fixed: const ShortcutsWizardState()),
       );
       expect(find.text('Set up iOS Shortcuts'), findsOneWidget);
+      expect(find.text('Choose a source'), findsOneWidget);
       expect(find.text('Apple Pay Tap-to-Pay'), findsOneWidget);
       expect(find.text('Banque Misr'), findsOneWidget);
       expect(find.text('CIB'), findsOneWidget);
       expect(find.text('NBE'), findsOneWidget);
+      expect(find.text('QNB Alahli'), findsOneWidget);
       expect(find.text('InstaPay'), findsOneWidget);
       expect(find.text('Vodafone Cash'), findsOneWidget);
-      expect(find.text('Test SMS Parser'), findsOneWidget);
+      expect(find.text('Source'), findsOneWidget);
+      expect(find.text('Automation'), findsOneWidget);
+      expect(find.text('Preview'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 1 of 3: Source'), findsOneWidget);
+      // The parser sandbox lives on the preview step, not the source list.
+      expect(find.text('Preview SMS parser'), findsNothing);
     });
 
-    testWidgets('wizard loading face shows the sandbox testing shimmer', (
+    testWidgets('automation step shows sender IDs, keywords and progress', (
       tester,
     ) async {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          shortcutsWizardControllerProvider.overrideWith(
-            () => FixedShortcutsWizardController(
-              const ShortcutsWizardState(
-                sandboxPhase: SandboxPhase.testing,
-              ),
-            ),
+        overrides: iosOverrides(
+          fixed: const ShortcutsWizardState(
+            step: WizardStep.automation,
+            selectedSource: 'qnb',
           ),
-        ],
+        ),
       );
-      expect(find.byType(LoadingShimmer), findsOneWidget);
-      expect(find.text('Testing…'), findsOneWidget);
+      expect(find.text('Sender IDs'), findsOneWidget);
+      expect(find.text('QNBAhli'), findsOneWidget);
+      expect(find.text('Message keywords'), findsOneWidget);
+      expect(find.text('Personal Automation steps'), findsOneWidget);
+      expect(find.text('Share template'), findsOneWidget);
+      expect(find.text('Continue to preview'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 2 of 3: Automation'), findsOneWidget);
     });
 
-    testWidgets('sandbox offline face shows the muted offline banner', (
+    testWidgets('Apple Pay step is instructions-only with no share action', (
       tester,
     ) async {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          shortcutsWizardControllerProvider.overrideWith(
-            () => FixedShortcutsWizardController(
-              const ShortcutsWizardState(
-                selectedSource: 'vodafone_cash',
-                sandboxPhase: SandboxPhase.offline,
-              ),
-            ),
+        overrides: iosOverrides(
+          fixed: const ShortcutsWizardState(
+            step: WizardStep.automation,
+            selectedSource: 'apple_pay',
           ),
-        ],
+        ),
       );
       expect(
-        find.text("You're offline — try again when connected"),
+        find.textContaining('Apple Pay needs no template'),
+        findsOneWidget,
+      );
+      expect(find.text('Share template'), findsNothing);
+      expect(find.text('Continue to preview'), findsOneWidget);
+    });
+
+    testWidgets(
+      'template metadata failure keeps bundled sender IDs with retry',
+      (tester) async {
+        await pumpScene(
+          tester,
+          const ShortcutsWizardScreen(),
+          overrides: iosOverrides(
+            fixed: const ShortcutsWizardState(
+              templatesPhase: TemplatesPhase.failed,
+            ),
+          ),
+        );
+        expect(
+          find.text("Couldn't refresh template details"),
+          findsOneWidget,
+        );
+        expect(find.text('Try again'), findsOneWidget);
+        expect(find.text('QNB Alahli'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'non-iOS platforms show the friendly unavailable state without iOS '
+      'instructions',
+      (tester) async {
+        for (final platform in [
+          TargetPlatform.android,
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+        ]) {
+          await pumpScene(
+            tester,
+            const ShortcutsWizardScreen(),
+            overrides: [
+              platformCapabilitiesProvider.overrideWithValue(
+                PlatformCapabilities(platform: platform),
+              ),
+              shortcutsWizardControllerProvider.overrideWith(
+                () => FixedShortcutsWizardController(
+                  const ShortcutsWizardState(),
+                ),
+              ),
+            ],
+          );
+          expect(
+            find.text('Automatic capture is available on iPhone'),
+            findsOneWidget,
+          );
+          expect(find.text('What works on this device'), findsOneWidget);
+          expect(find.text('Choose a source'), findsNothing);
+          expect(find.text('Personal Automation steps'), findsNothing);
+          expect(find.text('Share template'), findsNothing);
+          expect(find.byType(TextField), findsNothing);
+        }
+      },
+    );
+
+    testWidgets('preview step renders sandbox testing shimmer', (
+      tester,
+    ) async {
+      await pumpScene(
+        tester,
+        const ShortcutsWizardScreen(),
+        overrides: iosOverrides(
+          fixed: const ShortcutsWizardState(
+            step: WizardStep.test,
+            selectedSource: 'vodafone_cash',
+            sandboxPhase: SandboxPhase.testing,
+          ),
+        ),
+      );
+      expect(find.byType(LoadingShimmer), findsOneWidget);
+      expect(find.text('Analyzing message…'), findsOneWidget);
+      expect(
+        find.text('Preview only — nothing is added to your transactions.'),
         findsOneWidget,
       );
     });
 
-    testWidgets('sandbox error face shows calm copy', (tester) async {
+    testWidgets('sandbox offline face shows the honest offline copy', (
+      tester,
+    ) async {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          shortcutsWizardControllerProvider.overrideWith(
-            () => FixedShortcutsWizardController(
-              const ShortcutsWizardState(
-                sandboxPhase: SandboxPhase.failed,
-              ),
-            ),
+        overrides: iosOverrides(
+          fixed: const ShortcutsWizardState(
+            step: WizardStep.test,
+            selectedSource: 'vodafone_cash',
+            sandboxPhase: SandboxPhase.offline,
           ),
-        ],
+        ),
       );
-      expect(find.text("Couldn't parse that message"), findsOneWidget);
+      expect(
+        find.text(
+          "No internet connection — try again when you're back online.",
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sandbox error face shows calm copy with retry', (
+      tester,
+    ) async {
+      await pumpScene(
+        tester,
+        const ShortcutsWizardScreen(),
+        overrides: iosOverrides(
+          fixed: const ShortcutsWizardState(
+            step: WizardStep.test,
+            selectedSource: 'vodafone_cash',
+            sandboxPhase: SandboxPhase.failed,
+          ),
+        ),
+      );
+      expect(
+        find.text('Couldn’t analyze this message right now'),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('empty sandbox submission shows inline validation', (
+      tester,
+    ) async {
+      final repo = buildRepository(
+        gateway: FakeFinanceGateway(),
+        cache: MemoryFinanceCache(),
+        host: FakeFinanceCaptureHost(),
+      );
+      await pumpScene(
+        tester,
+        const ShortcutsWizardScreen(),
+        overrides: iosOverrides(
+          extra: [financeRepositoryProvider.overrideWith((ref) async => repo)],
+        ),
+      );
+      await tapSource(tester, 'Vodafone Cash');
+      await scrollToAndTap(tester, 'Continue to preview');
+      await tester.tap(find.text('Analyze message'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a message first'), findsOneWidget);
     });
 
     testWidgets(
-      'AC1: pasting an Arabic Vodafone Cash SMS and tapping Test renders '
-      'the exact parsed EGP amount, wallet and predicted bucket',
+      'AC1: pasting an Arabic Vodafone Cash SMS runs dry-run only and renders '
+      'the exact parsed EGP amount, wallet and predicted category',
       (tester) async {
         final gateway = FakeFinanceGateway()
           ..accounts = [sampleAccount()]
-          ..captureOutcome = CaptureOutcome(
-            transaction: sampleTransaction(
-              id: 'tx-vf',
-              merchant: 'Vodafone Cash',
-              intentBucket: IntentBucket.essentialNeed,
-            ),
-            replayed: false,
+          ..dryRunPreview = CaptureDryRunPreview(
+            direction: 'debit',
+            amount: dec('350.00'),
+            currency: 'EGP',
+            merchant: 'Vodafone Cash',
+            intentBucket: IntentBucket.essentialNeed,
+            triageStatus: TriageStatus.pendingReview,
+            accountId: 'acc-vf',
+            institution: 'vodafone_cash',
           );
         final cache = MemoryFinanceCache();
         final host = FakeFinanceCaptureHost();
@@ -550,34 +771,43 @@ void main() {
         await pumpScene(
           tester,
           const ShortcutsWizardScreen(),
-          overrides: [
-            financeRepositoryProvider.overrideWith((ref) async => repo),
-          ],
+          overrides: iosOverrides(
+            extra: [
+              financeRepositoryProvider.overrideWith((ref) async => repo),
+            ],
+          ),
         );
+        await tapSource(tester, 'Vodafone Cash');
+        await scrollToAndTap(tester, 'Continue to preview');
         await tester.enterText(find.byType(TextField), _arabicVodafoneSms);
-        await tester.tap(find.text('Test'));
+        await tester.tap(find.text('Analyze message'));
         await tester.pumpAndSettle();
         expect(find.text('350.00 EGP'), findsOneWidget);
         expect(find.text('Vodafone Cash'), findsWidgets);
         expect(find.text('Essential Needs'), findsOneWidget);
-        expect(find.text('Already captured'), findsNothing);
-        expect(gateway.capturedTexts.single, _arabicVodafoneSms);
+        expect(
+          find.text('Preview only — nothing is added to your transactions.'),
+          findsOneWidget,
+        );
+        expect(gateway.dryRunTexts.single, _arabicVodafoneSms);
+        expect(gateway.capturedTexts, isEmpty);
         expect(tester.takeException(), isNull);
       },
     );
 
     testWidgets(
-      'AC1 RTL: the Arabic sandbox result renders cleanly in Arabic locale',
+      'AC1 RTL: the Arabic sandbox preview renders cleanly in Arabic locale',
       (tester) async {
         final gateway = FakeFinanceGateway()
           ..accounts = [sampleAccount()]
-          ..captureOutcome = CaptureOutcome(
-            transaction: sampleTransaction(
-              id: 'tx-vf',
-              merchant: 'Vodafone Cash',
-              intentBucket: IntentBucket.essentialNeed,
-            ),
-            replayed: true,
+          ..dryRunPreview = CaptureDryRunPreview(
+            direction: 'debit',
+            amount: dec('350.00'),
+            currency: 'EGP',
+            merchant: 'Vodafone Cash',
+            intentBucket: IntentBucket.essentialNeed,
+            accountId: 'acc-vf',
+            institution: 'vodafone_cash',
           );
         final repo = buildRepository(
           gateway: gateway,
@@ -588,25 +818,37 @@ void main() {
           tester,
           const ShortcutsWizardScreen(),
           arabic: true,
-          overrides: [
-            financeRepositoryProvider.overrideWith((ref) async => repo),
-          ],
+          overrides: iosOverrides(
+            extra: [
+              financeRepositoryProvider.overrideWith((ref) async => repo),
+            ],
+          ),
         );
+        await tapSource(tester, 'فودافون كاش');
+        await scrollToAndTap(tester, 'المتابعة إلى المعاينة');
         await tester.enterText(find.byType(TextField), _arabicVodafoneSms);
-        await tester.tap(find.text('اختبر'));
+        await tester.tap(find.text('تحليل الرسالة'));
         await tester.pumpAndSettle();
         expect(find.text('350.00 EGP'), findsOneWidget);
-        expect(find.text('تم التقاطها مسبقًا'), findsOneWidget);
         expect(find.text('احتياجات أساسية'), findsOneWidget);
+        expect(find.text('مصروف'), findsOneWidget);
+        expect(
+          find.text('معاينة فقط — لا نضيف شيئًا إلى سجل عملياتك.'),
+          findsOneWidget,
+        );
+        expect(
+          Directionality.of(tester.element(find.byType(ShortcutsWizardScreen))),
+          TextDirection.rtl,
+        );
+        expect(gateway.capturedTexts, isEmpty);
         expect(tester.takeException(), isNull);
       },
     );
 
-    testWidgets('1-tap template download calls the native host seam', (
+    testWidgets('1-tap template share calls the native host share seam', (
       tester,
     ) async {
-      final host = FakeFinanceCaptureHost()
-        ..returnedUrl = 'file:///tmp/vodafone_cash.json';
+      final host = FakeFinanceCaptureHost();
       final repo = buildRepository(
         gateway: FakeFinanceGateway(),
         cache: MemoryFinanceCache(),
@@ -615,27 +857,20 @@ void main() {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          financeRepositoryProvider.overrideWith((ref) async => repo),
-        ],
+        overrides: iosOverrides(
+          extra: [financeRepositoryProvider.overrideWith((ref) async => repo)],
+        ),
       );
-      await tester.tap(find.text('Vodafone Cash'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Download template'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Download template'));
-      await tester.pumpAndSettle();
-      expect(host.exportedTypes, ['vodafone_cash']);
+      await tapSource(tester, 'Vodafone Cash');
+      await scrollToAndTap(tester, 'Share template');
+      expect(host.sharedTypes, ['vodafone_cash']);
       expect(
-        find.text('Template saved: vodafone_cash.json'),
+        find.text('Opened share options for \u2068vodafone_cash.json\u2069'),
         findsOneWidget,
       );
     });
 
-    testWidgets('download failure shows the calm export error copy', (
+    testWidgets('share failure shows the calm export error copy', (
       tester,
     ) async {
       final host = FakeFinanceCaptureHost()..error = Exception('no host');
@@ -647,26 +882,22 @@ void main() {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          financeRepositoryProvider.overrideWith((ref) async => repo),
-        ],
+        overrides: iosOverrides(
+          extra: [financeRepositoryProvider.overrideWith((ref) async => repo)],
+        ),
       );
-      await tester.tap(find.text('CIB'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Download template'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Download template'));
-      await tester.pumpAndSettle();
+      await tapSource(tester, 'CIB');
+      await scrollToAndTap(tester, 'Share template');
       expect(
-        find.text("Couldn't export the template on this device."),
+        find.text(
+          "Couldn't open the share sheet on this device. Try again after "
+          'updating the app.',
+        ),
         findsOneWidget,
       );
     });
 
-    testWidgets('sandbox server failure renders the parse failure face', (
+    testWidgets('dry-run server failure renders the calm failure face', (
       tester,
     ) async {
       final gateway = FakeFinanceGateway()
@@ -679,17 +910,53 @@ void main() {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          financeRepositoryProvider.overrideWith((ref) async => repo),
-        ],
+        overrides: iosOverrides(
+          extra: [financeRepositoryProvider.overrideWith((ref) async => repo)],
+        ),
       );
+      await tapSource(tester, 'CIB');
+      await scrollToAndTap(tester, 'Continue to preview');
       await tester.enterText(find.byType(TextField), 'hello world');
-      await tester.tap(find.text('Test'));
+      await tester.tap(find.text('Analyze message'));
       await tester.pumpAndSettle();
-      expect(find.text("Couldn't parse that message"), findsOneWidget);
+      expect(
+        find.text('Couldn’t analyze this message right now'),
+        findsOneWidget,
+      );
+      expect(gateway.capturedTexts, isEmpty);
     });
 
-    testWidgets('sandbox offline failure renders the offline face', (
+    testWidgets('dry-run 422 renders the unparseable SMS guidance', (
+      tester,
+    ) async {
+      final gateway = FakeFinanceGateway()
+        ..dryRunFailure = const FinanceFailure(
+          'unparseable',
+          statusCode: 422,
+          code: 'unparseable_sms',
+        );
+      final repo = buildRepository(
+        gateway: gateway,
+        cache: MemoryFinanceCache(),
+        host: FakeFinanceCaptureHost(),
+      );
+      await pumpScene(
+        tester,
+        const ShortcutsWizardScreen(),
+        overrides: iosOverrides(
+          extra: [financeRepositoryProvider.overrideWith((ref) async => repo)],
+        ),
+      );
+      await tapSource(tester, 'CIB');
+      await scrollToAndTap(tester, 'Continue to preview');
+      await tester.enterText(find.byType(TextField), 'hello world');
+      await tester.tap(find.text('Analyze message'));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t parse this message'), findsOneWidget);
+      expect(gateway.capturedTexts, isEmpty);
+    });
+
+    testWidgets('dry-run offline failure renders the offline banner', (
       tester,
     ) async {
       final gateway = FakeFinanceGateway()
@@ -705,17 +972,39 @@ void main() {
       await pumpScene(
         tester,
         const ShortcutsWizardScreen(),
-        overrides: [
-          financeRepositoryProvider.overrideWith((ref) async => repo),
-        ],
+        overrides: iosOverrides(
+          extra: [financeRepositoryProvider.overrideWith((ref) async => repo)],
+        ),
       );
+      await tapSource(tester, 'CIB');
+      await scrollToAndTap(tester, 'Continue to preview');
       await tester.enterText(find.byType(TextField), 'hello world');
-      await tester.tap(find.text('Test'));
+      await tester.tap(find.text('Analyze message'));
       await tester.pumpAndSettle();
       expect(
-        find.text("You're offline — try again when connected"),
+        find.text(
+          "No internet connection — try again when you're back online.",
+        ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('desktop width renders the side explanation column', (
+      tester,
+    ) async {
+      await pumpScene(
+        tester,
+        const ShortcutsWizardScreen(),
+        surface: const Size(1200, 900),
+        overrides: iosOverrides(fixed: const ShortcutsWizardState()),
+      );
+      expect(find.text('Before you start'), findsOneWidget);
+      expect(
+        find.text('An iPhone with the Shortcuts app'),
+        findsOneWidget,
+      );
+      expect(find.text('Choose a source'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

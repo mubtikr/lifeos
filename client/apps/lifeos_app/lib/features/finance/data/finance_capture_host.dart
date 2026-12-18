@@ -1,8 +1,8 @@
 /// Seam over the TASK-204A Pigeon `FinanceCaptureService` (Doc 07 §3.2-9).
 ///
-/// The wizard's 1-tap download and the triage consumer's review-action drain
-/// talk to the native host through this interface so widget tests and goldens
-/// run on every platform without a native plugin channel.
+/// The wizard's template share sheet and the triage consumer's review-action
+/// drain talk to the native host through this interface so widget tests and
+/// goldens run on every platform without a native plugin channel.
 library;
 
 import 'package:native_bridge/native_bridge.dart';
@@ -20,6 +20,10 @@ abstract interface class FinanceCaptureHost {
 
   /// Returns the file URL of the bundled template config for [type].
   Future<String> exportShortcutTemplateUrl(String type);
+
+  /// Presents the native share sheet for the bundled template of [type] and
+  /// returns the shared file's name.
+  Future<String> shareShortcutTemplate(String type);
 }
 
 /// Pigeon-backed host implementation (iOS FinanceIntents host).
@@ -40,6 +44,10 @@ class PigeonFinanceCaptureHost implements FinanceCaptureHost {
   @override
   Future<String> exportShortcutTemplateUrl(String type) =>
       _service.exportShortcutTemplateUrl(type);
+
+  @override
+  Future<String> shareShortcutTemplate(String type) =>
+      _service.shareShortcutTemplate(type);
 }
 
 /// The host seam provider.

@@ -84,6 +84,7 @@
 		A3300000000000000000D013 /* nbe.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F012 /* nbe.json */; };
 		A3300000000000000000D014 /* instapay.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F013 /* instapay.json */; };
 		A3300000000000000000D015 /* vodafone_cash.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F014 /* vodafone_cash.json */; };
+		A3300000000000000000D016 /* qnb.json in Resources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F016 /* qnb.json */; };
 		A3300000000000000000D031 /* FinanceCaptureTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F030 /* FinanceCaptureTestSupport.swift */; };
 		A3300000000000000000D032 /* FinanceIdempotencyKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F031 /* FinanceIdempotencyKeyTests.swift */; };
 		A3300000000000000000D033 /* FinanceCaptureIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3300000000000000000F032 /* FinanceCaptureIntentsTests.swift */; };
@@ -248,6 +249,7 @@
 		A3300000000000000000F013 /* instapay.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "instapay.json"; sourceTree = "<group>"; };
 		A3300000000000000000F014 /* vodafone_cash.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vodafone_cash.json"; sourceTree = "<group>"; };
 		A3300000000000000000F015 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A3300000000000000000F016 /* qnb.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = qnb.json; sourceTree = "<group>"; };
 		A3300000000000000000F030 /* FinanceCaptureTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureTestSupport.swift; sourceTree = "<group>"; };
 		A3300000000000000000F031 /* FinanceIdempotencyKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceIdempotencyKeyTests.swift; sourceTree = "<group>"; };
 		A3300000000000000000F032 /* FinanceCaptureIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceCaptureIntentsTests.swift; sourceTree = "<group>"; };
@@ -468,6 +470,7 @@
 				A3300000000000000000F012 /* nbe.json */,
 				A3300000000000000000F013 /* instapay.json */,
 				A3300000000000000000F014 /* vodafone_cash.json */,
+				A3300000000000000000F016 /* qnb.json */,
 				A3300000000000000000F015 /* README.md */,
 			);
 			path = Templates;
@@ -688,6 +691,7 @@
 				A3300000000000000000D013 /* nbe.json in Resources */,
 				A3300000000000000000D014 /* instapay.json in Resources */,
 				A3300000000000000000D015 /* vodafone_cash.json in Resources */,
+				A3300000000000000000D016 /* qnb.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

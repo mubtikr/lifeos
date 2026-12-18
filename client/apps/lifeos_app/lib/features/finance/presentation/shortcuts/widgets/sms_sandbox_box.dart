@@ -1,15 +1,20 @@
-/// Live "Test SMS Parser" Sandbox Box (Doc 07 §6.2-42, plan D3).
+/// Parse-preview sandbox box for the Shortcuts wizard (T-P5-07, T-W2-04).
+///
+/// Pastes an Arabic/English SMS and runs the no-write dry-run endpoint
+/// (`POST /api/v1/finance/capture/dry-run`), rendering the parser preview
+/// (amount, direction, parties, institution, wallet guess and predicted
+/// category) without adding anything to the ledger.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/finance/application/shortcuts_wizard_controller.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/finance_pill.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Pastes an Arabic/English SMS, runs the real capture parser and renders the
-/// exact parsed amount, source wallet and predicted bucket with RTL safety.
+/// Sandbox box: helper text once, a labeled SMS field and the dry-run preview.
 class SmsSandboxBox extends ConsumerStatefulWidget {
   /// Creates the sandbox box.
   const SmsSandboxBox({super.key});
@@ -55,15 +60,37 @@ class _SmsSandboxBoxState extends ConsumerState<SmsSandboxBox> {
             strings.sandboxHint,
             style: theme.textTheme.bodySmall?.copyWith(color: secondary),
           ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: secondary,
+              ),
+              const SizedBox(width: LifeOSTokens.spaceXs),
+              Expanded(
+                child: Text(
+                  strings.sandboxDryRunNote,
+                  style: theme.textTheme.bodySmall?.copyWith(color: secondary),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           TextField(
             controller: _textController,
             minLines: 3,
             maxLines: 5,
             onChanged: controller.updateSandboxText,
+            textCapitalization: TextCapitalization.sentences,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
-              hintText: strings.sandboxHint,
+              labelText: strings.sandboxFieldLabel,
+              alignLabelWithHint: true,
+              hintText: strings.sandboxHintExample,
+              hintMaxLines: 2,
               hintStyle: theme.textTheme.bodyMedium?.copyWith(color: muted),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
@@ -81,7 +108,6 @@ class _SmsSandboxBoxState extends ConsumerState<SmsSandboxBox> {
             label: strings.sandboxTest,
             onPressed: busy ? null : controller.runSandbox,
           ),
-          const SizedBox(height: LifeOSTokens.spaceSm),
           _SandboxFace(state: state, strings: strings),
         ],
       ),
@@ -98,16 +124,22 @@ class _SandboxFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
-    final muted = LifeOsTheme.mutedText(theme.brightness);
+    final errorColor = dark
+        ? LifeOSTokens.statusUrgent
+        : LifeOSTokens.textPrimaryLight;
+    final Widget face;
     switch (state.sandboxPhase) {
       case SandboxPhase.idle:
-        return Text(
-          strings.sandboxHint,
-          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        face = const SizedBox.shrink();
+      case SandboxPhase.invalid:
+        face = ErrorStateView(
+          title: strings.sandboxEmptyTitle,
+          message: strings.sandboxEmptyMessage,
         );
       case SandboxPhase.testing:
-        return Column(
+        face = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
@@ -115,80 +147,250 @@ class _SandboxFace extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: secondary),
             ),
             const SizedBox(height: LifeOSTokens.spaceXs),
-            const LoadingShimmer(height: 48),
+            const LoadingShimmer(height: 96),
           ],
         );
       case SandboxPhase.offline:
-        return OfflineBanner(message: strings.sandboxOffline);
+        face = OfflineBanner(message: strings.sandboxOffline);
+      case SandboxPhase.unparseable:
+        face = ErrorStateView(
+          title: strings.sandboxUnparseableTitle,
+          message: strings.sandboxUnparseableMessage,
+        );
       case SandboxPhase.failed:
-        return ErrorStateView(
+        face = ErrorStateView(
           title: strings.sandboxFailedTitle,
           message: strings.sandboxFailedMessage,
+          retryLabel: strings.retry,
+          onRetry: () => ProviderScope.containerOf(
+            context,
+          ).read(shortcutsWizardControllerProvider.notifier).runSandbox(),
         );
       case SandboxPhase.parsed:
-        final result = state.sandboxResult;
-        if (result == null) {
-          return Text(
-            strings.sandboxHint,
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        final preview = state.sandboxPreview;
+        if (preview == null) {
+          face = const SizedBox.shrink();
+        } else {
+          face = _DryRunPreviewCard(
+            preview: preview,
+            templates: state.templates,
+            strings: strings,
+            errorColor: errorColor,
           );
         }
-        final tx = result.transaction;
-        final bucket = tx.effectiveBucket;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              strings.amountLabel,
-              style: theme.textTheme.labelMedium?.copyWith(color: secondary),
-            ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            LifeOsTabularText(
-              '${tx.amount.format()} ${tx.currency}',
-              style: theme.textTheme.titleLarge,
-              maxLines: 1,
-            ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Text(
-              strings.walletLabel,
-              style: theme.textTheme.labelMedium?.copyWith(color: secondary),
-            ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Text(
-              result.walletLabel ?? strings.needsReview,
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Text(
-              strings.sandboxBucketLabel,
-              style: theme.textTheme.labelMedium?.copyWith(color: secondary),
-            ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FinancePill(
-                label: bucket == null
-                    ? strings.needsReview
-                    : strings.bucketLabel(bucket),
-                color: bucket == null
-                    ? LifeOSTokens.textSecondaryDark
-                    : bucketColor(bucket),
-                selected: bucket != null,
-              ),
-            ),
-            if (result.replayed) ...[
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FinancePill(
-                  label: strings.sandboxAlreadyCaptured,
-                  color: LifeOSTokens.pillarFinance,
-                  selected: true,
+    }
+    if (state.sandboxPhase == SandboxPhase.idle) return face;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        top: LifeOSTokens.spaceSm,
+      ),
+      child: Semantics(liveRegion: true, child: face),
+    );
+  }
+}
+
+class _DryRunPreviewCard extends StatelessWidget {
+  const _DryRunPreviewCard({
+    required this.preview,
+    required this.templates,
+    required this.strings,
+    required this.errorColor,
+  });
+
+  final CaptureDryRunPreview preview;
+  final List<ShortcutTemplate> templates;
+  final FinanceStrings strings;
+  final Color errorColor;
+
+  String? _institutionLabel() {
+    final raw = preview.institution?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final lower = raw.toLowerCase();
+    for (final template in templates) {
+      if (template.type == lower ||
+          template.displayNameEn.toLowerCase() == lower) {
+        return template.localizedName(
+          arabic: strings.isArabic,
+          fallback: strings.sourceName(template.type),
+        );
+      }
+    }
+    final builtIn = builtInShortcutTemplate(lower);
+    if (builtIn != null) {
+      return builtIn.localizedName(
+        arabic: strings.isArabic,
+        fallback: strings.sourceName(builtIn.type),
+      );
+    }
+    final mapped = strings.sourceName(lower);
+    return mapped == lower ? raw : mapped;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final elevated = dark
+        ? LifeOSTokens.surfacesElevatedDark
+        : LifeOSTokens.surfacesElevatedLight;
+    final border = dark
+        ? LifeOSTokens.surfacesBorderSubtleDark
+        : LifeOSTokens.surfacesBorderSubtleLight;
+    final amount = preview.amount;
+    final currency = preview.currency?.trim();
+    final amountText = amount == null
+        ? '—'
+        : [
+            amount.format(),
+            if (currency != null && currency.isNotEmpty) currency,
+          ].join(' ');
+    final direction = preview.direction?.toLowerCase();
+    final directionLabel = switch (direction) {
+      'debit' => strings.sandboxDirectionDebit,
+      'credit' => strings.sandboxDirectionCredit,
+      _ => null,
+    };
+    final directionColor = direction == 'credit'
+        ? LifeOSTokens.statusPositive
+        : LifeOSTokens.statusWarning;
+    final merchant = preview.merchant?.trim();
+    final counterparty = preview.counterparty?.trim();
+    final institution = _institutionLabel();
+    final accountName = preview.accountName?.trim();
+    final bucket = preview.intentBucket;
+
+    return Container(
+      padding: const EdgeInsets.all(LifeOSTokens.spaceSm),
+      decoration: BoxDecoration(
+        color: elevated,
+        borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.sandboxAmountLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: secondary,
+                      ),
+                    ),
+                    const SizedBox(height: LifeOSTokens.spaceXs),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: LifeOsTabularText(
+                          amountText,
+                          style: theme.textTheme.titleLarge,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              if (directionLabel != null) ...[
+                const SizedBox(width: LifeOSTokens.spaceXs),
+                FinancePill(
+                  label: directionLabel,
+                  color: directionColor,
+                  selected: true,
+                ),
+              ],
             ],
+          ),
+          if (merchant != null && merchant.isNotEmpty) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            _PreviewField(
+              label: strings.sandboxMerchantLabel,
+              value: merchant,
+            ),
           ],
-        );
-    }
+          if (counterparty != null && counterparty.isNotEmpty) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            _PreviewField(
+              label: strings.sandboxCounterpartyLabel,
+              value: counterparty,
+            ),
+          ],
+          if (institution != null) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            _PreviewField(
+              label: strings.sandboxInstitutionLabel,
+              value: institution,
+            ),
+          ],
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          _PreviewField(
+            label: strings.sandboxAccountLabel,
+            value: (accountName != null && accountName.isNotEmpty)
+                ? accountName
+                : strings.sandboxAccountUnmatched,
+            mutedValue: accountName == null || accountName.isEmpty,
+          ),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+          Text(
+            strings.sandboxBucketLabel,
+            style: theme.textTheme.labelMedium?.copyWith(color: secondary),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FinancePill(
+              label: bucket == null
+                  ? strings.sandboxUnclassified
+                  : strings.bucketLabel(bucket),
+              color: bucket == null
+                  ? LifeOSTokens.textSecondaryDark
+                  : bucketColor(bucket),
+              selected: bucket != null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewField extends StatelessWidget {
+  const _PreviewField({
+    required this.label,
+    required this.value,
+    this.mutedValue = false,
+  });
+
+  final String label;
+  final String value;
+  final bool mutedValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(color: secondary),
+        ),
+        const SizedBox(height: LifeOSTokens.spaceXs / 2),
+        Text(
+          value,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: mutedValue ? secondary : null,
+          ),
+        ),
+      ],
+    );
   }
 }

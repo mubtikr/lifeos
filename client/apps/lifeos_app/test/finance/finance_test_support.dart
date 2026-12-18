@@ -14,6 +14,7 @@ import 'package:lifeos_app/features/finance/data/finance_repository.dart';
 import 'package:lifeos_app/features/finance/domain/finance_decimal.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:lifeos_app/features/finance/domain/triage_status.dart';
 
 /// Exact decimal shorthand for fixtures.
@@ -85,9 +86,19 @@ class FakeFinanceGateway implements FinanceGateway {
   List<RecurringBillAlert> alerts = [];
   CaptureOutcome? captureOutcome;
   FinanceFailure? failure;
+  FinanceFailure? dryRunFailure;
+  FinanceFailure? templatesFailure;
+  FinanceFailure? eventsFailure;
+  CaptureDryRunPreview? dryRunPreview;
+  List<ShortcutTemplate> templates = [];
+  ShortcutEventsResult? eventsResult;
   final List<String> capturedKeys = [];
   final List<String> capturedTexts = [];
+  final List<String> dryRunTexts = [];
+  final List<String> dryRunSourceKinds = [];
+  final List<List<ShortcutEvent>> submittedEvents = [];
   int listCalls = 0;
+  int templateCalls = 0;
 
   @override
   Future<List<FinanceAccount>> listAccounts() async {
@@ -143,6 +154,48 @@ class FakeFinanceGateway implements FinanceGateway {
   }
 
   @override
+  Future<CaptureDryRunPreview> dryRunCapture({
+    required String sourceKind,
+    required String text,
+  }) async {
+    final pending = dryRunFailure ?? failure;
+    if (pending != null) throw pending;
+    dryRunSourceKinds.add(sourceKind);
+    dryRunTexts.add(text);
+    return dryRunPreview ??
+        CaptureDryRunPreview(
+          direction: 'debit',
+          amount: dec('350.00'),
+          currency: 'EGP',
+          merchant: 'Vodafone Cash',
+          intentBucket: IntentBucket.essentialNeed,
+          triageStatus: TriageStatus.pendingReview,
+          accountId: 'acc-vf',
+          accountName: 'Vodafone Cash',
+          institution: 'vodafone_cash',
+          confidence: 0.92,
+        );
+  }
+
+  @override
+  Future<List<ShortcutTemplate>> listShortcutTemplates() async {
+    final pending = templatesFailure ?? failure;
+    if (pending != null) throw pending;
+    templateCalls += 1;
+    return templates;
+  }
+
+  @override
+  Future<ShortcutEventsResult> submitShortcutEvents(
+    List<ShortcutEvent> events,
+  ) async {
+    final pending = eventsFailure ?? failure;
+    if (pending != null) throw pending;
+    submittedEvents.add(List.of(events));
+    return eventsResult ?? ShortcutEventsResult(applied: events.length);
+  }
+
+  @override
   Future<FinanceAccount> createAccount({
     required String name,
     required String accountType,
@@ -167,12 +220,14 @@ class FakeFinanceGateway implements FinanceGateway {
   }
 }
 
-/// Fake [FinanceCaptureHost] for the wizard download + drain seam.
+/// Fake [FinanceCaptureHost] for the wizard share + drain seam.
 class FakeFinanceCaptureHost implements FinanceCaptureHost {
   String? returnedUrl;
+  String? sharedTemplateName;
   List<String> pendingEvents = [];
   Exception? error;
   final List<String> exportedTypes = [];
+  final List<String> sharedTypes = [];
   final List<String> requests = [];
 
   @override
@@ -193,6 +248,14 @@ class FakeFinanceCaptureHost implements FinanceCaptureHost {
     final failure = error;
     if (failure != null) throw failure;
     return returnedUrl ?? 'file:///tmp/$type.json';
+  }
+
+  @override
+  Future<String> shareShortcutTemplate(String type) async {
+    sharedTypes.add(type);
+    final failure = error;
+    if (failure != null) throw failure;
+    return sharedTemplateName ?? '$type.json';
   }
 }
 
@@ -231,6 +294,9 @@ class FixedShortcutsWizardController extends ShortcutsWizardController {
 
   @override
   ShortcutsWizardState build() => value;
+
+  @override
+  Future<void> ensureInitialized() async {}
 }
 
 /// DTO fixture for mapper smoke tests.

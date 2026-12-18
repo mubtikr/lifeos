@@ -11,7 +11,7 @@ import 'package:lifeos_app/features/finance/data/finance_capture_host.dart';
 import 'package:lifeos_app/features/finance/data/finance_gateway.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
-import 'package:lifeos_app/features/finance/domain/sandbox_idempotency_key.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'finance_repository.g.dart';
@@ -75,8 +75,9 @@ abstract interface class FinanceRepository {
   /// available (the Error face).
   Future<FinanceLedger> loadLedger();
 
-  /// Captures a pasted SMS through the real capture pipeline (plan D3).
-  Future<CaptureOutcome> testParseSms(String rawText);
+  /// Previews a pasted SMS through the no-write dry-run endpoint
+  /// (`POST /finance/capture/dry-run`, T-P5-05 §4 / T-P5-07).
+  Future<CaptureDryRunPreview> previewCapture(String rawText);
 
   /// Captures a natural-language quick-add expense (Doc 03 §4.2-8).
   Future<CaptureOutcome> quickAdd(String text);
@@ -101,11 +102,19 @@ abstract interface class FinanceRepository {
     required String currency,
   });
 
-  /// Returns the bundled shortcut template URL for [type] (1-tap download).
-  Future<String> exportShortcutTemplateUrl(String type);
+  /// Registers AppIntents metadata and the review notification category.
+  Future<String> registerAppIntents();
 
-  /// Drains queued native review actions (TASK-204A D10 consumer contract).
-  Future<List<String>> drainPendingShortcutEvents();
+  /// Opens the native share sheet for the bundled template of [type] and
+  /// returns the shared file's name.
+  Future<String> shareShortcutTemplate(String type);
+
+  /// Fetches template metadata, falling back to the cached copy when offline.
+  Future<List<ShortcutTemplate>> listShortcutTemplates();
+
+  /// Drains queued native review actions to `POST /finance/shortcuts/events`
+  /// through a persisted outbox so native-queue clears never lose an event.
+  Future<ShortcutEventsResult> syncPendingShortcutEvents();
 }
 
 /// Default repository implementation.
@@ -130,6 +139,8 @@ class CachedFinanceRepository implements FinanceRepository {
   static const _accountsKey = 'accounts';
   static const _alertsKey = 'alerts';
   static const _confirmationsKey = 'confirmations';
+  static const _templatesKey = 'shortcut_templates';
+  static const _outboxKey = 'shortcut_events_outbox';
 
   @override
   Future<FinanceLedger> loadLedger() async {
@@ -174,10 +185,8 @@ class CachedFinanceRepository implements FinanceRepository {
   }
 
   @override
-  Future<CaptureOutcome> testParseSms(String rawText) {
-    final key = sandboxIdempotencyKey(rawText);
-    return gateway.captureSms(rawText: rawText, idempotencyKey: key);
-  }
+  Future<CaptureDryRunPreview> previewCapture(String rawText) =>
+      gateway.dryRunCapture(sourceKind: 'sms', text: rawText);
 
   @override
   Future<CaptureOutcome> quickAdd(String text) {
@@ -228,12 +237,100 @@ class CachedFinanceRepository implements FinanceRepository {
   );
 
   @override
-  Future<String> exportShortcutTemplateUrl(String type) =>
-      host.exportShortcutTemplateUrl(type);
+  Future<String> registerAppIntents() => host.registerAppIntents();
 
   @override
-  Future<List<String>> drainPendingShortcutEvents() =>
-      host.fetchPendingShortcutEvents();
+  Future<String> shareShortcutTemplate(String type) =>
+      host.shareShortcutTemplate(type);
+
+  @override
+  Future<List<ShortcutTemplate>> listShortcutTemplates() async {
+    try {
+      final templates = await gateway.listShortcutTemplates();
+      if (templates.isNotEmpty) {
+        await cache.write(
+          _templatesKey,
+          jsonEncode([for (final template in templates) template.toJson()]),
+        );
+      }
+      return List.unmodifiable(templates);
+    } on FinanceFailure {
+      final cached = await _readCachedTemplates();
+      if (cached.isNotEmpty) return List.unmodifiable(cached);
+      rethrow;
+    }
+  }
+
+  @override
+  Future<ShortcutEventsResult> syncPendingShortcutEvents() async {
+    final outbox = await _readOutbox();
+    final merged = <String, ShortcutEvent>{
+      for (final event in outbox) event.clientEventId: event,
+    };
+    try {
+      final nativeRecords = await host.fetchPendingShortcutEvents();
+      for (final record in nativeRecords) {
+        final event = ShortcutEvent.tryParseRecord(record);
+        if (event != null) merged[event.clientEventId] = event;
+      }
+    } on Object {
+      // No native host on this platform: still flush a persisted outbox.
+    }
+    final events = merged.values.toList(growable: false);
+    if (events.isEmpty) {
+      if (outbox.isNotEmpty) await cache.write(_outboxKey, '[]');
+      return ShortcutEventsResult.empty;
+    }
+    // The native queue clears its events before returning them; persist the
+    // merged outbox first so a failed POST never drops a review action.
+    await cache.write(
+      _outboxKey,
+      jsonEncode([for (final event in events) event.toJson()]),
+    );
+    final result = await gateway.submitShortcutEvents(events);
+    await cache.write(_outboxKey, '[]');
+    return result;
+  }
+
+  Future<List<ShortcutTemplate>> _readCachedTemplates() async {
+    final raw = await cache.read(_templatesKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final templates = <ShortcutTemplate>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final parsed = ShortcutTemplate.tryFromJson(
+          item.cast<String, Object?>(),
+        );
+        if (parsed != null) templates.add(parsed);
+      }
+      return templates;
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  Future<List<ShortcutEvent>> _readOutbox() async {
+    final raw = await cache.read(_outboxKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final events = <ShortcutEvent>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final parsed = ShortcutEvent.tryFromJson(
+          item.cast<String, Object?>(),
+        );
+        if (parsed != null) events.add(parsed);
+      }
+      return events;
+    } on FormatException {
+      return const [];
+    }
+  }
 
   Future<Map<String, TriageConfirmation>> _readConfirmationsMap() async {
     final raw = await cache.read(_confirmationsKey);

@@ -28,7 +28,7 @@ struct FinanceCaptureServiceHostTests {
     #expect(try jsonDictionary(deniedStatus)["authorization_granted"] as? Bool == false)
   }
 
-  @Test func exportShortcutTemplateUrlResolvesAllFiveBundledConfigurations() async throws {
+  @Test func exportShortcutTemplateUrlResolvesAllSixBundledConfigurations() async throws {
     let queue = try FinanceCaptureQueue.inMemory()
     let runtime = makeTestRuntime(
       queue: queue,
@@ -37,7 +37,7 @@ struct FinanceCaptureServiceHostTests {
     )
     let host = FinanceCaptureServiceHost(runtimeProvider: { runtime })
 
-    for type in ["banque_misr", "cib", "nbe", "instapay", "vodafone_cash"] {
+    for type in ["banque_misr", "cib", "nbe", "qnb", "instapay", "vodafone_cash"] {
       let urlString = try await host.exportShortcutTemplateUrl(type: type)
       let url = try #require(URL(string: urlString))
       #expect(url.isFileURL)
@@ -45,7 +45,76 @@ struct FinanceCaptureServiceHostTests {
       let data = try Data(contentsOf: url)
       let config = try jsonDictionary(data)
       #expect(config["type"] as? String == type)
+      #expect((config["sender_ids"] as? [String])?.isEmpty == false)
     }
+  }
+
+  @Test func shareShortcutTemplatePresentsTheBundledFileThroughTheShareSheet() async throws {
+    let queue = try FinanceCaptureQueue.inMemory()
+    let runtime = makeTestRuntime(
+      queue: queue,
+      transport: RecordingCaptureTransport(),
+      templatesBundle: .main
+    )
+    let presenter = RecordingSharePresenter()
+    let host = FinanceCaptureServiceHost(
+      runtimeProvider: { runtime },
+      sharePresenter: { url in try presenter.record(url) }
+    )
+
+    let name = try await host.shareShortcutTemplate(type: "qnb")
+    #expect(name == "qnb.json")
+    let shared = try #require(presenter.sharedUrls.last)
+    #expect(shared.lastPathComponent == "qnb.json")
+    #expect(shared.pathExtension == "json")
+  }
+
+  @Test func shareShortcutTemplateSurfacesPresenterFailure() async throws {
+    let queue = try FinanceCaptureQueue.inMemory()
+    let runtime = makeTestRuntime(
+      queue: queue,
+      transport: RecordingCaptureTransport(),
+      templatesBundle: .main
+    )
+    let presenter = RecordingSharePresenter()
+    presenter.setFailure(
+      FinanceCaptureError(
+        code: "share_unavailable",
+        message: "No active window",
+        details: nil
+      )
+    )
+    let host = FinanceCaptureServiceHost(
+      runtimeProvider: { runtime },
+      sharePresenter: { url in try presenter.record(url) }
+    )
+
+    await #expect {
+      _ = try await host.shareShortcutTemplate(type: "vodafone_cash")
+    } throws: { error in
+      (error as? FinanceCaptureError)?.code == "share_unavailable"
+    }
+  }
+
+  @Test func shareShortcutTemplateRejectsUnknownTypeWithoutPresenting() async throws {
+    let queue = try FinanceCaptureQueue.inMemory()
+    let runtime = makeTestRuntime(
+      queue: queue,
+      transport: RecordingCaptureTransport(),
+      templatesBundle: .main
+    )
+    let presenter = RecordingSharePresenter()
+    let host = FinanceCaptureServiceHost(
+      runtimeProvider: { runtime },
+      sharePresenter: { url in try presenter.record(url) }
+    )
+
+    await #expect {
+      _ = try await host.shareShortcutTemplate(type: "unknown_bank")
+    } throws: { error in
+      (error as? FinanceCaptureError)?.code == "unknown_template_type"
+    }
+    #expect(presenter.sharedUrls.isEmpty)
   }
 
   @Test func exportShortcutTemplateUrlRejectsUnknownType() async throws {

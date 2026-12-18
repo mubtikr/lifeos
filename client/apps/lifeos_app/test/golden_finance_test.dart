@@ -2,11 +2,13 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/finance/application/finance_dashboard_controller.dart';
 import 'package:lifeos_app/features/finance/application/finance_triage_controller.dart';
 import 'package:lifeos_app/features/finance/application/shortcuts_wizard_controller.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:lifeos_app/features/finance/domain/triage_status.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_deep_view_screen.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_triage_sheet.dart';
@@ -139,16 +141,24 @@ void main() {
     home: const FinanceDeepViewScreen(),
   );
 
-  Widget wizardScene(GoldenVariant variant, ShortcutsWizardState state) =>
-      goldenApp(
-        variant: variant,
-        overrides: [
-          shortcutsWizardControllerProvider.overrideWith(
-            () => FixedShortcutsWizardController(state),
-          ),
-        ],
-        home: const ShortcutsWizardScreen(),
-      );
+  Widget wizardScene(
+    GoldenVariant variant,
+    ShortcutsWizardState state, {
+    bool ios = true,
+  }) => goldenApp(
+    variant: variant,
+    overrides: [
+      platformCapabilitiesProvider.overrideWithValue(
+        PlatformCapabilities(
+          platform: ios ? TargetPlatform.iOS : TargetPlatform.macOS,
+        ),
+      ),
+      shortcutsWizardControllerProvider.overrideWith(
+        () => FixedShortcutsWizardController(state),
+      ),
+    ],
+    home: const ShortcutsWizardScreen(),
+  );
 
   Widget sandboxScene(GoldenVariant variant, ShortcutsWizardState state) =>
       goldenApp(
@@ -168,10 +178,16 @@ void main() {
         ),
       );
 
-  final parsedTransaction = sampleTransaction(
-    id: 'tx-vf',
+  final parsedPreview = CaptureDryRunPreview(
+    direction: 'debit',
+    amount: dec('350.00'),
+    currency: 'EGP',
     merchant: 'Vodafone Cash',
     intentBucket: IntentBucket.essentialNeed,
+    triageStatus: TriageStatus.pendingReview,
+    accountId: 'acc-vf',
+    accountName: 'Vodafone Cash',
+    institution: 'vodafone_cash',
   );
 
   final scenes = <String, Widget Function(GoldenVariant)>{
@@ -226,34 +242,35 @@ void main() {
         wizardScene(variant, const ShortcutsWizardState()),
     'wizard_step_vodafone_cash': (variant) => wizardScene(
       variant,
-      const ShortcutsWizardState(selectedSource: 'vodafone_cash'),
+      const ShortcutsWizardState(
+        step: WizardStep.automation,
+        selectedSource: 'vodafone_cash',
+      ),
+    ),
+    'wizard_unavailable': (variant) => wizardScene(
+      variant,
+      const ShortcutsWizardState(),
+      ios: false,
     ),
     'sandbox_empty': (variant) =>
         sandboxScene(variant, const ShortcutsWizardState()),
     'sandbox_populated_ar': (variant) => sandboxScene(
       variant,
       ShortcutsWizardState(
+        step: WizardStep.test,
         selectedSource: 'vodafone_cash',
         sandboxPhase: SandboxPhase.parsed,
         sandboxText: _arabicVodafoneSms,
-        sandboxResult: SandboxResult(
-          transaction: parsedTransaction,
-          replayed: false,
-          walletLabel: 'Vodafone Cash',
-        ),
+        sandboxPreview: parsedPreview,
       ),
     ),
-    'sandbox_replayed': (variant) => sandboxScene(
+    'sandbox_unparseable': (variant) => sandboxScene(
       variant,
-      ShortcutsWizardState(
+      const ShortcutsWizardState(
+        step: WizardStep.test,
         selectedSource: 'vodafone_cash',
-        sandboxPhase: SandboxPhase.parsed,
-        sandboxText: _arabicVodafoneSms,
-        sandboxResult: SandboxResult(
-          transaction: parsedTransaction,
-          replayed: true,
-          walletLabel: 'Vodafone Cash',
-        ),
+        sandboxPhase: SandboxPhase.unparseable,
+        sandboxText: 'not a bank sms',
       ),
     ),
     'sandbox_loading': (variant) => sandboxScene(

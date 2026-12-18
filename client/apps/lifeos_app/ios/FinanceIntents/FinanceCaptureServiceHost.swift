@@ -1,9 +1,13 @@
 import Foundation
+import UIKit
 
 /// Resolves the bundled downloadable shortcut template configurations
-/// (Banque Misr, CIB, NBE, InstaPay, Vodafone Cash — TASK-204A).
+/// (Banque Misr, CIB, NBE, QNB, InstaPay, Vodafone Cash — TASK-204A,
+/// T-P5-07).
 enum FinanceCaptureTemplateCatalog {
-  static let templateTypes = ["banque_misr", "cib", "nbe", "instapay", "vodafone_cash"]
+  static let templateTypes = [
+    "banque_misr", "cib", "nbe", "qnb", "instapay", "vodafone_cash",
+  ]
 
   static func normalizedType(_ type: String) -> String {
     type.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -19,10 +23,18 @@ enum FinanceCaptureTemplateCatalog {
 /// Swift host behind the Pigeon `FinanceCaptureService` contract
 /// (Doc 07 §3.2-9, Doc 03 §4.2, TASK-204A).
 final class FinanceCaptureServiceHost: FinanceCaptureService {
-  private let runtimeProvider: () -> FinanceCaptureRuntime
+  /// Presents the native iOS share sheet for a bundled template URL.
+  typealias SharePresenter = @MainActor (URL) throws -> Void
 
-  init(runtimeProvider: @escaping () -> FinanceCaptureRuntime = { FinanceCaptureRuntime.current }) {
+  private let runtimeProvider: () -> FinanceCaptureRuntime
+  private let sharePresenter: SharePresenter
+
+  init(
+    runtimeProvider: @escaping () -> FinanceCaptureRuntime = { FinanceCaptureRuntime.current },
+    sharePresenter: @escaping SharePresenter = FinanceCaptureServiceHost.presentSystemShareSheet
+  ) {
     self.runtimeProvider = runtimeProvider
+    self.sharePresenter = sharePresenter
   }
 
   /// Registers the review notification category, requests notification
@@ -54,8 +66,20 @@ final class FinanceCaptureServiceHost: FinanceCaptureService {
   }
 
   /// Returns the file URL string of the bundled template configuration for
-  /// `banque_misr`, `cib`, `nbe`, `instapay` or `vodafone_cash`.
+  /// `banque_misr`, `cib`, `nbe`, `qnb`, `instapay` or `vodafone_cash`.
   func exportShortcutTemplateUrl(type: String) async throws -> String {
+    try resolveTemplateUrl(type: type).absoluteString
+  }
+
+  /// Resolves the bundled template configuration for [type] and presents the
+  /// native share sheet; returns the shared file's name.
+  func shareShortcutTemplate(type: String) async throws -> String {
+    let url = try resolveTemplateUrl(type: type)
+    try await sharePresenter(url)
+    return url.lastPathComponent
+  }
+
+  private func resolveTemplateUrl(type: String) throws -> URL {
     let runtime = runtimeProvider()
     guard
       let url = FinanceCaptureTemplateCatalog.resolve(
@@ -69,6 +93,40 @@ final class FinanceCaptureServiceHost: FinanceCaptureService {
         details: nil
       )
     }
-    return url.absoluteString
+    return url
+  }
+
+  /// Presents a `UIActivityViewController` from the top-most view controller
+  /// (iPad popover anchored at the window centre).
+  @MainActor
+  static func presentSystemShareSheet(for url: URL) throws {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+    guard
+      let root = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController
+        ?? scene?.windows.first?.rootViewController
+    else {
+      throw FinanceCaptureError(
+        code: "share_unavailable",
+        message: "No active window is available to present the share sheet",
+        details: nil
+      )
+    }
+    var top = root
+    while let presented = top.presentedViewController {
+      top = presented
+    }
+    let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    if let popover = controller.popoverPresentationController {
+      popover.sourceView = top.view
+      popover.sourceRect = CGRect(
+        x: top.view.bounds.midX,
+        y: top.view.bounds.midY,
+        width: 0,
+        height: 0
+      )
+      popover.permittedArrowDirections = []
+    }
+    top.present(controller, animated: true)
   }
 }

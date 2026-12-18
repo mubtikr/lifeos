@@ -1,0 +1,42 @@
+{
+  "type": "qnb",
+  "institution": "QNB Alahli",
+  "display_name_en": "QNB Alahli",
+  "display_name_ar": "بنك QNB الأهلي",
+  "sender_ids": [
+    "QNB",
+    "QNBAhli",
+    "QNBAlahli"
+  ],
+  "trigger_keywords_en": [
+    "QNB",
+    "debited",
+    "credited",
+    "purchase",
+    "withdrawal"
+  ],
+  "trigger_keywords_ar": [
+    "QNB",
+    "بنك QNB",
+    "تم خصم",
+    "تم سحب",
+    "شراء"
+  ],
+  "currencies": [
+    "EGP",
+    "USD"
+  ],
+  "automation": {
+    "trigger": "message_received",
+    "run_immediately": true,
+    "filter_by_sender": true
+  },
+  "intent": {
+    "name": "CaptureBankSmsIntent",
+    "parameters": {
+      "rawText": "Shortcut Input (Message content)",
+      "sender": "Shortcut Input (Sender)",
+      "timestamp": "Optional — omit for a stable sender+text key; wire the message date when available"
+    }
+  }
+}

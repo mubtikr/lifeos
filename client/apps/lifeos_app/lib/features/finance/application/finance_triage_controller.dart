@@ -89,9 +89,10 @@ class FinanceTriageController extends _$FinanceTriageController {
   Future<FinanceTriageState> _load() async {
     final repository = await ref.watch(financeRepositoryProvider.future);
     // Consumer contract from TASK-204A (D10): drain queued Confirm/Edit review
-    // actions. The native channel only exists on iOS; other platforms skip.
+    // actions and forward them to `/finance/shortcuts/events` (T-P5-05 §5).
+    // The native channel only exists on iOS; other platforms skip.
     try {
-      await repository.drainPendingShortcutEvents();
+      await repository.syncPendingShortcutEvents();
     } on Object {
       // No native host on this platform; the ledger queue still loads below.
     }
