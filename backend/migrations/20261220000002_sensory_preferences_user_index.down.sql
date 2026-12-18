@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS idx_sensory_preferences_user_updated;

@@ -30,7 +30,8 @@ google_calendar_connections google_oauth_states \
 notification_nudge_state notifications \
 password_reset_codes prayer_logs prayer_settings quick_captures refresh_tokens regimen_logs \
 relationship_interactions \
-relationships sensory_devices speaker_profiles subscription_catalog_items subscriptions \
+relationships sensory_devices sensory_ingest_events sensory_preferences sensory_proposals \
+speaker_profiles subscription_catalog_items subscriptions \
 transactions users wearable_ingest_tokens zakat_profiles";
 
 const FINANCE_TABLES: &str = "accounts asset_goals asset_maintenance_schedules asset_valuations \
@@ -123,8 +124,8 @@ fn expected_tables() -> Vec<String> {
     let mut expected = names(TABLE_MANIFEST);
     assert_eq!(
         expected.len(),
-        76,
-        "Doc 07 §2 manifest (54) plus finance/notifications/System 2 quota/mcp/ai/account/Google OAuth/coach/health reminders/deen settings/zakat/wearable/focus sync tables"
+        79,
+        "Doc 07 §2 manifest (54) plus finance/notifications/System 2 quota/mcp/ai/account/Google OAuth/coach/health reminders/deen settings/zakat/wearable/focus sync/sensory bus tables"
     );
     expected.sort();
     expected
