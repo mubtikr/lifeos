@@ -322,8 +322,10 @@ async fn fact_crud_flow_over_http() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(list.as_array().unwrap().len(), 1);
-    assert_eq!(list[0]["id"], id);
+    let page = list["facts"].as_array().unwrap();
+    assert_eq!(page.len(), 1);
+    assert_eq!(page[0]["id"], id);
+    assert_eq!(list["total"], 1);
 
     let (status, _, detail) = send(
         &app,
@@ -439,7 +441,7 @@ async fn historical_scope_endpoint_matches_sql_tests() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{current}");
-    let current_list = current.as_array().unwrap();
+    let current_list = current["facts"].as_array().unwrap();
     assert!(current_list.iter().all(|fact| fact["id"] != old_id));
     assert!(current_list.iter().any(|fact| fact["id"] == new_id));
 
@@ -454,7 +456,7 @@ async fn historical_scope_endpoint_matches_sql_tests() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{historical}");
-    let historical_list = historical.as_array().unwrap();
+    let historical_list = historical["facts"].as_array().unwrap();
     assert_eq!(historical_list.len(), 1);
     assert_eq!(historical_list[0]["id"], old_id);
     assert!(historical_list[0]["valid_until"].is_string());
@@ -475,7 +477,7 @@ async fn tenancy_isolation_404_cross_user() {
         authorized(Method::GET, "/api/v1/memory/facts", &token_b, None),
     )
     .await;
-    assert!(list_b.as_array().unwrap().is_empty());
+    assert!(list_b["facts"].as_array().unwrap().is_empty());
 
     for (method, uri, body) in [
         (Method::GET, format!("/api/v1/memory/facts/{id}"), None),
