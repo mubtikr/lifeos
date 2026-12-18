@@ -108,6 +108,8 @@ void main() {
             'fasted_regimen_id': 'reg-levo',
             'fasted_regimen_name': 'Levothyroxine',
             'message': 'Separate by at least 4h',
+            'message_code': 'ABSORPTION_CONFLICT',
+            'params': {'required_gap_minutes': 240},
             'required_gap_minutes': 240,
             'safe_from': '2026-12-16T11:00:00.000Z',
           },

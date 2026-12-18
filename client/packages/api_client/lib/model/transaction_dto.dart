@@ -14,6 +14,7 @@ class TransactionDto {
   /// Returns a new [TransactionDto] instance.
   TransactionDto({
     required this.accountId,
+    required this.accountName,
     required this.amount,
     this.counterparty,
     required this.createdAt,
@@ -21,14 +22,22 @@ class TransactionDto {
     required this.direction,
     this.egpEquivalent,
     required this.id,
+    required this.impulseFlag,
     this.intentBucket,
     this.merchant,
+    this.note,
+    this.primaryCategoryId,
+    required this.source_,
     this.transferPairId,
     required this.triageStatus,
+    required this.updatedAt,
   });
 
   /// Owning account.
   String accountId;
+
+  /// Owning account display name.
+  String accountName;
 
   /// Decimal string.
   String amount;
@@ -51,11 +60,23 @@ class TransactionDto {
   /// Primary key.
   String id;
 
+  /// Late-night discretionary impulse flag.
+  bool impulseFlag;
+
   /// Intent bucket wire value when known.
   String? intentBucket;
 
   /// Merchant display name.
   String? merchant;
+
+  /// Free-form user note.
+  String? note;
+
+  /// Primary life category when assigned.
+  String? primaryCategoryId;
+
+  /// capture | manual | adjustment | transfer | recurring.
+  String source_;
 
   /// Linked transfer leg when this row is part of an internal transfer.
   String? transferPairId;
@@ -63,11 +84,15 @@ class TransactionDto {
   /// `auto`, `pending_review` or `confirmed`.
   String triageStatus;
 
+  /// RFC 3339 last-update timestamp.
+  String updatedAt;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is TransactionDto &&
           other.accountId == accountId &&
+          other.accountName == accountName &&
           other.amount == amount &&
           other.counterparty == counterparty &&
           other.createdAt == createdAt &&
@@ -75,15 +100,21 @@ class TransactionDto {
           other.direction == direction &&
           other.egpEquivalent == egpEquivalent &&
           other.id == id &&
+          other.impulseFlag == impulseFlag &&
           other.intentBucket == intentBucket &&
           other.merchant == merchant &&
+          other.note == note &&
+          other.primaryCategoryId == primaryCategoryId &&
+          other.source_ == source_ &&
           other.transferPairId == transferPairId &&
-          other.triageStatus == triageStatus;
+          other.triageStatus == triageStatus &&
+          other.updatedAt == updatedAt;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (accountId.hashCode) +
+      (accountName.hashCode) +
       (amount.hashCode) +
       (counterparty == null ? 0 : counterparty!.hashCode) +
       (createdAt.hashCode) +
@@ -91,18 +122,24 @@ class TransactionDto {
       (direction.hashCode) +
       (egpEquivalent == null ? 0 : egpEquivalent!.hashCode) +
       (id.hashCode) +
+      (impulseFlag.hashCode) +
       (intentBucket == null ? 0 : intentBucket!.hashCode) +
       (merchant == null ? 0 : merchant!.hashCode) +
+      (note == null ? 0 : note!.hashCode) +
+      (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode) +
+      (source_.hashCode) +
       (transferPairId == null ? 0 : transferPairId!.hashCode) +
-      (triageStatus.hashCode);
+      (triageStatus.hashCode) +
+      (updatedAt.hashCode);
 
   @override
   String toString() =>
-      'TransactionDto[accountId=$accountId, amount=$amount, counterparty=$counterparty, createdAt=$createdAt, currency=$currency, direction=$direction, egpEquivalent=$egpEquivalent, id=$id, intentBucket=$intentBucket, merchant=$merchant, transferPairId=$transferPairId, triageStatus=$triageStatus]';
+      'TransactionDto[accountId=$accountId, accountName=$accountName, amount=$amount, counterparty=$counterparty, createdAt=$createdAt, currency=$currency, direction=$direction, egpEquivalent=$egpEquivalent, id=$id, impulseFlag=$impulseFlag, intentBucket=$intentBucket, merchant=$merchant, note=$note, primaryCategoryId=$primaryCategoryId, source_=$source_, transferPairId=$transferPairId, triageStatus=$triageStatus, updatedAt=$updatedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'account_id'] = this.accountId;
+    json[r'account_name'] = this.accountName;
     json[r'amount'] = this.amount;
     if (this.counterparty != null) {
       json[r'counterparty'] = this.counterparty;
@@ -118,6 +155,7 @@ class TransactionDto {
       json[r'egp_equivalent'] = null;
     }
     json[r'id'] = this.id;
+    json[r'impulse_flag'] = this.impulseFlag;
     if (this.intentBucket != null) {
       json[r'intent_bucket'] = this.intentBucket;
     } else {
@@ -128,12 +166,24 @@ class TransactionDto {
     } else {
       json[r'merchant'] = null;
     }
+    if (this.note != null) {
+      json[r'note'] = this.note;
+    } else {
+      json[r'note'] = null;
+    }
+    if (this.primaryCategoryId != null) {
+      json[r'primary_category_id'] = this.primaryCategoryId;
+    } else {
+      json[r'primary_category_id'] = null;
+    }
+    json[r'source'] = this.source_;
     if (this.transferPairId != null) {
       json[r'transfer_pair_id'] = this.transferPairId;
     } else {
       json[r'transfer_pair_id'] = null;
     }
     json[r'triage_status'] = this.triageStatus;
+    json[r'updated_at'] = this.updatedAt;
     return json;
   }
 
@@ -159,6 +209,7 @@ class TransactionDto {
 
       return TransactionDto(
         accountId: mapValueOfType<String>(json, r'account_id')!,
+        accountName: mapValueOfType<String>(json, r'account_name')!,
         amount: mapValueOfType<String>(json, r'amount')!,
         counterparty: mapValueOfType<String>(json, r'counterparty'),
         createdAt: mapValueOfType<String>(json, r'created_at')!,
@@ -166,10 +217,15 @@ class TransactionDto {
         direction: mapValueOfType<String>(json, r'direction')!,
         egpEquivalent: mapValueOfType<String>(json, r'egp_equivalent'),
         id: mapValueOfType<String>(json, r'id')!,
+        impulseFlag: mapValueOfType<bool>(json, r'impulse_flag')!,
         intentBucket: mapValueOfType<String>(json, r'intent_bucket'),
         merchant: mapValueOfType<String>(json, r'merchant'),
+        note: mapValueOfType<String>(json, r'note'),
+        primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
+        source_: mapValueOfType<String>(json, r'source')!,
         transferPairId: mapValueOfType<String>(json, r'transfer_pair_id'),
         triageStatus: mapValueOfType<String>(json, r'triage_status')!,
+        updatedAt: mapValueOfType<String>(json, r'updated_at')!,
       );
     }
     return null;
@@ -227,11 +283,15 @@ class TransactionDto {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'account_id',
+    'account_name',
     'amount',
     'created_at',
     'currency',
     'direction',
     'id',
+    'impulse_flag',
+    'source',
     'triage_status',
+    'updated_at',
   };
 }

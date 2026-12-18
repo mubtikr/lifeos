@@ -13,7 +13,10 @@ part of openapi.api;
 class ProposalDto {
   /// Returns a new [ProposalDto] instance.
   ProposalDto({
+    this.candidates = const [],
     this.cognitiveProfile,
+    this.conflict,
+    required this.createdAt,
     this.externalEventId,
     required this.id,
     this.lifeosEventId,
@@ -21,12 +24,21 @@ class ProposalDto {
     required this.proposedStart,
     this.rationale,
     required this.sourceModule,
+    this.sourceTitle,
     required this.status,
     required this.title,
   });
 
+  /// Ranked candidate slots persisted with the proposal (A16).
+  List<ScoredSlotDto> candidates;
+
   /// Cognitive profile used to score the slot.
   String? cognitiveProfile;
+
+  Object? conflict;
+
+  /// Creation instant (A16).
+  DateTime createdAt;
 
   /// Provider event id after a calendar write.
   String? externalEventId;
@@ -49,6 +61,9 @@ class ProposalDto {
   /// Module that produced the proposal.
   String sourceModule;
 
+  /// Original title before any `[LifeOS]` auto-block tag (A16).
+  String? sourceTitle;
+
   /// Lifecycle status (`pending|approved|shifted|dismissed`).
   String status;
 
@@ -59,7 +74,10 @@ class ProposalDto {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ProposalDto &&
+          _deepEquality.equals(other.candidates, candidates) &&
           other.cognitiveProfile == cognitiveProfile &&
+          other.conflict == conflict &&
+          other.createdAt == createdAt &&
           other.externalEventId == externalEventId &&
           other.id == id &&
           other.lifeosEventId == lifeosEventId &&
@@ -67,13 +85,17 @@ class ProposalDto {
           other.proposedStart == proposedStart &&
           other.rationale == rationale &&
           other.sourceModule == sourceModule &&
+          other.sourceTitle == sourceTitle &&
           other.status == status &&
           other.title == title;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (candidates.hashCode) +
       (cognitiveProfile == null ? 0 : cognitiveProfile!.hashCode) +
+      (conflict == null ? 0 : conflict!.hashCode) +
+      (createdAt.hashCode) +
       (externalEventId == null ? 0 : externalEventId!.hashCode) +
       (id.hashCode) +
       (lifeosEventId == null ? 0 : lifeosEventId!.hashCode) +
@@ -81,20 +103,28 @@ class ProposalDto {
       (proposedStart.hashCode) +
       (rationale == null ? 0 : rationale!.hashCode) +
       (sourceModule.hashCode) +
+      (sourceTitle == null ? 0 : sourceTitle!.hashCode) +
       (status.hashCode) +
       (title.hashCode);
 
   @override
   String toString() =>
-      'ProposalDto[cognitiveProfile=$cognitiveProfile, externalEventId=$externalEventId, id=$id, lifeosEventId=$lifeosEventId, proposedEnd=$proposedEnd, proposedStart=$proposedStart, rationale=$rationale, sourceModule=$sourceModule, status=$status, title=$title]';
+      'ProposalDto[candidates=$candidates, cognitiveProfile=$cognitiveProfile, conflict=$conflict, createdAt=$createdAt, externalEventId=$externalEventId, id=$id, lifeosEventId=$lifeosEventId, proposedEnd=$proposedEnd, proposedStart=$proposedStart, rationale=$rationale, sourceModule=$sourceModule, sourceTitle=$sourceTitle, status=$status, title=$title]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    json[r'candidates'] = this.candidates;
     if (this.cognitiveProfile != null) {
       json[r'cognitive_profile'] = this.cognitiveProfile;
     } else {
       json[r'cognitive_profile'] = null;
     }
+    if (this.conflict != null) {
+      json[r'conflict'] = this.conflict;
+    } else {
+      json[r'conflict'] = null;
+    }
+    json[r'created_at'] = this.createdAt.toUtc().toIso8601String();
     if (this.externalEventId != null) {
       json[r'external_event_id'] = this.externalEventId;
     } else {
@@ -114,6 +144,11 @@ class ProposalDto {
       json[r'rationale'] = null;
     }
     json[r'source_module'] = this.sourceModule;
+    if (this.sourceTitle != null) {
+      json[r'source_title'] = this.sourceTitle;
+    } else {
+      json[r'source_title'] = null;
+    }
     json[r'status'] = this.status;
     json[r'title'] = this.title;
     return json;
@@ -140,7 +175,10 @@ class ProposalDto {
       }());
 
       return ProposalDto(
+        candidates: ScoredSlotDto.listFromJson(json[r'candidates']),
         cognitiveProfile: mapValueOfType<String>(json, r'cognitive_profile'),
+        conflict: mapValueOfType<Object>(json, r'conflict'),
+        createdAt: mapDateTime(json, r'created_at', r'')!,
         externalEventId: mapValueOfType<String>(json, r'external_event_id'),
         id: mapValueOfType<String>(json, r'id')!,
         lifeosEventId: mapValueOfType<String>(json, r'lifeos_event_id'),
@@ -148,6 +186,7 @@ class ProposalDto {
         proposedStart: mapDateTime(json, r'proposed_start', r'')!,
         rationale: mapValueOfType<String>(json, r'rationale'),
         sourceModule: mapValueOfType<String>(json, r'source_module')!,
+        sourceTitle: mapValueOfType<String>(json, r'source_title'),
         status: mapValueOfType<String>(json, r'status')!,
         title: mapValueOfType<String>(json, r'title')!,
       );
@@ -206,6 +245,8 @@ class ProposalDto {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'candidates',
+    'created_at',
     'id',
     'proposed_end',
     'proposed_start',

@@ -304,15 +304,25 @@ class DioKnowledgeGateway implements KnowledgeGateway {
         topics: topics ?? const [],
         primaryCategoryId: primaryCategoryId,
         progressPct: progressPct,
+        isbn: isbn,
+        url: url,
+        author: author,
+        totalPages: totalPages,
+        estimatedHours: estimatedHours,
+        coverUrl: coverUrl,
       ).toJson();
       // Extended P3-01 fields are only sent when present so the legacy
       // contract body stays byte-identical for plain intake.
-      if (isbn != null) body['isbn'] = isbn;
-      if (url != null) body['url'] = url;
-      if (author != null) body['author'] = author;
-      if (totalPages != null) body['total_pages'] = totalPages;
-      if (estimatedHours != null) body['estimated_hours'] = estimatedHours;
-      if (coverUrl != null) body['cover_url'] = coverUrl;
+      for (final key in const [
+        'isbn',
+        'url',
+        'author',
+        'total_pages',
+        'estimated_hours',
+        'cover_url',
+      ]) {
+        if (body[key] == null) body.remove(key);
+      }
       return _dio.post<Object>('/api/v1/knowledge/items', data: body);
     },
     (data) {

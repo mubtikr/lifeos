@@ -13,10 +13,20 @@ part of openapi.api;
 class CoachChatRequest {
   /// Returns a new [CoachChatRequest] instance.
   CoachChatRequest({
+    this.clientMessageId,
+    this.contextPillar,
     this.goalPillar,
     required this.message,
     this.modelOverride,
+    this.stream,
+    this.threadId,
   });
+
+  /// Client idempotency key; repeating it replays the completed turn.
+  String? clientMessageId;
+
+  /// Optional active pillar context (`deen|business|career|health|finance|family|growth`).
+  String? contextPillar;
 
   /// Active goal pillar used to scope MCP tool injection.
   String? goalPillar;
@@ -27,27 +37,51 @@ class CoachChatRequest {
   /// Optional ZDR model override (`deepseek-v4.1-flash` is the default).
   String? modelOverride;
 
+  /// Request Server-Sent Events (`text/event-stream`) when true.
+  bool? stream;
+
+  /// Optional existing thread to continue; omitted creates a new thread.
+  String? threadId;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CoachChatRequest &&
+          other.clientMessageId == clientMessageId &&
+          other.contextPillar == contextPillar &&
           other.goalPillar == goalPillar &&
           other.message == message &&
-          other.modelOverride == modelOverride;
+          other.modelOverride == modelOverride &&
+          other.stream == stream &&
+          other.threadId == threadId;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (clientMessageId == null ? 0 : clientMessageId!.hashCode) +
+      (contextPillar == null ? 0 : contextPillar!.hashCode) +
       (goalPillar == null ? 0 : goalPillar!.hashCode) +
       (message.hashCode) +
-      (modelOverride == null ? 0 : modelOverride!.hashCode);
+      (modelOverride == null ? 0 : modelOverride!.hashCode) +
+      (stream == null ? 0 : stream!.hashCode) +
+      (threadId == null ? 0 : threadId!.hashCode);
 
   @override
   String toString() =>
-      'CoachChatRequest[goalPillar=$goalPillar, message=$message, modelOverride=$modelOverride]';
+      'CoachChatRequest[clientMessageId=$clientMessageId, contextPillar=$contextPillar, goalPillar=$goalPillar, message=$message, modelOverride=$modelOverride, stream=$stream, threadId=$threadId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.clientMessageId != null) {
+      json[r'client_message_id'] = this.clientMessageId;
+    } else {
+      json[r'client_message_id'] = null;
+    }
+    if (this.contextPillar != null) {
+      json[r'context_pillar'] = this.contextPillar;
+    } else {
+      json[r'context_pillar'] = null;
+    }
     if (this.goalPillar != null) {
       json[r'goal_pillar'] = this.goalPillar;
     } else {
@@ -58,6 +92,16 @@ class CoachChatRequest {
       json[r'model_override'] = this.modelOverride;
     } else {
       json[r'model_override'] = null;
+    }
+    if (this.stream != null) {
+      json[r'stream'] = this.stream;
+    } else {
+      json[r'stream'] = null;
+    }
+    if (this.threadId != null) {
+      json[r'thread_id'] = this.threadId;
+    } else {
+      json[r'thread_id'] = null;
     }
     return json;
   }
@@ -83,9 +127,13 @@ class CoachChatRequest {
       }());
 
       return CoachChatRequest(
+        clientMessageId: mapValueOfType<String>(json, r'client_message_id'),
+        contextPillar: mapValueOfType<String>(json, r'context_pillar'),
         goalPillar: mapValueOfType<String>(json, r'goal_pillar'),
         message: mapValueOfType<String>(json, r'message')!,
         modelOverride: mapValueOfType<String>(json, r'model_override'),
+        stream: mapValueOfType<bool>(json, r'stream'),
+        threadId: mapValueOfType<String>(json, r'thread_id'),
       );
     }
     return null;

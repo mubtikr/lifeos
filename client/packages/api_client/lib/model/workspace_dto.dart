@@ -14,15 +14,41 @@ class WorkspaceDto {
   /// Returns a new [WorkspaceDto] instance.
   WorkspaceDto({
     required this.connectorId,
+    this.displayName,
+    this.lastError,
+    this.lastSyncedAt,
     required this.pillarKey,
+    required this.syncState,
+    required this.taskCount,
+    this.teamName,
     required this.workspaceTag,
   });
 
   /// Registration id.
   String connectorId;
 
+  /// Human-readable workspace display name.
+  String? displayName;
+
+  /// Last sync error message, when the last run failed.
+  String? lastError;
+
+  /// Last successful sync instant.
+  DateTime? lastSyncedAt;
+
   /// Pillar key stamped on its tasks.
   String pillarKey;
+
+  /// Sync state: `idle|syncing|ok|error`.
+  String syncState;
+
+  /// Number of synced tasks in this workspace.
+  ///
+  /// Minimum value: 0
+  int taskCount;
+
+  /// ClickUp team name, when known.
+  String? teamName;
 
   /// Isolated workspace tag.
   String workspaceTag;
@@ -32,22 +58,58 @@ class WorkspaceDto {
       identical(this, other) ||
       other is WorkspaceDto &&
           other.connectorId == connectorId &&
+          other.displayName == displayName &&
+          other.lastError == lastError &&
+          other.lastSyncedAt == lastSyncedAt &&
           other.pillarKey == pillarKey &&
+          other.syncState == syncState &&
+          other.taskCount == taskCount &&
+          other.teamName == teamName &&
           other.workspaceTag == workspaceTag;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (connectorId.hashCode) + (pillarKey.hashCode) + (workspaceTag.hashCode);
+      (connectorId.hashCode) +
+      (displayName == null ? 0 : displayName!.hashCode) +
+      (lastError == null ? 0 : lastError!.hashCode) +
+      (lastSyncedAt == null ? 0 : lastSyncedAt!.hashCode) +
+      (pillarKey.hashCode) +
+      (syncState.hashCode) +
+      (taskCount.hashCode) +
+      (teamName == null ? 0 : teamName!.hashCode) +
+      (workspaceTag.hashCode);
 
   @override
   String toString() =>
-      'WorkspaceDto[connectorId=$connectorId, pillarKey=$pillarKey, workspaceTag=$workspaceTag]';
+      'WorkspaceDto[connectorId=$connectorId, displayName=$displayName, lastError=$lastError, lastSyncedAt=$lastSyncedAt, pillarKey=$pillarKey, syncState=$syncState, taskCount=$taskCount, teamName=$teamName, workspaceTag=$workspaceTag]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'connector_id'] = this.connectorId;
+    if (this.displayName != null) {
+      json[r'display_name'] = this.displayName;
+    } else {
+      json[r'display_name'] = null;
+    }
+    if (this.lastError != null) {
+      json[r'last_error'] = this.lastError;
+    } else {
+      json[r'last_error'] = null;
+    }
+    if (this.lastSyncedAt != null) {
+      json[r'last_synced_at'] = this.lastSyncedAt!.toUtc().toIso8601String();
+    } else {
+      json[r'last_synced_at'] = null;
+    }
     json[r'pillar_key'] = this.pillarKey;
+    json[r'sync_state'] = this.syncState;
+    json[r'task_count'] = this.taskCount;
+    if (this.teamName != null) {
+      json[r'team_name'] = this.teamName;
+    } else {
+      json[r'team_name'] = null;
+    }
     json[r'workspace_tag'] = this.workspaceTag;
     return json;
   }
@@ -74,7 +136,13 @@ class WorkspaceDto {
 
       return WorkspaceDto(
         connectorId: mapValueOfType<String>(json, r'connector_id')!,
+        displayName: mapValueOfType<String>(json, r'display_name'),
+        lastError: mapValueOfType<String>(json, r'last_error'),
+        lastSyncedAt: mapDateTime(json, r'last_synced_at', r''),
         pillarKey: mapValueOfType<String>(json, r'pillar_key')!,
+        syncState: mapValueOfType<String>(json, r'sync_state')!,
+        taskCount: mapValueOfType<int>(json, r'task_count')!,
+        teamName: mapValueOfType<String>(json, r'team_name'),
         workspaceTag: mapValueOfType<String>(json, r'workspace_tag')!,
       );
     }
@@ -134,6 +202,8 @@ class WorkspaceDto {
   static const requiredKeys = <String>{
     'connector_id',
     'pillar_key',
+    'sync_state',
+    'task_count',
     'workspace_tag',
   };
 }

@@ -21,6 +21,8 @@ class InteractionWarningDto {
     required this.fastedRegimenId,
     required this.fastedRegimenName,
     required this.message,
+    required this.messageCode,
+    required this.params,
     required this.requiredGapMinutes,
     required this.safeFrom,
   });
@@ -46,8 +48,13 @@ class InteractionWarningDto {
   /// Human label of the fasted regimen.
   String fastedRegimenName;
 
-  /// Educational message including the disclaimer.
+  /// Educational message including the disclaimer (English compatibility).
   String message;
+
+  /// Stable localization key for the warning class.
+  String messageCode;
+
+  Object? params;
 
   /// Required separation in minutes (240).
   int requiredGapMinutes;
@@ -68,6 +75,8 @@ class InteractionWarningDto {
           other.fastedRegimenId == fastedRegimenId &&
           other.fastedRegimenName == fastedRegimenName &&
           other.message == message &&
+          other.messageCode == messageCode &&
+          other.params == params &&
           other.requiredGapMinutes == requiredGapMinutes &&
           other.safeFrom == safeFrom;
 
@@ -82,12 +91,14 @@ class InteractionWarningDto {
       (fastedRegimenId.hashCode) +
       (fastedRegimenName.hashCode) +
       (message.hashCode) +
+      (messageCode.hashCode) +
+      (params == null ? 0 : params!.hashCode) +
       (requiredGapMinutes.hashCode) +
       (safeFrom.hashCode);
 
   @override
   String toString() =>
-      'InteractionWarningDto[code=$code, conflictingIngredients=$conflictingIngredients, conflictingRegimenId=$conflictingRegimenId, conflictingRegimenName=$conflictingRegimenName, disclaimer=$disclaimer, fastedRegimenId=$fastedRegimenId, fastedRegimenName=$fastedRegimenName, message=$message, requiredGapMinutes=$requiredGapMinutes, safeFrom=$safeFrom]';
+      'InteractionWarningDto[code=$code, conflictingIngredients=$conflictingIngredients, conflictingRegimenId=$conflictingRegimenId, conflictingRegimenName=$conflictingRegimenName, disclaimer=$disclaimer, fastedRegimenId=$fastedRegimenId, fastedRegimenName=$fastedRegimenName, message=$message, messageCode=$messageCode, params=$params, requiredGapMinutes=$requiredGapMinutes, safeFrom=$safeFrom]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -99,6 +110,12 @@ class InteractionWarningDto {
     json[r'fasted_regimen_id'] = this.fastedRegimenId;
     json[r'fasted_regimen_name'] = this.fastedRegimenName;
     json[r'message'] = this.message;
+    json[r'message_code'] = this.messageCode;
+    if (this.params != null) {
+      json[r'params'] = this.params;
+    } else {
+      json[r'params'] = null;
+    }
     json[r'required_gap_minutes'] = this.requiredGapMinutes;
     json[r'safe_from'] = this.safeFrom;
     return json;
@@ -140,6 +157,8 @@ class InteractionWarningDto {
         fastedRegimenName:
             mapValueOfType<String>(json, r'fasted_regimen_name')!,
         message: mapValueOfType<String>(json, r'message')!,
+        messageCode: mapValueOfType<String>(json, r'message_code')!,
+        params: mapValueOfType<Object>(json, r'params'),
         requiredGapMinutes: mapValueOfType<int>(json, r'required_gap_minutes')!,
         safeFrom: mapValueOfType<String>(json, r'safe_from')!,
       );
@@ -206,6 +225,8 @@ class InteractionWarningDto {
     'fasted_regimen_id',
     'fasted_regimen_name',
     'message',
+    'message_code',
+    'params',
     'required_gap_minutes',
     'safe_from',
   };

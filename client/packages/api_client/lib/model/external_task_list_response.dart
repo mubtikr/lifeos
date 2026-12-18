@@ -13,28 +13,47 @@ part of openapi.api;
 class ExternalTaskListResponse {
   /// Returns a new [ExternalTaskListResponse] instance.
   ExternalTaskListResponse({
+    required this.meta,
+    this.nextCursor,
     this.tasks = const [],
   });
 
-  /// Synced tasks.
+  /// Workspace-wide open/done totals (ignores status/due filters).
+  ExternalTaskMetaDto meta;
+
+  /// Opaque cursor for the next page, when more rows remain.
+  String? nextCursor;
+
+  /// Synced tasks in the requested page.
   List<ExternalTaskDto> tasks;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ExternalTaskListResponse &&
+          other.meta == meta &&
+          other.nextCursor == nextCursor &&
           _deepEquality.equals(other.tasks, tasks);
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (meta.hashCode) +
+      (nextCursor == null ? 0 : nextCursor!.hashCode) +
       (tasks.hashCode);
 
   @override
-  String toString() => 'ExternalTaskListResponse[tasks=$tasks]';
+  String toString() =>
+      'ExternalTaskListResponse[meta=$meta, nextCursor=$nextCursor, tasks=$tasks]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    json[r'meta'] = this.meta;
+    if (this.nextCursor != null) {
+      json[r'next_cursor'] = this.nextCursor;
+    } else {
+      json[r'next_cursor'] = null;
+    }
     json[r'tasks'] = this.tasks;
     return json;
   }
@@ -60,6 +79,8 @@ class ExternalTaskListResponse {
       }());
 
       return ExternalTaskListResponse(
+        meta: ExternalTaskMetaDto.fromJson(json[r'meta'])!,
+        nextCursor: mapValueOfType<String>(json, r'next_cursor'),
         tasks: ExternalTaskDto.listFromJson(json[r'tasks']),
       );
     }
@@ -117,6 +138,7 @@ class ExternalTaskListResponse {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'meta',
     'tasks',
   };
 }

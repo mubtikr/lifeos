@@ -13,12 +13,22 @@ part of openapi.api;
 class UpdateItemRequest {
   /// Returns a new [UpdateItemRequest] instance.
   UpdateItemRequest({
+    this.author,
     this.clearPrimaryCategory,
+    this.coverUrl,
+    this.currentChapter,
+    this.estimatedHours,
+    this.isbn,
     this.primaryCategoryId,
     this.progressPct,
     this.title,
     this.topics = const [],
+    this.totalPages,
+    this.url,
   });
+
+  /// New author; explicit `null` or blank clears it.
+  String? author;
 
   /// When true, clears `primary_category_id`.
   ///
@@ -28,6 +38,18 @@ class UpdateItemRequest {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? clearPrimaryCategory;
+
+  /// New cover image URL; explicit `null` or blank clears it.
+  String? coverUrl;
+
+  /// New current chapter marker; explicit `null` or blank clears it.
+  String? currentChapter;
+
+  /// New estimated hours decimal string; explicit `null` or blank clears it.
+  String? estimatedHours;
+
+  /// New ISBN; explicit `null` or blank clears it.
+  String? isbn;
 
   /// New taxonomy category when set.
   String? primaryCategoryId;
@@ -41,35 +63,80 @@ class UpdateItemRequest {
   /// New topic tags.
   List<String>? topics;
 
+  /// New page count; explicit `null` clears it.
+  int? totalPages;
+
+  /// New canonical URL; explicit `null` or blank clears it.
+  String? url;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is UpdateItemRequest &&
+          other.author == author &&
           other.clearPrimaryCategory == clearPrimaryCategory &&
+          other.coverUrl == coverUrl &&
+          other.currentChapter == currentChapter &&
+          other.estimatedHours == estimatedHours &&
+          other.isbn == isbn &&
           other.primaryCategoryId == primaryCategoryId &&
           other.progressPct == progressPct &&
           other.title == title &&
-          _deepEquality.equals(other.topics, topics);
+          _deepEquality.equals(other.topics, topics) &&
+          other.totalPages == totalPages &&
+          other.url == url;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (author == null ? 0 : author!.hashCode) +
       (clearPrimaryCategory == null ? 0 : clearPrimaryCategory!.hashCode) +
+      (coverUrl == null ? 0 : coverUrl!.hashCode) +
+      (currentChapter == null ? 0 : currentChapter!.hashCode) +
+      (estimatedHours == null ? 0 : estimatedHours!.hashCode) +
+      (isbn == null ? 0 : isbn!.hashCode) +
       (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode) +
       (progressPct == null ? 0 : progressPct!.hashCode) +
       (title == null ? 0 : title!.hashCode) +
-      (topics == null ? 0 : topics!.hashCode);
+      (topics == null ? 0 : topics!.hashCode) +
+      (totalPages == null ? 0 : totalPages!.hashCode) +
+      (url == null ? 0 : url!.hashCode);
 
   @override
   String toString() =>
-      'UpdateItemRequest[clearPrimaryCategory=$clearPrimaryCategory, primaryCategoryId=$primaryCategoryId, progressPct=$progressPct, title=$title, topics=$topics]';
+      'UpdateItemRequest[author=$author, clearPrimaryCategory=$clearPrimaryCategory, coverUrl=$coverUrl, currentChapter=$currentChapter, estimatedHours=$estimatedHours, isbn=$isbn, primaryCategoryId=$primaryCategoryId, progressPct=$progressPct, title=$title, topics=$topics, totalPages=$totalPages, url=$url]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.author != null) {
+      json[r'author'] = this.author;
+    } else {
+      json[r'author'] = null;
+    }
     if (this.clearPrimaryCategory != null) {
       json[r'clear_primary_category'] = this.clearPrimaryCategory;
     } else {
       json[r'clear_primary_category'] = null;
+    }
+    if (this.coverUrl != null) {
+      json[r'cover_url'] = this.coverUrl;
+    } else {
+      json[r'cover_url'] = null;
+    }
+    if (this.currentChapter != null) {
+      json[r'current_chapter'] = this.currentChapter;
+    } else {
+      json[r'current_chapter'] = null;
+    }
+    if (this.estimatedHours != null) {
+      json[r'estimated_hours'] = this.estimatedHours;
+    } else {
+      json[r'estimated_hours'] = null;
+    }
+    if (this.isbn != null) {
+      json[r'isbn'] = this.isbn;
+    } else {
+      json[r'isbn'] = null;
     }
     if (this.primaryCategoryId != null) {
       json[r'primary_category_id'] = this.primaryCategoryId;
@@ -90,6 +157,16 @@ class UpdateItemRequest {
       json[r'topics'] = this.topics;
     } else {
       json[r'topics'] = null;
+    }
+    if (this.totalPages != null) {
+      json[r'total_pages'] = this.totalPages;
+    } else {
+      json[r'total_pages'] = null;
+    }
+    if (this.url != null) {
+      json[r'url'] = this.url;
+    } else {
+      json[r'url'] = null;
     }
     return json;
   }
@@ -115,8 +192,13 @@ class UpdateItemRequest {
       }());
 
       return UpdateItemRequest(
+        author: mapValueOfType<String>(json, r'author'),
         clearPrimaryCategory:
             mapValueOfType<bool>(json, r'clear_primary_category'),
+        coverUrl: mapValueOfType<String>(json, r'cover_url'),
+        currentChapter: mapValueOfType<String>(json, r'current_chapter'),
+        estimatedHours: mapValueOfType<String>(json, r'estimated_hours'),
+        isbn: mapValueOfType<String>(json, r'isbn'),
         primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
         progressPct: mapValueOfType<String>(json, r'progress_pct'),
         title: mapValueOfType<String>(json, r'title'),
@@ -125,6 +207,8 @@ class UpdateItemRequest {
                 .cast<String>()
                 .toList(growable: false)
             : const [],
+        totalPages: mapValueOfType<int>(json, r'total_pages'),
+        url: mapValueOfType<String>(json, r'url'),
       );
     }
     return null;

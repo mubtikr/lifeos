@@ -19,6 +19,9 @@ class CaptureSourceOneOf2 {
     required this.direction,
     this.intentBucket,
     this.merchant,
+    this.note,
+    this.occurredAt,
+    this.primaryCategoryId,
     required this.sourceKind,
   });
 
@@ -40,6 +43,15 @@ class CaptureSourceOneOf2 {
   /// Merchant display name.
   String? merchant;
 
+  /// Optional free-form note.
+  String? note;
+
+  /// Optional RFC 3339 occurrence timestamp.
+  String? occurredAt;
+
+  /// Optional primary life category.
+  String? primaryCategoryId;
+
   CaptureSourceOneOf2SourceKindEnum sourceKind;
 
   @override
@@ -52,6 +64,9 @@ class CaptureSourceOneOf2 {
           other.direction == direction &&
           other.intentBucket == intentBucket &&
           other.merchant == merchant &&
+          other.note == note &&
+          other.occurredAt == occurredAt &&
+          other.primaryCategoryId == primaryCategoryId &&
           other.sourceKind == sourceKind;
 
   @override
@@ -63,11 +78,14 @@ class CaptureSourceOneOf2 {
       (direction.hashCode) +
       (intentBucket == null ? 0 : intentBucket!.hashCode) +
       (merchant == null ? 0 : merchant!.hashCode) +
+      (note == null ? 0 : note!.hashCode) +
+      (occurredAt == null ? 0 : occurredAt!.hashCode) +
+      (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode) +
       (sourceKind.hashCode);
 
   @override
   String toString() =>
-      'CaptureSourceOneOf2[amount=$amount, counterparty=$counterparty, currency=$currency, direction=$direction, intentBucket=$intentBucket, merchant=$merchant, sourceKind=$sourceKind]';
+      'CaptureSourceOneOf2[amount=$amount, counterparty=$counterparty, currency=$currency, direction=$direction, intentBucket=$intentBucket, merchant=$merchant, note=$note, occurredAt=$occurredAt, primaryCategoryId=$primaryCategoryId, sourceKind=$sourceKind]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -88,6 +106,21 @@ class CaptureSourceOneOf2 {
       json[r'merchant'] = this.merchant;
     } else {
       json[r'merchant'] = null;
+    }
+    if (this.note != null) {
+      json[r'note'] = this.note;
+    } else {
+      json[r'note'] = null;
+    }
+    if (this.occurredAt != null) {
+      json[r'occurred_at'] = this.occurredAt;
+    } else {
+      json[r'occurred_at'] = null;
+    }
+    if (this.primaryCategoryId != null) {
+      json[r'primary_category_id'] = this.primaryCategoryId;
+    } else {
+      json[r'primary_category_id'] = null;
     }
     json[r'source_kind'] = this.sourceKind;
     return json;
@@ -120,6 +153,9 @@ class CaptureSourceOneOf2 {
         direction: mapValueOfType<String>(json, r'direction')!,
         intentBucket: mapValueOfType<String>(json, r'intent_bucket'),
         merchant: mapValueOfType<String>(json, r'merchant'),
+        note: mapValueOfType<String>(json, r'note'),
+        occurredAt: mapValueOfType<String>(json, r'occurred_at'),
+        primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
         sourceKind:
             CaptureSourceOneOf2SourceKindEnum.fromJson(json[r'source_kind'])!,
       );

@@ -122,6 +122,66 @@ class DevicesApi {
     return null;
   }
 
+  /// `POST /api/v1/devices/pair/lookup`: resolves a live six-digit pairing code to its session metadata without consuming it (manual pairing fallback).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [PairLookupRequest] pairLookupRequest (required):
+  Future<Response> devicePairLookupWithHttpInfo(
+    PairLookupRequest pairLookupRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/devices/pair/lookup';
+
+    // ignore: prefer_final_locals
+    Object? postBody = pairLookupRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/devices/pair/lookup`: resolves a live six-digit pairing code to its session metadata without consuming it (manual pairing fallback).
+  ///
+  /// Parameters:
+  ///
+  /// * [PairLookupRequest] pairLookupRequest (required):
+  Future<PairLookupResponse?> devicePairLookup(
+    PairLookupRequest pairLookupRequest,
+  ) async {
+    final response = await devicePairLookupWithHttpInfo(
+      pairLookupRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'PairLookupResponse',
+      ) as PairLookupResponse;
+    }
+    return null;
+  }
+
   /// `POST /api/v1/devices/pair/request`: pre-auth Mac starts a short-lived pairing session and displays the QR (TASK-010 AC1/AC7).
   ///
   /// Note: This method returns the HTTP [Response].
@@ -249,6 +309,76 @@ class DevicesApi {
         await _decodeBodyBytes(response),
         'DeviceResponse',
       ) as DeviceResponse;
+    }
+    return null;
+  }
+
+  /// `PATCH /api/v1/devices/{device_id}`: rename a paired device.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] deviceId (required):
+  ///   Device to rename
+  ///
+  /// * [RenameDeviceRequest] renameDeviceRequest (required):
+  Future<Response> deviceRenameWithHttpInfo(
+    String deviceId,
+    RenameDeviceRequest renameDeviceRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path =
+        r'/api/v1/devices/{device_id}'.replaceAll('{device_id}', deviceId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = renameDeviceRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PATCH /api/v1/devices/{device_id}`: rename a paired device.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] deviceId (required):
+  ///   Device to rename
+  ///
+  /// * [RenameDeviceRequest] renameDeviceRequest (required):
+  Future<DeviceListItem?> deviceRename(
+    String deviceId,
+    RenameDeviceRequest renameDeviceRequest,
+  ) async {
+    final response = await deviceRenameWithHttpInfo(
+      deviceId,
+      renameDeviceRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DeviceListItem',
+      ) as DeviceListItem;
     }
     return null;
   }

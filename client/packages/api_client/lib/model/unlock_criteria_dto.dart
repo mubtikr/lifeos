@@ -14,6 +14,9 @@ class UnlockCriteriaDto {
   /// Returns a new [UnlockCriteriaDto] instance.
   UnlockCriteriaDto({
     required this.activeBuilding,
+    this.blocking = const [],
+    required this.code,
+    required this.continuousTargetDays,
     required this.criteria,
     required this.stabilityThresholdPct,
   });
@@ -22,6 +25,17 @@ class UnlockCriteriaDto {
   ///
   /// Minimum value: 0
   int activeBuilding;
+
+  /// Structured blocking conditions (localized client-side).
+  List<UnlockBlockerDto> blocking;
+
+  /// Stable machine code (`incubator_capacity_cap`).
+  String code;
+
+  /// Continuous target-volume days accumulated by the waiting habit.
+  ///
+  /// Minimum value: 0
+  int continuousTargetDays;
 
   /// Human-readable unlocking explanation.
   String criteria;
@@ -36,6 +50,9 @@ class UnlockCriteriaDto {
       identical(this, other) ||
       other is UnlockCriteriaDto &&
           other.activeBuilding == activeBuilding &&
+          _deepEquality.equals(other.blocking, blocking) &&
+          other.code == code &&
+          other.continuousTargetDays == continuousTargetDays &&
           other.criteria == criteria &&
           other.stabilityThresholdPct == stabilityThresholdPct;
 
@@ -43,16 +60,22 @@ class UnlockCriteriaDto {
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (activeBuilding.hashCode) +
+      (blocking.hashCode) +
+      (code.hashCode) +
+      (continuousTargetDays.hashCode) +
       (criteria.hashCode) +
       (stabilityThresholdPct.hashCode);
 
   @override
   String toString() =>
-      'UnlockCriteriaDto[activeBuilding=$activeBuilding, criteria=$criteria, stabilityThresholdPct=$stabilityThresholdPct]';
+      'UnlockCriteriaDto[activeBuilding=$activeBuilding, blocking=$blocking, code=$code, continuousTargetDays=$continuousTargetDays, criteria=$criteria, stabilityThresholdPct=$stabilityThresholdPct]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'active_building'] = this.activeBuilding;
+    json[r'blocking'] = this.blocking;
+    json[r'code'] = this.code;
+    json[r'continuous_target_days'] = this.continuousTargetDays;
     json[r'criteria'] = this.criteria;
     json[r'stability_threshold_pct'] = this.stabilityThresholdPct;
     return json;
@@ -80,6 +103,10 @@ class UnlockCriteriaDto {
 
       return UnlockCriteriaDto(
         activeBuilding: mapValueOfType<int>(json, r'active_building')!,
+        blocking: UnlockBlockerDto.listFromJson(json[r'blocking']),
+        code: mapValueOfType<String>(json, r'code')!,
+        continuousTargetDays:
+            mapValueOfType<int>(json, r'continuous_target_days')!,
         criteria: mapValueOfType<String>(json, r'criteria')!,
         stabilityThresholdPct:
             mapValueOfType<int>(json, r'stability_threshold_pct')!,
@@ -140,6 +167,9 @@ class UnlockCriteriaDto {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'active_building',
+    'blocking',
+    'code',
+    'continuous_target_days',
     'criteria',
     'stability_threshold_pct',
   };

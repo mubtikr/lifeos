@@ -150,6 +150,69 @@ class CalendarApi {
     return null;
   }
 
+  /// `DELETE /api/v1/calendar/auto-rules/{rule_type}` (A17): remove one opt-in protective auto rule.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ruleType (required):
+  ///   Protective rule category
+  Future<Response> deleteCalendarAutoRuleWithHttpInfo(
+    String ruleType,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/calendar/auto-rules/{rule_type}'
+        .replaceAll('{rule_type}', ruleType);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `DELETE /api/v1/calendar/auto-rules/{rule_type}` (A17): remove one opt-in protective auto rule.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ruleType (required):
+  ///   Protective rule category
+  Future<DeleteAutoRuleResponse?> deleteCalendarAutoRule(
+    String ruleType,
+  ) async {
+    final response = await deleteCalendarAutoRuleWithHttpInfo(
+      ruleType,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DeleteAutoRuleResponse',
+      ) as DeleteAutoRuleResponse;
+    }
+    return null;
+  }
+
   /// `DELETE /api/v1/calendar/events/{event_id}`: delete a LifeOS-owned event. External events without `lifeos_event_id` are refused with 403 `guardrail_not_owner` (TASK-205B AC-1).
   ///
   /// Note: This method returns the HTTP [Response].
@@ -276,6 +339,80 @@ class CalendarApi {
     return null;
   }
 
+  /// `GET /api/v1/calendar/timeline?start_iso=&end_iso=` (A6): deduped owned/external/busy/proposal entries plus all-day events and provider status.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] startIso (required):
+  ///   Window start (RFC3339)
+  ///
+  /// * [String] endIso (required):
+  ///   Window end (RFC3339)
+  Future<Response> getCalendarTimelineWithHttpInfo(
+    String startIso,
+    String endIso,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/calendar/timeline';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    queryParams.addAll(_queryParams('', 'start_iso', startIso));
+    queryParams.addAll(_queryParams('', 'end_iso', endIso));
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/calendar/timeline?start_iso=&end_iso=` (A6): deduped owned/external/busy/proposal entries plus all-day events and provider status.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] startIso (required):
+  ///   Window start (RFC3339)
+  ///
+  /// * [String] endIso (required):
+  ///   Window end (RFC3339)
+  Future<CalendarTimelineResponse?> getCalendarTimeline(
+    String startIso,
+    String endIso,
+  ) async {
+    final response = await getCalendarTimelineWithHttpInfo(
+      startIso,
+      endIso,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'CalendarTimelineResponse',
+      ) as CalendarTimelineResponse;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/connectors/google-calendar/authorize-url`: build the Google consent URL with a state nonce bound to the authenticated user.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -382,6 +519,131 @@ class CalendarApi {
     return null;
   }
 
+  /// `GET /api/v1/connectors/google-calendar/callback`: browser-facing OAuth redirect target (no bearer JWT). Validates and consumes the single-use state, exchanges the code, stores encrypted tokens and renders a minimal safe HTML status page (never echoes tokens or secrets).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] code:
+  ///   Authorization code from Google
+  ///
+  /// * [String] state:
+  ///   Single-use OAuth state
+  ///
+  /// * [String] error:
+  ///   Provider error code (e.g. access_denied)
+  Future<Response> googleCalendarCallbackPageWithHttpInfo({
+    String? code,
+    String? state,
+    String? error,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/connectors/google-calendar/callback';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (code != null) {
+      queryParams.addAll(_queryParams('', 'code', code));
+    }
+    if (state != null) {
+      queryParams.addAll(_queryParams('', 'state', state));
+    }
+    if (error != null) {
+      queryParams.addAll(_queryParams('', 'error', error));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/connectors/google-calendar/callback`: browser-facing OAuth redirect target (no bearer JWT). Validates and consumes the single-use state, exchanges the code, stores encrypted tokens and renders a minimal safe HTML status page (never echoes tokens or secrets).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] code:
+  ///   Authorization code from Google
+  ///
+  /// * [String] state:
+  ///   Single-use OAuth state
+  ///
+  /// * [String] error:
+  ///   Provider error code (e.g. access_denied)
+  Future<void> googleCalendarCallbackPage({
+    String? code,
+    String? state,
+    String? error,
+  }) async {
+    final response = await googleCalendarCallbackPageWithHttpInfo(
+      code: code,
+      state: state,
+      error: error,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// `DELETE /api/v1/connectors/google-calendar`: disconnect the user's Google Calendar (best-effort token revocation, clears vault + registration + connection metadata) and returns the updated status.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> googleCalendarDisconnectWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/connectors/google-calendar';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `DELETE /api/v1/connectors/google-calendar`: disconnect the user's Google Calendar (best-effort token revocation, clears vault + registration + connection metadata) and returns the updated status.
+  Future<GoogleCalendarStatusResponse?> googleCalendarDisconnect() async {
+    final response = await googleCalendarDisconnectWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'GoogleCalendarStatusResponse',
+      ) as GoogleCalendarStatusResponse;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/connectors/google-calendar/status`: report whether the user's Google Calendar credentials are stored.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -428,6 +690,52 @@ class CalendarApi {
     return null;
   }
 
+  /// `GET /api/v1/calendar/auto-rules` (A17): list opt-in protective rules.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> listCalendarAutoRulesWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/calendar/auto-rules';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/calendar/auto-rules` (A17): list opt-in protective rules.
+  Future<AutoRuleListResponse?> listCalendarAutoRules() async {
+    final response = await listCalendarAutoRulesWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'AutoRuleListResponse',
+      ) as AutoRuleListResponse;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/calendar/proposals?status=`: list the user's proposals.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -436,8 +744,16 @@ class CalendarApi {
   ///
   /// * [String] status:
   ///   Optional status filter (`pending|approved|shifted|dismissed`).
+  ///
+  /// * [String] from:
+  ///   Optional lower bound on `proposed_start` (RFC3339 or `YYYY-MM-DD`).
+  ///
+  /// * [String] to:
+  ///   Optional exclusive upper bound on `proposed_start` (RFC3339 or `YYYY-MM-DD`; a date covers the whole day).
   Future<Response> listCalendarProposalsWithHttpInfo({
     String? status,
+    String? from,
+    String? to,
   }) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/calendar/proposals';
@@ -451,6 +767,12 @@ class CalendarApi {
 
     if (status != null) {
       queryParams.addAll(_queryParams('', 'status', status));
+    }
+    if (from != null) {
+      queryParams.addAll(_queryParams('', 'from', from));
+    }
+    if (to != null) {
+      queryParams.addAll(_queryParams('', 'to', to));
     }
 
     const contentTypes = <String>[];
@@ -472,11 +794,21 @@ class CalendarApi {
   ///
   /// * [String] status:
   ///   Optional status filter (`pending|approved|shifted|dismissed`).
+  ///
+  /// * [String] from:
+  ///   Optional lower bound on `proposed_start` (RFC3339 or `YYYY-MM-DD`).
+  ///
+  /// * [String] to:
+  ///   Optional exclusive upper bound on `proposed_start` (RFC3339 or `YYYY-MM-DD`; a date covers the whole day).
   Future<ProposalListResponse?> listCalendarProposals({
     String? status,
+    String? from,
+    String? to,
   }) async {
     final response = await listCalendarProposalsWithHttpInfo(
       status: status,
+      from: from,
+      to: to,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -877,6 +1209,66 @@ class CalendarApi {
         await _decodeBodyBytes(response),
         'ShiftProposalResponse',
       ) as ShiftProposalResponse;
+    }
+    return null;
+  }
+
+  /// `PUT /api/v1/calendar/auto-rules` (A17): upsert one opt-in protective auto rule. Only whitelisted protective categories are accepted.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [UpsertAutoRuleRequest] upsertAutoRuleRequest (required):
+  Future<Response> upsertCalendarAutoRuleWithHttpInfo(
+    UpsertAutoRuleRequest upsertAutoRuleRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/calendar/auto-rules';
+
+    // ignore: prefer_final_locals
+    Object? postBody = upsertAutoRuleRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PUT /api/v1/calendar/auto-rules` (A17): upsert one opt-in protective auto rule. Only whitelisted protective categories are accepted.
+  ///
+  /// Parameters:
+  ///
+  /// * [UpsertAutoRuleRequest] upsertAutoRuleRequest (required):
+  Future<AutoRuleDto?> upsertCalendarAutoRule(
+    UpsertAutoRuleRequest upsertAutoRuleRequest,
+  ) async {
+    final response = await upsertCalendarAutoRuleWithHttpInfo(
+      upsertAutoRuleRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'AutoRuleDto',
+      ) as AutoRuleDto;
     }
     return null;
   }

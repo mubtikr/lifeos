@@ -15,15 +15,20 @@ class SubscriptionDto {
   SubscriptionDto({
     required this.active,
     required this.billingCycle,
+    this.catalogIndexedAt,
+    required this.catalogStatus,
     required this.cost,
     required this.createdAt,
     required this.currency,
     required this.id,
     this.last30dUsageMin,
+    this.lastSyncedAt,
     this.nextRenewalDate,
     this.primaryCategoryId,
     required this.providerName,
+    this.providerUrl,
     required this.updatedAt,
+    required this.usageSource,
   });
 
   /// Whether active.
@@ -31,6 +36,12 @@ class SubscriptionDto {
 
   /// Billing cycle.
   String billingCycle;
+
+  /// When the catalog was last indexed.
+  String? catalogIndexedAt;
+
+  /// Catalog indexing lifecycle state (`pending` / `indexed` / `failed` / `empty`).
+  String catalogStatus;
 
   /// Per-cycle cost decimal string.
   String cost;
@@ -47,6 +58,9 @@ class SubscriptionDto {
   /// Usage minutes over the last 30 days.
   String? last30dUsageMin;
 
+  /// Last successful sync/import instant.
+  String? lastSyncedAt;
+
   /// Next renewal date `YYYY-MM-DD`.
   String? nextRenewalDate;
 
@@ -56,8 +70,14 @@ class SubscriptionDto {
   /// Provider name.
   String providerName;
 
+  /// Best-known provider website for catalog links.
+  String? providerUrl;
+
   /// RFC 3339 update instant.
   String updatedAt;
+
+  /// Where the usage minutes came from (`estimated` / `telemetry`).
+  String usageSource;
 
   @override
   bool operator ==(Object other) =>
@@ -65,39 +85,55 @@ class SubscriptionDto {
       other is SubscriptionDto &&
           other.active == active &&
           other.billingCycle == billingCycle &&
+          other.catalogIndexedAt == catalogIndexedAt &&
+          other.catalogStatus == catalogStatus &&
           other.cost == cost &&
           other.createdAt == createdAt &&
           other.currency == currency &&
           other.id == id &&
           other.last30dUsageMin == last30dUsageMin &&
+          other.lastSyncedAt == lastSyncedAt &&
           other.nextRenewalDate == nextRenewalDate &&
           other.primaryCategoryId == primaryCategoryId &&
           other.providerName == providerName &&
-          other.updatedAt == updatedAt;
+          other.providerUrl == providerUrl &&
+          other.updatedAt == updatedAt &&
+          other.usageSource == usageSource;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (active.hashCode) +
       (billingCycle.hashCode) +
+      (catalogIndexedAt == null ? 0 : catalogIndexedAt!.hashCode) +
+      (catalogStatus.hashCode) +
       (cost.hashCode) +
       (createdAt.hashCode) +
       (currency.hashCode) +
       (id.hashCode) +
       (last30dUsageMin == null ? 0 : last30dUsageMin!.hashCode) +
+      (lastSyncedAt == null ? 0 : lastSyncedAt!.hashCode) +
       (nextRenewalDate == null ? 0 : nextRenewalDate!.hashCode) +
       (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode) +
       (providerName.hashCode) +
-      (updatedAt.hashCode);
+      (providerUrl == null ? 0 : providerUrl!.hashCode) +
+      (updatedAt.hashCode) +
+      (usageSource.hashCode);
 
   @override
   String toString() =>
-      'SubscriptionDto[active=$active, billingCycle=$billingCycle, cost=$cost, createdAt=$createdAt, currency=$currency, id=$id, last30dUsageMin=$last30dUsageMin, nextRenewalDate=$nextRenewalDate, primaryCategoryId=$primaryCategoryId, providerName=$providerName, updatedAt=$updatedAt]';
+      'SubscriptionDto[active=$active, billingCycle=$billingCycle, catalogIndexedAt=$catalogIndexedAt, catalogStatus=$catalogStatus, cost=$cost, createdAt=$createdAt, currency=$currency, id=$id, last30dUsageMin=$last30dUsageMin, lastSyncedAt=$lastSyncedAt, nextRenewalDate=$nextRenewalDate, primaryCategoryId=$primaryCategoryId, providerName=$providerName, providerUrl=$providerUrl, updatedAt=$updatedAt, usageSource=$usageSource]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'active'] = this.active;
     json[r'billing_cycle'] = this.billingCycle;
+    if (this.catalogIndexedAt != null) {
+      json[r'catalog_indexed_at'] = this.catalogIndexedAt;
+    } else {
+      json[r'catalog_indexed_at'] = null;
+    }
+    json[r'catalog_status'] = this.catalogStatus;
     json[r'cost'] = this.cost;
     json[r'created_at'] = this.createdAt;
     json[r'currency'] = this.currency;
@@ -106,6 +142,11 @@ class SubscriptionDto {
       json[r'last_30d_usage_min'] = this.last30dUsageMin;
     } else {
       json[r'last_30d_usage_min'] = null;
+    }
+    if (this.lastSyncedAt != null) {
+      json[r'last_synced_at'] = this.lastSyncedAt;
+    } else {
+      json[r'last_synced_at'] = null;
     }
     if (this.nextRenewalDate != null) {
       json[r'next_renewal_date'] = this.nextRenewalDate;
@@ -118,7 +159,13 @@ class SubscriptionDto {
       json[r'primary_category_id'] = null;
     }
     json[r'provider_name'] = this.providerName;
+    if (this.providerUrl != null) {
+      json[r'provider_url'] = this.providerUrl;
+    } else {
+      json[r'provider_url'] = null;
+    }
     json[r'updated_at'] = this.updatedAt;
+    json[r'usage_source'] = this.usageSource;
     return json;
   }
 
@@ -145,15 +192,20 @@ class SubscriptionDto {
       return SubscriptionDto(
         active: mapValueOfType<bool>(json, r'active')!,
         billingCycle: mapValueOfType<String>(json, r'billing_cycle')!,
+        catalogIndexedAt: mapValueOfType<String>(json, r'catalog_indexed_at'),
+        catalogStatus: mapValueOfType<String>(json, r'catalog_status')!,
         cost: mapValueOfType<String>(json, r'cost')!,
         createdAt: mapValueOfType<String>(json, r'created_at')!,
         currency: mapValueOfType<String>(json, r'currency')!,
         id: mapValueOfType<String>(json, r'id')!,
         last30dUsageMin: mapValueOfType<String>(json, r'last_30d_usage_min'),
+        lastSyncedAt: mapValueOfType<String>(json, r'last_synced_at'),
         nextRenewalDate: mapValueOfType<String>(json, r'next_renewal_date'),
         primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
         providerName: mapValueOfType<String>(json, r'provider_name')!,
+        providerUrl: mapValueOfType<String>(json, r'provider_url'),
         updatedAt: mapValueOfType<String>(json, r'updated_at')!,
+        usageSource: mapValueOfType<String>(json, r'usage_source')!,
       );
     }
     return null;
@@ -212,11 +264,13 @@ class SubscriptionDto {
   static const requiredKeys = <String>{
     'active',
     'billing_cycle',
+    'catalog_status',
     'cost',
     'created_at',
     'currency',
     'id',
     'provider_name',
     'updated_at',
+    'usage_source',
   };
 }

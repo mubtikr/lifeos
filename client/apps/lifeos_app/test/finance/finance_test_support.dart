@@ -852,11 +852,15 @@ TransactionDto sampleTransactionDto({
 }) => TransactionDto(
   id: id,
   accountId: 'acc-vf',
+  accountName: 'Vodafone Cash',
   direction: 'debit',
   amount: amount,
   currency: 'EGP',
   createdAt: '2026-12-10T12:00:00Z',
+  impulseFlag: false,
+  source_: 'manual',
   triageStatus: triageStatus,
+  updatedAt: '2026-12-10T12:00:00Z',
   merchant: merchant,
   intentBucket: intentBucket,
 );

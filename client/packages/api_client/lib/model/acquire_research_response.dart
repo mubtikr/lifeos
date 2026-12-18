@@ -15,13 +15,19 @@ class AcquireResearchResponse {
   AcquireResearchResponse({
     this.budget,
     this.budgetOk,
+    this.candidates = const [],
+    required this.createdAt,
     this.freeOption,
     this.ownedHits = const [],
     this.paidOption,
     required this.queryTopic,
     required this.recommendationId,
+    this.resolutionReason,
+    required this.searchDegraded,
+    this.skippedTiers = const [],
+    required this.status,
     this.subscriptionHits = const [],
-    required this.tierResolved,
+    this.tierResolved,
   });
 
   /// Module 4 remaining budget when Tier 4 ran.
@@ -29,6 +35,12 @@ class AcquireResearchResponse {
 
   /// Budget verdict when Tier 4 ran.
   bool? budgetOk;
+
+  /// Top-N web candidates (Tier 3/4 hits).
+  List<AcquisitionCandidateDto> candidates;
+
+  /// When the recommendation row was persisted.
+  String createdAt;
 
   /// Tier-3 best free alternative.
   SearchHitDto? freeOption;
@@ -45,11 +57,23 @@ class AcquireResearchResponse {
   /// Persisted recommendation id.
   String recommendationId;
 
+  /// Why the waterfall resolved or returned no results.
+  String? resolutionReason;
+
+  /// True when a degraded/fallback search provider answered.
+  bool searchDegraded;
+
+  /// Tiers bypassed or evaluated empty.
+  List<SkippedTierDto> skippedTiers;
+
+  /// `resolved` or `no_results` (HTTP 200 for both; provider failure stays 503).
+  String status;
+
   /// Tier-2 included-course hits.
   List<CatalogHitDto> subscriptionHits;
 
-  /// Resolved tier wire string.
-  String tierResolved;
+  /// Resolved tier wire string; absent for `no_results`.
+  String? tierResolved;
 
   @override
   bool operator ==(Object other) =>
@@ -57,11 +81,17 @@ class AcquireResearchResponse {
       other is AcquireResearchResponse &&
           other.budget == budget &&
           other.budgetOk == budgetOk &&
+          _deepEquality.equals(other.candidates, candidates) &&
+          other.createdAt == createdAt &&
           other.freeOption == freeOption &&
           _deepEquality.equals(other.ownedHits, ownedHits) &&
           other.paidOption == paidOption &&
           other.queryTopic == queryTopic &&
           other.recommendationId == recommendationId &&
+          other.resolutionReason == resolutionReason &&
+          other.searchDegraded == searchDegraded &&
+          _deepEquality.equals(other.skippedTiers, skippedTiers) &&
+          other.status == status &&
           _deepEquality.equals(other.subscriptionHits, subscriptionHits) &&
           other.tierResolved == tierResolved;
 
@@ -70,17 +100,23 @@ class AcquireResearchResponse {
       // ignore: unnecessary_parenthesis
       (budget == null ? 0 : budget!.hashCode) +
       (budgetOk == null ? 0 : budgetOk!.hashCode) +
+      (candidates.hashCode) +
+      (createdAt.hashCode) +
       (freeOption == null ? 0 : freeOption!.hashCode) +
       (ownedHits.hashCode) +
       (paidOption == null ? 0 : paidOption!.hashCode) +
       (queryTopic.hashCode) +
       (recommendationId.hashCode) +
+      (resolutionReason == null ? 0 : resolutionReason!.hashCode) +
+      (searchDegraded.hashCode) +
+      (skippedTiers.hashCode) +
+      (status.hashCode) +
       (subscriptionHits.hashCode) +
-      (tierResolved.hashCode);
+      (tierResolved == null ? 0 : tierResolved!.hashCode);
 
   @override
   String toString() =>
-      'AcquireResearchResponse[budget=$budget, budgetOk=$budgetOk, freeOption=$freeOption, ownedHits=$ownedHits, paidOption=$paidOption, queryTopic=$queryTopic, recommendationId=$recommendationId, subscriptionHits=$subscriptionHits, tierResolved=$tierResolved]';
+      'AcquireResearchResponse[budget=$budget, budgetOk=$budgetOk, candidates=$candidates, createdAt=$createdAt, freeOption=$freeOption, ownedHits=$ownedHits, paidOption=$paidOption, queryTopic=$queryTopic, recommendationId=$recommendationId, resolutionReason=$resolutionReason, searchDegraded=$searchDegraded, skippedTiers=$skippedTiers, status=$status, subscriptionHits=$subscriptionHits, tierResolved=$tierResolved]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -94,6 +130,8 @@ class AcquireResearchResponse {
     } else {
       json[r'budget_ok'] = null;
     }
+    json[r'candidates'] = this.candidates;
+    json[r'created_at'] = this.createdAt;
     if (this.freeOption != null) {
       json[r'free_option'] = this.freeOption;
     } else {
@@ -107,8 +145,20 @@ class AcquireResearchResponse {
     }
     json[r'query_topic'] = this.queryTopic;
     json[r'recommendation_id'] = this.recommendationId;
+    if (this.resolutionReason != null) {
+      json[r'resolution_reason'] = this.resolutionReason;
+    } else {
+      json[r'resolution_reason'] = null;
+    }
+    json[r'search_degraded'] = this.searchDegraded;
+    json[r'skipped_tiers'] = this.skippedTiers;
+    json[r'status'] = this.status;
     json[r'subscription_hits'] = this.subscriptionHits;
-    json[r'tier_resolved'] = this.tierResolved;
+    if (this.tierResolved != null) {
+      json[r'tier_resolved'] = this.tierResolved;
+    } else {
+      json[r'tier_resolved'] = null;
+    }
     return json;
   }
 
@@ -135,14 +185,20 @@ class AcquireResearchResponse {
       return AcquireResearchResponse(
         budget: BudgetDto.fromJson(json[r'budget']),
         budgetOk: mapValueOfType<bool>(json, r'budget_ok'),
+        candidates: AcquisitionCandidateDto.listFromJson(json[r'candidates']),
+        createdAt: mapValueOfType<String>(json, r'created_at')!,
         freeOption: SearchHitDto.fromJson(json[r'free_option']),
         ownedHits: OwnedHitDto.listFromJson(json[r'owned_hits']),
         paidOption: PaidOptionDto.fromJson(json[r'paid_option']),
         queryTopic: mapValueOfType<String>(json, r'query_topic')!,
         recommendationId: mapValueOfType<String>(json, r'recommendation_id')!,
+        resolutionReason: mapValueOfType<String>(json, r'resolution_reason'),
+        searchDegraded: mapValueOfType<bool>(json, r'search_degraded')!,
+        skippedTiers: SkippedTierDto.listFromJson(json[r'skipped_tiers']),
+        status: mapValueOfType<String>(json, r'status')!,
         subscriptionHits:
             CatalogHitDto.listFromJson(json[r'subscription_hits']),
-        tierResolved: mapValueOfType<String>(json, r'tier_resolved')!,
+        tierResolved: mapValueOfType<String>(json, r'tier_resolved'),
       );
     }
     return null;
@@ -199,10 +255,14 @@ class AcquireResearchResponse {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'candidates',
+    'created_at',
     'owned_hits',
     'query_topic',
     'recommendation_id',
+    'search_degraded',
+    'skipped_tiers',
+    'status',
     'subscription_hits',
-    'tier_resolved',
   };
 }

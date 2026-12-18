@@ -51,6 +51,8 @@ Map<String, Object?> _proposalJson({
   'proposed_end': end,
   'rationale': 'Post-Asr free gap · low cognitive energy needed.',
   'status': status,
+  'candidates': <Object?>[],
+  'created_at': '2026-12-16T14:00:00Z',
 };
 
 Dio _dio(_CaptureAdapter adapter) =>

@@ -15,6 +15,7 @@ class DeviceListItem {
   DeviceListItem({
     required this.deviceId,
     this.deviceName,
+    required this.isCurrent,
     this.lastSeenAt,
     required this.platform,
     this.revokedAt,
@@ -26,10 +27,13 @@ class DeviceListItem {
   /// Display name captured at pairing/registration time.
   String? deviceName;
 
+  /// True when the request's `X-Device-Id` header matches this device.
+  bool isCurrent;
+
   /// Last time the device was seen (ISO-8601), when known.
   String? lastSeenAt;
 
-  /// `ios`, `macos` or `android`.
+  /// `ios`, `macos`, `android` or `windows`.
   String platform;
 
   /// ISO-8601 revocation time; absent while the device is live.
@@ -41,6 +45,7 @@ class DeviceListItem {
       other is DeviceListItem &&
           other.deviceId == deviceId &&
           other.deviceName == deviceName &&
+          other.isCurrent == isCurrent &&
           other.lastSeenAt == lastSeenAt &&
           other.platform == platform &&
           other.revokedAt == revokedAt;
@@ -50,13 +55,14 @@ class DeviceListItem {
       // ignore: unnecessary_parenthesis
       (deviceId.hashCode) +
       (deviceName == null ? 0 : deviceName!.hashCode) +
+      (isCurrent.hashCode) +
       (lastSeenAt == null ? 0 : lastSeenAt!.hashCode) +
       (platform.hashCode) +
       (revokedAt == null ? 0 : revokedAt!.hashCode);
 
   @override
   String toString() =>
-      'DeviceListItem[deviceId=$deviceId, deviceName=$deviceName, lastSeenAt=$lastSeenAt, platform=$platform, revokedAt=$revokedAt]';
+      'DeviceListItem[deviceId=$deviceId, deviceName=$deviceName, isCurrent=$isCurrent, lastSeenAt=$lastSeenAt, platform=$platform, revokedAt=$revokedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -66,6 +72,7 @@ class DeviceListItem {
     } else {
       json[r'device_name'] = null;
     }
+    json[r'is_current'] = this.isCurrent;
     if (this.lastSeenAt != null) {
       json[r'last_seen_at'] = this.lastSeenAt;
     } else {
@@ -103,6 +110,7 @@ class DeviceListItem {
       return DeviceListItem(
         deviceId: mapValueOfType<String>(json, r'device_id')!,
         deviceName: mapValueOfType<String>(json, r'device_name'),
+        isCurrent: mapValueOfType<bool>(json, r'is_current')!,
         lastSeenAt: mapValueOfType<String>(json, r'last_seen_at'),
         platform: mapValueOfType<String>(json, r'platform')!,
         revokedAt: mapValueOfType<String>(json, r'revoked_at'),
@@ -163,6 +171,7 @@ class DeviceListItem {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'device_id',
+    'is_current',
     'platform',
   };
 }

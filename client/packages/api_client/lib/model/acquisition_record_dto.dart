@@ -17,7 +17,7 @@ class AcquisitionRecordDto {
     required this.createdAt,
     required this.id,
     required this.queryTopic,
-    required this.tierResolved,
+    this.tierResolved,
   });
 
   /// Budget verdict when present.
@@ -32,8 +32,8 @@ class AcquisitionRecordDto {
   /// Query topic.
   String queryTopic;
 
-  /// Resolved tier wire string.
-  String tierResolved;
+  /// Resolved tier wire string; absent for no-results rows.
+  String? tierResolved;
 
   @override
   bool operator ==(Object other) =>
@@ -52,7 +52,7 @@ class AcquisitionRecordDto {
       (createdAt.hashCode) +
       (id.hashCode) +
       (queryTopic.hashCode) +
-      (tierResolved.hashCode);
+      (tierResolved == null ? 0 : tierResolved!.hashCode);
 
   @override
   String toString() =>
@@ -68,7 +68,11 @@ class AcquisitionRecordDto {
     json[r'created_at'] = this.createdAt;
     json[r'id'] = this.id;
     json[r'query_topic'] = this.queryTopic;
-    json[r'tier_resolved'] = this.tierResolved;
+    if (this.tierResolved != null) {
+      json[r'tier_resolved'] = this.tierResolved;
+    } else {
+      json[r'tier_resolved'] = null;
+    }
     return json;
   }
 
@@ -97,7 +101,7 @@ class AcquisitionRecordDto {
         createdAt: mapValueOfType<String>(json, r'created_at')!,
         id: mapValueOfType<String>(json, r'id')!,
         queryTopic: mapValueOfType<String>(json, r'query_topic')!,
-        tierResolved: mapValueOfType<String>(json, r'tier_resolved')!,
+        tierResolved: mapValueOfType<String>(json, r'tier_resolved'),
       );
     }
     return null;
@@ -157,6 +161,5 @@ class AcquisitionRecordDto {
     'created_at',
     'id',
     'query_topic',
-    'tier_resolved',
   };
 }

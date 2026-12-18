@@ -16,7 +16,7 @@ class _CaptureAdapter implements HttpClientAdapter {
   String responseFor(String path) => switch (path) {
     '/api/v1/devices/pair/request' => '{"session_id":"sid-1","code":"482913","expires_in":90,"device_name":"MacBook Pro"}',
     '/api/v1/devices/pair/confirm' => '{"device_id":"mac-1","device_name":"MacBook Pro","phone_device_name":"Hesham\'s iPhone"}',
-    '/api/v1/devices' => '{"devices":[{"device_id":"mac-1","device_name":"MacBook Pro","platform":"macos","last_seen_at":"2026-12-14T18:00:00Z"},{"device_id":"phone-1","platform":"ios","revoked_at":null}]}',
+    '/api/v1/devices' => '{"devices":[{"device_id":"mac-1","device_name":"MacBook Pro","platform":"macos","is_current":true,"last_seen_at":"2026-12-14T18:00:00Z"},{"device_id":"phone-1","platform":"ios","is_current":false,"revoked_at":null}]}',
     _ => '{}',
   };
 

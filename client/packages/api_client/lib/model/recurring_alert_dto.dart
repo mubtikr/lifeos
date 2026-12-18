@@ -24,7 +24,7 @@ class RecurringAlertDto {
   /// Whole hours until the charge (negative when overdue).
   int hoursUntilDue;
 
-  /// The schedule entering its window.
+  /// The schedule entering its 72h window.
   RecurringScheduleDto schedule;
 
   @override

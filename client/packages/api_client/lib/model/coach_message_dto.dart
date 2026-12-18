@@ -13,35 +13,103 @@ part of openapi.api;
 class CoachMessageDto {
   /// Returns a new [CoachMessageDto] instance.
   CoachMessageDto({
+    this.assistantMessageId,
     this.cards = const [],
+    this.clientMessageId,
+    this.createdAt,
     required this.message,
+    this.messageId,
+    this.threadId,
+    this.userMessageId,
   });
+
+  /// Alias of [`Self::message_id`] for clients that name it explicitly.
+  String? assistantMessageId;
 
   /// Structured inline cards in render order.
   List<CoachCardDto> cards;
 
+  /// Effective client idempotency key.
+  String? clientMessageId;
+
+  /// Assistant message creation instant.
+  DateTime? createdAt;
+
   /// Assistant prose.
   String message;
+
+  /// Persisted assistant message id.
+  String? messageId;
+
+  /// Owning thread id (persisted chat turns only).
+  String? threadId;
+
+  /// Persisted user message id of this turn.
+  String? userMessageId;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CoachMessageDto &&
+          other.assistantMessageId == assistantMessageId &&
           _deepEquality.equals(other.cards, cards) &&
-          other.message == message;
+          other.clientMessageId == clientMessageId &&
+          other.createdAt == createdAt &&
+          other.message == message &&
+          other.messageId == messageId &&
+          other.threadId == threadId &&
+          other.userMessageId == userMessageId;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (cards.hashCode) + (message.hashCode);
+      (assistantMessageId == null ? 0 : assistantMessageId!.hashCode) +
+      (cards.hashCode) +
+      (clientMessageId == null ? 0 : clientMessageId!.hashCode) +
+      (createdAt == null ? 0 : createdAt!.hashCode) +
+      (message.hashCode) +
+      (messageId == null ? 0 : messageId!.hashCode) +
+      (threadId == null ? 0 : threadId!.hashCode) +
+      (userMessageId == null ? 0 : userMessageId!.hashCode);
 
   @override
-  String toString() => 'CoachMessageDto[cards=$cards, message=$message]';
+  String toString() =>
+      'CoachMessageDto[assistantMessageId=$assistantMessageId, cards=$cards, clientMessageId=$clientMessageId, createdAt=$createdAt, message=$message, messageId=$messageId, threadId=$threadId, userMessageId=$userMessageId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.assistantMessageId != null) {
+      json[r'assistant_message_id'] = this.assistantMessageId;
+    } else {
+      json[r'assistant_message_id'] = null;
+    }
     json[r'cards'] = this.cards;
+    if (this.clientMessageId != null) {
+      json[r'client_message_id'] = this.clientMessageId;
+    } else {
+      json[r'client_message_id'] = null;
+    }
+    if (this.createdAt != null) {
+      json[r'created_at'] = this.createdAt!.toUtc().toIso8601String();
+    } else {
+      json[r'created_at'] = null;
+    }
     json[r'message'] = this.message;
+    if (this.messageId != null) {
+      json[r'message_id'] = this.messageId;
+    } else {
+      json[r'message_id'] = null;
+    }
+    if (this.threadId != null) {
+      json[r'thread_id'] = this.threadId;
+    } else {
+      json[r'thread_id'] = null;
+    }
+    if (this.userMessageId != null) {
+      json[r'user_message_id'] = this.userMessageId;
+    } else {
+      json[r'user_message_id'] = null;
+    }
     return json;
   }
 
@@ -66,8 +134,15 @@ class CoachMessageDto {
       }());
 
       return CoachMessageDto(
+        assistantMessageId:
+            mapValueOfType<String>(json, r'assistant_message_id'),
         cards: CoachCardDto.listFromJson(json[r'cards']),
+        clientMessageId: mapValueOfType<String>(json, r'client_message_id'),
+        createdAt: mapDateTime(json, r'created_at', r''),
         message: mapValueOfType<String>(json, r'message')!,
+        messageId: mapValueOfType<String>(json, r'message_id'),
+        threadId: mapValueOfType<String>(json, r'thread_id'),
+        userMessageId: mapValueOfType<String>(json, r'user_message_id'),
       );
     }
     return null;

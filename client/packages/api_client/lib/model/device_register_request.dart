@@ -20,7 +20,7 @@ class DeviceRegisterRequest {
   /// APNs a2 device token, when available.
   String? apnsToken;
 
-  /// `ios`, `macos` or `android`.
+  /// `ios`, `macos`, `android` or `windows`.
   String platform;
 
   @override

@@ -10,10 +10,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:drift/native.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
@@ -105,6 +108,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -115,6 +119,9 @@ void main() {
       ProviderScope(
         overrides: [
           authControllerProvider.overrideWith(_SignedInAuthController.new),
+          lifeOsDatabaseProvider.overrideWith(
+            (ref) async => LifeOsDatabase(NativeDatabase.memory()),
+          ),
           appSettingsProvider.overrideWith(_FixedSettings.new),
           onboardingCompleteProvider.overrideWith((ref) async => true),
         ],
@@ -137,6 +144,15 @@ void main() {
     // Switch to Arabic (full RTL) through the real Settings screen.
     await tester.tap(find.byTooltip('Settings').first);
     await _settle(tester, 25);
+    // Desktop Settings is a rail + single-section pane; the appearance options
+    // are mounted only after selecting that rail category.
+    final appearanceRail = find.byKey(
+      const ValueKey<String>('settings-rail-appearance'),
+    );
+    if (appearanceRail.evaluate().isNotEmpty) {
+      await tester.tap(appearanceRail);
+      await _settle(tester, 10);
+    }
     // Theme first (English labels), then the language switch (Arabic labels
     // replace every English one).
     await tester.ensureVisible(find.text('Light'));

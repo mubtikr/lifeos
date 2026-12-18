@@ -13,9 +13,35 @@ part of openapi.api;
 class WeeklyReviewRunDto {
   /// Returns a new [WeeklyReviewRunDto] instance.
   WeeklyReviewRunDto({
+    this.deferThresholdPct,
+    this.quotaUsedPct,
+    this.reason,
+    this.resetsAt,
+    this.retryAfterSeconds,
+    this.retryAfterSecs,
     this.review,
     required this.status,
   });
+
+  /// Deferral threshold applied to the 5-hour window.
+  double? deferThresholdPct;
+
+  /// 5-hour rolling quota usage percentage at deferral time.
+  double? quotaUsedPct;
+
+  /// Why the run was deferred (present when `status` is `deferred`).
+  String? reason;
+
+  /// RFC 3339 instant when the rolling window frees capacity.
+  String? resetsAt;
+
+  /// Seconds until capacity is expected to free up.
+  int? retryAfterSeconds;
+
+  /// Suggested seconds before retrying a deferred review.
+  ///
+  /// Minimum value: 0
+  int? retryAfterSecs;
 
   /// The generated review when `status` is `completed`.
   WeeklyReviewDto? review;
@@ -27,19 +53,63 @@ class WeeklyReviewRunDto {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is WeeklyReviewRunDto &&
+          other.deferThresholdPct == deferThresholdPct &&
+          other.quotaUsedPct == quotaUsedPct &&
+          other.reason == reason &&
+          other.resetsAt == resetsAt &&
+          other.retryAfterSeconds == retryAfterSeconds &&
+          other.retryAfterSecs == retryAfterSecs &&
           other.review == review &&
           other.status == status;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (review == null ? 0 : review!.hashCode) + (status.hashCode);
+      (deferThresholdPct == null ? 0 : deferThresholdPct!.hashCode) +
+      (quotaUsedPct == null ? 0 : quotaUsedPct!.hashCode) +
+      (reason == null ? 0 : reason!.hashCode) +
+      (resetsAt == null ? 0 : resetsAt!.hashCode) +
+      (retryAfterSeconds == null ? 0 : retryAfterSeconds!.hashCode) +
+      (retryAfterSecs == null ? 0 : retryAfterSecs!.hashCode) +
+      (review == null ? 0 : review!.hashCode) +
+      (status.hashCode);
 
   @override
-  String toString() => 'WeeklyReviewRunDto[review=$review, status=$status]';
+  String toString() =>
+      'WeeklyReviewRunDto[deferThresholdPct=$deferThresholdPct, quotaUsedPct=$quotaUsedPct, reason=$reason, resetsAt=$resetsAt, retryAfterSeconds=$retryAfterSeconds, retryAfterSecs=$retryAfterSecs, review=$review, status=$status]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.deferThresholdPct != null) {
+      json[r'defer_threshold_pct'] = this.deferThresholdPct;
+    } else {
+      json[r'defer_threshold_pct'] = null;
+    }
+    if (this.quotaUsedPct != null) {
+      json[r'quota_used_pct'] = this.quotaUsedPct;
+    } else {
+      json[r'quota_used_pct'] = null;
+    }
+    if (this.reason != null) {
+      json[r'reason'] = this.reason;
+    } else {
+      json[r'reason'] = null;
+    }
+    if (this.resetsAt != null) {
+      json[r'resets_at'] = this.resetsAt;
+    } else {
+      json[r'resets_at'] = null;
+    }
+    if (this.retryAfterSeconds != null) {
+      json[r'retry_after_seconds'] = this.retryAfterSeconds;
+    } else {
+      json[r'retry_after_seconds'] = null;
+    }
+    if (this.retryAfterSecs != null) {
+      json[r'retry_after_secs'] = this.retryAfterSecs;
+    } else {
+      json[r'retry_after_secs'] = null;
+    }
     if (this.review != null) {
       json[r'review'] = this.review;
     } else {
@@ -70,6 +140,12 @@ class WeeklyReviewRunDto {
       }());
 
       return WeeklyReviewRunDto(
+        deferThresholdPct: mapValueOfType<double>(json, r'defer_threshold_pct'),
+        quotaUsedPct: mapValueOfType<double>(json, r'quota_used_pct'),
+        reason: mapValueOfType<String>(json, r'reason'),
+        resetsAt: mapValueOfType<String>(json, r'resets_at'),
+        retryAfterSeconds: mapValueOfType<int>(json, r'retry_after_seconds'),
+        retryAfterSecs: mapValueOfType<int>(json, r'retry_after_secs'),
         review: WeeklyReviewDto.fromJson(json[r'review']),
         status: mapValueOfType<String>(json, r'status')!,
       );

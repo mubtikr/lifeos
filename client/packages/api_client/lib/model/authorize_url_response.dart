@@ -13,11 +13,15 @@ part of openapi.api;
 class AuthorizeUrlResponse {
   /// Returns a new [AuthorizeUrlResponse] instance.
   AuthorizeUrlResponse({
+    required this.expiresAt,
     required this.state,
     required this.url,
   });
 
-  /// CSRF state token to echo back on the callback.
+  /// Instant after which the state token is rejected (10-minute TTL).
+  DateTime expiresAt;
+
+  /// Single-use CSRF state token echoed back on the callback.
   String state;
 
   /// Google consent URL to open in the client.
@@ -26,18 +30,23 @@ class AuthorizeUrlResponse {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AuthorizeUrlResponse && other.state == state && other.url == url;
+      other is AuthorizeUrlResponse &&
+          other.expiresAt == expiresAt &&
+          other.state == state &&
+          other.url == url;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (state.hashCode) + (url.hashCode);
+      (expiresAt.hashCode) + (state.hashCode) + (url.hashCode);
 
   @override
-  String toString() => 'AuthorizeUrlResponse[state=$state, url=$url]';
+  String toString() =>
+      'AuthorizeUrlResponse[expiresAt=$expiresAt, state=$state, url=$url]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    json[r'expires_at'] = this.expiresAt.toUtc().toIso8601String();
     json[r'state'] = this.state;
     json[r'url'] = this.url;
     return json;
@@ -64,6 +73,7 @@ class AuthorizeUrlResponse {
       }());
 
       return AuthorizeUrlResponse(
+        expiresAt: mapDateTime(json, r'expires_at', r'')!,
         state: mapValueOfType<String>(json, r'state')!,
         url: mapValueOfType<String>(json, r'url')!,
       );
@@ -122,6 +132,7 @@ class AuthorizeUrlResponse {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'expires_at',
     'state',
     'url',
   };

@@ -13,10 +13,14 @@ part of openapi.api;
 class LogInteractionRequest {
   /// Returns a new [LogInteractionRequest] instance.
   LogInteractionRequest({
+    this.clientEventId,
     required this.interactionType,
     required this.occurredAt,
     this.summary,
   });
+
+  /// Optional producer-generated dedup key for offline replay.
+  String? clientEventId;
 
   /// visit | call | message | gift.
   String interactionType;
@@ -31,6 +35,7 @@ class LogInteractionRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is LogInteractionRequest &&
+          other.clientEventId == clientEventId &&
           other.interactionType == interactionType &&
           other.occurredAt == occurredAt &&
           other.summary == summary;
@@ -38,16 +43,22 @@ class LogInteractionRequest {
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (clientEventId == null ? 0 : clientEventId!.hashCode) +
       (interactionType.hashCode) +
       (occurredAt.hashCode) +
       (summary == null ? 0 : summary!.hashCode);
 
   @override
   String toString() =>
-      'LogInteractionRequest[interactionType=$interactionType, occurredAt=$occurredAt, summary=$summary]';
+      'LogInteractionRequest[clientEventId=$clientEventId, interactionType=$interactionType, occurredAt=$occurredAt, summary=$summary]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.clientEventId != null) {
+      json[r'client_event_id'] = this.clientEventId;
+    } else {
+      json[r'client_event_id'] = null;
+    }
     json[r'interaction_type'] = this.interactionType;
     json[r'occurred_at'] = this.occurredAt;
     if (this.summary != null) {
@@ -79,6 +90,7 @@ class LogInteractionRequest {
       }());
 
       return LogInteractionRequest(
+        clientEventId: mapValueOfType<String>(json, r'client_event_id'),
         interactionType: mapValueOfType<String>(json, r'interaction_type')!,
         occurredAt: mapValueOfType<String>(json, r'occurred_at')!,
         summary: mapValueOfType<String>(json, r'summary'),

@@ -25,10 +25,14 @@ class HealthApi {
   ///   Habit UUID
   ///
   /// * [String] asOf:
-  ///   Evaluation date; defaults to today (UTC).
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
   Future<Response> activateHabitWithHttpInfo(
     String habitId, {
     String? asOf,
+    String? lang,
   }) async {
     // ignore: prefer_const_declarations
     final path =
@@ -43,6 +47,9 @@ class HealthApi {
 
     if (asOf != null) {
       queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
     }
 
     const contentTypes = <String>[];
@@ -66,14 +73,19 @@ class HealthApi {
   ///   Habit UUID
   ///
   /// * [String] asOf:
-  ///   Evaluation date; defaults to today (UTC).
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
   Future<HabitDto?> activateHabit(
     String habitId, {
     String? asOf,
+    String? lang,
   }) async {
     final response = await activateHabitWithHttpInfo(
       habitId,
       asOf: asOf,
+      lang: lang,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -147,6 +159,161 @@ class HealthApi {
         await _decodeBodyBytes(response),
         'RamadanModeResponse',
       ) as RamadanModeResponse;
+    }
+    return null;
+  }
+
+  /// `POST|PATCH /api/v1/habits/{habit_id}/archive`: archive or restore.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [ArchiveHabitRequest] archiveHabitRequest (required):
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
+  Future<Response> archiveHabitWithHttpInfo(
+    String habitId,
+    ArchiveHabitRequest archiveHabitRequest, {
+    String? asOf,
+    String? lang,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path =
+        r'/api/v1/habits/{habit_id}/archive'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = archiveHabitRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (asOf != null) {
+      queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
+    }
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST|PATCH /api/v1/habits/{habit_id}/archive`: archive or restore.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [ArchiveHabitRequest] archiveHabitRequest (required):
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
+  Future<HabitDto?> archiveHabit(
+    String habitId,
+    ArchiveHabitRequest archiveHabitRequest, {
+    String? asOf,
+    String? lang,
+  }) async {
+    final response = await archiveHabitWithHttpInfo(
+      habitId,
+      archiveHabitRequest,
+      asOf: asOf,
+      lang: lang,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
+    }
+    return null;
+  }
+
+  /// `POST /api/v1/health/readiness/compute`: recompute readiness for a day.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [ComputeReadinessRequest] computeReadinessRequest (required):
+  Future<Response> computeHealthReadinessWithHttpInfo(
+    ComputeReadinessRequest computeReadinessRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/readiness/compute';
+
+    // ignore: prefer_final_locals
+    Object? postBody = computeReadinessRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/health/readiness/compute`: recompute readiness for a day.
+  ///
+  /// Parameters:
+  ///
+  /// * [ComputeReadinessRequest] computeReadinessRequest (required):
+  Future<ReadinessResponse?> computeHealthReadiness(
+    ComputeReadinessRequest computeReadinessRequest,
+  ) async {
+    final response = await computeHealthReadinessWithHttpInfo(
+      computeReadinessRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'ReadinessResponse',
+      ) as ReadinessResponse;
     }
     return null;
   }
@@ -391,6 +558,190 @@ class HealthApi {
     return null;
   }
 
+  /// `POST /api/v1/health/wearables/ingest-token`: mint a one-time token.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [CreateIngestTokenRequest] createIngestTokenRequest (required):
+  Future<Response> createWearableIngestTokenWithHttpInfo(
+    CreateIngestTokenRequest createIngestTokenRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/wearables/ingest-token';
+
+    // ignore: prefer_final_locals
+    Object? postBody = createIngestTokenRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `POST /api/v1/health/wearables/ingest-token`: mint a one-time token.
+  ///
+  /// Parameters:
+  ///
+  /// * [CreateIngestTokenRequest] createIngestTokenRequest (required):
+  Future<IngestTokenResponse?> createWearableIngestToken(
+    CreateIngestTokenRequest createIngestTokenRequest,
+  ) async {
+    final response = await createWearableIngestTokenWithHttpInfo(
+      createIngestTokenRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'IngestTokenResponse',
+      ) as IngestTokenResponse;
+    }
+    return null;
+  }
+
+  /// `DELETE /api/v1/habits/{habit_id}`: delete a habit and its logs.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  Future<Response> deleteHabitWithHttpInfo(
+    String habitId,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/habits/{habit_id}'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `DELETE /api/v1/habits/{habit_id}`: delete a habit and its logs.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  Future<void> deleteHabit(
+    String habitId,
+  ) async {
+    final response = await deleteHabitWithHttpInfo(
+      habitId,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// `DELETE /api/v1/habits/{habit_id}/logs/{date}`: undo one day's log.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] date (required):
+  ///   Local ISO date (YYYY-MM-DD)
+  Future<Response> deleteHabitLogWithHttpInfo(
+    String habitId,
+    String date,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/habits/{habit_id}/logs/{date}'
+        .replaceAll('{habit_id}', habitId)
+        .replaceAll('{date}', date);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `DELETE /api/v1/habits/{habit_id}/logs/{date}`: undo one day's log.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] date (required):
+  ///   Local ISO date (YYYY-MM-DD)
+  Future<HabitDto?> deleteHabitLog(
+    String habitId,
+    String date,
+  ) async {
+    final response = await deleteHabitLogWithHttpInfo(
+      habitId,
+      date,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
+    }
+    return null;
+  }
+
   /// `DELETE /api/v1/health/conditions/{id}`: remove one condition.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -609,6 +960,154 @@ class HealthApi {
     }
   }
 
+  /// `GET /api/v1/health/biometrics/series`: local-day biometric series.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] metric:
+  ///   `sleep` | `hrv` | `rhr`.
+  ///
+  /// * [String] from:
+  ///   Inclusive start date (`YYYY-MM-DD`).
+  ///
+  /// * [String] to:
+  ///   Inclusive end date (`YYYY-MM-DD`).
+  ///
+  /// * [String] bucket:
+  ///   Aggregation bucket; only `day` is supported.
+  Future<Response> getBiometricSeriesWithHttpInfo({
+    String? metric,
+    String? from,
+    String? to,
+    String? bucket,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/biometrics/series';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (metric != null) {
+      queryParams.addAll(_queryParams('', 'metric', metric));
+    }
+    if (from != null) {
+      queryParams.addAll(_queryParams('', 'from', from));
+    }
+    if (to != null) {
+      queryParams.addAll(_queryParams('', 'to', to));
+    }
+    if (bucket != null) {
+      queryParams.addAll(_queryParams('', 'bucket', bucket));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/health/biometrics/series`: local-day biometric series.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] metric:
+  ///   `sleep` | `hrv` | `rhr`.
+  ///
+  /// * [String] from:
+  ///   Inclusive start date (`YYYY-MM-DD`).
+  ///
+  /// * [String] to:
+  ///   Inclusive end date (`YYYY-MM-DD`).
+  ///
+  /// * [String] bucket:
+  ///   Aggregation bucket; only `day` is supported.
+  Future<BiometricSeriesResponse?> getBiometricSeries({
+    String? metric,
+    String? from,
+    String? to,
+    String? bucket,
+  }) async {
+    final response = await getBiometricSeriesWithHttpInfo(
+      metric: metric,
+      from: from,
+      to: to,
+      bucket: bucket,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'BiometricSeriesResponse',
+      ) as BiometricSeriesResponse;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/health/conditions/schema`: localized condition catalog.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getConditionsSchemaWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/conditions/schema';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/health/conditions/schema`: localized condition catalog.
+  Future<ConditionsSchemaResponse?> getConditionsSchema() async {
+    final response = await getConditionsSchemaWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'ConditionsSchemaResponse',
+      ) as ConditionsSchemaResponse;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/habits/{habit_id}`: one habit with its fresh snapshot.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -619,10 +1118,14 @@ class HealthApi {
   ///   Habit UUID
   ///
   /// * [String] asOf:
-  ///   Evaluation date; defaults to today (UTC).
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
   Future<Response> getHabitWithHttpInfo(
     String habitId, {
     String? asOf,
+    String? lang,
   }) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/habits/{habit_id}'.replaceAll('{habit_id}', habitId);
@@ -636,6 +1139,9 @@ class HealthApi {
 
     if (asOf != null) {
       queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
     }
 
     const contentTypes = <String>[];
@@ -659,14 +1165,19 @@ class HealthApi {
   ///   Habit UUID
   ///
   /// * [String] asOf:
-  ///   Evaluation date; defaults to today (UTC).
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
   Future<HabitDto?> getHabit(
     String habitId, {
     String? asOf,
+    String? lang,
   }) async {
     final response = await getHabitWithHttpInfo(
       habitId,
       asOf: asOf,
+      lang: lang,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -680,6 +1191,94 @@ class HealthApi {
         await _decodeBodyBytes(response),
         'HabitDto',
       ) as HabitDto;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/habits/{habit_id}/history`: 14-day daily status window.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
+  Future<Response> getHabitHistoryWithHttpInfo(
+    String habitId, {
+    String? asOf,
+    String? lang,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path =
+        r'/api/v1/habits/{habit_id}/history'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (asOf != null) {
+      queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/habits/{habit_id}/history`: 14-day daily status window.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
+  Future<HabitHistoryResponse?> getHabitHistory(
+    String habitId, {
+    String? asOf,
+    String? lang,
+  }) async {
+    final response = await getHabitHistoryWithHttpInfo(
+      habitId,
+      asOf: asOf,
+      lang: lang,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitHistoryResponse',
+      ) as HabitHistoryResponse;
     }
     return null;
   }
@@ -743,6 +1342,72 @@ class HealthApi {
         await _decodeBodyBytes(response),
         'ConditionDto',
       ) as ConditionDto;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/health/readiness`: persisted readiness for a local day.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] date:
+  ///   Evaluation date (`YYYY-MM-DD`), defaults to user's local today.
+  Future<Response> getHealthReadinessWithHttpInfo({
+    String? date,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/readiness';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (date != null) {
+      queryParams.addAll(_queryParams('', 'date', date));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/health/readiness`: persisted readiness for a local day.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] date:
+  ///   Evaluation date (`YYYY-MM-DD`), defaults to user's local today.
+  Future<ReadinessResponse?> getHealthReadiness({
+    String? date,
+  }) async {
+    final response = await getHealthReadinessWithHttpInfo(
+      date: date,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'ReadinessResponse',
+      ) as ReadinessResponse;
     }
     return null;
   }
@@ -876,6 +1541,118 @@ class HealthApi {
     return null;
   }
 
+  /// `GET /api/v1/health/reminders`: stored reminder configuration.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getHealthRemindersWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/reminders';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/health/reminders`: stored reminder configuration.
+  Future<Object?> getHealthReminders() async {
+    final response = await getHealthRemindersWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'Object',
+      ) as Object;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/health/today`: aggregate Today screen payload.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] date:
+  ///   Evaluation date (`YYYY-MM-DD`), defaults to user's local today.
+  Future<Response> getHealthTodayWithHttpInfo({
+    String? date,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/today';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (date != null) {
+      queryParams.addAll(_queryParams('', 'date', date));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/health/today`: aggregate Today screen payload.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] date:
+  ///   Evaluation date (`YYYY-MM-DD`), defaults to user's local today.
+  Future<HealthTodayResponse?> getHealthToday({
+    String? date,
+  }) async {
+    final response = await getHealthTodayWithHttpInfo(
+      date: date,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HealthTodayResponse',
+      ) as HealthTodayResponse;
+    }
+    return null;
+  }
+
   /// `GET /api/v1/health/labs/results/{lab_id}`: one lab result.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -942,9 +1719,87 @@ class HealthApi {
   /// `GET /api/v1/health/labs/summary`: doctor-ready Markdown summary.
   ///
   /// Note: This method returns the HTTP [Response].
-  Future<Response> getLabSummaryWithHttpInfo() async {
+  ///
+  /// Parameters:
+  ///
+  /// * [String] format:
+  ///   Output format: `markdown` (default) or `json`.
+  ///
+  /// * [String] lang:
+  ///   Response language: `ar` or `en` (falls back to Accept-Language).
+  Future<Response> getLabSummaryWithHttpInfo({
+    String? format,
+    String? lang,
+  }) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/health/labs/summary';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (format != null) {
+      queryParams.addAll(_queryParams('', 'format', format));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
+    }
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/health/labs/summary`: doctor-ready Markdown summary.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] format:
+  ///   Output format: `markdown` (default) or `json`.
+  ///
+  /// * [String] lang:
+  ///   Response language: `ar` or `en` (falls back to Accept-Language).
+  Future<LabSummaryResponse?> getLabSummary({
+    String? format,
+    String? lang,
+  }) async {
+    final response = await getLabSummaryWithHttpInfo(
+      format: format,
+      lang: lang,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'LabSummaryResponse',
+      ) as LabSummaryResponse;
+    }
+    return null;
+  }
+
+  /// `GET /api/v1/health/wearables/status`: ingest connection health.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getWearablesStatusWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/wearables/status';
 
     // ignore: prefer_final_locals
     Object? postBody;
@@ -966,9 +1821,9 @@ class HealthApi {
     );
   }
 
-  /// `GET /api/v1/health/labs/summary`: doctor-ready Markdown summary.
-  Future<LabSummaryResponse?> getLabSummary() async {
-    final response = await getLabSummaryWithHttpInfo();
+  /// `GET /api/v1/health/wearables/status`: ingest connection health.
+  Future<WearablesStatusResponse?> getWearablesStatus() async {
+    final response = await getWearablesStatusWithHttpInfo();
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -979,8 +1834,8 @@ class HealthApi {
         response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(
         await _decodeBodyBytes(response),
-        'LabSummaryResponse',
-      ) as LabSummaryResponse;
+        'WearablesStatusResponse',
+      ) as WearablesStatusResponse;
     }
     return null;
   }
@@ -1120,9 +1975,13 @@ class HealthApi {
   /// Parameters:
   ///
   /// * [String] asOf:
-  ///   Evaluation date; defaults to today (UTC).
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
   Future<Response> listHabitsWithHttpInfo({
     String? asOf,
+    String? lang,
   }) async {
     // ignore: prefer_const_declarations
     final path = r'/api/v1/habits';
@@ -1136,6 +1995,9 @@ class HealthApi {
 
     if (asOf != null) {
       queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
     }
 
     const contentTypes = <String>[];
@@ -1156,12 +2018,17 @@ class HealthApi {
   /// Parameters:
   ///
   /// * [String] asOf:
-  ///   Evaluation date; defaults to today (UTC).
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
   Future<List<HabitDto>?> listHabits({
     String? asOf,
+    String? lang,
   }) async {
     final response = await listHabitsWithHttpInfo(
       asOf: asOf,
+      lang: lang,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -1579,6 +2446,126 @@ class HealthApi {
     return null;
   }
 
+  /// `PUT /api/v1/health/reminders`: replace the reminder configuration.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [Object] body (required):
+  Future<Response> putHealthRemindersWithHttpInfo(
+    Object body,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/reminders';
+
+    // ignore: prefer_final_locals
+    Object? postBody = body;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PUT /api/v1/health/reminders`: replace the reminder configuration.
+  ///
+  /// Parameters:
+  ///
+  /// * [Object] body (required):
+  Future<Object?> putHealthReminders(
+    Object body,
+  ) async {
+    final response = await putHealthRemindersWithHttpInfo(
+      body,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'Object',
+      ) as Object;
+    }
+    return null;
+  }
+
+  /// `PUT /api/v1/health/readiness/subjective`: persist the energy slider and recompute readiness.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [SubjectiveReadinessRequest] subjectiveReadinessRequest (required):
+  Future<Response> putReadinessSubjectiveWithHttpInfo(
+    SubjectiveReadinessRequest subjectiveReadinessRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/readiness/subjective';
+
+    // ignore: prefer_final_locals
+    Object? postBody = subjectiveReadinessRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PUT /api/v1/health/readiness/subjective`: persist the energy slider and recompute readiness.
+  ///
+  /// Parameters:
+  ///
+  /// * [SubjectiveReadinessRequest] subjectiveReadinessRequest (required):
+  Future<ReadinessResponse?> putReadinessSubjective(
+    SubjectiveReadinessRequest subjectiveReadinessRequest,
+  ) async {
+    final response = await putReadinessSubjectiveWithHttpInfo(
+      subjectiveReadinessRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'ReadinessResponse',
+      ) as ReadinessResponse;
+    }
+    return null;
+  }
+
   /// `POST /api/v1/health/regimens/{regimen_id}/restock`: 1-tap pharmacy restock (fixture #36).
   ///
   /// Note: This method returns the HTTP [Response].
@@ -1645,6 +2632,146 @@ class HealthApi {
         await _decodeBodyBytes(response),
         'RegimenDto',
       ) as RegimenDto;
+    }
+    return null;
+  }
+
+  /// `DELETE /api/v1/health/wearables/ingest-token`: revoke active tokens.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> revokeWearableIngestTokenWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/health/wearables/ingest-token';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `DELETE /api/v1/health/wearables/ingest-token`: revoke active tokens.
+  Future<RevokeIngestTokenResponse?> revokeWearableIngestToken() async {
+    final response = await revokeWearableIngestTokenWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'RevokeIngestTokenResponse',
+      ) as RevokeIngestTokenResponse;
+    }
+    return null;
+  }
+
+  /// `PATCH /api/v1/habits/{habit_id}`: partial habit update.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [UpdateHabitRequest] updateHabitRequest (required):
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
+  Future<Response> updateHabitWithHttpInfo(
+    String habitId,
+    UpdateHabitRequest updateHabitRequest, {
+    String? asOf,
+    String? lang,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/habits/{habit_id}'.replaceAll('{habit_id}', habitId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = updateHabitRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (asOf != null) {
+      queryParams.addAll(_queryParams('', 'as_of', asOf));
+    }
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
+    }
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PATCH /api/v1/habits/{habit_id}`: partial habit update.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] habitId (required):
+  ///   Habit UUID
+  ///
+  /// * [UpdateHabitRequest] updateHabitRequest (required):
+  ///
+  /// * [String] asOf:
+  ///   Evaluation date; defaults to the user's local today.
+  ///
+  /// * [String] lang:
+  ///   Response language (`ar` | `en`); falls back to Accept-Language.
+  Future<HabitDto?> updateHabit(
+    String habitId,
+    UpdateHabitRequest updateHabitRequest, {
+    String? asOf,
+    String? lang,
+  }) async {
+    final response = await updateHabitWithHttpInfo(
+      habitId,
+      updateHabitRequest,
+      asOf: asOf,
+      lang: lang,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'HabitDto',
+      ) as HabitDto;
     }
     return null;
   }

@@ -23,7 +23,10 @@ class FactDto {
     required this.pinnedInCore,
     this.rawMediaPurgedAt,
     this.sourceDeviceId,
+    this.sourceDeviceName,
+    this.sourceExcerpt,
     required this.sourceModality,
+    this.sourceTitle,
     this.supersededBy,
     required this.updatedAt,
     required this.validFrom,
@@ -60,8 +63,17 @@ class FactDto {
   /// Provenance device id.
   String? sourceDeviceId;
 
+  /// Optional originating device name (provenance enrichment).
+  String? sourceDeviceName;
+
+  /// Optional sanitized source excerpt (provenance enrichment).
+  String? sourceExcerpt;
+
   /// Provenance modality wire value.
   String sourceModality;
+
+  /// Optional source title (provenance enrichment).
+  String? sourceTitle;
 
   /// Successor fact id when superseded.
   String? supersededBy;
@@ -89,7 +101,10 @@ class FactDto {
           other.pinnedInCore == pinnedInCore &&
           other.rawMediaPurgedAt == rawMediaPurgedAt &&
           other.sourceDeviceId == sourceDeviceId &&
+          other.sourceDeviceName == sourceDeviceName &&
+          other.sourceExcerpt == sourceExcerpt &&
           other.sourceModality == sourceModality &&
+          other.sourceTitle == sourceTitle &&
           other.supersededBy == supersededBy &&
           other.updatedAt == updatedAt &&
           other.validFrom == validFrom &&
@@ -108,7 +123,10 @@ class FactDto {
       (pinnedInCore.hashCode) +
       (rawMediaPurgedAt == null ? 0 : rawMediaPurgedAt!.hashCode) +
       (sourceDeviceId == null ? 0 : sourceDeviceId!.hashCode) +
+      (sourceDeviceName == null ? 0 : sourceDeviceName!.hashCode) +
+      (sourceExcerpt == null ? 0 : sourceExcerpt!.hashCode) +
       (sourceModality.hashCode) +
+      (sourceTitle == null ? 0 : sourceTitle!.hashCode) +
       (supersededBy == null ? 0 : supersededBy!.hashCode) +
       (updatedAt.hashCode) +
       (validFrom.hashCode) +
@@ -116,7 +134,7 @@ class FactDto {
 
   @override
   String toString() =>
-      'FactDto[createdAt=$createdAt, factText=$factText, id=$id, importance=$importance, memoryRank=$memoryRank, participants=$participants, pillarKey=$pillarKey, pinnedInCore=$pinnedInCore, rawMediaPurgedAt=$rawMediaPurgedAt, sourceDeviceId=$sourceDeviceId, sourceModality=$sourceModality, supersededBy=$supersededBy, updatedAt=$updatedAt, validFrom=$validFrom, validUntil=$validUntil]';
+      'FactDto[createdAt=$createdAt, factText=$factText, id=$id, importance=$importance, memoryRank=$memoryRank, participants=$participants, pillarKey=$pillarKey, pinnedInCore=$pinnedInCore, rawMediaPurgedAt=$rawMediaPurgedAt, sourceDeviceId=$sourceDeviceId, sourceDeviceName=$sourceDeviceName, sourceExcerpt=$sourceExcerpt, sourceModality=$sourceModality, sourceTitle=$sourceTitle, supersededBy=$supersededBy, updatedAt=$updatedAt, validFrom=$validFrom, validUntil=$validUntil]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -146,7 +164,22 @@ class FactDto {
     } else {
       json[r'source_device_id'] = null;
     }
+    if (this.sourceDeviceName != null) {
+      json[r'source_device_name'] = this.sourceDeviceName;
+    } else {
+      json[r'source_device_name'] = null;
+    }
+    if (this.sourceExcerpt != null) {
+      json[r'source_excerpt'] = this.sourceExcerpt;
+    } else {
+      json[r'source_excerpt'] = null;
+    }
     json[r'source_modality'] = this.sourceModality;
+    if (this.sourceTitle != null) {
+      json[r'source_title'] = this.sourceTitle;
+    } else {
+      json[r'source_title'] = null;
+    }
     if (this.supersededBy != null) {
       json[r'superseded_by'] = this.supersededBy;
     } else {
@@ -197,7 +230,10 @@ class FactDto {
         pinnedInCore: mapValueOfType<bool>(json, r'pinned_in_core')!,
         rawMediaPurgedAt: mapValueOfType<String>(json, r'raw_media_purged_at'),
         sourceDeviceId: mapValueOfType<String>(json, r'source_device_id'),
+        sourceDeviceName: mapValueOfType<String>(json, r'source_device_name'),
+        sourceExcerpt: mapValueOfType<String>(json, r'source_excerpt'),
         sourceModality: mapValueOfType<String>(json, r'source_modality')!,
+        sourceTitle: mapValueOfType<String>(json, r'source_title'),
         supersededBy: mapValueOfType<String>(json, r'superseded_by'),
         updatedAt: mapValueOfType<String>(json, r'updated_at')!,
         validFrom: mapValueOfType<String>(json, r'valid_from')!,

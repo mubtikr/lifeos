@@ -19,7 +19,9 @@ class IngestFactRequest {
     this.pillarKey,
     this.rawMediaPurgedAt,
     this.sourceDeviceId,
+    this.sourceExcerpt,
     this.sourceModality,
+    this.sourceTitle,
   });
 
   /// Fact content.
@@ -40,8 +42,14 @@ class IngestFactRequest {
   /// Originating device id.
   String? sourceDeviceId;
 
+  /// Optional sanitized source excerpt for provenance enrichment.
+  String? sourceExcerpt;
+
   /// Provenance modality wire value (`chat`, `room_mic`, `call_audio`, `smart_glasses`, `mcp_tool`, `telemetry`, `finance`; default `chat`).
   String? sourceModality;
+
+  /// Optional human-readable source title for provenance enrichment.
+  String? sourceTitle;
 
   @override
   bool operator ==(Object other) =>
@@ -53,7 +61,9 @@ class IngestFactRequest {
           other.pillarKey == pillarKey &&
           other.rawMediaPurgedAt == rawMediaPurgedAt &&
           other.sourceDeviceId == sourceDeviceId &&
-          other.sourceModality == sourceModality;
+          other.sourceExcerpt == sourceExcerpt &&
+          other.sourceModality == sourceModality &&
+          other.sourceTitle == sourceTitle;
 
   @override
   int get hashCode =>
@@ -64,11 +74,13 @@ class IngestFactRequest {
       (pillarKey == null ? 0 : pillarKey!.hashCode) +
       (rawMediaPurgedAt == null ? 0 : rawMediaPurgedAt!.hashCode) +
       (sourceDeviceId == null ? 0 : sourceDeviceId!.hashCode) +
-      (sourceModality == null ? 0 : sourceModality!.hashCode);
+      (sourceExcerpt == null ? 0 : sourceExcerpt!.hashCode) +
+      (sourceModality == null ? 0 : sourceModality!.hashCode) +
+      (sourceTitle == null ? 0 : sourceTitle!.hashCode);
 
   @override
   String toString() =>
-      'IngestFactRequest[factText=$factText, importance=$importance, participants=$participants, pillarKey=$pillarKey, rawMediaPurgedAt=$rawMediaPurgedAt, sourceDeviceId=$sourceDeviceId, sourceModality=$sourceModality]';
+      'IngestFactRequest[factText=$factText, importance=$importance, participants=$participants, pillarKey=$pillarKey, rawMediaPurgedAt=$rawMediaPurgedAt, sourceDeviceId=$sourceDeviceId, sourceExcerpt=$sourceExcerpt, sourceModality=$sourceModality, sourceTitle=$sourceTitle]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -94,10 +106,20 @@ class IngestFactRequest {
     } else {
       json[r'source_device_id'] = null;
     }
+    if (this.sourceExcerpt != null) {
+      json[r'source_excerpt'] = this.sourceExcerpt;
+    } else {
+      json[r'source_excerpt'] = null;
+    }
     if (this.sourceModality != null) {
       json[r'source_modality'] = this.sourceModality;
     } else {
       json[r'source_modality'] = null;
+    }
+    if (this.sourceTitle != null) {
+      json[r'source_title'] = this.sourceTitle;
+    } else {
+      json[r'source_title'] = null;
     }
     return json;
   }
@@ -133,7 +155,9 @@ class IngestFactRequest {
         pillarKey: mapValueOfType<String>(json, r'pillar_key'),
         rawMediaPurgedAt: mapValueOfType<String>(json, r'raw_media_purged_at'),
         sourceDeviceId: mapValueOfType<String>(json, r'source_device_id'),
+        sourceExcerpt: mapValueOfType<String>(json, r'source_excerpt'),
         sourceModality: mapValueOfType<String>(json, r'source_modality'),
+        sourceTitle: mapValueOfType<String>(json, r'source_title'),
       );
     }
     return null;

@@ -275,11 +275,15 @@ void main() {
         final dto = TransactionDto(
           id: 'tx-9',
           accountId: 'acc-1',
+          accountName: 'Vodafone Cash',
           direction: 'debit',
           amount: '185.00',
           currency: 'EGP',
           createdAt: '2026-12-10T12:00:00Z',
+          impulseFlag: false,
+          source_: 'manual',
           triageStatus: 'pending_review',
+          updatedAt: '2026-12-10T12:00:00Z',
           merchant: 'ZAYED COFFEE',
           intentBucket: 'lifestyle_want',
         );

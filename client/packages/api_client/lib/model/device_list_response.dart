@@ -13,8 +13,12 @@ part of openapi.api;
 class DeviceListResponse {
   /// Returns a new [DeviceListResponse] instance.
   DeviceListResponse({
+    this.currentDeviceId,
     this.devices = const [],
   });
+
+  /// Device id echoed from the request's `X-Device-Id` header, when valid.
+  String? currentDeviceId;
 
   /// The account's devices, newest seen first.
   List<DeviceListItem> devices;
@@ -23,18 +27,26 @@ class DeviceListResponse {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is DeviceListResponse &&
+          other.currentDeviceId == currentDeviceId &&
           _deepEquality.equals(other.devices, devices);
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (currentDeviceId == null ? 0 : currentDeviceId!.hashCode) +
       (devices.hashCode);
 
   @override
-  String toString() => 'DeviceListResponse[devices=$devices]';
+  String toString() =>
+      'DeviceListResponse[currentDeviceId=$currentDeviceId, devices=$devices]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.currentDeviceId != null) {
+      json[r'current_device_id'] = this.currentDeviceId;
+    } else {
+      json[r'current_device_id'] = null;
+    }
     json[r'devices'] = this.devices;
     return json;
   }
@@ -60,6 +72,7 @@ class DeviceListResponse {
       }());
 
       return DeviceListResponse(
+        currentDeviceId: mapValueOfType<String>(json, r'current_device_id'),
         devices: DeviceListItem.listFromJson(json[r'devices']),
       );
     }

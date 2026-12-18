@@ -13,12 +13,30 @@ part of openapi.api;
 class CreateItemRequest {
   /// Returns a new [CreateItemRequest] instance.
   CreateItemRequest({
+    this.author,
+    this.coverUrl,
+    this.estimatedHours,
+    this.isbn,
     required this.itemType,
     this.primaryCategoryId,
     this.progressPct,
     required this.title,
     this.topics = const [],
+    this.totalPages,
+    this.url,
   });
+
+  /// Optional author / instructor.
+  String? author;
+
+  /// Optional cover image URL.
+  String? coverUrl;
+
+  /// Optional estimated study hours decimal string.
+  String? estimatedHours;
+
+  /// Optional ISBN-10/ISBN-13 (hyphens allowed).
+  String? isbn;
 
   /// `book`, `course`, `playlist`, `article` or `skill`.
   String itemType;
@@ -35,31 +53,69 @@ class CreateItemRequest {
   /// Topic tags (normalized server-side).
   List<String> topics;
 
+  /// Optional page count.
+  int? totalPages;
+
+  /// Optional canonical resource URL.
+  String? url;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateItemRequest &&
+          other.author == author &&
+          other.coverUrl == coverUrl &&
+          other.estimatedHours == estimatedHours &&
+          other.isbn == isbn &&
           other.itemType == itemType &&
           other.primaryCategoryId == primaryCategoryId &&
           other.progressPct == progressPct &&
           other.title == title &&
-          _deepEquality.equals(other.topics, topics);
+          _deepEquality.equals(other.topics, topics) &&
+          other.totalPages == totalPages &&
+          other.url == url;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (author == null ? 0 : author!.hashCode) +
+      (coverUrl == null ? 0 : coverUrl!.hashCode) +
+      (estimatedHours == null ? 0 : estimatedHours!.hashCode) +
+      (isbn == null ? 0 : isbn!.hashCode) +
       (itemType.hashCode) +
       (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode) +
       (progressPct == null ? 0 : progressPct!.hashCode) +
       (title.hashCode) +
-      (topics.hashCode);
+      (topics.hashCode) +
+      (totalPages == null ? 0 : totalPages!.hashCode) +
+      (url == null ? 0 : url!.hashCode);
 
   @override
   String toString() =>
-      'CreateItemRequest[itemType=$itemType, primaryCategoryId=$primaryCategoryId, progressPct=$progressPct, title=$title, topics=$topics]';
+      'CreateItemRequest[author=$author, coverUrl=$coverUrl, estimatedHours=$estimatedHours, isbn=$isbn, itemType=$itemType, primaryCategoryId=$primaryCategoryId, progressPct=$progressPct, title=$title, topics=$topics, totalPages=$totalPages, url=$url]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.author != null) {
+      json[r'author'] = this.author;
+    } else {
+      json[r'author'] = null;
+    }
+    if (this.coverUrl != null) {
+      json[r'cover_url'] = this.coverUrl;
+    } else {
+      json[r'cover_url'] = null;
+    }
+    if (this.estimatedHours != null) {
+      json[r'estimated_hours'] = this.estimatedHours;
+    } else {
+      json[r'estimated_hours'] = null;
+    }
+    if (this.isbn != null) {
+      json[r'isbn'] = this.isbn;
+    } else {
+      json[r'isbn'] = null;
+    }
     json[r'item_type'] = this.itemType;
     if (this.primaryCategoryId != null) {
       json[r'primary_category_id'] = this.primaryCategoryId;
@@ -73,6 +129,16 @@ class CreateItemRequest {
     }
     json[r'title'] = this.title;
     json[r'topics'] = this.topics;
+    if (this.totalPages != null) {
+      json[r'total_pages'] = this.totalPages;
+    } else {
+      json[r'total_pages'] = null;
+    }
+    if (this.url != null) {
+      json[r'url'] = this.url;
+    } else {
+      json[r'url'] = null;
+    }
     return json;
   }
 
@@ -97,6 +163,10 @@ class CreateItemRequest {
       }());
 
       return CreateItemRequest(
+        author: mapValueOfType<String>(json, r'author'),
+        coverUrl: mapValueOfType<String>(json, r'cover_url'),
+        estimatedHours: mapValueOfType<String>(json, r'estimated_hours'),
+        isbn: mapValueOfType<String>(json, r'isbn'),
         itemType: mapValueOfType<String>(json, r'item_type')!,
         primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
         progressPct: mapValueOfType<String>(json, r'progress_pct'),
@@ -106,6 +176,8 @@ class CreateItemRequest {
                 .cast<String>()
                 .toList(growable: false)
             : const [],
+        totalPages: mapValueOfType<int>(json, r'total_pages'),
+        url: mapValueOfType<String>(json, r'url'),
       );
     }
     return null;

@@ -15,7 +15,12 @@ class CatalogItemDto {
   CatalogItemDto({
     required this.courseTitle,
     required this.createdAt,
+    this.durationMin,
+    this.goalRelevanceScore,
     required this.id,
+    required this.indexedAt,
+    required this.isStale,
+    this.providerUrl,
     required this.subscriptionId,
     this.topics = const [],
     this.url,
@@ -27,8 +32,23 @@ class CatalogItemDto {
   /// RFC 3339 creation instant.
   String createdAt;
 
+  /// Optional course duration in minutes.
+  int? durationMin;
+
+  /// Decimal string Goal Relevance Score of the course (when scored).
+  String? goalRelevanceScore;
+
   /// Primary key.
   String id;
+
+  /// When this catalog row was last indexed.
+  String indexedAt;
+
+  /// Whether the catalog row is stale (older than 7 days).
+  bool isStale;
+
+  /// Provider website resolved from the owning subscription.
+  String? providerUrl;
 
   /// Owning subscription.
   String subscriptionId;
@@ -45,7 +65,12 @@ class CatalogItemDto {
       other is CatalogItemDto &&
           other.courseTitle == courseTitle &&
           other.createdAt == createdAt &&
+          other.durationMin == durationMin &&
+          other.goalRelevanceScore == goalRelevanceScore &&
           other.id == id &&
+          other.indexedAt == indexedAt &&
+          other.isStale == isStale &&
+          other.providerUrl == providerUrl &&
           other.subscriptionId == subscriptionId &&
           _deepEquality.equals(other.topics, topics) &&
           other.url == url;
@@ -55,20 +80,42 @@ class CatalogItemDto {
       // ignore: unnecessary_parenthesis
       (courseTitle.hashCode) +
       (createdAt.hashCode) +
+      (durationMin == null ? 0 : durationMin!.hashCode) +
+      (goalRelevanceScore == null ? 0 : goalRelevanceScore!.hashCode) +
       (id.hashCode) +
+      (indexedAt.hashCode) +
+      (isStale.hashCode) +
+      (providerUrl == null ? 0 : providerUrl!.hashCode) +
       (subscriptionId.hashCode) +
       (topics.hashCode) +
       (url == null ? 0 : url!.hashCode);
 
   @override
   String toString() =>
-      'CatalogItemDto[courseTitle=$courseTitle, createdAt=$createdAt, id=$id, subscriptionId=$subscriptionId, topics=$topics, url=$url]';
+      'CatalogItemDto[courseTitle=$courseTitle, createdAt=$createdAt, durationMin=$durationMin, goalRelevanceScore=$goalRelevanceScore, id=$id, indexedAt=$indexedAt, isStale=$isStale, providerUrl=$providerUrl, subscriptionId=$subscriptionId, topics=$topics, url=$url]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'course_title'] = this.courseTitle;
     json[r'created_at'] = this.createdAt;
+    if (this.durationMin != null) {
+      json[r'duration_min'] = this.durationMin;
+    } else {
+      json[r'duration_min'] = null;
+    }
+    if (this.goalRelevanceScore != null) {
+      json[r'goal_relevance_score'] = this.goalRelevanceScore;
+    } else {
+      json[r'goal_relevance_score'] = null;
+    }
     json[r'id'] = this.id;
+    json[r'indexed_at'] = this.indexedAt;
+    json[r'is_stale'] = this.isStale;
+    if (this.providerUrl != null) {
+      json[r'provider_url'] = this.providerUrl;
+    } else {
+      json[r'provider_url'] = null;
+    }
     json[r'subscription_id'] = this.subscriptionId;
     json[r'topics'] = this.topics;
     if (this.url != null) {
@@ -102,7 +149,13 @@ class CatalogItemDto {
       return CatalogItemDto(
         courseTitle: mapValueOfType<String>(json, r'course_title')!,
         createdAt: mapValueOfType<String>(json, r'created_at')!,
+        durationMin: mapValueOfType<int>(json, r'duration_min'),
+        goalRelevanceScore:
+            mapValueOfType<String>(json, r'goal_relevance_score'),
         id: mapValueOfType<String>(json, r'id')!,
+        indexedAt: mapValueOfType<String>(json, r'indexed_at')!,
+        isStale: mapValueOfType<bool>(json, r'is_stale')!,
+        providerUrl: mapValueOfType<String>(json, r'provider_url'),
         subscriptionId: mapValueOfType<String>(json, r'subscription_id')!,
         topics: json[r'topics'] is Iterable
             ? (json[r'topics'] as Iterable)
@@ -169,6 +222,8 @@ class CatalogItemDto {
     'course_title',
     'created_at',
     'id',
+    'indexed_at',
+    'is_stale',
     'subscription_id',
     'topics',
   };

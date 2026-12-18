@@ -13,25 +13,59 @@ part of openapi.api;
 class ItemDto {
   /// Returns a new [ItemDto] instance.
   ItemDto({
+    this.author,
+    this.categoryName,
+    required this.chunksCount,
+    this.coverUrl,
     required this.createdAt,
+    this.currentChapter,
+    this.estimatedHours,
+    required this.experimentsCount,
     this.goalRelevanceScore,
     required this.id,
+    this.isbn,
     required this.itemType,
     this.primaryCategoryId,
     required this.progressPct,
     required this.title,
     this.topics = const [],
+    this.totalPages,
     required this.updatedAt,
+    this.url,
   });
+
+  /// Optional author / instructor.
+  String? author;
+
+  /// Resolved taxonomy category name when assigned.
+  String? categoryName;
+
+  /// Number of indexed chunks.
+  int chunksCount;
+
+  /// Optional cover image URL.
+  String? coverUrl;
 
   /// RFC 3339 creation instant.
   String createdAt;
+
+  /// Optional current chapter marker.
+  String? currentChapter;
+
+  /// Optional estimated study hours decimal string.
+  String? estimatedHours;
+
+  /// Number of converted experiments.
+  int experimentsCount;
 
   /// Decimal string Goal Relevance Score (0.1–1.0).
   String? goalRelevanceScore;
 
   /// Primary key.
   String id;
+
+  /// Optional ISBN.
+  String? isbn;
 
   /// Resource kind.
   String itemType;
@@ -48,49 +82,107 @@ class ItemDto {
   /// Topic tags.
   List<String> topics;
 
+  /// Optional page count.
+  int? totalPages;
+
   /// RFC 3339 update instant.
   String updatedAt;
+
+  /// Optional canonical resource URL.
+  String? url;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ItemDto &&
+          other.author == author &&
+          other.categoryName == categoryName &&
+          other.chunksCount == chunksCount &&
+          other.coverUrl == coverUrl &&
           other.createdAt == createdAt &&
+          other.currentChapter == currentChapter &&
+          other.estimatedHours == estimatedHours &&
+          other.experimentsCount == experimentsCount &&
           other.goalRelevanceScore == goalRelevanceScore &&
           other.id == id &&
+          other.isbn == isbn &&
           other.itemType == itemType &&
           other.primaryCategoryId == primaryCategoryId &&
           other.progressPct == progressPct &&
           other.title == title &&
           _deepEquality.equals(other.topics, topics) &&
-          other.updatedAt == updatedAt;
+          other.totalPages == totalPages &&
+          other.updatedAt == updatedAt &&
+          other.url == url;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (author == null ? 0 : author!.hashCode) +
+      (categoryName == null ? 0 : categoryName!.hashCode) +
+      (chunksCount.hashCode) +
+      (coverUrl == null ? 0 : coverUrl!.hashCode) +
       (createdAt.hashCode) +
+      (currentChapter == null ? 0 : currentChapter!.hashCode) +
+      (estimatedHours == null ? 0 : estimatedHours!.hashCode) +
+      (experimentsCount.hashCode) +
       (goalRelevanceScore == null ? 0 : goalRelevanceScore!.hashCode) +
       (id.hashCode) +
+      (isbn == null ? 0 : isbn!.hashCode) +
       (itemType.hashCode) +
       (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode) +
       (progressPct.hashCode) +
       (title.hashCode) +
       (topics.hashCode) +
-      (updatedAt.hashCode);
+      (totalPages == null ? 0 : totalPages!.hashCode) +
+      (updatedAt.hashCode) +
+      (url == null ? 0 : url!.hashCode);
 
   @override
   String toString() =>
-      'ItemDto[createdAt=$createdAt, goalRelevanceScore=$goalRelevanceScore, id=$id, itemType=$itemType, primaryCategoryId=$primaryCategoryId, progressPct=$progressPct, title=$title, topics=$topics, updatedAt=$updatedAt]';
+      'ItemDto[author=$author, categoryName=$categoryName, chunksCount=$chunksCount, coverUrl=$coverUrl, createdAt=$createdAt, currentChapter=$currentChapter, estimatedHours=$estimatedHours, experimentsCount=$experimentsCount, goalRelevanceScore=$goalRelevanceScore, id=$id, isbn=$isbn, itemType=$itemType, primaryCategoryId=$primaryCategoryId, progressPct=$progressPct, title=$title, topics=$topics, totalPages=$totalPages, updatedAt=$updatedAt, url=$url]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.author != null) {
+      json[r'author'] = this.author;
+    } else {
+      json[r'author'] = null;
+    }
+    if (this.categoryName != null) {
+      json[r'category_name'] = this.categoryName;
+    } else {
+      json[r'category_name'] = null;
+    }
+    json[r'chunks_count'] = this.chunksCount;
+    if (this.coverUrl != null) {
+      json[r'cover_url'] = this.coverUrl;
+    } else {
+      json[r'cover_url'] = null;
+    }
     json[r'created_at'] = this.createdAt;
+    if (this.currentChapter != null) {
+      json[r'current_chapter'] = this.currentChapter;
+    } else {
+      json[r'current_chapter'] = null;
+    }
+    if (this.estimatedHours != null) {
+      json[r'estimated_hours'] = this.estimatedHours;
+    } else {
+      json[r'estimated_hours'] = null;
+    }
+    json[r'experiments_count'] = this.experimentsCount;
     if (this.goalRelevanceScore != null) {
       json[r'goal_relevance_score'] = this.goalRelevanceScore;
     } else {
       json[r'goal_relevance_score'] = null;
     }
     json[r'id'] = this.id;
+    if (this.isbn != null) {
+      json[r'isbn'] = this.isbn;
+    } else {
+      json[r'isbn'] = null;
+    }
     json[r'item_type'] = this.itemType;
     if (this.primaryCategoryId != null) {
       json[r'primary_category_id'] = this.primaryCategoryId;
@@ -100,7 +192,17 @@ class ItemDto {
     json[r'progress_pct'] = this.progressPct;
     json[r'title'] = this.title;
     json[r'topics'] = this.topics;
+    if (this.totalPages != null) {
+      json[r'total_pages'] = this.totalPages;
+    } else {
+      json[r'total_pages'] = null;
+    }
     json[r'updated_at'] = this.updatedAt;
+    if (this.url != null) {
+      json[r'url'] = this.url;
+    } else {
+      json[r'url'] = null;
+    }
     return json;
   }
 
@@ -125,10 +227,18 @@ class ItemDto {
       }());
 
       return ItemDto(
+        author: mapValueOfType<String>(json, r'author'),
+        categoryName: mapValueOfType<String>(json, r'category_name'),
+        chunksCount: mapValueOfType<int>(json, r'chunks_count')!,
+        coverUrl: mapValueOfType<String>(json, r'cover_url'),
         createdAt: mapValueOfType<String>(json, r'created_at')!,
+        currentChapter: mapValueOfType<String>(json, r'current_chapter'),
+        estimatedHours: mapValueOfType<String>(json, r'estimated_hours'),
+        experimentsCount: mapValueOfType<int>(json, r'experiments_count')!,
         goalRelevanceScore:
             mapValueOfType<String>(json, r'goal_relevance_score'),
         id: mapValueOfType<String>(json, r'id')!,
+        isbn: mapValueOfType<String>(json, r'isbn'),
         itemType: mapValueOfType<String>(json, r'item_type')!,
         primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
         progressPct: mapValueOfType<String>(json, r'progress_pct')!,
@@ -138,7 +248,9 @@ class ItemDto {
                 .cast<String>()
                 .toList(growable: false)
             : const [],
+        totalPages: mapValueOfType<int>(json, r'total_pages'),
         updatedAt: mapValueOfType<String>(json, r'updated_at')!,
+        url: mapValueOfType<String>(json, r'url'),
       );
     }
     return null;
@@ -195,7 +307,9 @@ class ItemDto {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'chunks_count',
     'created_at',
+    'experiments_count',
     'id',
     'item_type',
     'progress_pct',

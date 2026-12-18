@@ -15,19 +15,25 @@ class CaptureSource {
   CaptureSource({
     required this.rawText,
     required this.sourceKind,
+    required this.direction,
     required this.text,
     required this.amount,
     this.counterparty,
     required this.currency,
-    required this.direction,
     this.intentBucket,
     this.merchant,
+    this.note,
+    this.occurredAt,
+    this.primaryCategoryId,
   });
 
   /// Verbatim SMS body.
   String rawText;
 
   CaptureSourceSourceKindEnum sourceKind;
+
+  /// `debit` or `credit`.
+  String direction;
 
   /// Verbatim quick-add text.
   String text;
@@ -47,9 +53,6 @@ class CaptureSource {
   /// ISO-4217 code: EGP, USD, EUR, SAR.
   String currency;
 
-  /// `debit` or `credit`.
-  String direction;
-
   /// Intent bucket wire value.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -68,41 +71,75 @@ class CaptureSource {
   ///
   String? merchant;
 
+  /// Optional free-form note.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? note;
+
+  /// Optional RFC 3339 occurrence timestamp.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? occurredAt;
+
+  /// Optional primary life category.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? primaryCategoryId;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CaptureSource &&
           other.rawText == rawText &&
           other.sourceKind == sourceKind &&
+          other.direction == direction &&
           other.text == text &&
           other.amount == amount &&
           other.counterparty == counterparty &&
           other.currency == currency &&
-          other.direction == direction &&
           other.intentBucket == intentBucket &&
-          other.merchant == merchant;
+          other.merchant == merchant &&
+          other.note == note &&
+          other.occurredAt == occurredAt &&
+          other.primaryCategoryId == primaryCategoryId;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (rawText.hashCode) +
       (sourceKind.hashCode) +
+      (direction.hashCode) +
       (text.hashCode) +
       (amount.hashCode) +
       (counterparty == null ? 0 : counterparty!.hashCode) +
       (currency.hashCode) +
-      (direction.hashCode) +
       (intentBucket == null ? 0 : intentBucket!.hashCode) +
-      (merchant == null ? 0 : merchant!.hashCode);
+      (merchant == null ? 0 : merchant!.hashCode) +
+      (note == null ? 0 : note!.hashCode) +
+      (occurredAt == null ? 0 : occurredAt!.hashCode) +
+      (primaryCategoryId == null ? 0 : primaryCategoryId!.hashCode);
 
   @override
   String toString() =>
-      'CaptureSource[rawText=$rawText, sourceKind=$sourceKind, text=$text, amount=$amount, counterparty=$counterparty, currency=$currency, direction=$direction, intentBucket=$intentBucket, merchant=$merchant]';
+      'CaptureSource[rawText=$rawText, sourceKind=$sourceKind, direction=$direction, text=$text, amount=$amount, counterparty=$counterparty, currency=$currency, intentBucket=$intentBucket, merchant=$merchant, note=$note, occurredAt=$occurredAt, primaryCategoryId=$primaryCategoryId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'raw_text'] = this.rawText;
     json[r'source_kind'] = this.sourceKind;
+    json[r'direction'] = this.direction;
     json[r'text'] = this.text;
     json[r'amount'] = this.amount;
     if (this.counterparty != null) {
@@ -111,7 +148,6 @@ class CaptureSource {
       json[r'counterparty'] = null;
     }
     json[r'currency'] = this.currency;
-    json[r'direction'] = this.direction;
     if (this.intentBucket != null) {
       json[r'intent_bucket'] = this.intentBucket;
     } else {
@@ -121,6 +157,21 @@ class CaptureSource {
       json[r'merchant'] = this.merchant;
     } else {
       json[r'merchant'] = null;
+    }
+    if (this.note != null) {
+      json[r'note'] = this.note;
+    } else {
+      json[r'note'] = null;
+    }
+    if (this.occurredAt != null) {
+      json[r'occurred_at'] = this.occurredAt;
+    } else {
+      json[r'occurred_at'] = null;
+    }
+    if (this.primaryCategoryId != null) {
+      json[r'primary_category_id'] = this.primaryCategoryId;
+    } else {
+      json[r'primary_category_id'] = null;
     }
     return json;
   }
@@ -148,13 +199,16 @@ class CaptureSource {
       return CaptureSource(
         rawText: mapValueOfType<String>(json, r'raw_text')!,
         sourceKind: CaptureSourceSourceKindEnum.fromJson(json[r'source_kind'])!,
+        direction: mapValueOfType<String>(json, r'direction')!,
         text: mapValueOfType<String>(json, r'text')!,
         amount: mapValueOfType<String>(json, r'amount')!,
         counterparty: mapValueOfType<String>(json, r'counterparty'),
         currency: mapValueOfType<String>(json, r'currency')!,
-        direction: mapValueOfType<String>(json, r'direction')!,
         intentBucket: mapValueOfType<String>(json, r'intent_bucket'),
         merchant: mapValueOfType<String>(json, r'merchant'),
+        note: mapValueOfType<String>(json, r'note'),
+        occurredAt: mapValueOfType<String>(json, r'occurred_at'),
+        primaryCategoryId: mapValueOfType<String>(json, r'primary_category_id'),
       );
     }
     return null;
@@ -213,10 +267,10 @@ class CaptureSource {
   static const requiredKeys = <String>{
     'raw_text',
     'source_kind',
+    'direction',
     'text',
     'amount',
     'currency',
-    'direction',
   };
 }
 

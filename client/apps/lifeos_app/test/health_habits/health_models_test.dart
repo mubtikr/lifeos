@@ -48,7 +48,9 @@ void main() {
   group('Habit models', () {
     test('maps HabitDto and round-trips through the cache JSON shape', () {
       final dto = HabitDto(
+        active: true,
         anchorEvent: 'Fajr',
+        archived: false,
         id: 'habit-1',
         momentumScore: '81.73',
         pillarId: 'pillar-health',
@@ -64,8 +66,11 @@ void main() {
         stage: 'seed',
         targetAction: 'read 20 pages',
         title: 'Read 1 page',
+        today: HabitTodayDto(date: DateTime.utc(2026, 12, 12)),
         unlockExplanation: UnlockCriteriaDto(
           activeBuilding: 2,
+          code: 'incubator_capacity_cap',
+          continuousTargetDays: 0,
           criteria: 'Unlock when both habits pass 80% stability',
           stabilityThresholdPct: 80,
         ),

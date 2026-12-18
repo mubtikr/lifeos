@@ -30,12 +30,14 @@ class _FakeDeviceGateway implements DeviceGateway {
     DeviceListItem(
       deviceId: 'mac-1',
       deviceName: 'MacBook Pro',
+      isCurrent: true,
       platform: 'macos',
       lastSeenAt: '2026-12-14T18:00:00Z',
     ),
     DeviceListItem(
       deviceId: 'phone-1',
       deviceName: "Hesham's iPhone",
+      isCurrent: false,
       platform: 'ios',
       lastSeenAt: '2026-12-14T18:05:00Z',
     ),

@@ -13,9 +13,13 @@ part of openapi.api;
 class CaptureSourceOneOf1 {
   /// Returns a new [CaptureSourceOneOf1] instance.
   CaptureSourceOneOf1({
+    this.direction,
     required this.sourceKind,
     required this.text,
   });
+
+  /// Optional direction override (`debit` default or `credit`).
+  String? direction;
 
   CaptureSourceOneOf1SourceKindEnum sourceKind;
 
@@ -26,20 +30,28 @@ class CaptureSourceOneOf1 {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CaptureSourceOneOf1 &&
+          other.direction == direction &&
           other.sourceKind == sourceKind &&
           other.text == text;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (sourceKind.hashCode) + (text.hashCode);
+      (direction == null ? 0 : direction!.hashCode) +
+      (sourceKind.hashCode) +
+      (text.hashCode);
 
   @override
   String toString() =>
-      'CaptureSourceOneOf1[sourceKind=$sourceKind, text=$text]';
+      'CaptureSourceOneOf1[direction=$direction, sourceKind=$sourceKind, text=$text]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.direction != null) {
+      json[r'direction'] = this.direction;
+    } else {
+      json[r'direction'] = null;
+    }
     json[r'source_kind'] = this.sourceKind;
     json[r'text'] = this.text;
     return json;
@@ -66,6 +78,7 @@ class CaptureSourceOneOf1 {
       }());
 
       return CaptureSourceOneOf1(
+        direction: mapValueOfType<String>(json, r'direction'),
         sourceKind:
             CaptureSourceOneOf1SourceKindEnum.fromJson(json[r'source_kind'])!,
         text: mapValueOfType<String>(json, r'text')!,

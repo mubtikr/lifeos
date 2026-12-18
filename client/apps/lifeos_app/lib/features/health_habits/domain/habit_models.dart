@@ -196,7 +196,7 @@ class HabitCard {
   /// (`today`, structured `unlock`, `history_14d`, `active`).
   static HabitCard? fromApiJson(Map<String, Object?> json) {
     try {
-      final dto = HabitDto.fromJson(json);
+      final dto = HabitDto.fromJson(_normalizeHabitJson(json));
       if (dto == null) return null;
       final base = HabitCard.fromDto(dto);
 
@@ -261,6 +261,47 @@ class HabitCard {
     } on Object {
       return null;
     }
+  }
+
+  /// Backfills fields that became required in the generated DTO so cached
+  /// rows written by older builds still rehydrate.
+  static Map<String, Object?> _normalizeHabitJson(
+    Map<String, Object?> json,
+  ) {
+    final normalized = Map<String, Object?>.of(json);
+    final active = normalized['active'];
+    final archived = normalized['archived'];
+    if (active == null) {
+      normalized['active'] = archived is! bool || !archived;
+    }
+    normalized['archived'] ??= false;
+    final todayRaw = normalized['today'];
+    final fallbackDateRaw = normalized['today_date'];
+    final fallbackDate = fallbackDateRaw is String && fallbackDateRaw.isNotEmpty
+        ? fallbackDateRaw
+        : '1970-01-01';
+    if (todayRaw is Map) {
+      final today = Map<String, Object?>.of(todayRaw.cast<String, Object?>());
+      final date = today['date'];
+      if (date is! String || date.isEmpty) today['date'] = fallbackDate;
+      normalized['today'] = today;
+    } else if (todayRaw is String) {
+      normalized['today'] = <String, Object?>{
+        'date': fallbackDate,
+        'status': todayRaw,
+      };
+    } else {
+      normalized['today'] = <String, Object?>{'date': fallbackDate};
+    }
+    final unlockRaw = normalized['unlock_explanation'];
+    if (unlockRaw is Map) {
+      final unlock = Map<String, Object?>.of(unlockRaw.cast<String, Object?>());
+      unlock['blocking'] ??= const <Object?>[];
+      unlock['code'] ??= '';
+      unlock['continuous_target_days'] ??= 0;
+      normalized['unlock_explanation'] = unlock;
+    }
+    return normalized;
   }
 
   static HabitCheckInStatus? _statusFromWire(Object? raw) {

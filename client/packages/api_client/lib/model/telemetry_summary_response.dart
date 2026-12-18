@@ -16,7 +16,10 @@ class TelemetrySummaryResponse {
     required this.date,
     required this.deepWorkSec,
     required this.driftSec,
+    this.focusScore,
     this.highlight,
+    this.highlightEndsAt,
+    this.highlightPlannedStart,
     this.laser,
     required this.otherSec,
     required this.totalSec,
@@ -32,8 +35,19 @@ class TelemetrySummaryResponse {
   /// Drift seconds.
   int driftSec;
 
+  /// Weighted focus score `0..=100` (Deep Work 100%, Work Maintenance 50%); `null` when nothing was tracked for the day.
+  ///
+  /// Minimum value: 0
+  int? focusScore;
+
   /// Today's locked Highlight, when one exists (popover status + CTA).
   HighlightDto? highlight;
+
+  /// Planned end of today's Highlight window, when scheduled.
+  String? highlightEndsAt;
+
+  /// Planned start of today's Highlight window, when scheduled.
+  String? highlightPlannedStart;
 
   /// The active Laser session, when one exists.
   LaserSessionDto? laser;
@@ -54,7 +68,10 @@ class TelemetrySummaryResponse {
           other.date == date &&
           other.deepWorkSec == deepWorkSec &&
           other.driftSec == driftSec &&
+          other.focusScore == focusScore &&
           other.highlight == highlight &&
+          other.highlightEndsAt == highlightEndsAt &&
+          other.highlightPlannedStart == highlightPlannedStart &&
           other.laser == laser &&
           other.otherSec == otherSec &&
           other.totalSec == totalSec &&
@@ -66,7 +83,10 @@ class TelemetrySummaryResponse {
       (date.hashCode) +
       (deepWorkSec.hashCode) +
       (driftSec.hashCode) +
+      (focusScore == null ? 0 : focusScore!.hashCode) +
       (highlight == null ? 0 : highlight!.hashCode) +
+      (highlightEndsAt == null ? 0 : highlightEndsAt!.hashCode) +
+      (highlightPlannedStart == null ? 0 : highlightPlannedStart!.hashCode) +
       (laser == null ? 0 : laser!.hashCode) +
       (otherSec.hashCode) +
       (totalSec.hashCode) +
@@ -74,17 +94,32 @@ class TelemetrySummaryResponse {
 
   @override
   String toString() =>
-      'TelemetrySummaryResponse[date=$date, deepWorkSec=$deepWorkSec, driftSec=$driftSec, highlight=$highlight, laser=$laser, otherSec=$otherSec, totalSec=$totalSec, workMaintenanceSec=$workMaintenanceSec]';
+      'TelemetrySummaryResponse[date=$date, deepWorkSec=$deepWorkSec, driftSec=$driftSec, focusScore=$focusScore, highlight=$highlight, highlightEndsAt=$highlightEndsAt, highlightPlannedStart=$highlightPlannedStart, laser=$laser, otherSec=$otherSec, totalSec=$totalSec, workMaintenanceSec=$workMaintenanceSec]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'date'] = _dateFormatter.format(this.date.toUtc());
     json[r'deep_work_sec'] = this.deepWorkSec;
     json[r'drift_sec'] = this.driftSec;
+    if (this.focusScore != null) {
+      json[r'focus_score'] = this.focusScore;
+    } else {
+      json[r'focus_score'] = null;
+    }
     if (this.highlight != null) {
       json[r'highlight'] = this.highlight;
     } else {
       json[r'highlight'] = null;
+    }
+    if (this.highlightEndsAt != null) {
+      json[r'highlight_ends_at'] = this.highlightEndsAt;
+    } else {
+      json[r'highlight_ends_at'] = null;
+    }
+    if (this.highlightPlannedStart != null) {
+      json[r'highlight_planned_start'] = this.highlightPlannedStart;
+    } else {
+      json[r'highlight_planned_start'] = null;
     }
     if (this.laser != null) {
       json[r'laser'] = this.laser;
@@ -121,7 +156,11 @@ class TelemetrySummaryResponse {
         date: mapDateTime(json, r'date', r'')!,
         deepWorkSec: mapValueOfType<int>(json, r'deep_work_sec')!,
         driftSec: mapValueOfType<int>(json, r'drift_sec')!,
+        focusScore: mapValueOfType<int>(json, r'focus_score'),
         highlight: HighlightDto.fromJson(json[r'highlight']),
+        highlightEndsAt: mapValueOfType<String>(json, r'highlight_ends_at'),
+        highlightPlannedStart:
+            mapValueOfType<String>(json, r'highlight_planned_start'),
         laser: LaserSessionDto.fromJson(json[r'laser']),
         otherSec: mapValueOfType<int>(json, r'other_sec')!,
         totalSec: mapValueOfType<int>(json, r'total_sec')!,

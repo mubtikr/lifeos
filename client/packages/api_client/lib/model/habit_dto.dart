@@ -13,7 +13,10 @@ part of openapi.api;
 class HabitDto {
   /// Returns a new [HabitDto] instance.
   HabitDto({
+    required this.active,
     this.anchorEvent,
+    required this.archived,
+    this.archivedAt,
     required this.id,
     required this.momentumScore,
     required this.pillarId,
@@ -23,11 +26,21 @@ class HabitDto {
     required this.stage,
     this.targetAction,
     required this.title,
+    required this.today,
     this.unlockExplanation,
   });
 
+  /// Whether the habit is active (not archived).
+  bool active;
+
   /// Stored anchor event.
   String? anchorEvent;
+
+  /// Whether the habit has been archived.
+  bool archived;
+
+  /// Archive instant, when archived.
+  DateTime? archivedAt;
 
   /// Primary key.
   String id;
@@ -56,6 +69,9 @@ class HabitDto {
   /// Habit name.
   String title;
 
+  /// Today's check-in state.
+  HabitTodayDto today;
+
   /// Present when the habit waits in the incubator.
   UnlockCriteriaDto? unlockExplanation;
 
@@ -63,7 +79,10 @@ class HabitDto {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is HabitDto &&
+          other.active == active &&
           other.anchorEvent == anchorEvent &&
+          other.archived == archived &&
+          other.archivedAt == archivedAt &&
           other.id == id &&
           other.momentumScore == momentumScore &&
           other.pillarId == pillarId &&
@@ -73,12 +92,16 @@ class HabitDto {
           other.stage == stage &&
           other.targetAction == targetAction &&
           other.title == title &&
+          other.today == today &&
           other.unlockExplanation == unlockExplanation;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
+      (active.hashCode) +
       (anchorEvent == null ? 0 : anchorEvent!.hashCode) +
+      (archived.hashCode) +
+      (archivedAt == null ? 0 : archivedAt!.hashCode) +
       (id.hashCode) +
       (momentumScore.hashCode) +
       (pillarId.hashCode) +
@@ -88,18 +111,26 @@ class HabitDto {
       (stage.hashCode) +
       (targetAction == null ? 0 : targetAction!.hashCode) +
       (title.hashCode) +
+      (today.hashCode) +
       (unlockExplanation == null ? 0 : unlockExplanation!.hashCode);
 
   @override
   String toString() =>
-      'HabitDto[anchorEvent=$anchorEvent, id=$id, momentumScore=$momentumScore, pillarId=$pillarId, primaryCategoryId=$primaryCategoryId, progression=$progression, seedAction=$seedAction, stage=$stage, targetAction=$targetAction, title=$title, unlockExplanation=$unlockExplanation]';
+      'HabitDto[active=$active, anchorEvent=$anchorEvent, archived=$archived, archivedAt=$archivedAt, id=$id, momentumScore=$momentumScore, pillarId=$pillarId, primaryCategoryId=$primaryCategoryId, progression=$progression, seedAction=$seedAction, stage=$stage, targetAction=$targetAction, title=$title, today=$today, unlockExplanation=$unlockExplanation]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    json[r'active'] = this.active;
     if (this.anchorEvent != null) {
       json[r'anchor_event'] = this.anchorEvent;
     } else {
       json[r'anchor_event'] = null;
+    }
+    json[r'archived'] = this.archived;
+    if (this.archivedAt != null) {
+      json[r'archived_at'] = this.archivedAt!.toUtc().toIso8601String();
+    } else {
+      json[r'archived_at'] = null;
     }
     json[r'id'] = this.id;
     json[r'momentum_score'] = this.momentumScore;
@@ -122,6 +153,7 @@ class HabitDto {
       json[r'target_action'] = null;
     }
     json[r'title'] = this.title;
+    json[r'today'] = this.today;
     if (this.unlockExplanation != null) {
       json[r'unlock_explanation'] = this.unlockExplanation;
     } else {
@@ -151,7 +183,10 @@ class HabitDto {
       }());
 
       return HabitDto(
+        active: mapValueOfType<bool>(json, r'active')!,
         anchorEvent: mapValueOfType<String>(json, r'anchor_event'),
+        archived: mapValueOfType<bool>(json, r'archived')!,
+        archivedAt: mapDateTime(json, r'archived_at', r''),
         id: mapValueOfType<String>(json, r'id')!,
         momentumScore: mapValueOfType<String>(json, r'momentum_score')!,
         pillarId: mapValueOfType<String>(json, r'pillar_id')!,
@@ -161,6 +196,7 @@ class HabitDto {
         stage: mapValueOfType<String>(json, r'stage')!,
         targetAction: mapValueOfType<String>(json, r'target_action'),
         title: mapValueOfType<String>(json, r'title')!,
+        today: HabitTodayDto.fromJson(json[r'today'])!,
         unlockExplanation:
             UnlockCriteriaDto.fromJson(json[r'unlock_explanation']),
       );
@@ -219,11 +255,14 @@ class HabitDto {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'active',
+    'archived',
     'id',
     'momentum_score',
     'pillar_id',
     'progression',
     'stage',
     'title',
+    'today',
   };
 }

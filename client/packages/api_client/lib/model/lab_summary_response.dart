@@ -13,36 +13,65 @@ part of openapi.api;
 class LabSummaryResponse {
   /// Returns a new [LabSummaryResponse] instance.
   LabSummaryResponse({
+    this.biomarkers = const [],
     required this.disclaimer,
+    required this.format,
+    required this.lang,
     required this.markdown,
+    required this.patient,
   });
 
-  /// Mandatory disclaimer.
+  /// Structured biomarker rows for client-side rendering.
+  List<LabSummaryBiomarkerDto> biomarkers;
+
+  /// Mandatory disclaimer (localized, appears once in Markdown).
   String disclaimer;
 
-  /// Doctor-ready Markdown summary.
+  /// Requested output format (`markdown` | `json`).
+  String format;
+
+  /// Response language (`en` | `ar`).
+  String lang;
+
+  /// Doctor-ready Markdown summary (localized).
   String markdown;
+
+  /// Structured patient descriptor.
+  LabSummaryPatientDto patient;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is LabSummaryResponse &&
+          _deepEquality.equals(other.biomarkers, biomarkers) &&
           other.disclaimer == disclaimer &&
-          other.markdown == markdown;
+          other.format == format &&
+          other.lang == lang &&
+          other.markdown == markdown &&
+          other.patient == patient;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (disclaimer.hashCode) + (markdown.hashCode);
+      (biomarkers.hashCode) +
+      (disclaimer.hashCode) +
+      (format.hashCode) +
+      (lang.hashCode) +
+      (markdown.hashCode) +
+      (patient.hashCode);
 
   @override
   String toString() =>
-      'LabSummaryResponse[disclaimer=$disclaimer, markdown=$markdown]';
+      'LabSummaryResponse[biomarkers=$biomarkers, disclaimer=$disclaimer, format=$format, lang=$lang, markdown=$markdown, patient=$patient]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    json[r'biomarkers'] = this.biomarkers;
     json[r'disclaimer'] = this.disclaimer;
+    json[r'format'] = this.format;
+    json[r'lang'] = this.lang;
     json[r'markdown'] = this.markdown;
+    json[r'patient'] = this.patient;
     return json;
   }
 
@@ -67,8 +96,12 @@ class LabSummaryResponse {
       }());
 
       return LabSummaryResponse(
+        biomarkers: LabSummaryBiomarkerDto.listFromJson(json[r'biomarkers']),
         disclaimer: mapValueOfType<String>(json, r'disclaimer')!,
+        format: mapValueOfType<String>(json, r'format')!,
+        lang: mapValueOfType<String>(json, r'lang')!,
         markdown: mapValueOfType<String>(json, r'markdown')!,
+        patient: LabSummaryPatientDto.fromJson(json[r'patient'])!,
       );
     }
     return null;
@@ -125,7 +158,11 @@ class LabSummaryResponse {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'biomarkers',
     'disclaimer',
+    'format',
+    'lang',
     'markdown',
+    'patient',
   };
 }
