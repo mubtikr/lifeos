@@ -170,6 +170,18 @@ impl ReadinessWindowPort for PgReadinessWindowRepository {
 
         Ok(ReadinessWindow { nights, hrv, rhr })
     }
+
+    async fn user_timezone(&self, user_id: Uuid) -> Result<String, HealthError> {
+        let timezone: Option<String> =
+            sqlx::query_scalar("SELECT timezone FROM users WHERE id = $1::uuid")
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(HealthError::store)?;
+        Ok(timezone
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "UTC".to_owned()))
+    }
 }
 
 /// SQLx-backed miss reader for `prescription_critical` regimens.

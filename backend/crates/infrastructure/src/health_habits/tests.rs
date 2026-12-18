@@ -161,6 +161,8 @@ async fn daily_readiness_repo_find_upsert_roundtrip() {
         is_calibrating: true,
         subjective_score: 4,
         breakdown: r#"{"mode":"calibrating"}"#.to_owned(),
+        sleep_hours: Some(6.5),
+        computed_at: chrono::Utc::now(),
     };
     repo.save(user, &record).await.unwrap();
     let stored = repo.find(user, as_of()).await.unwrap().unwrap();

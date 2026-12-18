@@ -39,6 +39,16 @@ pub fn spiritual_problem(error: &SpiritualError, instance: String) -> Response {
             )
             .into_response();
         }
+        SpiritualError::Unavailable(_) => {
+            return ProblemDetails::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Service Unavailable",
+                error.to_string(),
+                instance,
+                "feature_unavailable",
+            )
+            .into_response();
+        }
         SpiritualError::Store(_) => {
             tracing::error!(%error, "spiritual relations persistence failure");
             return ProblemDetails::new(

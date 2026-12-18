@@ -10,10 +10,10 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::health_habits::ports::{
     HabitActivationOutcome, HabitRepository, HabitRoutingPlan, NewHabit, RoutingDecider,
-    ScheduledHabit, StoredHabit, UserHabitState,
+    ScheduledHabit, StoredHabit, UpdateHabit, UserHabitState,
 };
 use lifeos_application::health_habits::HealthError;
 use lifeos_domain::health_habits::{HabitLogStatus, HabitStage, RoutingDecision};
@@ -48,6 +48,7 @@ struct HabitRow {
     momentum_score: Decimal,
     created_on: NaiveDate,
     missed_streak_notified_on: Option<NaiveDate>,
+    archived_at: Option<DateTime<Utc>>,
 }
 
 impl HabitRow {
@@ -67,6 +68,7 @@ impl HabitRow {
             momentum_score: self.momentum_score,
             created_on: self.created_on,
             missed_streak_notified_on: self.missed_streak_notified_on,
+            archived_at: self.archived_at,
         })
     }
 }
@@ -105,9 +107,9 @@ async fn load_state_tx(
     let rows: Vec<HabitRow> = sqlx::query_as(
         "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
          seed_action, target_action, stage, momentum_score, \
-         (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
+         (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, archived_at \
          FROM habits \
-         WHERE user_id = $1::uuid \
+         WHERE user_id = $1::uuid AND archived_at IS NULL \
          ORDER BY created_at ASC, id ASC",
     )
     .bind(user_id)
@@ -184,7 +186,7 @@ impl HabitRepository for PgHabitRepository {
              VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9) \
              RETURNING id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on",
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, archived_at",
         )
         .bind(user_id)
         .bind(new.pillar_id)
@@ -214,7 +216,7 @@ impl HabitRepository for PgHabitRepository {
         let target: Option<HabitRow> = sqlx::query_as(
             "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, archived_at \
              FROM habits \
              WHERE user_id = $1::uuid AND id = $2::uuid \
              LIMIT 1",
@@ -246,7 +248,7 @@ impl HabitRepository for PgHabitRepository {
                      WHERE user_id = $1::uuid AND id = $2::uuid \
                      RETURNING id, user_id, pillar_id, primary_category_id, title, anchor_event, \
                      seed_action, target_action, stage, momentum_score, \
-                     (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on",
+                     (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, archived_at",
                 )
                 .bind(user_id)
                 .bind(habit_id)
@@ -285,7 +287,7 @@ impl HabitRepository for PgHabitRepository {
         };
         sqlx::query_as(
             "SELECT user_id, id FROM habits \
-             WHERE stage <> 'incubator' \
+             WHERE stage <> 'incubator' AND archived_at IS NULL \
                AND ($1::uuid IS NULL OR (user_id, id) > ($1::uuid, $2::uuid)) \
              ORDER BY user_id, id \
              LIMIT $3",
@@ -311,9 +313,9 @@ impl HabitRepository for PgHabitRepository {
         let habit_rows: Vec<HabitRow> = sqlx::query_as(
             "SELECT h.id, h.user_id, h.pillar_id, h.primary_category_id, h.title, \
              h.anchor_event, h.seed_action, h.target_action, h.stage, h.momentum_score, \
-             (h.created_at AT TIME ZONE 'UTC')::date AS created_on, h.missed_streak_notified_on \
+             (h.created_at AT TIME ZONE 'UTC')::date AS created_on, h.missed_streak_notified_on, h.archived_at \
              FROM habits h \
-             WHERE (h.user_id, h.id) IN (SELECT * FROM UNNEST($1::uuid[], $2::uuid[])) \
+             WHERE h.archived_at IS NULL AND (h.user_id, h.id) IN (SELECT * FROM UNNEST($1::uuid[], $2::uuid[])) \
              ORDER BY h.user_id, h.id",
         )
         .bind(&users)
@@ -384,7 +386,7 @@ impl HabitRepository for PgHabitRepository {
         let row: Option<HabitRow> = sqlx::query_as(
             "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, archived_at \
              FROM habits \
              WHERE user_id = $1::uuid AND id = $2::uuid \
              LIMIT 1",
@@ -401,7 +403,7 @@ impl HabitRepository for PgHabitRepository {
         let rows: Vec<HabitRow> = sqlx::query_as(
             "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
              seed_action, target_action, stage, momentum_score, \
-             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, archived_at \
              FROM habits \
              WHERE user_id = $1::uuid \
              ORDER BY created_at ASC, id ASC",
@@ -411,6 +413,119 @@ impl HabitRepository for PgHabitRepository {
         .await
         .map_err(HealthError::store)?;
         rows.into_iter().map(HabitRow::into_stored).collect()
+    }
+
+    async fn user_timezone(&self, user_id: Uuid) -> Result<String, HealthError> {
+        let timezone: Option<String> = sqlx::query_scalar(
+            "SELECT timezone FROM users WHERE id = $1::uuid AND timezone IS NOT NULL \
+             AND timezone <> '' LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        Ok(timezone.unwrap_or_else(|| "UTC".to_owned()))
+    }
+
+    async fn list_with_archived(&self, user_id: Uuid) -> Result<Vec<StoredHabit>, HealthError> {
+        let rows: Vec<HabitRow> = sqlx::query_as(
+            "SELECT id, user_id, pillar_id, primary_category_id, title, anchor_event, \
+             seed_action, target_action, stage, momentum_score, \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, \
+             archived_at \
+             FROM habits \
+             WHERE user_id = $1::uuid \
+             ORDER BY created_at ASC, id ASC",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        rows.into_iter().map(HabitRow::into_stored).collect()
+    }
+
+    async fn update_habit(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        changes: &UpdateHabit,
+    ) -> Result<Option<StoredHabit>, HealthError> {
+        let existing = self.find(user_id, habit_id).await?;
+        let Some(existing) = existing else {
+            return Ok(None);
+        };
+        let title = changes.title.clone().unwrap_or(existing.title);
+        let anchor_event = changes.anchor_event.clone().or(existing.anchor_event);
+        let seed_action = changes.seed_action.clone().or(existing.seed_action);
+        let target_action = changes.target_action.clone().or(existing.target_action);
+        let primary_category_id = match changes.primary_category_id {
+            Some(value) => value,
+            None => existing.primary_category_id,
+        };
+        let archived_at = match changes.archived {
+            Some(true) => Some(existing.archived_at.unwrap_or_else(Utc::now)),
+            Some(false) => None,
+            None => existing.archived_at,
+        };
+        let row: Option<HabitRow> = sqlx::query_as(
+            "UPDATE habits \
+             SET title = $3, anchor_event = $4, seed_action = $5, target_action = $6, \
+                 primary_category_id = $7::uuid, archived_at = $8, updated_at = NOW() \
+             WHERE user_id = $1::uuid AND id = $2::uuid \
+             RETURNING id, user_id, pillar_id, primary_category_id, title, anchor_event, \
+             seed_action, target_action, stage, momentum_score, \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, \
+             archived_at",
+        )
+        .bind(user_id)
+        .bind(habit_id)
+        .bind(&title)
+        .bind(&anchor_event)
+        .bind(&seed_action)
+        .bind(&target_action)
+        .bind(primary_category_id)
+        .bind(archived_at)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        row.map(HabitRow::into_stored).transpose()
+    }
+
+    async fn set_archived(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        archived: bool,
+    ) -> Result<Option<StoredHabit>, HealthError> {
+        let row: Option<HabitRow> = sqlx::query_as(
+            "UPDATE habits \
+             SET archived_at = CASE WHEN $3 THEN COALESCE(archived_at, NOW()) ELSE NULL END, \
+                 updated_at = NOW() \
+             WHERE user_id = $1::uuid AND id = $2::uuid \
+             RETURNING id, user_id, pillar_id, primary_category_id, title, anchor_event, \
+             seed_action, target_action, stage, momentum_score, \
+             (created_at AT TIME ZONE 'UTC')::date AS created_on, missed_streak_notified_on, \
+             archived_at",
+        )
+        .bind(user_id)
+        .bind(habit_id)
+        .bind(archived)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        row.map(HabitRow::into_stored).transpose()
+    }
+
+    async fn delete_habit(&self, user_id: Uuid, habit_id: Uuid) -> Result<bool, HealthError> {
+        let deleted: Option<(Uuid,)> = sqlx::query_as(
+            "DELETE FROM habits WHERE user_id = $1::uuid AND id = $2::uuid RETURNING id",
+        )
+        .bind(user_id)
+        .bind(habit_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(HealthError::store)?;
+        Ok(deleted.is_some())
     }
 
     async fn update_projection(

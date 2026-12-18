@@ -80,12 +80,12 @@ pub const SHORTCUT_TEMPLATES: &[ShortcutTemplate] = &[
     },
     ShortcutTemplate {
         template_type: "qnb",
-        institution: "QNB",
-        display_name_en: "QNB",
+        institution: "QNB Alahli",
+        display_name_en: "QNB Alahli",
         display_name_ar: "بنك QNB الأهلي",
-        sender_ids: &["QNB", "QNBAhli"],
-        trigger_keywords_en: &["debited", "credited", "card", "balance"],
-        trigger_keywords_ar: &["تم خصم", "تم ايداع", "بطاقتك", "الرصيد المتاح"],
+        sender_ids: &["QNB", "QNBAhli", "QNBAlahli"],
+        trigger_keywords_en: &["QNB", "debited", "credited", "purchase", "withdrawal"],
+        trigger_keywords_ar: &["QNB", "بنك QNB", "تم خصم", "تم سحب", "شراء"],
         currencies: &["EGP", "USD"],
         artifact_ref: "ios/FinanceIntents/Templates/qnb.json",
         install_url: None,
@@ -146,7 +146,7 @@ mod tests {
             .filter(|name| name.ends_with(".json"))
             .collect();
         entries.sort();
-        assert_eq!(entries.len(), 5, "five shipped templates: {entries:?}");
+        assert_eq!(entries.len(), 6, "six shipped templates: {entries:?}");
         for name in entries {
             let raw = std::fs::read_to_string(dir.join(&name)).unwrap();
             let json: Value = serde_json::from_str(&raw).unwrap();
@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn qnb_is_allowlisted_and_unknown_types_are_rejected() {
         let qnb = find_template("qnb").unwrap();
-        assert_eq!(qnb.display_name_en, "QNB");
+        assert_eq!(qnb.display_name_en, "QNB Alahli");
         assert!(!qnb.display_name_ar.is_empty());
         assert!(qnb.sender_ids.contains(&"QNB"));
         assert!(qnb.artifact_ref.ends_with("qnb.json"));

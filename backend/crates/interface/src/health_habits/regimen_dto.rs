@@ -270,8 +270,12 @@ pub struct InteractionWarningDto {
     pub required_gap_minutes: i64,
     /// Earliest safe instant for the conflicting regimen.
     pub safe_from: String,
-    /// Educational message including the disclaimer.
+    /// Educational message including the disclaimer (English compatibility).
     pub message: String,
+    /// Stable localization key for the warning class.
+    pub message_code: String,
+    /// Structured parameters for localized client rendering.
+    pub params: serde_json::Value,
     /// Mandatory disclaimer.
     pub disclaimer: String,
 }
@@ -288,6 +292,17 @@ impl From<&InteractionWarning> for InteractionWarningDto {
             required_gap_minutes: warning.required_gap_minutes,
             safe_from: warning.safe_from.to_rfc3339(),
             message: warning.message.clone(),
+            message_code: "medication_absorption_conflict".to_owned(),
+            params: serde_json::json!({
+                "code": warning.code,
+                "fasted_regimen_id": warning.fasted_regimen_id,
+                "fasted_regimen_name": warning.fasted_regimen_name,
+                "conflicting_regimen_id": warning.conflicting_regimen_id,
+                "conflicting_regimen_name": warning.conflicting_regimen_name,
+                "conflicting_ingredients": warning.conflicting_ingredients,
+                "required_gap_minutes": warning.required_gap_minutes,
+                "safe_from": warning.safe_from.to_rfc3339(),
+            }),
             disclaimer: warning.disclaimer.clone(),
         }
     }
@@ -635,11 +650,61 @@ pub struct ListLabResultsResponse {
     pub results: Vec<LabResultDto>,
 }
 
-/// Response for `GET /api/v1/health/labs/summary`.
+/// Query for `GET /api/v1/health/labs/summary`.
+#[derive(Debug, Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct LabSummaryQuery {
+    /// Output format: `markdown` (default) or `json`.
+    pub format: Option<String>,
+    /// Response language: `ar` or `en` (falls back to Accept-Language).
+    pub lang: Option<String>,
+}
+
+/// `GET /api/v1/health/labs/summary` response.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct LabSummaryResponse {
-    /// Doctor-ready Markdown summary.
+    /// Requested output format (`markdown` | `json`).
+    pub format: String,
+    /// Response language (`en` | `ar`).
+    pub lang: String,
+    /// Doctor-ready Markdown summary (localized).
     pub markdown: String,
-    /// Mandatory disclaimer.
+    /// Mandatory disclaimer (localized, appears once in Markdown).
     pub disclaimer: String,
+    /// Structured patient descriptor.
+    pub patient: LabSummaryPatientDto,
+    /// Structured biomarker rows for client-side rendering.
+    pub biomarkers: Vec<LabSummaryBiomarkerDto>,
+}
+
+/// Patient descriptor embedded in the structured lab summary.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LabSummaryPatientDto {
+    /// Owner user id.
+    pub user_id: Uuid,
+    /// Optional patient display name (not stored by this endpoint).
+    pub name: Option<String>,
+}
+
+/// One structured biomarker row in the lab summary.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LabSummaryBiomarkerDto {
+    /// Normalized biomarker key.
+    pub biomarker_key: String,
+    /// Panel name.
+    pub panel_name: Option<String>,
+    /// Measured value.
+    pub value: Option<String>,
+    /// Unit label.
+    pub unit: Option<String>,
+    /// Lower reference bound.
+    pub ref_low: Option<String>,
+    /// Upper reference bound.
+    pub ref_high: Option<String>,
+    /// Test instant (RFC3339).
+    pub tested_at: Option<String>,
+    /// Next due date (`YYYY-MM-DD`).
+    pub next_due_date: Option<String>,
+    /// Optional notes.
+    pub notes: Option<String>,
 }

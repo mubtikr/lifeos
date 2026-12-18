@@ -9,15 +9,18 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::Json;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
+use lifeos_application::time_focus::laser::{BypassEventInput, DriftEventInput};
 
 use crate::account::{account_problem, account_unavailable};
 use crate::auth::AuthUser;
 use crate::problem::ProblemDetails;
 use crate::time_focus::dto::{
-    DistractionBlockerRequest, DistractionBlockerSettingsDto, DriftContextDto, LaserSessionDto,
-    LaserSessionsResponse, LaserStartRequest, LaserToggleResponse, PrayerAutoPauseSettingsDto,
-    PrayerLocationRequest, PrayerLocationResponse,
+    BypassEventDto, BypassEventListResponse, BypassEventRequest, BypassEventResponse,
+    BypassRangeQuery, BypassSummaryDto, DistractionBlockerRequest, DistractionBlockerSettingsDto,
+    DriftContextDto, DriftEventDto, DriftEventRequest, DriftEventResponse, DriftSettingsDto,
+    DriftSettingsUpdateRequest, LaserSessionDto, LaserSessionsResponse, LaserStartRequest,
+    LaserToggleResponse, PrayerAutoPauseSettingsDto, PrayerLocationRequest, PrayerLocationResponse,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
 use crate::time_focus::routes::idempotency_key;
@@ -43,7 +46,39 @@ pub fn laser_routes() -> axum::Router<AppState> {
             "/laser/settings/distraction-blocker",
             get(get_distraction_blocker).put(put_distraction_blocker),
         )
+        .route(
+            "/laser/bypass-events",
+            post(record_bypass_event).get(list_bypass_events),
+        )
+        .route("/laser/bypass-events/summary", get(bypass_summary))
+        .route("/laser/drift-events", post(record_drift_event))
+        .route(
+            "/laser/settings/drift",
+            get(get_drift_settings).put(put_drift_settings),
+        )
         .route("/laser/drift-context", get(drift_context))
+}
+
+fn parse_range_instant(
+    raw: Option<&str>,
+    field: &str,
+    instance: &str,
+) -> Result<Option<DateTime<Utc>>, Response> {
+    raw.map(|value| {
+        DateTime::parse_from_rfc3339(value.trim())
+            .map(|instant| instant.with_timezone(&Utc))
+            .map_err(|_| {
+                ProblemDetails::new(
+                    StatusCode::BAD_REQUEST,
+                    "Bad Request",
+                    format!("{field} must be an ISO-8601 instant"),
+                    instance.to_owned(),
+                    "invalid_request",
+                )
+                .into_response()
+            })
+    })
+    .transpose()
 }
 
 fn toggle_response(view: lifeos_application::time_focus::LaserToggleView) -> Response {
@@ -367,6 +402,7 @@ pub async fn put_prayer_auto_pause(
         (status = 200, body = PrayerLocationResponse),
         (status = 400, body = crate::problem::ProblemDetails),
         (status = 401, body = crate::problem::ProblemDetails),
+        (status = 403, description = "Location consent is disabled in prayer settings", body = crate::problem::ProblemDetails),
         (status = 503, body = crate::problem::ProblemDetails)
     )
 )]
@@ -380,6 +416,22 @@ pub async fn put_prayer_location(
     let Some(laser) = state.laser() else {
         return time_focus_unavailable(instance);
     };
+    // Location consent contract (T-API-04): when the user saved prayer
+    // settings with `location_consent = false`, coordinates must not be stored.
+    match laser.prayer_location_consent(user.user_id).await {
+        Ok(Some(false)) => {
+            return ProblemDetails::new(
+                StatusCode::FORBIDDEN,
+                "Forbidden",
+                "location consent is required before storing prayer coordinates",
+                instance,
+                "location_consent_required",
+            )
+            .into_response();
+        }
+        Ok(_) => {}
+        Err(error) => return time_focus_problem(&error, instance),
+    }
     match laser
         .set_prayer_location(
             user.user_id,
@@ -504,5 +556,268 @@ pub async fn put_distraction_blocker(
         )
             .into_response(),
         Err(error) => account_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/laser/bypass-events`: idempotent bypass-event persistence
+/// on `(user, client_event_id)` with active-session linking.
+#[utoipa::path(
+    post,
+    tag = "Time & Focus",
+    operation_id = "laser_bypass_event_create",
+    path = "/api/v1/laser/bypass-events",
+    security(("bearer" = [])),
+    request_body = BypassEventRequest,
+    responses(
+        (status = 201, body = BypassEventResponse),
+        (status = 200, description = "Idempotent replay of a previous event", body = BypassEventResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn record_bypass_event(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Json(request): Json<BypassEventRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    let input = BypassEventInput {
+        client_event_id: request.client_event_id,
+        channel: request.channel,
+        domain: request.domain,
+        statement: request.statement,
+        emergency_reason: request.emergency_reason,
+        occurred_at: request.occurred_at.unwrap_or_else(Utc::now),
+    };
+    match laser.record_bypass_event(user.user_id, input).await {
+        Ok(outcome) => {
+            let status = if outcome.persisted {
+                StatusCode::CREATED
+            } else {
+                StatusCode::OK
+            };
+            (
+                status,
+                Json(BypassEventResponse {
+                    event: BypassEventDto::from(&outcome.event),
+                    persisted: outcome.persisted,
+                }),
+            )
+                .into_response()
+        }
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/laser/bypass-events?from&to`: bypass events newest first.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "laser_bypass_events_list",
+    path = "/api/v1/laser/bypass-events",
+    security(("bearer" = [])),
+    params(BypassRangeQuery),
+    responses(
+        (status = 200, body = BypassEventListResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn list_bypass_events(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(query): Query<BypassRangeQuery>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    let from = match parse_range_instant(query.from.as_deref(), "from", &instance) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    let to = match parse_range_instant(query.to.as_deref(), "to", &instance) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    match laser.list_bypass_events(user.user_id, from, to).await {
+        Ok(events) => Json(BypassEventListResponse {
+            events: events.iter().map(BypassEventDto::from).collect(),
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/laser/bypass-events/summary?from&to`: aggregated counts.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "laser_bypass_events_summary",
+    path = "/api/v1/laser/bypass-events/summary",
+    security(("bearer" = [])),
+    params(BypassRangeQuery),
+    responses(
+        (status = 200, body = BypassSummaryDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn bypass_summary(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(query): Query<BypassRangeQuery>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    let from = match parse_range_instant(query.from.as_deref(), "from", &instance) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    let to = match parse_range_instant(query.to.as_deref(), "to", &instance) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    match laser.bypass_summary(user.user_id, from, to).await {
+        Ok(summary) => Json(BypassSummaryDto {
+            from: summary.from.to_rfc3339(),
+            to: summary.to.to_rfc3339(),
+            total: summary.total,
+            by_channel: summary.by_channel,
+            by_domain: summary.by_domain,
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/laser/drift-events`: idempotent drift-event persistence.
+#[utoipa::path(
+    post,
+    tag = "Time & Focus",
+    operation_id = "laser_drift_event_create",
+    path = "/api/v1/laser/drift-events",
+    security(("bearer" = [])),
+    request_body = DriftEventRequest,
+    responses(
+        (status = 201, body = DriftEventResponse),
+        (status = 200, description = "Idempotent replay of a previous event", body = DriftEventResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn record_drift_event(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Json(request): Json<DriftEventRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    let input = DriftEventInput {
+        client_event_id: request.client_event_id,
+        event_type: request.event_type,
+        domain: request.domain,
+        drift_minutes: request.drift_minutes,
+        occurred_at: request.occurred_at.unwrap_or_else(Utc::now),
+    };
+    match laser.record_drift_event(user.user_id, input).await {
+        Ok(outcome) => {
+            let status = if outcome.persisted {
+                StatusCode::CREATED
+            } else {
+                StatusCode::OK
+            };
+            (
+                status,
+                Json(DriftEventResponse {
+                    event: DriftEventDto::from(&outcome.event),
+                    persisted: outcome.persisted,
+                }),
+            )
+                .into_response()
+        }
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/laser/settings/drift`: stored Focus Shield settings.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "laser_drift_settings_get",
+    path = "/api/v1/laser/settings/drift",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = DriftSettingsDto),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_drift_settings(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    match laser.drift_settings(user.user_id).await {
+        Ok(settings) => Json(DriftSettingsDto::from(&settings)).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `PUT /api/v1/laser/settings/drift`: validates and upserts settings.
+#[utoipa::path(
+    put,
+    tag = "Time & Focus",
+    operation_id = "laser_drift_settings_put",
+    path = "/api/v1/laser/settings/drift",
+    security(("bearer" = [])),
+    request_body = DriftSettingsUpdateRequest,
+    responses(
+        (status = 200, body = DriftSettingsDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn put_drift_settings(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Json(request): Json<DriftSettingsUpdateRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    match laser
+        .set_drift_settings(
+            user.user_id,
+            request.enabled,
+            &request.sensitivity,
+            request.grace_minutes,
+        )
+        .await
+    {
+        Ok(settings) => Json(DriftSettingsDto::from(&settings)).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
     }
 }

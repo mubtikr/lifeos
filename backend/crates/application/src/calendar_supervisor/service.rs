@@ -1303,6 +1303,8 @@ mod tests {
                 is_calibrating: false,
                 subjective_score: None,
                 breakdown: None,
+                sleep_hours: None,
+                computed_at: Utc::now(),
             }))
         }
     }

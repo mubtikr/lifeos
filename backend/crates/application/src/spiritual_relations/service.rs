@@ -7,11 +7,13 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
+use chrono_tz::Tz;
+use lifeos_domain::prayer::CalculationMethod;
 use lifeos_domain::spiritual_relations::{
     bedtime_night, correlate_bedtime_with_fajr, evaluate_cadence, hawl_state, pair_observations,
-    zakat_due, zakat_rate, BedtimeFajrCorrelation, DayPrayerCounts, FloorStatus, PrayerLogStatus,
-    PrayerName, Relationship, RelationshipInteraction, Ring, TinyHabitPreset, ZakatableAssets,
-    TINY_HABIT_PRESETS,
+    zakat_due, zakat_rate, BedtimeFajrCorrelation, DayPrayerCounts, FloorStatus, PrayerLog,
+    PrayerLogStatus, PrayerName, Relationship, RelationshipInteraction, Ring, TinyHabitPreset,
+    ZakatableAssets, TINY_HABIT_PRESETS,
 };
 use rust_decimal::Decimal;
 use tokio::sync::Mutex;
@@ -19,10 +21,12 @@ use uuid::Uuid;
 
 use super::error::SpiritualError;
 use super::ports::{
-    NewInteraction, NewPrayerLog, NewRelationshipRecord, NoteCipher, PrayerLogInsertOutcome,
-    PrayerLogRepository, RelationshipInteractionRepository, RelationshipRecord,
+    InteractionInsertOutcome, NewInteraction, NewPrayerLog, NewRelationshipRecord, NoteCipher,
+    PrayerLogInsertOutcome, PrayerLogRepository, PrayerSettings, PrayerSettingsRepository,
+    PrayerSettingsUpdate, RelationshipInteractionRepository, RelationshipRecord,
     RelationshipRepository, SleepSamplePort, SpiritualRelationsEvent,
-    SpiritualRelationsEventPublisher, UpdateRelationshipRecord, ZakatSourcePort,
+    SpiritualRelationsEventPublisher, UpdateRelationshipRecord, ZakatProfile,
+    ZakatProfileRepository, ZakatSourcePort,
 };
 
 /// Scheduler page size for the daily Floor Guard scan.
@@ -96,23 +100,6 @@ pub struct PrayerSummaryEntry {
     pub last_logged_date: Option<NaiveDate>,
 }
 
-/// Range summary over `prayer_logs` (Horizon/War Room aggregate).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PrayerSummary {
-    /// First day of the window.
-    pub from: NaiveDate,
-    /// Last day of the window (inclusive).
-    pub to: NaiveDate,
-    /// Raw log rows returned in the range.
-    pub total_logs: usize,
-    /// Distinct performed `(day, prayer)` states (latest log per day wins).
-    pub performed: usize,
-    /// Distinct missed `(day, prayer)` states (latest log per day wins).
-    pub missed: usize,
-    /// Canonical-order per-prayer breakdown (all five prayers always present).
-    pub prayers: Vec<PrayerSummaryEntry>,
-}
-
 /// Non-judgmental prayer analytics payload: heat-strip counts + correlation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrayerAnalytics {
@@ -153,6 +140,74 @@ pub struct ZakatHawlReport {
     pub zakat_rate: Decimal,
 }
 
+/// One prayer slot in a day state: the stored log when present.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrayerDayEntry {
+    /// Which of the five prayers.
+    pub prayer_name: PrayerName,
+    /// The stored row for `(user, date, prayer_name)`, when logged.
+    pub log: Option<PrayerLog>,
+}
+
+/// Full day state of the five daily prayers for one local date.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrayerDayState {
+    /// The local calendar day.
+    pub date: NaiveDate,
+    /// All five prayers in canonical order.
+    pub prayers: Vec<PrayerDayEntry>,
+    /// Logged prayers that were performed (non-missed).
+    pub performed: u8,
+    /// Logged prayers that were missed.
+    pub missed: u8,
+    /// Prayers not logged yet today.
+    pub pending: u8,
+}
+
+/// Prayer summary over a bounded local date range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrayerSummary {
+    /// First day of the window.
+    pub from: NaiveDate,
+    /// Last day of the window (inclusive).
+    pub to: NaiveDate,
+    /// Raw log rows returned in the range.
+    pub total_logs: usize,
+    /// Distinct performed `(day, prayer)` states (latest log per day wins).
+    pub performed: usize,
+    /// Distinct missed `(day, prayer)` states (latest log per day wins).
+    pub missed: usize,
+    /// Canonical-order per-prayer breakdown (all five prayers always present).
+    pub prayers: Vec<PrayerSummaryEntry>,
+    /// Per-day states, oldest first.
+    pub days: Vec<PrayerDayState>,
+    /// Total performed logs in the range.
+    pub performed_total: u32,
+    /// Total missed logs in the range.
+    pub missed_total: u32,
+    /// Total unlogged slots in the range.
+    pub pending_total: u32,
+}
+
+/// Floor Guard status snapshot for one user (no events published).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FloorStatusReport {
+    /// Evaluation instant.
+    pub generated_at: DateTime<Utc>,
+    /// Floor-guarded ties evaluated.
+    pub guarded_count: usize,
+    /// Guarded ties currently breached.
+    pub breached_count: usize,
+    /// Guarded ties due soon.
+    pub due_soon_count: usize,
+    /// Guarded ties on ok cadence.
+    pub ok_count: usize,
+    /// Breached ties, most overdue first.
+    pub breached: Vec<FloorBreach>,
+    /// Ties approaching their cadence.
+    pub due_soon: Vec<FloorBreach>,
+}
+
 /// One breached tie included in a Floor Guard check outcome.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FloorBreach {
@@ -190,6 +245,8 @@ pub struct SpiritualRelationsService {
     zakat_source: Arc<dyn ZakatSourcePort>,
     sleep_samples: Arc<dyn SleepSamplePort>,
     events: Arc<dyn SpiritualRelationsEventPublisher>,
+    prayer_settings: Option<Arc<dyn PrayerSettingsRepository>>,
+    zakat_profile: Option<Arc<dyn ZakatProfileRepository>>,
     floor_state: Mutex<HashMap<Uuid, FloorStatus>>,
 }
 
@@ -213,8 +270,24 @@ impl SpiritualRelationsService {
             zakat_source,
             sleep_samples,
             events,
+            prayer_settings: None,
+            zakat_profile: None,
             floor_state: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// Attaches the persisted prayer-settings repository.
+    #[must_use]
+    pub fn with_prayer_settings(mut self, store: Arc<dyn PrayerSettingsRepository>) -> Self {
+        self.prayer_settings = Some(store);
+        self
+    }
+
+    /// Attaches the persisted Zakat-profile repository.
+    #[must_use]
+    pub fn with_zakat_profile(mut self, store: Arc<dyn ZakatProfileRepository>) -> Self {
+        self.zakat_profile = Some(store);
+        self
     }
 
     // ------------------------------------------------------------- Prayers
@@ -266,41 +339,79 @@ impl SpiritualRelationsService {
         self.prayer_logs.range(user_id, from, to).await
     }
 
-    /// Prayer-log range summary: latest state per `(date, prayer)` folded
-    /// into performed/missed counts per prayer plus totals. Validation shares
-    /// [`Self::prayer_range`] bounds (order + ≤366 days).
+    /// Deterministic per-day upsert (`PUT /spiritual/prayer-logs/{date}/{prayer}`):
+    /// one row per `(user, date, prayer_name)`; a second call updates `status`
+    /// in place.
+    pub async fn upsert_prayer(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        prayer_name: PrayerName,
+        status: PrayerLogStatus,
+    ) -> Result<PrayerLog, SpiritualError> {
+        self.prayer_logs
+            .upsert_for_date(user_id, date, prayer_name, status)
+            .await
+    }
+
+    /// Builds the five-prayer day state for `date` (latest log per prayer wins).
+    pub async fn prayer_day(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<PrayerDayState, SpiritualError> {
+        let logs = self.prayer_logs.range(user_id, date, date).await?;
+        let mut latest: BTreeMap<PrayerName, PrayerLog> = BTreeMap::new();
+        for log in logs {
+            latest.insert(log.prayer_name, log);
+        }
+        Ok(build_prayer_day(date, &latest))
+    }
+
+    /// Per-day and total prayer summary over `[from, to]`.
     pub async fn prayer_summary(
         &self,
         user_id: Uuid,
         from: NaiveDate,
         to: NaiveDate,
     ) -> Result<PrayerSummary, SpiritualError> {
-        let logs = self.prayer_range(user_id, from, to).await?;
+        if from > to {
+            return Err(SpiritualError::Validation(
+                "from must not be after to".to_owned(),
+            ));
+        }
+        if (to - from).num_days() > 366 {
+            return Err(SpiritualError::Validation(
+                "date range may span at most 366 days".to_owned(),
+            ));
+        }
+        let logs = self.prayer_logs.range(user_id, from, to).await?;
         let total_logs = logs.len();
         // Latest log per (date, prayer) wins; the repository orders by
         // created_at so later inserts overwrite earlier corrections.
-        let mut latest_by_day: BTreeMap<(NaiveDate, PrayerName), PrayerLogStatus> = BTreeMap::new();
-        for log in &logs {
-            latest_by_day.insert((log.date, log.prayer_name), log.status);
+        let mut latest_by_day: BTreeMap<(NaiveDate, PrayerName), PrayerLog> = BTreeMap::new();
+        for log in logs {
+            latest_by_day.insert((log.date, log.prayer_name), log);
         }
         let mut performed_by_prayer: BTreeMap<PrayerName, usize> = BTreeMap::new();
         let mut missed_by_prayer: BTreeMap<PrayerName, usize> = BTreeMap::new();
         let mut latest_status: BTreeMap<PrayerName, (NaiveDate, PrayerLogStatus)> = BTreeMap::new();
-        for ((date, prayer_name), status) in latest_by_day {
+        for ((date, prayer_name), log) in &latest_by_day {
+            let status = log.status;
             if status.is_performed() {
-                *performed_by_prayer.entry(prayer_name).or_insert(0) += 1;
+                *performed_by_prayer.entry(*prayer_name).or_insert(0) += 1;
             } else {
-                *missed_by_prayer.entry(prayer_name).or_insert(0) += 1;
+                *missed_by_prayer.entry(*prayer_name).or_insert(0) += 1;
             }
             latest_status
-                .entry(prayer_name)
+                .entry(*prayer_name)
                 .and_modify(|(latest_date, latest)| {
-                    if date >= *latest_date {
-                        *latest_date = date;
+                    if *date >= *latest_date {
+                        *latest_date = *date;
                         *latest = status;
                     }
                 })
-                .or_insert((date, status));
+                .or_insert((*date, status));
         }
         let prayers: Vec<PrayerSummaryEntry> = PrayerName::ALL
             .into_iter()
@@ -319,6 +430,28 @@ impl SpiritualRelationsService {
             .collect();
         let performed = prayers.iter().map(|entry| entry.performed).sum();
         let missed = prayers.iter().map(|entry| entry.missed).sum();
+
+        let mut days = Vec::new();
+        let mut performed_total = 0_u32;
+        let mut missed_total = 0_u32;
+        let mut pending_total = 0_u32;
+        let mut cursor = from;
+        while cursor <= to {
+            let day_logs: BTreeMap<PrayerName, PrayerLog> = latest_by_day
+                .iter()
+                .filter(|((date, _), _)| *date == cursor)
+                .map(|((_, name), log)| (*name, log.clone()))
+                .collect();
+            let day = build_prayer_day(cursor, &day_logs);
+            performed_total += u32::from(day.performed);
+            missed_total += u32::from(day.missed);
+            pending_total += u32::from(day.pending);
+            days.push(day);
+            let Some(next) = cursor.succ_opt() else {
+                break;
+            };
+            cursor = next;
+        }
         Ok(PrayerSummary {
             from,
             to,
@@ -326,9 +459,110 @@ impl SpiritualRelationsService {
             performed,
             missed,
             prayers,
+            days,
+            performed_total,
+            missed_total,
+            pending_total,
         })
     }
 
+    /// Reads the persisted prayer settings (`None` when never saved).
+    pub async fn prayer_settings(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<PrayerSettings>, SpiritualError> {
+        let store = self
+            .prayer_settings
+            .as_ref()
+            .ok_or(SpiritualError::Unavailable("prayer settings"))?;
+        store.get(user_id).await
+    }
+
+    /// Validates and persists the prayer settings; `location_consent` is
+    /// stored verbatim and gates location-based auto-pause updates.
+    pub async fn set_prayer_settings(
+        &self,
+        user_id: Uuid,
+        input: &PrayerSettingsUpdate,
+    ) -> Result<PrayerSettings, SpiritualError> {
+        let store = self
+            .prayer_settings
+            .as_ref()
+            .ok_or(SpiritualError::Unavailable("prayer settings"))?;
+        let timezone = input.timezone.trim();
+        if timezone.parse::<Tz>().is_err() {
+            return Err(SpiritualError::Validation(format!(
+                "timezone must be a valid IANA name, got: {timezone}"
+            )));
+        }
+        let method = input.method.trim();
+        if method.parse::<CalculationMethod>().is_err() {
+            return Err(SpiritualError::Validation(format!(
+                "unknown method: {method} (accepted: egyptian, isna, mwl, umm_al_qura)"
+            )));
+        }
+        if let Some(latitude) = input.latitude {
+            if !latitude.is_finite() || !(-90.0..=90.0).contains(&latitude) {
+                return Err(SpiritualError::Validation(
+                    "latitude must be in [-90, 90]".to_owned(),
+                ));
+            }
+        }
+        if let Some(longitude) = input.longitude {
+            if !longitude.is_finite() || !(-180.0..=180.0).contains(&longitude) {
+                return Err(SpiritualError::Validation(
+                    "longitude must be in [-180, 180]".to_owned(),
+                ));
+            }
+        }
+        let city = clean_label(input.city.as_deref(), "city", MAX_NAME_CHARS)?;
+        let country = clean_label(input.country.as_deref(), "country", MAX_NAME_CHARS)?;
+        store
+            .upsert(
+                user_id,
+                &PrayerSettingsUpdate {
+                    city,
+                    country,
+                    latitude: input.latitude,
+                    longitude: input.longitude,
+                    timezone: timezone.to_owned(),
+                    method: method.to_owned(),
+                    location_consent: input.location_consent,
+                },
+            )
+            .await
+    }
+
+    /// Reads the persisted Zakat profile (`None` when never saved).
+    pub async fn zakat_profile(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<ZakatProfile>, SpiritualError> {
+        let store = self
+            .zakat_profile
+            .as_ref()
+            .ok_or(SpiritualError::Unavailable("zakat profile"))?;
+        store.get(user_id).await
+    }
+
+    /// Validates and persists the Zakat profile (positive nisab enforced).
+    pub async fn set_zakat_profile(
+        &self,
+        user_id: Uuid,
+        anchor_date: NaiveDate,
+        nisab_egp: Decimal,
+    ) -> Result<ZakatProfile, SpiritualError> {
+        let store = self
+            .zakat_profile
+            .as_ref()
+            .ok_or(SpiritualError::Unavailable("zakat profile"))?;
+        if nisab_egp <= Decimal::ZERO {
+            return Err(SpiritualError::Validation(
+                "nisab_egp must be a positive decimal amount".to_owned(),
+            ));
+        }
+        store.upsert(user_id, anchor_date, nisab_egp).await
+    }
     /// Non-judgmental prayer analytics (Doc 02 §6.2-4): weekly consistency
     /// counts plus bedtime (> 01:00) vs missed Fajr rates over `days` ending at
     /// `today`.
@@ -574,12 +808,13 @@ impl SpiritualRelationsService {
 
     // -------------------------------------------------------- Interactions
 
-    /// Logs one 1-tap interaction and advances `last_contact_at`.
+    /// Logs one 1-tap interaction and advances `last_contact_at`. A replayed
+    /// `client_event_id` returns the stored row with `persisted = false`.
     pub async fn log_interaction(
         &self,
         user_id: Uuid,
         new: &NewInteraction,
-    ) -> Result<RelationshipInteraction, SpiritualError> {
+    ) -> Result<InteractionInsertOutcome, SpiritualError> {
         let summary = normalise_optional(new.summary.as_deref());
         if summary
             .as_ref()
@@ -589,11 +824,21 @@ impl SpiritualRelationsService {
                 "summary may be at most {MAX_NOTE_CHARS} characters"
             )));
         }
+        let client_event_id = match new.client_event_id.as_deref().map(str::trim) {
+            Some("") => None,
+            Some(text) if text.len() > 128 => {
+                return Err(SpiritualError::Validation(
+                    "client_event_id may be at most 128 characters".to_owned(),
+                ));
+            }
+            other => other.map(str::to_owned),
+        };
         let sanitized = NewInteraction {
             relationship_id: new.relationship_id,
             interaction_type: new.interaction_type,
             occurred_at: new.occurred_at,
             summary,
+            client_event_id,
         };
         self.interactions
             .insert_and_touch(user_id, &sanitized)
@@ -665,6 +910,64 @@ impl SpiritualRelationsService {
                 .await;
         }
         Ok(outcome)
+    }
+
+    /// Read-only Floor Guard snapshot for one user at `now`: breached and
+    /// due-soon guarded ties without publishing events or mutating state.
+    pub async fn floor_status(
+        &self,
+        user_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<FloorStatusReport, SpiritualError> {
+        let records = self.relationships.list(user_id).await?;
+        let mut report = FloorStatusReport {
+            generated_at: now,
+            guarded_count: 0,
+            breached_count: 0,
+            due_soon_count: 0,
+            ok_count: 0,
+            breached: Vec::new(),
+            due_soon: Vec::new(),
+        };
+        for record in records
+            .into_iter()
+            .filter(|record| record.ring.is_floor_guarded())
+        {
+            let evaluation = evaluate_cadence(record.cadence_days, record.last_contact_at, now);
+            report.guarded_count += 1;
+            match evaluation.status {
+                FloorStatus::Breached => {
+                    report.breached_count += 1;
+                    report.breached.push(FloorBreach {
+                        relationship_id: record.id,
+                        name: record.name,
+                        ring: record.ring,
+                        cadence_days: record.cadence_days,
+                        days_overdue: evaluation.days_overdue,
+                        last_contact_at: record.last_contact_at,
+                    });
+                }
+                FloorStatus::DueSoon => {
+                    report.due_soon_count += 1;
+                    report.due_soon.push(FloorBreach {
+                        relationship_id: record.id,
+                        name: record.name,
+                        ring: record.ring,
+                        cadence_days: record.cadence_days,
+                        days_overdue: evaluation.days_overdue,
+                        last_contact_at: record.last_contact_at,
+                    });
+                }
+                FloorStatus::Ok => report.ok_count += 1,
+            }
+        }
+        report
+            .breached
+            .sort_by_key(|entry| std::cmp::Reverse(entry.days_overdue));
+        report
+            .due_soon
+            .sort_by_key(|entry| std::cmp::Reverse(entry.days_overdue));
+        Ok(report)
     }
 
     async fn evaluate_guarded(
@@ -749,6 +1052,81 @@ impl SpiritualRelationsService {
             zakat_rate: zakat_rate(),
         })
     }
+
+    /// Zakat Lunar Hawl report resolving missing inputs from the saved
+    /// profile: explicit request values win, saved profile fills the rest.
+    pub async fn zakat_hawl_resolved(
+        &self,
+        user_id: Uuid,
+        anchor_date: Option<NaiveDate>,
+        nisab_egp: Option<Decimal>,
+        today: NaiveDate,
+    ) -> Result<ZakatHawlReport, SpiritualError> {
+        let (anchor_date, nisab_egp) = match (anchor_date, nisab_egp) {
+            (Some(anchor), Some(nisab)) => (anchor, nisab),
+            (anchor, nisab) => {
+                let profile = match &self.zakat_profile {
+                    Some(store) => store.get(user_id).await?,
+                    None => None,
+                };
+                let Some(profile) = profile else {
+                    return Err(SpiritualError::Validation(
+                        "anchor_date and nisab_egp are required when no zakat profile is saved"
+                            .to_owned(),
+                    ));
+                };
+                (
+                    anchor.unwrap_or(profile.anchor_date),
+                    nisab.unwrap_or(profile.nisab_egp),
+                )
+            }
+        };
+        self.zakat_hawl(user_id, anchor_date, nisab_egp, today)
+            .await
+    }
+}
+
+fn build_prayer_day(date: NaiveDate, latest: &BTreeMap<PrayerName, PrayerLog>) -> PrayerDayState {
+    let mut performed = 0_u8;
+    let mut missed = 0_u8;
+    let mut prayers = Vec::with_capacity(PrayerName::ALL.len());
+    for prayer_name in PrayerName::ALL {
+        let log = latest.get(&prayer_name).cloned();
+        if let Some(entry) = &log {
+            if entry.status.is_performed() {
+                performed += 1;
+            } else {
+                missed += 1;
+            }
+        }
+        prayers.push(PrayerDayEntry { prayer_name, log });
+    }
+    let pending = u8::try_from(PrayerName::ALL.len())
+        .unwrap_or(u8::MAX)
+        .saturating_sub(performed.saturating_add(missed));
+    PrayerDayState {
+        date,
+        prayers,
+        performed,
+        missed,
+        pending,
+    }
+}
+
+fn clean_label(
+    raw: Option<&str>,
+    field: &str,
+    max_chars: usize,
+) -> Result<Option<String>, SpiritualError> {
+    let Some(text) = raw.map(str::trim).filter(|text| !text.is_empty()) else {
+        return Ok(None);
+    };
+    if text.chars().count() > max_chars {
+        return Err(SpiritualError::Validation(format!(
+            "{field} may be at most {max_chars} characters"
+        )));
+    }
+    Ok(Some(text.to_owned()))
 }
 
 fn status_rank(status: FloorStatus) -> u8 {

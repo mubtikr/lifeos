@@ -2,7 +2,7 @@
 //! (TASK-304A; Doc 03 §3.4, Doc 07 §3.1).
 
 use axum::extract::{OriginalUri, Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -15,18 +15,20 @@ use lifeos_domain::health_habits::{
     FoodRule, RegimenLogStatus, RegimenType, TimingAnchor, EDUCATIONAL_DISCLAIMER,
 };
 use rust_decimal::Decimal;
+use std::fmt::Write as _;
 use std::str::FromStr;
 use uuid::Uuid;
 
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
+use crate::health_habits::dto::Language;
 use crate::health_habits::error::{health_problem, health_unavailable};
 use crate::health_habits::regimen_dto::{
     CreateLabResultRequest, CreateRegimenRequest, DayStackResponse, LabListQuery, LabResultDto,
-    LabSummaryResponse, ListLabResultsResponse, LogDoseRequest, LogDoseResponse,
-    RamadanModeRequest, RamadanModeResponse, RegimenDto, RegimenListQuery, RegimenLogDto,
-    RegimenMutationResponse, RestockRequest, StackDateQuery, UpdateLabResultRequest,
-    UpdateRegimenRequest,
+    LabSummaryBiomarkerDto, LabSummaryPatientDto, LabSummaryQuery, LabSummaryResponse,
+    ListLabResultsResponse, LogDoseRequest, LogDoseResponse, RamadanModeRequest,
+    RamadanModeResponse, RegimenDto, RegimenListQuery, RegimenLogDto, RegimenMutationResponse,
+    RestockRequest, StackDateQuery, UpdateLabResultRequest, UpdateRegimenRequest,
 };
 use crate::AppState;
 
@@ -744,8 +746,10 @@ pub async fn list_lab_results(
     operation_id = "get_lab_summary",
     path = "/api/v1/health/labs/summary",
     security(("bearer" = [])),
+    params(LabSummaryQuery),
     responses(
         (status = 200, body = LabSummaryResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
         (status = 401, body = crate::problem::ProblemDetails)
     )
 )]
@@ -753,19 +757,202 @@ pub async fn lab_summary(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
     user: AuthUser,
+    headers: HeaderMap,
+    Query(query): Query<LabSummaryQuery>,
 ) -> Response {
     let instance = uri.path().to_owned();
     let Some(service) = state.regimens() else {
         return health_unavailable(instance);
     };
-    match service.lab_summary_markdown(user.user_id).await {
-        Ok(markdown) => Json(LabSummaryResponse {
-            markdown,
-            disclaimer: EDUCATIONAL_DISCLAIMER.to_owned(),
-        })
-        .into_response(),
+    let format = match query.format.as_deref().map_or("markdown", str::trim) {
+        "" | "markdown" | "md" => "markdown",
+        "json" => "json",
+        other => {
+            return health_problem(
+                &HealthError::Validation(format!(
+                    "unknown format: {other} (accepted: markdown, json)"
+                )),
+                instance,
+            );
+        }
+    };
+    let header_lang = headers
+        .get("accept-language")
+        .and_then(|value| value.to_str().ok());
+    let lang = Language::parse(query.lang.as_deref().or(header_lang));
+    match service.list_lab_results(user.user_id, None, None).await {
+        Ok(results) => {
+            let (markdown, disclaimer, patient) = render_lab_summary(user.user_id, &results, lang);
+            Json(LabSummaryResponse {
+                format: format.to_owned(),
+                lang: if lang == Language::Ar { "ar" } else { "en" }.to_owned(),
+                markdown,
+                disclaimer,
+                patient,
+                biomarkers: results.iter().map(summary_biomarker).collect(),
+            })
+            .into_response()
+        }
         Err(error) => health_problem(&error, instance),
     }
+}
+
+const ARABIC_DISCLAIMER: &str =
+    "هذا الملخص لأغراض تعليمية فقط ولا يُعد نصيحة طبية؛ راجع الطبيب دائمًا قبل أي تغيير في الجرعات.";
+
+fn summary_biomarker(result: &lifeos_domain::health_habits::LabResult) -> LabSummaryBiomarkerDto {
+    let dto = LabResultDto::from(result);
+    LabSummaryBiomarkerDto {
+        biomarker_key: dto.biomarker_key,
+        panel_name: dto.panel_name,
+        value: dto.value,
+        unit: dto.unit,
+        ref_low: dto.ref_low,
+        ref_high: dto.ref_high,
+        tested_at: dto.tested_at,
+        next_due_date: dto.next_due_date,
+        notes: dto.notes,
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+fn render_lab_summary(
+    user_id: Uuid,
+    results: &[lifeos_domain::health_habits::LabResult],
+    lang: Language,
+) -> (String, String, LabSummaryPatientDto) {
+    let disclaimer = if lang == Language::Ar {
+        ARABIC_DISCLAIMER.to_owned()
+    } else {
+        EDUCATIONAL_DISCLAIMER.to_owned()
+    };
+    let mut out = String::new();
+    if lang == Language::Ar {
+        out.push_str("# ملخص نتائج التحاليل — نسخة للطبيب\n\n");
+        if results.is_empty() {
+            out.push_str("لا توجد نتائج تحاليل مسجلة بعد.\n\n");
+        } else {
+            out.push_str(
+                "| المؤشر | اللوحة | القيمة | الوحدة | المرجع | تاريخ التحليل | الفحص القادم |\n",
+            );
+            out.push_str("| --- | --- | --- | --- | --- | --- | --- |\n");
+            for result in results {
+                let value = result
+                    .value
+                    .map_or_else(|| "—".to_owned(), |value| value.normalize().to_string());
+                let reference = match (result.ref_low, result.ref_high) {
+                    (Some(low), Some(high)) => {
+                        format!("{} – {}", low.normalize(), high.normalize())
+                    }
+                    (Some(low), None) => format!(">= {}", low.normalize()),
+                    (None, Some(high)) => format!("<= {}", high.normalize()),
+                    (None, None) => "—".to_owned(),
+                };
+                let tested = result.tested_at.map_or_else(
+                    || "—".to_owned(),
+                    |instant| instant.date_naive().to_string(),
+                );
+                let due = result
+                    .next_due_date
+                    .map_or_else(|| "—".to_owned(), |date| date.to_string());
+                let _ = writeln!(
+                    out,
+                    "| {} | {} | {} | {} | {} | {} | {} |",
+                    result.biomarker_key.replace('|', "\\|"),
+                    result
+                        .panel_name
+                        .as_deref()
+                        .unwrap_or("—")
+                        .replace('|', "\\|"),
+                    value,
+                    result.unit.as_deref().unwrap_or("—").replace('|', "\\|"),
+                    reference,
+                    tested,
+                    due,
+                );
+            }
+            out.push('\n');
+            for result in results.iter().filter(|result| result.notes.is_some()) {
+                let note = result
+                    .notes
+                    .as_deref()
+                    .unwrap_or_default()
+                    .replace(['\n', '\r'], " ");
+                let _ = writeln!(
+                    out,
+                    "- **{}**: {note}",
+                    result.biomarker_key.replace('|', "\\|")
+                );
+            }
+            out.push('\n');
+        }
+    } else {
+        out.push_str("# Lab Results — Doctor Summary\n\n");
+        if results.is_empty() {
+            out.push_str("No lab results recorded yet.\n\n");
+        } else {
+            out.push_str("| Biomarker | Panel | Value | Unit | Reference | Tested | Next due |\n");
+            out.push_str("| --- | --- | --- | --- | --- | --- | --- |\n");
+            for result in results {
+                let value = result
+                    .value
+                    .map_or_else(|| "—".to_owned(), |value| value.normalize().to_string());
+                let reference = match (result.ref_low, result.ref_high) {
+                    (Some(low), Some(high)) => {
+                        format!("{} – {}", low.normalize(), high.normalize())
+                    }
+                    (Some(low), None) => format!(">= {}", low.normalize()),
+                    (None, Some(high)) => format!("<= {}", high.normalize()),
+                    (None, None) => "—".to_owned(),
+                };
+                let tested = result.tested_at.map_or_else(
+                    || "—".to_owned(),
+                    |instant| instant.date_naive().to_string(),
+                );
+                let due = result
+                    .next_due_date
+                    .map_or_else(|| "—".to_owned(), |date| date.to_string());
+                let _ = writeln!(
+                    out,
+                    "| {} | {} | {} | {} | {} | {} | {} |",
+                    result.biomarker_key.replace('|', "\\|"),
+                    result
+                        .panel_name
+                        .as_deref()
+                        .unwrap_or("—")
+                        .replace('|', "\\|"),
+                    value,
+                    result.unit.as_deref().unwrap_or("—").replace('|', "\\|"),
+                    reference,
+                    tested,
+                    due,
+                );
+            }
+            out.push('\n');
+            for result in results.iter().filter(|result| result.notes.is_some()) {
+                let note = result
+                    .notes
+                    .as_deref()
+                    .unwrap_or_default()
+                    .replace(['\n', '\r'], " ");
+                let _ = writeln!(
+                    out,
+                    "- **{}**: {note}",
+                    result.biomarker_key.replace('|', "\\|")
+                );
+            }
+            out.push('\n');
+        }
+    }
+    let _ = writeln!(out, "> {disclaimer}");
+    (
+        out,
+        disclaimer,
+        LabSummaryPatientDto {
+            user_id,
+            name: None,
+        },
+    )
 }
 
 /// `DELETE /api/v1/health/regimens/{regimen_id}/logs/{log_id}`: adherence

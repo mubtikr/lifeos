@@ -182,6 +182,8 @@ fn stored_readiness(score: Option<i16>) -> StoredDailyReadiness {
         is_calibrating: false,
         subjective_score: Some(3),
         breakdown: None,
+        sleep_hours: None,
+        computed_at: Utc::now(),
     }
 }
 

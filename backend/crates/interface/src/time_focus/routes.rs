@@ -15,8 +15,9 @@ use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::problem::ProblemDetails;
 use crate::time_focus::dto::{
-    AnchorResponse, FilmstripResponse, HighlightDto, HighlightRangeResponse, HighlightResponse,
-    LockHighlightRequest, PhotoUploadRequest, PhotoUploadResponse, TodayHighlightResponse,
+    AnchorDayResponse, AnchorResponse, FilmstripResponse, HighlightDayResponse, HighlightDto,
+    HighlightRangeResponse, HighlightResponse, LockHighlightRequest, MemoryAnchorDto,
+    PhotoDownloadResponse, PhotoUploadRequest, PhotoUploadResponse, UpdateAnchorRequest,
     UpdateHighlightRequest, UpsertAnchorRequest,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
@@ -27,13 +28,369 @@ pub fn time_focus_routes() -> axum::Router<AppState> {
     axum::Router::new()
         .route(
             "/highlights/today",
-            get(get_highlight)
+            get(get_highlight_today)
                 .post(lock_highlight)
                 .patch(update_highlight),
         )
         .route("/highlights/range", get(highlight_range))
         .route("/memory-anchors", post(upsert_anchor).get(list_anchors))
         .route("/memory-anchors/photo-upload", post(photo_upload))
+        .route("/memory-anchors/today", get(get_anchor_today))
+        .route(
+            "/memory-anchors/{anchor_id}",
+            get(get_anchor).patch(update_anchor).delete(delete_anchor),
+        )
+        .route(
+            "/memory-anchors/{anchor_id}/photo",
+            get(download_anchor_photo),
+        )
+}
+
+fn parse_query_date(
+    params: &BTreeMap<String, String>,
+    field: &str,
+    instance: &str,
+) -> Result<Option<NaiveDate>, Response> {
+    match params.get(field) {
+        Some(raw) => raw.parse::<NaiveDate>().map(Some).map_err(|_| {
+            ProblemDetails::new(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                format!("{field} must be YYYY-MM-DD"),
+                instance.to_owned(),
+                "invalid_request",
+            )
+            .into_response()
+        }),
+        None => Ok(None),
+    }
+}
+
+fn parse_path_uuid(raw: &str, field: &str, instance: &str) -> Result<uuid::Uuid, Response> {
+    uuid::Uuid::parse_str(raw.trim()).map_err(|_| {
+        ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            format!("{field} must be a UUID"),
+            instance.to_owned(),
+            "invalid_request",
+        )
+        .into_response()
+    })
+}
+
+/// `GET /api/v1/highlights/today?date=`: the day's Highlight, when locked.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "highlights_get_today",
+    path = "/api/v1/highlights/today",
+    security(("bearer" = [])),
+    params(
+        ("date" = Option<String>, Query, description = "Day YYYY-MM-DD; defaults to today in the user's timezone")
+    ),
+    responses(
+        (status = 200, body = HighlightDayResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_highlight_today(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let date = match parse_query_date(&params, "date", &instance) {
+        Ok(date) => date,
+        Err(response) => return response,
+    };
+    match time_focus.highlight_day(user.user_id, date).await {
+        Ok((date, highlight)) => Json(HighlightDayResponse {
+            date,
+            highlight: highlight.map(HighlightDto::from),
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/highlights/range?from&to`: Highlights in a bounded range.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "highlights_range",
+    path = "/api/v1/highlights/range",
+    security(("bearer" = [])),
+    params(
+        ("from" = String, Query, description = "Inclusive start day YYYY-MM-DD"),
+        ("to" = String, Query, description = "Inclusive end day YYYY-MM-DD")
+    ),
+    responses(
+        (status = 200, body = HighlightRangeResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn highlight_range(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let Some(from) = params.get("from") else {
+        return ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "from is required (YYYY-MM-DD)",
+            instance,
+            "invalid_request",
+        )
+        .into_response();
+    };
+    let Some(to) = params.get("to") else {
+        return ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "to is required (YYYY-MM-DD)",
+            instance,
+            "invalid_request",
+        )
+        .into_response();
+    };
+    let Ok(from) = from.parse::<NaiveDate>() else {
+        return ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "from must be YYYY-MM-DD",
+            instance,
+            "invalid_request",
+        )
+        .into_response();
+    };
+    let Ok(to) = to.parse::<NaiveDate>() else {
+        return ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "to must be YYYY-MM-DD",
+            instance,
+            "invalid_request",
+        )
+        .into_response();
+    };
+    match time_focus.highlights_in_range(user.user_id, from, to).await {
+        Ok(highlights) => Json(HighlightRangeResponse {
+            from,
+            to,
+            highlights: highlights.into_iter().map(HighlightDto::from).collect(),
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/memory-anchors/today?date=`: the day's Memory Anchor.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "memory_anchors_today",
+    path = "/api/v1/memory-anchors/today",
+    security(("bearer" = [])),
+    params(
+        ("date" = Option<String>, Query, description = "Day YYYY-MM-DD; defaults to today in the user's timezone")
+    ),
+    responses(
+        (status = 200, body = AnchorDayResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_anchor_today(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let date = match parse_query_date(&params, "date", &instance) {
+        Ok(date) => date,
+        Err(response) => return response,
+    };
+    match time_focus.anchor_day(user.user_id, date).await {
+        Ok((date, anchor)) => Json(AnchorDayResponse {
+            date,
+            anchor: anchor.map(MemoryAnchorDto::from),
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/memory-anchors/{anchor_id}`: one owned Memory Anchor.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "memory_anchors_get",
+    path = "/api/v1/memory-anchors/{anchor_id}",
+    security(("bearer" = [])),
+    params(("anchor_id" = Uuid, Path, description = "Memory Anchor UUID")),
+    responses(
+        (status = 200, body = MemoryAnchorDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_anchor(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    axum::extract::Path(anchor_id): axum::extract::Path<String>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let anchor_id = match parse_path_uuid(&anchor_id, "anchor_id", &instance) {
+        Ok(id) => id,
+        Err(response) => return response,
+    };
+    match time_focus.get_anchor(user.user_id, anchor_id).await {
+        Ok(anchor) => Json(MemoryAnchorDto::from(anchor)).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `PATCH /api/v1/memory-anchors/{anchor_id}`: replace anchor content.
+#[utoipa::path(
+    patch,
+    tag = "Time & Focus",
+    operation_id = "memory_anchors_update",
+    path = "/api/v1/memory-anchors/{anchor_id}",
+    security(("bearer" = [])),
+    params(("anchor_id" = Uuid, Path, description = "Memory Anchor UUID")),
+    request_body = UpdateAnchorRequest,
+    responses(
+        (status = 200, body = MemoryAnchorDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn update_anchor(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    axum::extract::Path(anchor_id): axum::extract::Path<String>,
+    ApiJson(body): ApiJson<UpdateAnchorRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let anchor_id = match parse_path_uuid(&anchor_id, "anchor_id", &instance) {
+        Ok(id) => id,
+        Err(response) => return response,
+    };
+    match time_focus
+        .update_anchor(user.user_id, anchor_id, body.into_command())
+        .await
+    {
+        Ok(anchor) => Json(MemoryAnchorDto::from(anchor)).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `DELETE /api/v1/memory-anchors/{anchor_id}`: delete one owned anchor.
+#[utoipa::path(
+    delete,
+    tag = "Time & Focus",
+    operation_id = "memory_anchors_delete",
+    path = "/api/v1/memory-anchors/{anchor_id}",
+    security(("bearer" = [])),
+    params(("anchor_id" = Uuid, Path, description = "Memory Anchor UUID")),
+    responses(
+        (status = 204),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn delete_anchor(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    axum::extract::Path(anchor_id): axum::extract::Path<String>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let anchor_id = match parse_path_uuid(&anchor_id, "anchor_id", &instance) {
+        Ok(id) => id,
+        Err(response) => return response,
+    };
+    match time_focus.delete_anchor(user.user_id, anchor_id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/memory-anchors/{anchor_id}/photo`: signed `GET` URL for the
+/// stored photo (short-lived, direct-to-storage).
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "memory_anchors_photo_download",
+    path = "/api/v1/memory-anchors/{anchor_id}/photo",
+    security(("bearer" = [])),
+    params(("anchor_id" = Uuid, Path, description = "Memory Anchor UUID")),
+    responses(
+        (status = 200, body = PhotoDownloadResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn download_anchor_photo(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    axum::extract::Path(anchor_id): axum::extract::Path<String>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let anchor_id = match parse_path_uuid(&anchor_id, "anchor_id", &instance) {
+        Ok(id) => id,
+        Err(response) => return response,
+    };
+    match time_focus
+        .anchor_photo_download(user.user_id, anchor_id)
+        .await
+    {
+        Ok(download) => Json(PhotoDownloadResponse::from(download)).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
 }
 
 /// Reads the mandatory `X-Device-Id` header (Doc 07 §3.1-3) or answers
@@ -74,119 +431,6 @@ pub(crate) fn idempotency_key(headers: &HeaderMap, instance: &str) -> Result<Str
             )
             .into_response()
         })
-}
-
-/// `GET /api/v1/highlights/today?date=YYYY-MM-DD`: the day's Highlight, when
-/// one has been locked. Defaults to today in the user's timezone.
-#[utoipa::path(
-    get,
-    tag = "Time & Focus",
-    operation_id = "highlights_get_today",
-    path = "/api/v1/highlights/today",
-    security(("bearer" = [])),
-    params(
-        ("date" = Option<String>, Query, description = "Calendar day (YYYY-MM-DD); defaults to today in the user's timezone")
-    ),
-    responses(
-        (status = 200, body = TodayHighlightResponse),
-        (status = 400, body = crate::problem::ProblemDetails),
-        (status = 401, body = crate::problem::ProblemDetails),
-        (status = 503, body = crate::problem::ProblemDetails)
-    )
-)]
-pub async fn get_highlight(
-    State(state): State<AppState>,
-    OriginalUri(uri): OriginalUri,
-    user: AuthUser,
-    Query(params): Query<BTreeMap<String, String>>,
-) -> Response {
-    let instance = uri.path().to_owned();
-    let Some(time_focus) = state.time_focus() else {
-        return time_focus_unavailable(instance);
-    };
-    let date = match parse_optional_date(&params, &instance) {
-        Ok(date) => date,
-        Err(response) => return response,
-    };
-    match time_focus.highlight(user.user_id, date).await {
-        Ok(highlight) => Json(TodayHighlightResponse {
-            highlight: highlight.map(HighlightDto::from),
-        })
-        .into_response(),
-        Err(error) => time_focus_problem(&error, instance),
-    }
-}
-
-/// `GET /api/v1/highlights/range?from=YYYY-MM-DD&to=YYYY-MM-DD`: Highlights in
-/// an inclusive date range (at most 366 days).
-#[utoipa::path(
-    get,
-    tag = "Time & Focus",
-    operation_id = "highlights_range",
-    path = "/api/v1/highlights/range",
-    security(("bearer" = [])),
-    params(
-        ("from" = String, Query, description = "Inclusive start day (YYYY-MM-DD)"),
-        ("to" = String, Query, description = "Inclusive end day (YYYY-MM-DD)")
-    ),
-    responses(
-        (status = 200, body = HighlightRangeResponse),
-        (status = 400, body = crate::problem::ProblemDetails),
-        (status = 401, body = crate::problem::ProblemDetails),
-        (status = 503, body = crate::problem::ProblemDetails)
-    )
-)]
-pub async fn highlight_range(
-    State(state): State<AppState>,
-    OriginalUri(uri): OriginalUri,
-    user: AuthUser,
-    Query(params): Query<BTreeMap<String, String>>,
-) -> Response {
-    let instance = uri.path().to_owned();
-    let Some(time_focus) = state.time_focus() else {
-        return time_focus_unavailable(instance);
-    };
-    let from = match params.get("from").map(|raw| raw.parse::<NaiveDate>()) {
-        Some(Ok(date)) => date,
-        _ => return invalid_query(&instance, "from must be a YYYY-MM-DD date"),
-    };
-    let to = match params.get("to").map(|raw| raw.parse::<NaiveDate>()) {
-        Some(Ok(date)) => date,
-        _ => return invalid_query(&instance, "to must be a YYYY-MM-DD date"),
-    };
-    match time_focus.highlight_range(user.user_id, from, to).await {
-        Ok(highlights) => Json(HighlightRangeResponse {
-            from,
-            to,
-            highlights: highlights.into_iter().map(HighlightDto::from).collect(),
-        })
-        .into_response(),
-        Err(error) => time_focus_problem(&error, instance),
-    }
-}
-
-fn invalid_query(instance: &str, detail: &str) -> Response {
-    ProblemDetails::new(
-        StatusCode::BAD_REQUEST,
-        "Bad Request",
-        detail,
-        instance.to_owned(),
-        "invalid_request",
-    )
-    .into_response()
-}
-
-fn parse_optional_date(
-    params: &BTreeMap<String, String>,
-    instance: &str,
-) -> Result<Option<NaiveDate>, Response> {
-    match params.get("date") {
-        Some(raw) => raw
-            .parse::<NaiveDate>()
-            .map(Some)
-            .map_err(|_| invalid_query(instance, "date must be YYYY-MM-DD")),
-        None => Ok(None),
-    }
 }
 
 /// `POST /api/v1/highlights/today`: locks (or re-locks) the day's single

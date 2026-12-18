@@ -17,10 +17,12 @@ pub use laser::{
     MAX_SESSION_RANGE_DAYS, PRAYER_AUTO_PAUSE_MAX_MINUTES,
 };
 pub use ports::{
-    DriftContext, DuePrayerPause, FocusSummary, HighlightRecord, HighlightUpdate,
-    LaserSessionRecord, LaserStore, LaserSyncBroadcaster, LaserSyncStore, MemoryAnchorRecord,
-    PhotoUploadSigner, PrayerPauseCandidate, SignedUpload, TelemetryBlockRecord,
-    TelemetryInsertOutcome, TelemetryStore, TimeFocusEventPublisher, TimeFocusStore,
+    BypassEventOutcome, BypassEventRecord, BypassSummary, DriftContext, DriftEventOutcome,
+    DriftEventRecord, DriftSettings, DuePrayerPause, FocusSummary, HighlightRecord,
+    HighlightUpdate, LaserSessionRecord, LaserStore, LaserSyncBroadcaster, LaserSyncStore,
+    MemoryAnchorRecord, NewBypassEvent, NewDriftEvent, PhotoUploadSigner, PrayerPauseCandidate,
+    SignedDownload, SignedUpload, TelemetryBlockRecord, TelemetryInsertOutcome, TelemetryStore,
+    TimeFocusEventPublisher, TimeFocusStore,
 };
 pub use service::{
     Filmstrip, FilmstripSlot, LockHighlightCommand, PhotoUpload, PhotoUploadCommand,

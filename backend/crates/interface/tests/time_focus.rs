@@ -16,7 +16,7 @@ use lifeos_application::auth::{
     AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
     TokenIssuer,
 };
-use lifeos_application::time_focus::ports::{PhotoUploadSigner, SignedUpload};
+use lifeos_application::time_focus::ports::{PhotoUploadSigner, SignedDownload, SignedUpload};
 use lifeos_application::time_focus::{TimeFocusError, TimeFocusService};
 use lifeos_infrastructure::auth::{Argon2Hasher, Ed25519Issuer, PgAuthStore};
 use lifeos_infrastructure::time_focus::{PgTimeFocusStore, TracingTimeFocusEventPublisher};
@@ -116,6 +116,17 @@ impl PhotoUploadSigner for TestSigner {
     ) -> Result<SignedUpload, TimeFocusError> {
         Ok(SignedUpload {
             upload_url: format!("https://r2.example/{photo_key}?type={content_type}"),
+            expires_at: chrono::Utc::now() + chrono::Duration::from_std(expires_in).unwrap(),
+        })
+    }
+
+    fn sign_get(
+        &self,
+        photo_key: &str,
+        expires_in: Duration,
+    ) -> Result<SignedDownload, TimeFocusError> {
+        Ok(SignedDownload {
+            download_url: format!("https://r2.example/{photo_key}?signed=get"),
             expires_at: chrono::Utc::now() + chrono::Duration::from_std(expires_in).unwrap(),
         })
     }
@@ -652,4 +663,199 @@ async fn photo_upload_returns_presigned_put_and_degrades_without_a_signer() {
     .await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
     assert_problem(&headers, &body, "not_configured");
+}
+
+#[tokio::test]
+async fn highlights_range_and_anchor_detail_update_delete_and_photo_flow() {
+    let (_container, url) = start_pg().await;
+    let pool = connect(&url).await;
+    apply_up_migrations(&pool).await;
+    let app = app(&pool, true);
+    let token = register(&app, "highlights-anchors@lifeos.local").await;
+    let foreign = register(&app, "highlights-anchors-other@lifeos.local").await;
+
+    // Lock today's Highlight, then read it back by day and range.
+    let locked = lock_highlight(&app, &token, "lock-range").await;
+    let highlight_id = locked["highlight"]["id"].as_str().unwrap().to_owned();
+    let day = locked["highlight"]["date"].as_str().unwrap().to_owned();
+    let (status, _, today) = send(&app, read("/api/v1/highlights/today", &token)).await;
+    assert_eq!(status, StatusCode::OK, "highlight day: {today}");
+    assert_eq!(today["date"], day);
+    assert_eq!(today["highlight"]["id"], highlight_id);
+
+    let (status, _, range) = send(
+        &app,
+        read(
+            &format!("/api/v1/highlights/range?from={day}&to={day}"),
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "highlight range: {range}");
+    assert_eq!(range["from"], day);
+    assert_eq!(range["to"], day);
+    assert_eq!(range["highlights"].as_array().unwrap().len(), 1);
+    assert_eq!(range["highlights"][0]["id"], highlight_id);
+
+    // Invalid date formats and inverted ranges are rejected.
+    let (status, headers, body) = send(
+        &app,
+        read(
+            "/api/v1/highlights/range?from=2026-12-20&to=2026-12-10",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "inverted range: {body}");
+    assert_problem(&headers, &body, "invalid_request");
+    let (status, _, body) = send(
+        &app,
+        read(
+            "/api/v1/highlights/range?from=2025-01-01&to=2026-12-31",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "oversized range: {body}");
+    let (status, _, body) = send(&app, read("/api/v1/highlights/today?date=nope", &token)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "bad day: {body}");
+
+    // Save the Memory Anchor, then fetch today's anchor and the day detail.
+    let (anchor_status, anchor) = anchor_body(&app, &token, "anchor-detail").await;
+    assert_eq!(anchor_status, StatusCode::CREATED, "anchor: {anchor}");
+    let anchor_id = anchor["anchor"]["id"].as_str().unwrap().to_owned();
+    let (status, _, today_anchor) = send(&app, read("/api/v1/memory-anchors/today", &token)).await;
+    assert_eq!(status, StatusCode::OK, "anchor today: {today_anchor}");
+    assert_eq!(today_anchor["anchor"]["id"], anchor_id);
+
+    let (status, _, detail) = send(
+        &app,
+        read(&format!("/api/v1/memory-anchors/{anchor_id}"), &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "anchor detail: {detail}");
+    assert_eq!(
+        detail["sentence"],
+        "Walked the corniche at Maghrib with baba."
+    );
+
+    // Tenancy and malformed ids never expose another user's anchor.
+    let (status, headers, body) = send(
+        &app,
+        read(&format!("/api/v1/memory-anchors/{anchor_id}"), &foreign),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "foreign anchor: {body}");
+    assert_problem(&headers, &body, "not_found");
+    let (status, _, body) = send(&app, read("/api/v1/memory-anchors/not-a-uuid", &token)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "bad id: {body}");
+
+    // PATCH replaces the content, increments version, and rejects bad ratings.
+    let (status, _, body) = send(
+        &app,
+        write(
+            &format!("/api/v1/memory-anchors/{anchor_id}"),
+            &token,
+            Method::PATCH,
+            json!({
+                "sentence": "Sat on the balcony with tea and watched the Nile.",
+                "photo_r2_key": "anchors/balcony.jpg",
+                "energy_rating": 5,
+                "focus_rating": 2
+            }),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "patch anchor: {body}");
+    assert_eq!(
+        body["sentence"],
+        "Sat on the balcony with tea and watched the Nile."
+    );
+    assert_eq!(body["photo_r2_key"], "anchors/balcony.jpg");
+    assert_eq!(body["energy_rating"], 5);
+    assert_eq!(body["focus_rating"], 2);
+    assert_eq!(
+        body["version"].as_i64().unwrap(),
+        detail["version"].as_i64().unwrap() + 1
+    );
+    let (status, headers, bad_rating) = send(
+        &app,
+        write(
+            &format!("/api/v1/memory-anchors/{anchor_id}"),
+            &token,
+            Method::PATCH,
+            json!({"sentence": "Valid sentence.", "energy_rating": 9}),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "bad rating: {bad_rating}");
+    assert_problem(&headers, &bad_rating, "invalid_request");
+    let (status, _, body) = send(
+        &app,
+        write(
+            &format!("/api/v1/memory-anchors/{anchor_id}"),
+            &foreign,
+            Method::PATCH,
+            json!({"sentence": "Hijack attempt."}),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "foreign patch: {body}");
+
+    // The photo endpoint returns a short-lived signed GET URL.
+    let (status, _, photo) = send(
+        &app,
+        read(&format!("/api/v1/memory-anchors/{anchor_id}/photo"), &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "photo download: {photo}");
+    assert_eq!(
+        photo["download_url"],
+        "https://r2.example/anchors/balcony.jpg?signed=get"
+    );
+    assert!(photo["expires_at"].is_string());
+    let (status, _, body) = send(
+        &app,
+        read(
+            &format!("/api/v1/memory-anchors/{anchor_id}/photo"),
+            &foreign,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "foreign photo: {body}");
+
+    // DELETE removes the anchor; a second delete is a 404.
+    let (status, _, body) = send(
+        &app,
+        write(
+            &format!("/api/v1/memory-anchors/{anchor_id}"),
+            &token,
+            Method::DELETE,
+            Value::Null,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "delete anchor: {body}");
+    let (status, _, body) = send(
+        &app,
+        write(
+            &format!("/api/v1/memory-anchors/{anchor_id}"),
+            &token,
+            Method::DELETE,
+            Value::Null,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "second delete: {body}");
+    let (status, _, body) = send(
+        &app,
+        read(&format!("/api/v1/memory-anchors/{anchor_id}"), &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "deleted anchor: {body}");
 }

@@ -6,7 +6,8 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use lifeos_application::spiritual_relations::ports::{
-    NewInteraction, RelationshipInteraction, RelationshipInteractionRepository,
+    InteractionInsertOutcome, NewInteraction, RelationshipInteraction,
+    RelationshipInteractionRepository,
 };
 use lifeos_application::spiritual_relations::SpiritualError;
 use lifeos_domain::spiritual_relations::InteractionType;
@@ -61,7 +62,7 @@ impl RelationshipInteractionRepository for PgRelationshipInteractionRepository {
         &self,
         user_id: Uuid,
         new: &NewInteraction,
-    ) -> Result<Option<RelationshipInteraction>, SpiritualError> {
+    ) -> Result<Option<InteractionInsertOutcome>, SpiritualError> {
         let mut tx = self.pool.begin().await.map_err(SpiritualError::store)?;
         let owned: Option<(Uuid,)> = sqlx::query_as(
             "SELECT id FROM relationships \
@@ -75,10 +76,31 @@ impl RelationshipInteractionRepository for PgRelationshipInteractionRepository {
         if owned.is_none() {
             return Ok(None);
         }
-        let row: InteractionRow = sqlx::query_as(
+        if let Some(client_event_id) = new.client_event_id.as_deref() {
+            let replay: Option<InteractionRow> = sqlx::query_as(
+                "SELECT id, relationship_id, interaction_type, occurred_at, summary, created_at \
+                 FROM relationship_interactions \
+                 WHERE user_id = $1::uuid AND client_event_id = $2",
+            )
+            .bind(user_id)
+            .bind(client_event_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(SpiritualError::store)?;
+            if let Some(existing) = replay {
+                tx.commit().await.map_err(SpiritualError::store)?;
+                return Ok(Some(InteractionInsertOutcome {
+                    interaction: existing.into_interaction()?,
+                    persisted: false,
+                }));
+            }
+        }
+        let inserted: Option<InteractionRow> = sqlx::query_as(
             "INSERT INTO relationship_interactions \
-             (user_id, relationship_id, interaction_type, occurred_at, summary) \
-             VALUES ($1::uuid, $2, $3, $4, $5) \
+             (user_id, relationship_id, interaction_type, occurred_at, summary, client_event_id) \
+             VALUES ($1::uuid, $2, $3, $4, $5, $6) \
+             ON CONFLICT (user_id, client_event_id) \
+                 WHERE client_event_id IS NOT NULL DO NOTHING \
              RETURNING id, relationship_id, interaction_type, occurred_at, summary, created_at",
         )
         .bind(user_id)
@@ -86,9 +108,29 @@ impl RelationshipInteractionRepository for PgRelationshipInteractionRepository {
         .bind(new.interaction_type.as_str())
         .bind(new.occurred_at)
         .bind(&new.summary)
-        .fetch_one(&mut *tx)
+        .bind(&new.client_event_id)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(SpiritualError::store)?;
+        let Some(row) = inserted else {
+            // Concurrent replay of the same client_event_id: return the row
+            // that won the race without touching `last_contact_at` again.
+            let existing: InteractionRow = sqlx::query_as(
+                "SELECT id, relationship_id, interaction_type, occurred_at, summary, created_at \
+                 FROM relationship_interactions \
+                 WHERE user_id = $1::uuid AND client_event_id = $2",
+            )
+            .bind(user_id)
+            .bind(&new.client_event_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(SpiritualError::store)?;
+            tx.commit().await.map_err(SpiritualError::store)?;
+            return Ok(Some(InteractionInsertOutcome {
+                interaction: existing.into_interaction()?,
+                persisted: false,
+            }));
+        };
         sqlx::query(
             "UPDATE relationships SET \
                last_contact_at = CASE \
@@ -104,7 +146,10 @@ impl RelationshipInteractionRepository for PgRelationshipInteractionRepository {
         .await
         .map_err(SpiritualError::store)?;
         tx.commit().await.map_err(SpiritualError::store)?;
-        row.into_interaction().map(Some)
+        Ok(Some(InteractionInsertOutcome {
+            interaction: row.into_interaction()?,
+            persisted: true,
+        }))
     }
 
     async fn list_for(

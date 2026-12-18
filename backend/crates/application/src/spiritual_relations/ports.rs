@@ -6,6 +6,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::spiritual_relations::{
     InteractionType, PrayerLog, PrayerLogStatus, PrayerName, Relationship, Ring, ZakatableAssets,
 };
+use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use super::error::SpiritualError;
@@ -52,6 +53,17 @@ pub trait PrayerLogRepository: Send + Sync {
         from: NaiveDate,
         to: NaiveDate,
     ) -> Result<Vec<PrayerLog>, SpiritualError>;
+
+    /// Deterministic upsert of the single row for `(user, date, prayer_name)`:
+    /// inserts when absent, otherwise updates `status` in place and returns
+    /// the stored row.
+    async fn upsert_for_date(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        prayer_name: PrayerName,
+        status: PrayerLogStatus,
+    ) -> Result<PrayerLog, SpiritualError>;
 }
 
 /// One new `relationships` row with already-encrypted care notes.
@@ -193,19 +205,32 @@ pub struct NewInteraction {
     pub occurred_at: DateTime<Utc>,
     /// Optional one-line context.
     pub summary: Option<String>,
+    /// Producer-generated dedup key for offline replay (unique per user).
+    pub client_event_id: Option<String>,
+}
+
+/// Outcome of one idempotent interaction insert.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InteractionInsertOutcome {
+    /// The stored row (the newly inserted or the replayed one).
+    pub interaction: RelationshipInteraction,
+    /// True only for the call that actually inserted the row.
+    pub persisted: bool,
 }
 
 /// Persists `relationship_interactions`; every query is tenanted on `user_id`.
 #[async_trait]
 pub trait RelationshipInteractionRepository: Send + Sync {
     /// Inserts the interaction and advances `relationships.last_contact_at`
-    /// monotonically in one transaction. Returns `None` when the relationship
-    /// is not owned by `user_id`.
+    /// monotonically in one transaction. A replayed `client_event_id` returns
+    /// the existing row with `persisted = false` and does not touch the
+    /// relationship again. Returns `None` when the relationship is not owned
+    /// by `user_id`.
     async fn insert_and_touch(
         &self,
         user_id: Uuid,
         new: &NewInteraction,
-    ) -> Result<Option<RelationshipInteraction>, SpiritualError>;
+    ) -> Result<Option<InteractionInsertOutcome>, SpiritualError>;
 
     /// Lists interactions for one relationship, newest first.
     async fn list_for(
@@ -216,6 +241,86 @@ pub trait RelationshipInteractionRepository: Send + Sync {
 }
 
 pub use lifeos_domain::spiritual_relations::RelationshipInteraction;
+
+/// Stored prayer preferences row (`prayer_settings`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PrayerSettings {
+    /// City display name.
+    pub city: Option<String>,
+    /// Country display name.
+    pub country: Option<String>,
+    /// Prayer latitude in decimal degrees.
+    pub latitude: Option<f64>,
+    /// Prayer longitude in decimal degrees.
+    pub longitude: Option<f64>,
+    /// IANA timezone (`Africa/Cairo`).
+    pub timezone: String,
+    /// Calculation method key (`egyptian`, `isna`, `mwl`, `umm_al_qura`).
+    pub method: String,
+    /// Whether the user consented to storing their location.
+    pub location_consent: bool,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Validated upsert payload for `prayer_settings`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PrayerSettingsUpdate {
+    /// City display name.
+    pub city: Option<String>,
+    /// Country display name.
+    pub country: Option<String>,
+    /// Prayer latitude in decimal degrees.
+    pub latitude: Option<f64>,
+    /// Prayer longitude in decimal degrees.
+    pub longitude: Option<f64>,
+    /// IANA timezone (`Africa/Cairo`).
+    pub timezone: String,
+    /// Calculation method key (`egyptian`, `isna`, `mwl`, `umm_al_qura`).
+    pub method: String,
+    /// Whether the user consented to storing their location.
+    pub location_consent: bool,
+}
+
+/// Persists per-user `prayer_settings`; every query is tenanted on `user_id`.
+#[async_trait]
+pub trait PrayerSettingsRepository: Send + Sync {
+    /// Reads the stored settings, `None` when the user never saved any.
+    async fn get(&self, user_id: Uuid) -> Result<Option<PrayerSettings>, SpiritualError>;
+
+    /// Inserts or replaces the settings row and returns the stored row.
+    async fn upsert(
+        &self,
+        user_id: Uuid,
+        update: &PrayerSettingsUpdate,
+    ) -> Result<PrayerSettings, SpiritualError>;
+}
+
+/// Stored Zakat profile row (`zakat_profiles`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ZakatProfile {
+    /// User-supplied Hawl anchor date.
+    pub anchor_date: NaiveDate,
+    /// User-supplied nisab threshold in EGP.
+    pub nisab_egp: Decimal,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Persists per-user `zakat_profiles`; every query is tenanted on `user_id`.
+#[async_trait]
+pub trait ZakatProfileRepository: Send + Sync {
+    /// Reads the saved profile, `None` when absent.
+    async fn get(&self, user_id: Uuid) -> Result<Option<ZakatProfile>, SpiritualError>;
+
+    /// Inserts or replaces the profile and returns the stored row.
+    async fn upsert(
+        &self,
+        user_id: Uuid,
+        anchor_date: NaiveDate,
+        nisab_egp: Decimal,
+    ) -> Result<ZakatProfile, SpiritualError>;
+}
 
 /// Field cipher for encrypted care notes (AES-256-GCM in infrastructure).
 pub trait NoteCipher: Send + Sync {

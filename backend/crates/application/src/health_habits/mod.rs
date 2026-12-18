@@ -31,5 +31,5 @@ pub use regimen_service::{
 };
 pub use service::{
     HabitLogResult, HabitService, HabitSnapshot, HealthHabitsService, NewHabitInput,
-    ReadinessService,
+    ReadinessAnomalyView, ReadinessComponentView, ReadinessService, ReadinessView,
 };

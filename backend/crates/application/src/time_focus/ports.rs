@@ -2,6 +2,8 @@
 //! domain-event publisher and the optional presigned-upload signer
 //! (the finance/health seam pattern; transport is a follow-up).
 
+use std::collections::BTreeMap;
+
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::time_focus::{
@@ -78,6 +80,15 @@ pub struct SignedUpload {
     pub expires_at: DateTime<Utc>,
 }
 
+/// A signed direct-download instruction for one stored Memory Strip photo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignedDownload {
+    /// Presigned HTTP `GET` URL.
+    pub download_url: String,
+    /// When the URL stops working.
+    pub expires_at: DateTime<Utc>,
+}
+
 /// Tenanted persistence port for Module 2 time/focus.
 #[async_trait]
 pub trait TimeFocusStore: Send + Sync {
@@ -142,12 +153,36 @@ pub trait TimeFocusStore: Send + Sync {
     ) -> Result<Vec<MemoryAnchorRecord>, TimeFocusError>;
 
     /// The user's Highlights within `from..=to`, ordered by date.
-    async fn list_highlights(
+    async fn highlights_in_range(
         &self,
         user_id: Uuid,
         from: NaiveDate,
         to: NaiveDate,
     ) -> Result<Vec<HighlightRecord>, TimeFocusError>;
+    /// One anchor by id (tenancy-safe `None`).
+    async fn find_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+    ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError>;
+
+    /// The anchor stored for `date`, when one exists.
+    async fn find_anchor_by_date(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError>;
+
+    /// Replaces the content of one owned anchor; `None` when not owned.
+    async fn update_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+        draft: &MemoryAnchorDraft,
+    ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError>;
+
+    /// Deletes one owned anchor; `false` when it did not exist.
+    async fn delete_anchor(&self, user_id: Uuid, anchor_id: Uuid) -> Result<bool, TimeFocusError>;
 }
 
 /// Domain-event port for Module 2 time/focus.
@@ -219,8 +254,9 @@ pub struct LaserSessionRecord {
     pub pause_kind: Option<PauseKind>,
 }
 
-/// Context the macOS Drift Interceptor banner renders (TASK-107).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// Context the macOS Drift Interceptor banner renders (TASK-107,
+/// extended by T-API-04 with drift telemetry and active Laser state).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DriftContext {
     /// Today's Highlight title, when one exists.
     pub highlight_title: Option<String>,
@@ -228,6 +264,154 @@ pub struct DriftContext {
     pub highlight_incomplete: bool,
     /// Sanitized excerpt (≤280 chars) of the Anti-Vision narrative.
     pub anti_vision_excerpt: Option<String>,
+    /// Scheduled Highlight window end (RFC 3339), when planned.
+    pub highlight_scheduled_end: Option<DateTime<Utc>>,
+    /// Drift seconds tracked today converted to whole minutes.
+    pub drift_minutes: i64,
+    /// Most recent sanitized drift domain today, when any.
+    pub sanitized_domain: Option<String>,
+    /// True while a Laser session is active.
+    pub laser_active: bool,
+    /// Active Laser mode (`standard|deep_lock|research`), when active.
+    pub mode: Option<String>,
+    /// Instant the context was generated.
+    pub generated_at: DateTime<Utc>,
+}
+
+impl Default for DriftContext {
+    fn default() -> Self {
+        Self {
+            highlight_title: None,
+            highlight_incomplete: false,
+            anti_vision_excerpt: None,
+            highlight_scheduled_end: None,
+            drift_minutes: 0,
+            sanitized_domain: None,
+            laser_active: false,
+            mode: None,
+            generated_at: Utc::now(),
+        }
+    }
+}
+
+/// One persisted bypass event (`laser_bypass_events`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BypassEventRecord {
+    /// Primary key.
+    pub id: Uuid,
+    /// Active Laser session at capture time, when one existed.
+    pub session_id: Option<Uuid>,
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// Bypass channel (`notification`, `banner`, `lock_screen`, ...).
+    pub channel: String,
+    /// Sanitized destination domain, when applicable.
+    pub domain: Option<String>,
+    /// Short user statement recorded with the bypass.
+    pub statement: Option<String>,
+    /// Emergency reason, when the bypass override was used.
+    pub emergency_reason: Option<String>,
+    /// When the bypass happened.
+    pub occurred_at: DateTime<Utc>,
+    /// Persistence instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One new bypass event from a client outbox.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewBypassEvent {
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// Bypass channel.
+    pub channel: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Short user statement.
+    pub statement: Option<String>,
+    /// Emergency reason.
+    pub emergency_reason: Option<String>,
+    /// When the bypass happened.
+    pub occurred_at: DateTime<Utc>,
+}
+
+/// Outcome of one idempotent bypass-event insert.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BypassEventOutcome {
+    /// The stored row (newly inserted or replayed).
+    pub event: BypassEventRecord,
+    /// True only for the call that inserted the row.
+    pub persisted: bool,
+}
+
+/// Aggregated bypass summary for a date range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BypassSummary {
+    /// Range start instant.
+    pub from: DateTime<Utc>,
+    /// Range end instant.
+    pub to: DateTime<Utc>,
+    /// Total bypass events in the range.
+    pub total: u32,
+    /// Counts keyed by channel.
+    pub by_channel: BTreeMap<String, u32>,
+    /// Counts keyed by sanitized domain (only events with a domain).
+    pub by_domain: BTreeMap<String, u32>,
+}
+
+/// One persisted drift event (`laser_drift_events`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DriftEventRecord {
+    /// Primary key.
+    pub id: Uuid,
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// `ack|dismiss|closed_tab|returned`.
+    pub event_type: String,
+    /// Sanitized destination domain, when applicable.
+    pub domain: Option<String>,
+    /// Drift minutes reported with the event.
+    pub drift_minutes: Option<f64>,
+    /// When the event happened.
+    pub occurred_at: DateTime<Utc>,
+    /// Persistence instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One new drift event from a client outbox.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewDriftEvent {
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// `ack|dismiss|closed_tab|returned`.
+    pub event_type: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Drift minutes reported with the event.
+    pub drift_minutes: Option<f64>,
+    /// When the event happened.
+    pub occurred_at: DateTime<Utc>,
+}
+
+/// Outcome of one idempotent drift-event insert.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DriftEventOutcome {
+    /// The stored row (newly inserted or replayed).
+    pub event: DriftEventRecord,
+    /// True only for the call that inserted the row.
+    pub persisted: bool,
+}
+
+/// Persisted Focus Shield drift settings (`laser_drift_settings`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DriftSettings {
+    /// Whether drift interceptors are enabled.
+    pub enabled: bool,
+    /// `low|medium|high`.
+    pub sensitivity: String,
+    /// Grace period in minutes before an intervention.
+    pub grace_minutes: i32,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
 }
 
 /// Tenanted persistence port for passive telemetry (TASK-106).
@@ -378,6 +562,45 @@ pub trait LaserSyncStore: Send + Sync {
     /// Every active Laser session of a user with an enabled
     /// `prayer_auto_pause` rule and stored prayer coordinates.
     async fn prayer_pause_candidates(&self) -> Result<Vec<PrayerPauseCandidate>, TimeFocusError>;
+
+    /// Whether the user consented to storing location (`prayer_settings`);
+    /// `None` when the user never saved prayer settings.
+    async fn prayer_location_consent(&self, user_id: Uuid) -> Result<Option<bool>, TimeFocusError>;
+
+    /// Stored Focus Shield drift settings, creating defaults when absent.
+    async fn drift_settings(&self, user_id: Uuid) -> Result<DriftSettings, TimeFocusError>;
+
+    /// Upserts the Focus Shield drift settings and returns the stored row.
+    async fn set_drift_settings(
+        &self,
+        user_id: Uuid,
+        enabled: bool,
+        sensitivity: &str,
+        grace_minutes: i32,
+    ) -> Result<DriftSettings, TimeFocusError>;
+
+    /// Persists one bypass event idempotently on `(user_id, client_event_id)`,
+    /// linking the user's active Laser session when present.
+    async fn record_bypass_event(
+        &self,
+        user_id: Uuid,
+        new: &NewBypassEvent,
+    ) -> Result<BypassEventOutcome, TimeFocusError>;
+
+    /// Lists bypass events within `[from, to]`, newest first.
+    async fn list_bypass_events(
+        &self,
+        user_id: Uuid,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<BypassEventRecord>, TimeFocusError>;
+
+    /// Persists one drift event idempotently on `(user_id, client_event_id)`.
+    async fn record_drift_event(
+        &self,
+        user_id: Uuid,
+        new: &NewDriftEvent,
+    ) -> Result<DriftEventOutcome, TimeFocusError>;
 }
 
 /// One active Laser session eligible for the background Adhan check.
@@ -423,4 +646,11 @@ pub trait PhotoUploadSigner: Send + Sync {
         content_type: &str,
         expires_in: std::time::Duration,
     ) -> Result<SignedUpload, TimeFocusError>;
+
+    /// Signs one HTTP `GET` for a stored `photo_key`, valid for `expires_in`.
+    fn sign_get(
+        &self,
+        photo_key: &str,
+        expires_in: std::time::Duration,
+    ) -> Result<SignedDownload, TimeFocusError>;
 }

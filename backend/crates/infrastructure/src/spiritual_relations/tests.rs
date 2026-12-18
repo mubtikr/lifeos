@@ -233,6 +233,7 @@ async fn relationship_and_interaction_repos_round_trip_and_enforce_tenancy() {
                 interaction_type: InteractionType::Call,
                 occurred_at: touched,
                 summary: None,
+                client_event_id: None,
             },
         )
         .await
@@ -246,12 +247,17 @@ async fn relationship_and_interaction_repos_round_trip_and_enforce_tenancy() {
                 interaction_type: InteractionType::Visit,
                 occurred_at: touched,
                 summary: Some("Coffee at his place".to_owned()),
+                client_event_id: None,
             },
         )
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(interaction.interaction_type, InteractionType::Visit);
+    assert!(interaction.persisted);
+    assert_eq!(
+        interaction.interaction.interaction_type,
+        InteractionType::Visit
+    );
     let after_first = relationships.find(user, created.id).await.unwrap().unwrap();
     assert_eq!(after_first.last_contact_at, Some(touched));
     // A back-dated interaction never rewinds last_contact_at.
@@ -263,6 +269,7 @@ async fn relationship_and_interaction_repos_round_trip_and_enforce_tenancy() {
                 interaction_type: InteractionType::Message,
                 occurred_at: touched - ChronoDuration::days(5),
                 summary: None,
+                client_event_id: None,
             },
         )
         .await
@@ -429,6 +436,7 @@ async fn floor_runtime_scans_and_publishes_once_for_breached_inner_tie() {
                 interaction_type: InteractionType::Call,
                 occurred_at: now - ChronoDuration::days(10),
                 summary: None,
+                client_event_id: None,
             },
         )
         .await
@@ -455,6 +463,7 @@ async fn floor_runtime_scans_and_publishes_once_for_breached_inner_tie() {
                 interaction_type: InteractionType::Message,
                 occurred_at: now - ChronoDuration::days(60),
                 summary: None,
+                client_event_id: None,
             },
         )
         .await
