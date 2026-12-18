@@ -51,7 +51,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     if (selectRegimenTab) {
-      final label = arabic ? 'الجدول والمختبرات' : 'Regimen & Labs';
+      final label = arabic ? 'الأدوية والتحاليل' : 'Regimen & Labs';
       await tester.ensureVisible(find.text(label).first);
       await tester.tap(find.text(label).first);
       await tester.pump();
@@ -70,7 +70,7 @@ void main() {
     expect(find.byType(HealthSectionSwitch), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
     expect(find.byType(RegimenLabsSection), findsNothing);
-    expect(find.text('Daily Energy Readiness'), findsOneWidget);
+    expect(find.text('Today’s energy readiness'), findsOneWidget);
   });
 
   testWidgets('fresh-user empty habits state can still open Regimen & Labs', (
@@ -103,10 +103,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 80));
     expect(find.byType(RegimenLabsSection), findsOneWidget);
     expect(
-      find.text('Add your first medication or supplement'),
+      find.text('Add your first medication'),
       findsOneWidget,
     );
-    expect(find.text('Add regimen'), findsOneWidget);
+    expect(find.text('Add medication'), findsOneWidget);
   });
 
   testWidgets('loading face shows skeleton shimmer and the disclaimer', (
@@ -116,7 +116,7 @@ void main() {
     expect(find.byType(RegimenLabsSection), findsOneWidget);
     expect(find.byType(LoadingShimmer), findsWidgets);
     expect(
-      find.textContaining('Educational tracking & standard spacing checks'),
+      find.textContaining('Educational tracking and standard spacing checks'),
       findsOneWidget,
     );
   });
@@ -126,13 +126,13 @@ void main() {
   ) async {
     await pumpRegimenTab(tester, state: const RegimenStackEmpty());
     expect(
-      find.text('Add your first medication or supplement'),
+      find.text('Add your first medication'),
       findsOneWidget,
     );
     expect(find.byType(LifeOsButton), findsOneWidget);
-    expect(find.text('Add regimen'), findsOneWidget);
+    expect(find.text('Add medication'), findsOneWidget);
     expect(
-      find.textContaining('Educational tracking & standard spacing checks'),
+      find.textContaining('Educational tracking and standard spacing checks'),
       findsOneWidget,
     );
   });
@@ -141,21 +141,21 @@ void main() {
     tester,
   ) async {
     await pumpRegimenTab(tester, state: sampleRegimenState());
-    expect(find.text('My daily stack'), findsOneWidget);
-    expect(find.text('Morning Fasted'), findsOneWidget);
-    expect(find.text('With Lunch'), findsOneWidget);
-    expect(find.text('Before Sleep'), findsOneWidget);
-    expect(find.text('Take all'), findsNWidgets(3));
-    expect(find.text('24-hour safe spacing'), findsOneWidget);
-    expect(find.text('Spacing conflict alerts'), findsOneWidget);
-    expect(find.text('Auto-Space Safely'), findsOneWidget);
+    expect(find.text('My daily medications'), findsOneWidget);
+    expect(find.text('Morning, empty stomach'), findsOneWidget);
+    expect(find.text('With lunch'), findsOneWidget);
+    expect(find.text('Before sleep'), findsOneWidget);
+    expect(find.text('Log all'), findsNWidgets(3));
+    expect(find.text('Today’s times and safe spacing'), findsOneWidget);
+    expect(find.text('Timing conflict alerts'), findsOneWidget);
+    expect(find.text('Re-space times safely'), findsOneWidget);
     expect(find.text('Stock & refill'), findsOneWidget);
-    expect(find.text('Lab panels & Doctor Summary'), findsOneWidget);
+    expect(find.text('Lab results & Doctor Summary'), findsOneWidget);
     expect(find.text('Export Doctor Summary'), findsOneWidget);
     expect(find.text('Outside range'), findsOneWidget);
     expect(find.text('Within range'), findsWidgets);
     expect(
-      find.textContaining('Educational tracking & standard spacing checks'),
+      find.textContaining('Educational tracking and standard spacing checks'),
       findsOneWidget,
     );
     // Single Dawn Gold CTA law: populated section has no gold button.
@@ -183,9 +183,9 @@ void main() {
       ),
     );
     expect(find.byType(OfflineBanner), findsOneWidget);
-    expect(find.text('My daily stack'), findsOneWidget);
+    expect(find.text('My daily medications'), findsOneWidget);
     expect(
-      find.textContaining('Educational tracking & standard spacing checks'),
+      find.textContaining('Educational tracking and standard spacing checks'),
       findsOneWidget,
     );
   });
@@ -194,10 +194,10 @@ void main() {
     tester,
   ) async {
     await pumpRegimenTab(tester, state: const RegimenStackError());
-    expect(find.text('Couldn’t load your regimen'), findsOneWidget);
+    expect(find.text('Couldn’t load your medications'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(
-      find.textContaining('Educational tracking & standard spacing checks'),
+      find.textContaining('Educational tracking and standard spacing checks'),
       findsOneWidget,
     );
   });
@@ -209,8 +209,8 @@ void main() {
       tester,
       state: sampleRegimenState(labs: [], labsFailed: true),
     );
-    expect(find.text('Couldn’t load your lab results'), findsOneWidget);
-    expect(find.text('My daily stack'), findsOneWidget);
+    expect(find.text('Couldn’t load lab results'), findsOneWidget);
+    expect(find.text('My daily medications'), findsOneWidget);
   });
 
   testWidgets('no-conflict quiet state renders when conflicts are empty', (
@@ -222,8 +222,8 @@ void main() {
         stack: sampleDayStack(withConflict: false, withProposals: false),
       ),
     );
-    expect(find.text('No spacing conflicts today'), findsOneWidget);
-    expect(find.text('Auto-Space Safely'), findsNothing);
+    expect(find.text('No conflicts between today’s times'), findsOneWidget);
+    expect(find.text('Re-space times safely'), findsNothing);
   });
 
   testWidgets('Warm Paper Light uses dark text tokens on pills and switches', (
@@ -280,11 +280,11 @@ void main() {
     expect(tester.takeException(), isNull);
     final context = tester.element(find.byType(RegimenLabsSection));
     expect(Directionality.of(context), TextDirection.rtl);
-    expect(find.text('جدولي اليومي'), findsOneWidget);
-    expect(find.text('صباحاً فارغ'), findsOneWidget);
-    expect(find.text('تباعد آمن تلقائياً'), findsOneWidget);
+    expect(find.text('أدويتي اليومية'), findsOneWidget);
+    expect(find.text('صباحاً على معدة فارغة'), findsOneWidget);
+    expect(find.text('رتّب المواعيد بأمان'), findsOneWidget);
     expect(
-      find.textContaining('تتبع تعليمي وفحوصات تباعد قياسية فقط'),
+      find.textContaining('تتبع تعليمي وفحص قياسي للتباعد فقط'),
       findsOneWidget,
     );
   });
@@ -361,7 +361,7 @@ void main() {
       tester,
     ) async {
       await pumpLive(tester);
-      final takeAll = find.text('Take all').first;
+      final takeAll = find.text('Log all').first;
       await tester.ensureVisible(takeAll);
       await tester.tap(takeAll);
       await tester.pump();
@@ -374,7 +374,7 @@ void main() {
       tester,
     ) async {
       await pumpLive(tester);
-      final cta = find.text('Auto-Space Safely');
+      final cta = find.text('Re-space times safely');
       await tester.ensureVisible(cta);
       await tester.tap(cta);
       await tester.pump();
@@ -404,20 +404,20 @@ void main() {
         ..labs = [];
       await pumpLive(tester);
       expect(
-        find.text('Add your first medication or supplement'),
+        find.text('Add your first medication'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Add regimen'));
+      await tester.tap(find.text('Add medication'));
       await tester.pumpAndSettle();
-      expect(find.text('Add regimen'), findsWidgets);
+      expect(find.text('Add medication'), findsWidgets);
       // Save without a name → inline validation, no gateway call.
-      await tester.tap(find.text('Save regimen'));
+      await tester.tap(find.text('Save medication'));
       await tester.pump();
-      expect(find.text('Enter a name'), findsOneWidget);
+      expect(find.text('Enter the medication name'), findsOneWidget);
       expect(gateway.createRegimenCalls, isEmpty);
       // Fill the name and save.
       await tester.enterText(find.byType(TextField).first, 'Vitamin D3');
-      await tester.tap(find.text('Save regimen'));
+      await tester.tap(find.text('Save medication'));
       await tester.pumpAndSettle();
       expect(gateway.createRegimenCalls, hasLength(1));
       expect(gateway.createRegimenCalls.single['name'], 'Vitamin D3');
@@ -433,8 +433,8 @@ void main() {
       expect(find.text('Add lab result'), findsWidgets);
       await tester.tap(find.text('Save lab result'));
       await tester.pump();
-      expect(find.text('Enter a biomarker'), findsOneWidget);
-      expect(find.text('Enter a number'), findsOneWidget);
+      expect(find.text('Choose a test type'), findsOneWidget);
+      expect(find.text('Enter a valid number'), findsOneWidget);
       expect(gateway.createLabCalls, isEmpty);
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'tsh');
@@ -452,6 +452,7 @@ void main() {
       await pumpLive(tester);
       final export = find.text('Export Doctor Summary');
       await tester.ensureVisible(export);
+      await tester.pumpAndSettle();
       await tester.tap(export);
       await tester.pumpAndSettle();
       expect(find.text('Doctor Summary'), findsOneWidget);
@@ -465,7 +466,7 @@ void main() {
       );
       await tester.tap(find.text('Copy summary'));
       await tester.pumpAndSettle();
-      expect(find.text('Copied'), findsOneWidget);
+      expect(find.text('Summary copied — paste it into any app'), findsOneWidget);
     });
   });
 
@@ -481,6 +482,7 @@ void main() {
     );
     final export = find.text('Export Doctor Summary');
     await tester.ensureVisible(export);
+    await tester.pumpAndSettle();
     await tester.tap(export);
     await tester.pumpAndSettle();
     expect(find.text('Couldn’t load the summary'), findsOneWidget);
