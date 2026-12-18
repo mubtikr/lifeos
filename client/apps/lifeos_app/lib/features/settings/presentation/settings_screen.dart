@@ -10,10 +10,17 @@ import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
+import 'package:lifeos_app/features/focus_shield/data/laser_sync_gateway.dart';
+import 'package:lifeos_app/features/focus_shield/data/native_focus_shield_host.dart';
+import 'package:lifeos_app/features/focus_shield/l10n/focus_shield_strings.dart';
+import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
+import 'package:lifeos_app/features/focus_shield/presentation/drift_banner_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/l10n/memory_inspector_strings.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
+import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/spiritual/data/prayer_preferences.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +53,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _biometricAvailable = false;
   bool _biometricLock = false;
   bool _busy = false;
+  bool _prayerBusy = false;
   String? _error;
+  String? _prayerError;
 
   @override
   void initState() {
@@ -98,6 +107,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _biometricLock = value);
     final db = await ref.read(lifeOsDatabaseProvider.future);
     await db.writePayload(_biometricLockKey, value.toString());
+  }
+
+  Future<void> _setPrayerAutoPause(
+    bool value,
+    FocusShieldStrings strings,
+  ) async {
+    if (_prayerBusy) return;
+    final prefs =
+        ref.read(prayerPreferencesProvider).value ?? const PrayerPreferences();
+    if (value && !prefs.locationConsent) {
+      final allowed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(strings.prayerLocationConsentTitle),
+          content: Text(strings.prayerLocationConsentBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(strings.consentNotNow),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(strings.consentAllow),
+            ),
+          ],
+        ),
+      );
+      if (allowed != true || !mounted) return;
+      await ref
+          .read(prayerPreferencesProvider.notifier)
+          .setLocationConsent(true);
+    }
+    setState(() {
+      _prayerBusy = true;
+      _prayerError = null;
+    });
+    final gateway = ref.read(laserSyncGatewayProvider);
+    try {
+      if (value) {
+        await ref
+            .read(prayerPreferencesProvider.notifier)
+            .setAutoPauseEnabled(true);
+        await gateway.setPrayerAutoPause(true);
+        final horizon = ref.read(prayerHorizonProvider).value;
+        if (horizon is PrayerHorizonPopulated) {
+          final city = horizon.snapshot.city;
+          await gateway.setPrayerAutoPauseLocation(
+            latitude: city.latitude,
+            longitude: city.longitude,
+            utcOffsetSeconds: city.utcOffsetAt(DateTime.now().toUtc()),
+          );
+        }
+      } else {
+        await ref.read(prayerPreferencesProvider.notifier).disableAutoPause();
+        await gateway.setPrayerAutoPause(false);
+      }
+    } on Object {
+      if (mounted) {
+        setState(() => _prayerError = strings.prayerSyncDeferred);
+      }
+    } finally {
+      if (mounted) setState(() => _prayerBusy = false);
+    }
   }
 
   Future<void> _export() async {
@@ -180,6 +252,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final appearance =
         ref.watch(appSettingsProvider).value ?? const AppSettingsState();
     final caps = ref.watch(platformCapabilitiesProvider);
+    final shieldStrings = FocusShieldStrings.of(context);
+    final shieldSupported = ref.watch(focusShieldSupportedProvider);
+    final prayerPrefs =
+        ref.watch(prayerPreferencesProvider).value ?? const PrayerPreferences();
     if (!_loaded) {
       return [
         const LoadingShimmer(
@@ -282,6 +358,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ],
+      const SizedBox(height: LifeOSTokens.spaceSm),
+      LifeOsCard(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              // T-W4-03: Focus Shield entry with platform-gated explanation.
+              ListTile(
+                key: const ValueKey<String>('settings-focus-shield'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.shield_outlined,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                title: Text(shieldStrings.settingsTitle),
+                subtitle: Text(
+                  shieldSupported
+                      ? shieldStrings.settingsSubtitle
+                      : shieldStrings.settingsSubtitleUnsupported,
+                ),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                onTap: () => context.push(BypassFlowScreen.routePath),
+              ),
+              // T-W4-03: reopen/test the macOS drift banner from Settings.
+              if (caps.isDesktop)
+                ListTile(
+                  key: const ValueKey<String>('settings-drift-banner'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.notifications_active_outlined,
+                    color: LifeOsTheme.secondaryText(theme.brightness),
+                  ),
+                  title: Text(shieldStrings.settingsDriftTitle),
+                  subtitle: Text(shieldStrings.settingsDriftSubtitle),
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: LifeOsTheme.secondaryText(theme.brightness),
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DriftBannerScreen(preview: true),
+                    ),
+                  ),
+                ),
+              // T-W4-02: reachable prayer auto-pause toggle + explicit consent.
+              SwitchListTile.adaptive(
+                key: const ValueKey<String>('settings-prayer-auto-pause'),
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(
+                  Icons.mosque_outlined,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+                title: Text(shieldStrings.prayerAutoPauseTitle),
+                subtitle: Text(
+                  shieldStrings.prayerAutoPauseSubtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: LifeOsTheme.secondaryText(theme.brightness),
+                  ),
+                ),
+                value: prayerPrefs.autoPauseEnabled,
+                onChanged: _prayerBusy
+                    ? null
+                    : (value) => _setPrayerAutoPause(value, shieldStrings),
+              ),
+              if (_prayerError != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    bottom: LifeOSTokens.spaceXs,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      _prayerError!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: LifeOsTheme.secondaryText(theme.brightness),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
       const SizedBox(height: LifeOSTokens.spaceSm),
       LifeOsCard(
         child: Material(

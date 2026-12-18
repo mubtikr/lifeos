@@ -120,6 +120,10 @@ void main() {
     await tester.pumpWidget(_harness(db: db, gateway: gateway));
     await tester.pumpAndSettle();
 
+    // The Focus Shield and prayer cards pushed the data rows below the 600px
+    // test viewport; scroll them in like a person would.
+    await tester.ensureVisible(find.text('Export all data'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export all data'));
     // The row shows an animated shimmer while exporting; pump explicit frames
     // instead of pumpAndSettle (an infinite repeat animation never settles).
@@ -173,8 +177,10 @@ void main() {
   ) async {
     await tester.pumpWidget(_harness(db: db, gateway: _RecordingGateway()));
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsNWidgets(2));
     expect(find.text('Delete account'), findsWidgets);
+    expect(find.text('Focus Shield'), findsOneWidget);
+    expect(find.text('Pause for prayer'), findsOneWidget);
   });
 
   testWidgets(

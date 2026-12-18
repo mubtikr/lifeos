@@ -76,6 +76,13 @@ class _MemoryOutbox implements BypassOutbox {
     _entries.clear();
     return drained;
   }
+
+  @override
+  Future<void> writeAll(List<BypassOutboxEntry> entries) async {
+    _entries
+      ..clear()
+      ..addAll(entries);
+  }
 }
 
 class _FixedShieldController extends FocusShieldController {

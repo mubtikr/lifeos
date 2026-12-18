@@ -7,7 +7,9 @@ import 'dart:io';
 
 import 'package:lifeos_app/features/focus_shield/application/bypass_controller.dart';
 import 'package:lifeos_app/features/focus_shield/application/focus_shield_controller.dart';
+import 'package:lifeos_app/features/focus_shield/data/bypass_events_gateway.dart';
 import 'package:lifeos_app/features/focus_shield/data/bypass_outbox_store.dart';
+import 'package:lifeos_app/features/focus_shield/data/drift_events_gateway.dart';
 import 'package:lifeos_app/features/focus_shield/data/native_focus_shield_host.dart';
 import 'package:lifeos_app/features/focus_shield/domain/bypass_flow_state.dart';
 import 'package:lifeos_app/features/focus_shield/domain/focus_shield_state.dart';
@@ -126,6 +128,57 @@ class MemoryBypassOutbox implements BypassOutbox {
     final drained = List<BypassOutboxEntry>.from(_entries);
     _entries.clear();
     return drained;
+  }
+
+  @override
+  Future<void> writeAll(List<BypassOutboxEntry> entries) async {
+    _entries
+      ..clear()
+      ..addAll(entries);
+  }
+}
+
+/// A bypass events gateway that records sends and can fail on demand.
+class FakeBypassEventsGateway implements BypassEventsGateway {
+  /// Successfully sent entries (in order).
+  final sent = <BypassOutboxEntry>[];
+
+  /// How many of the next sends should fail before succeeding again.
+  int failuresRemaining = 0;
+
+  /// 1-based attempt numbers that should fail even when [failuresRemaining]
+  /// is zero (lets tests fail the Nth send of a drain).
+  final Set<int> failAttempts = {};
+
+  /// Total send attempts made so far.
+  int attempts = 0;
+
+  @override
+  Future<void> send(BypassOutboxEntry entry) async {
+    attempts += 1;
+    if (failuresRemaining > 0) {
+      failuresRemaining -= 1;
+      throw Exception('offline');
+    }
+    if (failAttempts.contains(attempts)) {
+      throw Exception('offline');
+    }
+    sent.add(entry);
+  }
+}
+
+/// A drift events gateway that records every event in memory.
+class FakeDriftEventsGateway implements DriftEventsGateway {
+  /// Recorded events (in order).
+  final events = <({DriftEventType type, int? driftMinutes, String? domain})>[];
+
+  @override
+  Future<void> record({
+    required DriftEventType type,
+    int? driftMinutes,
+    String? domain,
+  }) async {
+    events.add((type: type, driftMinutes: driftMinutes, domain: domain));
   }
 }
 

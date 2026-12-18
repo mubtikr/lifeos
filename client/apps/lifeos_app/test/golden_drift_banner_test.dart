@@ -12,12 +12,17 @@ import 'golden_shared.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  const context = DriftContext(
+  final now = DateTime.utc(2026, 12, 15, 8, 14);
+
+  final context = DriftContext(
     highlightIncomplete: true,
     highlightTitle: 'Ship cross-device laser sync',
     antiVisionExcerpt:
         'A doomed Tuesday six years from now: endless feeds, shipped nothing, '
         'family calls missed.',
+    driftMinutes: 12,
+    domain: 'youtube.com',
+    highlightScheduledEnd: now.add(const Duration(minutes: 20)),
   );
 
   final scenes = <String, ({DriftBannerPhase phase, DriftContext? context})>{
@@ -59,8 +64,11 @@ void main() {
                 child: DriftBannerView(
                   phase: entry.value.phase,
                   driftContext: entry.value.context,
+                  clock: () => now,
                   onResume: () {},
                   onPrimaryAction: () {},
+                  onReturnToFocus: () {},
+                  onDismiss: () {},
                   onRetry: () {},
                 ),
               ),

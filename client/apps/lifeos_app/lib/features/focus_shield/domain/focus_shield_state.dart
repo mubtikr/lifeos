@@ -61,6 +61,7 @@ final class FocusShieldEmergencyActive extends FocusShieldState {
   /// When the shield auto-reapplies (now + 300 s).
   final DateTime until;
 
-  /// The reason category chosen for the pass.
-  final BypassReason reason;
+  /// The reason category chosen for the pass; null when the unlock came
+  /// from the Friction Audit rather than the Emergency pass.
+  final BypassReason? reason;
 }
