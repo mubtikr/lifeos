@@ -85,10 +85,22 @@ jobs:
         id: compute
         run: |
           set -euo pipefail
+          last_tag="$(cat release-meta/last_tag)"
           out="$(bash scripts/release/compute_version.sh --repo . \
             --prs release-meta/prs.json \
             --since "$(cat release-meta/since)" \
-            --last-tag "$(cat release-meta/last_tag)")"
+            --last-tag "$last_tag")"
+          if printf '%s\n' "$out" | grep -qx 'RELEASE=no'; then
+            # Direct-to-main merges have no PR metadata; fall back to the
+            # conventional commit history since the last tag so batched
+            # client pushes still cut a release intentionally.
+            fallback="$(bash scripts/release/compute_version.sh --repo . \
+              --last-tag "$last_tag")"
+            if printf '%s\n' "$fallback" | grep -qx 'RELEASE=yes'; then
+              echo "No bump-driving PRs; releasing from direct-to-main commit history."
+              out="$fallback"
+            fi
+          fi
           printf '%s\n' "$out"
           while IFS='=' read -r key value; do
             case "$key" in

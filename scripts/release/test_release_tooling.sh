@@ -96,6 +96,7 @@ for job in version tag android macos windows ios publish; do
   check_contains "job '$job' defined" "$WORKFLOW" "^  ${job}:"
 done
 check_contains "version job computes SemVer from PRs" "$WORKFLOW" 'compute_version\.sh'
+check_contains "version job falls back to direct-to-main commit history" "$WORKFLOW" 'direct-to-main'
 version_job="$(awk '/^  version:/{f=1} f && /^  tag:/{exit} f' "$WORKFLOW")"
 if printf '%s\n' "$version_job" | grep -q 'skip_release'; then
   fail "version job must still run for workflow_dispatch skip_release dry-run"
