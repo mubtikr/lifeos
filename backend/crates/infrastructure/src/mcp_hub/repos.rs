@@ -11,8 +11,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::mcp_hub::ports::{
     ApprovalRecord, ApprovalStore, CachedTool, GoalBinding, GoalBindingStore, GoalMetricState,
-    HabitVerifier, IndexedTool, McpEventPublisher, McpServerStore, MetricSnapshotRecord, MetricStore,
-    NewBinding, NewServer, ServerRef, ToolIndexStore, TransportKind,
+    HabitVerifier, IndexedTool, McpEventPublisher, McpServerStore, MetricSnapshotRecord,
+    MetricStore, NewBinding, NewServer, ServerRef, ToolIndexStore, TransportKind,
 };
 use lifeos_domain::mcp_hub::{ApprovalStatus, McpHubError};
 use lifeos_domain::notifications::{EventPayload, NotificationEvent};

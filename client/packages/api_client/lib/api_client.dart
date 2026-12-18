@@ -283,6 +283,8 @@ class ApiClient {
           return BiometricSeriesResponse.fromJson(value);
         case 'BossFightRequest':
           return BossFightRequest.fromJson(value);
+        case 'BriefDto':
+          return BriefDto.fromJson(value);
         case 'BriefingDto':
           return BriefingDto.fromJson(value);
         case 'BucketTotalDto':
@@ -355,6 +357,8 @@ class ApiClient {
           return ClickUpOAuthStartRequest.fromJson(value);
         case 'ClickUpTeamDto':
           return ClickUpTeamDto.fromJson(value);
+        case 'ClockWindowDto':
+          return ClockWindowDto.fromJson(value);
         case 'CoachCardDto':
           return CoachCardDto.fromJson(value);
         case 'CoachChatRequest':
@@ -369,6 +373,8 @@ class ApiClient {
           return CoachThreadListDto.fromJson(value);
         case 'CoachThreadMessageDto':
           return CoachThreadMessageDto.fromJson(value);
+        case 'CommitmentDto':
+          return CommitmentDto.fromJson(value);
         case 'ComputeReadinessRequest':
           return ComputeReadinessRequest.fromJson(value);
         case 'ConditionDto':
@@ -553,12 +559,16 @@ class ApiClient {
           return HorizonQueuesDto.fromJson(value);
         case 'IngestFactRequest':
           return IngestFactRequest.fromJson(value);
+        case 'IngestOutcomeDto':
+          return IngestOutcomeDto.fromJson(value);
         case 'IngestRequest':
           return IngestRequest.fromJson(value);
         case 'IngestResponse':
           return IngestResponse.fromJson(value);
         case 'IngestTokenResponse':
           return IngestTokenResponse.fromJson(value);
+        case 'IngestUtteranceDto':
+          return IngestUtteranceDto.fromJson(value);
         case 'InteractionDto':
           return InteractionDto.fromJson(value);
         case 'InteractionWarningDto':
@@ -597,6 +607,10 @@ class ApiClient {
           return ListItemsResponse.fromJson(value);
         case 'ListLabResultsResponse':
           return ListLabResultsResponse.fromJson(value);
+        case 'LiveKitTokenDto':
+          return LiveKitTokenDto.fromJson(value);
+        case 'LiveKitTokenRequest':
+          return LiveKitTokenRequest.fromJson(value);
         case 'LockHighlightRequest':
           return LockHighlightRequest.fromJson(value);
         case 'LogDoseRequest':
@@ -653,6 +667,8 @@ class ApiClient {
           return MoneyPitDto.fromJson(value);
         case 'MonthSummaryDto':
           return MonthSummaryDto.fromJson(value);
+        case 'MuteScheduleDto':
+          return MuteScheduleDto.fromJson(value);
         case 'NetWorthAllocationDto':
           return NetWorthAllocationDto.fromJson(value);
         case 'NextUpDto':
@@ -737,6 +753,8 @@ class ApiClient {
           return PreferencesDto.fromJson(value);
         case 'PreviewValuationRequest':
           return PreviewValuationRequest.fromJson(value);
+        case 'PrivacyActionDto':
+          return PrivacyActionDto.fromJson(value);
         case 'ProblemDetails':
           return ProblemDetails.fromJson(value);
         case 'ProfileDto':
@@ -751,6 +769,8 @@ class ApiClient {
           return ProposalListResponse.fromJson(value);
         case 'ProposeProposalRequest':
           return ProposeProposalRequest.fromJson(value);
+        case 'PurgeCountsDto':
+          return PurgeCountsDto.fromJson(value);
         case 'PutBudgetRequest':
           return PutBudgetRequest.fromJson(value);
         case 'PutFocusRequest':
@@ -813,6 +833,8 @@ class ApiClient {
           return RegimenLogDto.fromJson(value);
         case 'RegimenMutationResponse':
           return RegimenMutationResponse.fromJson(value);
+        case 'RegisterDeviceRequest':
+          return RegisterDeviceRequest.fromJson(value);
         case 'RegisterRequest':
           return RegisterRequest.fromJson(value);
         case 'RegisterServerRequest':
@@ -841,6 +863,8 @@ class ApiClient {
           return RippleShiftDto.fromJson(value);
         case 'RunwayDto':
           return RunwayDto.fromJson(value);
+        case 'SanctuaryPolicyDto':
+          return SanctuaryPolicyDto.fromJson(value);
         case 'ScheduleProposalRequest':
           return ScheduleProposalRequest.fromJson(value);
         case 'ScheduledEventResponse':
@@ -849,6 +873,14 @@ class ApiClient {
           return ScoredSlotDto.fromJson(value);
         case 'SearchHitDto':
           return SearchHitDto.fromJson(value);
+        case 'SensoryDashboardDto':
+          return SensoryDashboardDto.fromJson(value);
+        case 'SensoryDeviceDto':
+          return SensoryDeviceDto.fromJson(value);
+        case 'SensoryPreferencesDto':
+          return SensoryPreferencesDto.fromJson(value);
+        case 'SensoryProposalDto':
+          return SensoryProposalDto.fromJson(value);
         case 'ShiftProposalResponse':
           return ShiftProposalResponse.fromJson(value);
         case 'ShortcutAutomationDto':
@@ -867,6 +899,10 @@ class ApiClient {
           return ShortcutTemplateDto.fromJson(value);
         case 'SkippedTierDto':
           return SkippedTierDto.fromJson(value);
+        case 'SpeakerProfileRequest':
+          return SpeakerProfileRequest.fromJson(value);
+        case 'SpeakerProfileResponse':
+          return SpeakerProfileResponse.fromJson(value);
         case 'StackProposalDto':
           return StackProposalDto.fromJson(value);
         case 'StackSlotDto':
@@ -947,6 +983,8 @@ class ApiClient {
           return UpdateAnchorRequest.fromJson(value);
         case 'UpdateConditionRequest':
           return UpdateConditionRequest.fromJson(value);
+        case 'UpdateDeviceRequest':
+          return UpdateDeviceRequest.fromJson(value);
         case 'UpdateExternalTaskRequest':
           return UpdateExternalTaskRequest.fromJson(value);
         case 'UpdateHabitRequest':
@@ -957,6 +995,8 @@ class ApiClient {
           return UpdateItemRequest.fromJson(value);
         case 'UpdateLabResultRequest':
           return UpdateLabResultRequest.fromJson(value);
+        case 'UpdatePreferencesRequest':
+          return UpdatePreferencesRequest.fromJson(value);
         case 'UpdateRecurringRequest':
           return UpdateRecurringRequest.fromJson(value);
         case 'UpdateRegimenRequest':

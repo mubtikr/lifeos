@@ -1,16 +1,32 @@
 import Cocoa
 import FlutterMacOS
 
-/// Pigeon host for `MacSensoryAndMcpService` (Doc 07 §3.2-12, TASK-504A).
+/// Pigeon host for `MacSensoryAndMcpService` (Doc 07 §3.2-12,
+/// TASK-504A/TASK-505A).
 ///
-/// Exposes `invokeLocalStdioMcp` to Dart and feeds the same executor that
-/// answers tunneled `mcp.stdio_request` envelopes from the backend.
+/// Exposes `startMeetingAudioCapture` / `stopMeetingAudioCapture` backed by the
+/// native ScreenCaptureKit + microphone controller, and `invokeLocalStdioMcp`
+/// feeding the same executor that answers tunneled `mcp.stdio_request`
+/// envelopes from the backend.
 final class MacSensoryAndMcpServiceHost: NSObject, MacSensoryAndMcpService, @unchecked Sendable {
   private let executor: McpBridgeExecutor
+  private let meetingCapture: MeetingAudioCaptureController
 
-  init(executor: McpBridgeExecutor) {
+  init(
+    executor: McpBridgeExecutor,
+    meetingCapture: MeetingAudioCaptureController = MeetingAudioCaptureController()
+  ) {
     self.executor = executor
+    self.meetingCapture = meetingCapture
     super.init()
+  }
+
+  func startMeetingAudioCapture() async throws -> String {
+    try await meetingCapture.start()
+  }
+
+  func stopMeetingAudioCapture() async throws -> String {
+    await meetingCapture.stop()
   }
 
   func invokeLocalStdioMcp(serverId: String, toolName: String, argsJson: String) async throws -> String {

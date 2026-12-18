@@ -17,8 +17,9 @@ use uuid::Uuid;
 use super::ports::{
     ApprovalNotifier, ApprovalStore, GoalBinding, GoalBindingStore, GoalMetricState, HabitVerifier,
     IndexedTool, MacServerManifest, MacStdioTunnel, McpAuthMaterial, McpCredentialVault,
-    McpEventPublisher, McpServerStore, McpToolSpec, McpTransport, MetricSnapshotRecord, MetricStore,
-    NewBinding, NewServer, OAuth21Client, ServerRef, ToolEmbedder, ToolIndexStore, TransportKind,
+    McpEventPublisher, McpServerStore, McpToolSpec, McpTransport, MetricSnapshotRecord,
+    MetricStore, NewBinding, NewServer, OAuth21Client, ServerRef, ToolEmbedder, ToolIndexStore,
+    TransportKind,
 };
 
 /// Runtime tuning for the MCP hub.

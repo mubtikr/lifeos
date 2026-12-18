@@ -20,6 +20,7 @@ pub mod memory;
 pub mod openapi;
 pub mod problem;
 pub mod quick_captures;
+pub mod sensory;
 pub mod spiritual_relations;
 pub mod time_focus;
 pub mod today;
@@ -49,6 +50,7 @@ use lifeos_application::identity::IdentityService;
 use lifeos_application::knowledge::KnowledgeService;
 use lifeos_application::mcp_hub::McpHubService;
 use lifeos_application::memory::service::MemoryService;
+use lifeos_application::sensory::SensoryService;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
 use lifeos_application::DependencyProbe;
@@ -78,6 +80,8 @@ pub struct AppState {
     knowledge: Option<Arc<KnowledgeService>>,
     mcp_hub: Option<Arc<McpHubService>>,
     memory: Option<Arc<MemoryService>>,
+    sensory: Option<Arc<SensoryService>>,
+    livekit: Option<Arc<lifeos_application::sensory::LiveKitConfig>>,
     spiritual_relations: Option<Arc<SpiritualRelationsService>>,
     time_focus: Option<Arc<TimeFocusService>>,
     telemetry: Option<Arc<TelemetryService>>,
@@ -108,6 +112,8 @@ impl AppState {
             knowledge: None,
             mcp_hub: None,
             memory: None,
+            sensory: None,
+            livekit: None,
             spiritual_relations: None,
             time_focus: None,
             telemetry: None,
@@ -253,6 +259,41 @@ impl AppState {
     #[must_use]
     pub fn mcp_hub(&self) -> Option<&McpHubService> {
         self.mcp_hub.as_deref()
+    }
+
+    /// Attaches the Ambient Sensory Bus service (TASK-505A).
+    #[must_use]
+    pub fn with_sensory(mut self, sensory: Arc<SensoryService>) -> Self {
+        self.sensory = Some(sensory);
+        self
+    }
+
+    /// Returns the Ambient Sensory Bus service when configured.
+    #[must_use]
+    pub fn sensory(&self) -> Option<&SensoryService> {
+        self.sensory.as_deref()
+    }
+
+    /// Shared handle for the WebSocket ingest task.
+    #[must_use]
+    pub fn sensory_arc(&self) -> Option<Arc<SensoryService>> {
+        self.sensory.clone()
+    }
+
+    /// Attaches the self-hosted LiveKit token issuer (TASK-505A).
+    #[must_use]
+    pub fn with_livekit(
+        mut self,
+        livekit: Arc<lifeos_application::sensory::LiveKitConfig>,
+    ) -> Self {
+        self.livekit = Some(livekit);
+        self
+    }
+
+    /// Returns the LiveKit configuration when enabled.
+    #[must_use]
+    pub fn livekit(&self) -> Option<&lifeos_application::sensory::LiveKitConfig> {
+        self.livekit.as_deref()
     }
 
     /// Attaches the 3-tier AI memory engine service (TASK-406).
@@ -435,6 +476,7 @@ pub fn router(state: AppState) -> Router {
         .merge(knowledge::knowledge_routes())
         .merge(mcp_hub::routes::mcp_routes())
         .merge(memory::memory_routes())
+        .merge(sensory::routes::sensory_routes())
         .merge(spiritual_relations::spiritual_relations_routes())
         .merge(time_focus::time_focus_routes())
         .merge(time_focus::telemetry_routes())

@@ -55,7 +55,7 @@ class _PigeonCodec extends StandardMessageCodec {
   }
 }
 
-/// macOS MCP stdio bridge (Doc 07 §3.2-12 — stdio-tunnel half).
+/// macOS meeting-audio capture + MCP stdio bridge (Doc 07 §3.2-12).
 class MacSensoryAndMcpService {
   /// Constructor for [MacSensoryAndMcpService]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
@@ -72,6 +72,46 @@ class MacSensoryAndMcpService {
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
+
+  /// Starts native ScreenCaptureKit system-audio + microphone capture and
+  /// returns the JSON capture status. Raw frames stay in ephemeral memory.
+  Future<String> startMeetingAudioCapture() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.native_bridge.MacSensoryAndMcpService.startMeetingAudioCapture$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  /// Stops meeting capture, purges the ephemeral RAM buffer and returns JSON
+  /// stats plus `raw_bytes_retained: 0`.
+  Future<String> stopMeetingAudioCapture() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.native_bridge.MacSensoryAndMcpService.stopMeetingAudioCapture$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
 
   /// Invokes a tool on a user-approved local stdio MCP server and returns the
   /// JSON result string (or throws `McpBridgeError`).

@@ -96,10 +96,16 @@ class MacSensoryAndMcpServicePigeonCodec: FlutterStandardMessageCodec, @unchecke
 }
 
 
-/// macOS MCP stdio bridge (Doc 07 §3.2-12 — stdio-tunnel half).
+/// macOS meeting-audio capture + MCP stdio bridge (Doc 07 §3.2-12).
 ///
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol MacSensoryAndMcpService {
+  /// Starts native ScreenCaptureKit system-audio + microphone capture and
+  /// returns the JSON capture status. Raw frames stay in ephemeral memory.
+  func startMeetingAudioCapture() async throws -> String
+  /// Stops meeting capture, purges the ephemeral RAM buffer and returns JSON
+  /// stats plus `raw_bytes_retained: 0`.
+  func stopMeetingAudioCapture() async throws -> String
   /// Invokes a tool on a user-approved local stdio MCP server and returns the
   /// JSON result string (or throws `McpBridgeError`).
   func invokeLocalStdioMcp(serverId: String, toolName: String, argsJson: String) async throws -> String
@@ -111,6 +117,40 @@ class MacSensoryAndMcpServiceSetup {
   /// Sets up an instance of `MacSensoryAndMcpService` to handle messages through the `binaryMessenger`.
   static func setUp(binaryMessenger: FlutterBinaryMessenger, api: MacSensoryAndMcpService?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    /// Starts native ScreenCaptureKit system-audio + microphone capture and
+    /// returns the JSON capture status. Raw frames stay in ephemeral memory.
+    let startMeetingAudioCaptureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.MacSensoryAndMcpService.startMeetingAudioCapture\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startMeetingAudioCaptureChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.startMeetingAudioCapture()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startMeetingAudioCaptureChannel.setMessageHandler(nil)
+    }
+    /// Stops meeting capture, purges the ephemeral RAM buffer and returns JSON
+    /// stats plus `raw_bytes_retained: 0`.
+    let stopMeetingAudioCaptureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.MacSensoryAndMcpService.stopMeetingAudioCapture\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      stopMeetingAudioCaptureChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.stopMeetingAudioCapture()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      stopMeetingAudioCaptureChannel.setMessageHandler(nil)
+    }
     /// Invokes a tool on a user-approved local stdio MCP server and returns the
     /// JSON result string (or throws `McpBridgeError`).
     let invokeLocalStdioMcpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.MacSensoryAndMcpService.invokeLocalStdioMcp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

@@ -7,4 +7,9 @@ useDefault = true
 description = "Generated design assets"
 paths = [
   '''design/logo/.*''',
+  # Generated Dart client model: `other.thumbnailR2Key == thumbnailR2Key`
+  # trips the generic API-key heuristic; it is a plain field comparison.
+  '''client/packages/api_client/lib/model/memory_day_dto\.dart''',
+  # Test-only OAuth stub issuing dummy access/refresh tokens.
+  '''backend/crates/infrastructure/src/connectors/calendar/tests\.rs''',
 ]

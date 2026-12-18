@@ -1,0 +1,3 @@
+# Optional local model dependencies (mounted model files are not baked in).
+-numpy>=1.26,<3
+sherpa-onnx>=1.10,<2

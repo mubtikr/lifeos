@@ -28,6 +28,12 @@ use lifeos_application::mcp_hub::ports::{McpCredentialVault, ToolEmbedder, ToolI
 use lifeos_application::mcp_hub::{McpGoalScopedToolRouter, McpHubPorts, McpHubService};
 use lifeos_application::memory::service::{MemoryPorts, MemoryService};
 use lifeos_application::notifications::PushDispatcher;
+use lifeos_application::sensory::ports::{
+    RawAudioBuffer, SensoryClock, SensoryEventSink, SensoryStore,
+};
+use lifeos_application::sensory::{
+    InMemoryRawAudioBuffer, LiveKitConfig, SensoryService, SystemSensoryClock,
+};
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
@@ -89,6 +95,7 @@ use lifeos_infrastructure::memory::{
     MemorySettings, PgMemoryRepository, PgModuleSnapshotReader, PgRecentTurnsReader,
 };
 use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
+use lifeos_infrastructure::sensory::PgSensoryStore;
 use lifeos_infrastructure::spiritual_relations::{
     spawn_spiritual_floor_runtime, spiritual_scan_interval_from_env, AesGcmNoteCipher,
     PgPrayerLogRepository, PgPrayerSettingsRepository, PgRelationshipInteractionRepository,
@@ -103,6 +110,7 @@ use lifeos_infrastructure::{PgProbe, ValkeyProbe};
 use lifeos_interface::mcp_hub::ws_tunnel::{
     spawn_mac_manifest_listener, HubApprovalNotifier, HubMacStdioTunnel,
 };
+use lifeos_interface::sensory::HubSensoryEvents;
 use lifeos_interface::time_focus::HubLaserSyncBroadcaster;
 use lifeos_interface::ws::WsHub;
 use lifeos_interface::{router, AppState};
@@ -216,6 +224,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     spawn_prayer_auto_pause_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
     spawn_prayer_resume_runtime(Arc::clone(&time_focus_store), Arc::clone(&laser_events));
     let laser = Arc::new(build_laser_service(time_focus_store.clone(), laser_events));
+    let sensory = Arc::new(build_sensory_service(pool.clone(), Arc::clone(&hub)));
     if let Err(error) = spawn_connector_sync_runtime(
         connector_settings,
         &valkey_url,
@@ -253,7 +262,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_spiritual_relations(spiritual_relations)
     .with_time_focus(Arc::new(time_focus))
     .with_telemetry(telemetry)
-    .with_laser(laser);
+    .with_laser(laser)
+    .with_sensory(sensory);
+    let state = match LiveKitConfig::from_env() {
+        Some(config) => state.with_livekit(Arc::new(config)),
+        None => state,
+    };
     let state = match ai_orchestrator {
         Some(service) => state.with_ai_orchestrator(service),
         None => state,
@@ -368,6 +382,14 @@ fn port_from_env() -> Result<u16, Box<dyn std::error::Error>> {
 }
 
 /// Builds the Laser Mode service with the shared time-focus sync store.
+fn build_sensory_service(pool: sqlx::PgPool, hub: Arc<WsHub>) -> SensoryService {
+    let store: Arc<dyn SensoryStore> = Arc::new(PgSensoryStore::new(pool));
+    let audio: Arc<dyn RawAudioBuffer> = Arc::new(InMemoryRawAudioBuffer::new());
+    let clock: Arc<dyn SensoryClock> = Arc::new(SystemSensoryClock);
+    let events: Arc<dyn SensoryEventSink> = Arc::new(HubSensoryEvents::new(hub));
+    SensoryService::new(store, audio, clock, events)
+}
+
 fn build_laser_service(
     store: Arc<PgTimeFocusStore>,
     events: Arc<dyn lifeos_application::time_focus::TimeFocusEventPublisher>,

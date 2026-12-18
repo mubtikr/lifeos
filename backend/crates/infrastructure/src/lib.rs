@@ -23,6 +23,7 @@ pub mod laya;
 pub mod mcp_hub;
 pub mod memory;
 pub mod notifications;
+pub mod sensory;
 pub mod spiritual_relations;
 pub mod time_focus;
 

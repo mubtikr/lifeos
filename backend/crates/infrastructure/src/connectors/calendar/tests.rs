@@ -8,6 +8,7 @@ use std::sync::Arc;
 use axum::body::Bytes;
 use axum::routing::post;
 use axum::{Json, Router};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use chrono::{DateTime, TimeZone, Utc};
 use lifeos_application::connectors::calendar::{CalendarOAuth, CalendarServiceError};
 use lifeos_application::connectors::ConnectorClock;
@@ -168,12 +169,14 @@ async fn stub_token_endpoint(body: Bytes) -> Json<Value> {
             "expires_in": 3600
         }))
     } else {
+        let claims =
+            URL_SAFE_NO_PAD.encode(r#"{"email":"stub-user@example.com","email_verified":true}"#);
         Json(json!({
             "access_token": "code-token",
             "token_type": "Bearer",
             "expires_in": 3600,
             "refresh_token": "refresh-1",
-            "id_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJlbWFpbCI6InN0dWItdXNlckBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfQ.sig"
+            "id_token": format!("stub.{claims}.sig")
         }))
     }
 }

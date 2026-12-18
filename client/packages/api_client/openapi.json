@@ -14868,6 +14868,74 @@
         ]
       }
     },
+    "/api/v1/people/{id}/brief": {
+      "get": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`GET /api/v1/people/{id}/brief` (5-second pre-meeting recall).",
+        "operationId": "person_brief",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Relationship id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/prayer/times": {
       "get": {
         "tags": [
@@ -15080,6 +15148,931 @@
             }
           },
           "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/commitments": {
+      "get": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`GET /api/v1/sensory/commitments`.",
+        "operationId": "sensory_list_commitments",
+        "parameters": [
+          {
+            "name": "relationship_id",
+            "in": "query",
+            "description": "Filter by person",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "owed_by_me or waiting_for",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommitmentDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/dashboard": {
+      "get": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`GET /api/v1/sensory/dashboard`.",
+        "operationId": "sensory_dashboard",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensoryDashboardDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/devices": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/devices`.",
+        "operationId": "sensory_register_device",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensoryDeviceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/devices/{id}": {
+      "patch": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`PATCH /api/v1/sensory/devices/{id}`.",
+        "operationId": "sensory_update_device",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Sensory device id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensoryDeviceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/forget-last-5-minutes": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/forget-last-5-minutes`.",
+        "operationId": "sensory_forget_last_five_minutes",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyActionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/ingest": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/ingest` (chunked Opus REST ingest, idempotent).",
+        "operationId": "sensory_ingest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestOutcomeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/ingest/ws": {
+      "get": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`GET /api/v1/sensory/ingest/ws` (authenticated WS ingest).",
+        "operationId": "sensory_ingest_ws",
+        "responses": {
+          "101": {
+            "description": "WebSocket upgrade"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/livekit/token": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/livekit/token`.",
+        "operationId": "sensory_livekit_token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveKitTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveKitTokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/pause": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/pause`.",
+        "operationId": "sensory_pause_listening",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyActionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/preferences": {
+      "get": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`GET /api/v1/sensory/preferences`.",
+        "operationId": "sensory_get_preferences",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensoryPreferencesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`PUT /api/v1/sensory/preferences`.",
+        "operationId": "sensory_update_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensoryPreferencesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/proposals": {
+      "get": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`GET /api/v1/sensory/proposals`.",
+        "operationId": "sensory_list_proposals",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter by status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SensoryProposalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/proposals/{id}/approve": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/proposals/{id}/approve`.",
+        "operationId": "sensory_approve_proposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Sensory proposal id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensoryProposalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/relationships/{id}/voiceprint": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/relationships/{id}/voiceprint`.",
+        "operationId": "sensory_save_voiceprint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Relationship id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakerProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sensory/resume": {
+      "post": {
+        "tags": [
+          "Sensory"
+        ],
+        "summary": "`POST /api/v1/sensory/resume`.",
+        "operationId": "sensory_resume_listening",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyActionDto"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -18132,6 +19125,74 @@
           }
         }
       },
+      "BriefDto": {
+        "type": "object",
+        "description": "Three-line HUD brief for a person.",
+        "required": [
+          "person_id",
+          "person_name",
+          "role",
+          "role_label",
+          "open_promises",
+          "recent_facts",
+          "brief_lines"
+        ],
+        "properties": {
+          "brief_lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Three HUD lines."
+          },
+          "last_contact_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last contact instant."
+          },
+          "last_conversation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last conversation summary."
+          },
+          "open_promises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommitmentDto"
+            },
+            "description": "Open promises both directions."
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Person id."
+          },
+          "person_name": {
+            "type": "string",
+            "description": "Person name."
+          },
+          "recent_facts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recent facts."
+          },
+          "role": {
+            "type": "string",
+            "description": "Relationship ring."
+          },
+          "role_label": {
+            "type": "string",
+            "description": "Human role label."
+          }
+        }
+      },
       "BriefingDto": {
         "type": "object",
         "description": "Cached daily Morning Briefing payload.",
@@ -19316,6 +20377,28 @@
           }
         }
       },
+      "ClockWindowDto": {
+        "type": "object",
+        "description": "Daily local-time mute window.",
+        "required": [
+          "start_minute",
+          "end_minute"
+        ],
+        "properties": {
+          "end_minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Exclusive end minute.",
+            "minimum": 0
+          },
+          "start_minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inclusive start minute.",
+            "minimum": 0
+          }
+        }
+      },
       "CoachCardDto": {
         "type": "object",
         "description": "Structured inline card rendered by the Future Self Coach chat\n(Doc 07 §6.4 #48–51; T-P2-01 stable IDs + action fields).",
@@ -19849,6 +20932,72 @@
             "format": "int32",
             "description": "Completion tokens.",
             "minimum": 0
+          }
+        }
+      },
+      "CommitmentDto": {
+        "type": "object",
+        "description": "One commitment (owed by me / waiting for).",
+        "required": [
+          "id",
+          "direction",
+          "description",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "description": {
+            "type": "string",
+            "description": "Promise description."
+          },
+          "direction": {
+            "type": "string",
+            "description": "`owed_by_me|waiting_for`."
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Due date."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Commitment id."
+          },
+          "linked_task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Linked task id after approval."
+          },
+          "person_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Person name."
+          },
+          "relationship_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Related person id."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle status."
           }
         }
       },
@@ -23566,19 +24715,148 @@
           }
         }
       },
-      "IngestRequest": {
+      "IngestOutcomeDto": {
         "type": "object",
-        "description": "One authenticated ingest batch from HealthKit or a custom band.",
+        "description": "Ingest response.",
         "required": [
-          "samples"
+          "duplicate",
+          "status",
+          "kept_utterances",
+          "dropped_in_ram",
+          "system2_tokens_spent",
+          "commitment_ids",
+          "proposal_ids",
+          "raw_audio_bytes_wiped",
+          "raw_audio_purged_at",
+          "listening_paused"
         ],
         "properties": {
-          "samples": {
+          "commitment_ids": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BiometricSampleRequest"
+              "type": "string",
+              "format": "uuid"
             },
-            "description": "Normalised samples produced by the bridge or webhook."
+            "description": "Created commitment ids."
+          },
+          "dropped_in_ram": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Utterances dropped in RAM.",
+            "minimum": 0
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when this sequence id was already processed."
+          },
+          "kept_utterances": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Utterances kept for memory.",
+            "minimum": 0
+          },
+          "listening_paused": {
+            "type": "boolean",
+            "description": "Whether listening is paused."
+          },
+          "proposal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Created proposal ids."
+          },
+          "raw_audio_bytes_wiped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Raw audio bytes wiped.",
+            "minimum": 0
+          },
+          "raw_audio_purged_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Purge instant."
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Ambient session id."
+          },
+          "status": {
+            "type": "string",
+            "description": "Outcome status."
+          },
+          "system2_tokens_spent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "System 2 tokens spent.",
+            "minimum": 0
+          },
+          "transcript_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Meeting transcript id."
+          },
+          "voice_command": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Voice command handled, when any."
+          }
+        }
+      },
+      "IngestRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/sensory/ingest` body (chunked Opus REST ingest).",
+        "required": [
+          "device_id",
+          "sequence_id"
+        ],
+        "properties": {
+          "audio_chunks_base64": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ephemeral base64-encoded audio chunks (purged post-distillation)."
+          },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target sensory node id."
+          },
+          "meeting_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional meeting title."
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional room name for private-room muting."
+          },
+          "sequence_id": {
+            "type": "string",
+            "description": "Idempotent sequence id."
+          },
+          "utterances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngestUtteranceDto"
+            },
+            "description": "Transcript utterances."
           }
         }
       },
@@ -23638,6 +24916,76 @@
           "token_prefix": {
             "type": "string",
             "description": "Non-secret token prefix."
+          }
+        }
+      },
+      "IngestUtteranceDto": {
+        "type": "object",
+        "description": "One Schema #5 utterance in an ingest request.",
+        "required": [
+          "sequence_id",
+          "text"
+        ],
+        "properties": {
+          "active_meeting_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Active meeting title reported by Schema #5."
+          },
+          "captured_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Capture timestamp."
+          },
+          "live_whisper_urgency": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Urgency hint.",
+            "minimum": 0
+          },
+          "prayer_or_private_zone": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Client-side prayer/private-zone flag."
+          },
+          "sequence_id": {
+            "type": "string",
+            "description": "Per-utterance sequence id."
+          },
+          "source_modality": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source modality reported by Schema #5."
+          },
+          "speaker_role_or_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Speaker role or diarized id."
+          },
+          "text": {
+            "type": "string",
+            "description": "Bilingual transcript text."
+          },
+          "visual_scene_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Visual scene tags."
           }
         }
       },
@@ -24386,6 +25734,56 @@
               "$ref": "#/components/schemas/LabResultDto"
             },
             "description": "Stored lab results."
+          }
+        }
+      },
+      "LiveKitTokenDto": {
+        "type": "object",
+        "description": "Issued LiveKit room token.",
+        "required": [
+          "url",
+          "room",
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Expiry instant."
+          },
+          "room": {
+            "type": "string",
+            "description": "Room name."
+          },
+          "token": {
+            "type": "string",
+            "description": "HS256 room token."
+          },
+          "url": {
+            "type": "string",
+            "description": "LiveKit websocket URL."
+          }
+        }
+      },
+      "LiveKitTokenRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/sensory/livekit/token` body.",
+        "properties": {
+          "device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional device id."
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional room override."
           }
         }
       },
@@ -25431,6 +26829,41 @@
           "net": {
             "type": "string",
             "description": "`income - expense`."
+          }
+        }
+      },
+      "MuteScheduleDto": {
+        "type": "object",
+        "description": "One per-device mute schedule.",
+        "required": [
+          "start_minute",
+          "end_minute"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Weekday numbers (`0=Sunday..6=Saturday`); empty means every day."
+          },
+          "end_minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Exclusive local end minute (`0..1440`).",
+            "minimum": 0
+          },
+          "label": {
+            "type": "string",
+            "description": "Human label (\"Work\", \"Sleep\")."
+          },
+          "start_minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inclusive local start minute (`0..1440`).",
+            "minimum": 0
           }
         }
       },
@@ -26746,6 +28179,29 @@
           }
         }
       },
+      "PrivacyActionDto": {
+        "type": "object",
+        "description": "Result of Pause Listening / Forget Last 5 Min.",
+        "required": [
+          "listening_paused",
+          "purge",
+          "status"
+        ],
+        "properties": {
+          "listening_paused": {
+            "type": "boolean",
+            "description": "Whether listening is paused."
+          },
+          "purge": {
+            "$ref": "#/components/schemas/PurgeCountsDto",
+            "description": "Purge counts."
+          },
+          "status": {
+            "type": "string",
+            "description": "Action status."
+          }
+        }
+      },
       "ProblemDetails": {
         "allOf": [
           {
@@ -27085,6 +28541,49 @@
           "title": {
             "type": "string",
             "description": "Action title shown on the Schedule Proposal Card."
+          }
+        }
+      },
+      "PurgeCountsDto": {
+        "type": "object",
+        "description": "Purge counts returned by privacy actions.",
+        "required": [
+          "events_wiped",
+          "transcripts_wiped",
+          "facts_wiped",
+          "commitments_wiped",
+          "raw_audio_bytes_wiped"
+        ],
+        "properties": {
+          "commitments_wiped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Commitments wiped.",
+            "minimum": 0
+          },
+          "events_wiped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ingest events wiped.",
+            "minimum": 0
+          },
+          "facts_wiped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Memory facts wiped.",
+            "minimum": 0
+          },
+          "raw_audio_bytes_wiped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Raw audio bytes wiped.",
+            "minimum": 0
+          },
+          "transcripts_wiped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Transcripts wiped.",
+            "minimum": 0
           }
         }
       },
@@ -28194,6 +29693,31 @@
           }
         }
       },
+      "RegisterDeviceRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/sensory/devices` body.",
+        "required": [
+          "device_name",
+          "modality"
+        ],
+        "properties": {
+          "device_name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "modality": {
+            "type": "string",
+            "description": "`mic|glasses|mac_screencapture`."
+          },
+          "mute_schedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MuteScheduleDto"
+            },
+            "description": "Optional mute schedules."
+          }
+        }
+      },
       "RegisterRequest": {
         "type": "object",
         "description": "`POST /api/v1/auth/register` body.",
@@ -28646,6 +30170,42 @@
           }
         }
       },
+      "SanctuaryPolicyDto": {
+        "type": "object",
+        "description": "Sanctuary Privacy Engine policy.",
+        "properties": {
+          "prayer_windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClockWindowDto"
+            },
+            "description": "Five daily prayer mute windows."
+          },
+          "private_rooms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Private room names."
+          },
+          "sleep_window": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClockWindowDto",
+                "description": "Optional sleep-hours window."
+              }
+            ]
+          },
+          "utc_offset_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Local UTC offset in minutes (e.g. `120` for Cairo)."
+          }
+        }
+      },
       "ScheduleProposalRequest": {
         "type": "object",
         "description": "`POST /api/v1/calendar/events` body: write one approved proposal.",
@@ -28745,6 +30305,194 @@
           "url": {
             "type": "string",
             "description": "URL."
+          }
+        }
+      },
+      "SensoryDashboardDto": {
+        "type": "object",
+        "description": "Dashboard response (Sensory Nodes panel + kill-switch pill).",
+        "required": [
+          "devices",
+          "preferences",
+          "streaming",
+          "retention_mode"
+        ],
+        "properties": {
+          "active_sanctuary_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Active sanctuary zone when muted."
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensoryDeviceDto"
+            },
+            "description": "Tenant devices."
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/SensoryPreferencesDto",
+            "description": "Preferences."
+          },
+          "retention_mode": {
+            "type": "string",
+            "description": "Retention badge mode."
+          },
+          "streaming": {
+            "type": "boolean",
+            "description": "True when a live mic/glasses node streams."
+          }
+        }
+      },
+      "SensoryDeviceDto": {
+        "type": "object",
+        "description": "A registered sensory node (mic, glasses or Mac ScreenCaptureKit).",
+        "required": [
+          "id",
+          "device_name",
+          "modality",
+          "mute_schedules",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "device_name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Device id."
+          },
+          "modality": {
+            "type": "string",
+            "description": "`mic|glasses|mac_screencapture`."
+          },
+          "mute_schedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MuteScheduleDto"
+            },
+            "description": "Per-device mute schedules."
+          },
+          "status": {
+            "type": "string",
+            "description": "`listening|paused|sanctuary_muted|offline`."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update instant."
+          }
+        }
+      },
+      "SensoryPreferencesDto": {
+        "type": "object",
+        "description": "Stored sensory preferences.",
+        "required": [
+          "listening_paused",
+          "retention_mode",
+          "policy"
+        ],
+        "properties": {
+          "listening_paused": {
+            "type": "boolean",
+            "description": "Global Pause Listening flag."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SanctuaryPolicyDto",
+            "description": "Sanctuary policy."
+          },
+          "retention_mode": {
+            "type": "string",
+            "description": "Retention badge mode (always `zero_raw_audio`)."
+          }
+        }
+      },
+      "SensoryProposalDto": {
+        "type": "object",
+        "description": "One sensory triage proposal.",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "title",
+          "payload",
+          "created_at"
+        ],
+        "properties": {
+          "approved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Approval instant."
+          },
+          "calendar_proposal_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Level 1 calendar proposal id."
+          },
+          "commitment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Commitment id."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "external_task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "External task id after approval."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Proposal id."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`commitment_by_me|commitment_to_me`."
+          },
+          "payload": {
+            "type": "object",
+            "description": "Triage payload."
+          },
+          "person_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Person name."
+          },
+          "status": {
+            "type": "string",
+            "description": "`pending|approved|dismissed`."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
           }
         }
       },
@@ -29020,6 +30768,43 @@
           "tier": {
             "type": "string",
             "description": "Tier wire string."
+          }
+        }
+      },
+      "SpeakerProfileRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/sensory/relationships/{id}/voiceprint` body.",
+        "required": [
+          "encrypted_voiceprint_base64",
+          "opt_in"
+        ],
+        "properties": {
+          "encrypted_voiceprint_base64": {
+            "type": "string",
+            "description": "Base64 encrypted voiceprint bytes (encrypted locally before upload)."
+          },
+          "opt_in": {
+            "type": "boolean",
+            "description": "Explicit opt-in consent."
+          }
+        }
+      },
+      "SpeakerProfileResponse": {
+        "type": "object",
+        "description": "Voiceprint enrollment response.",
+        "required": [
+          "speaker_profile_id",
+          "local_only"
+        ],
+        "properties": {
+          "local_only": {
+            "type": "boolean",
+            "description": "Always true when stored."
+          },
+          "speaker_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Speaker profile id."
           }
         }
       },
@@ -30626,6 +32411,36 @@
           }
         }
       },
+      "UpdateDeviceRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/sensory/devices/{id}` body.",
+        "properties": {
+          "device_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional new name."
+          },
+          "mute_schedules": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MuteScheduleDto"
+            },
+            "description": "Optional replacement mute schedules."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional explicit status."
+          }
+        }
+      },
       "UpdateExternalTaskRequest": {
         "type": "object",
         "description": "Request body for `PATCH /connectors/external-tasks/{task_id}` (A10).",
@@ -30908,6 +32723,19 @@
               "null"
             ],
             "description": "New value as decimal string; empty clears it."
+          }
+        }
+      },
+      "UpdatePreferencesRequest": {
+        "type": "object",
+        "description": "`PUT /api/v1/sensory/preferences` body.",
+        "required": [
+          "policy"
+        ],
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/SanctuaryPolicyDto",
+            "description": "Replacement sanctuary policy."
           }
         }
       },

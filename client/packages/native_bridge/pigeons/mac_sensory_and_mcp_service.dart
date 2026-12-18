@@ -1,14 +1,8 @@
-// Pigeon contract: macOS MCP stdio bridge (Doc 07 §3.2-12, TASK-504A).
+// Pigeon contract: macOS sensory audio capture + local MCP stdio bridge
+// (Doc 07 §3.2-12, TASK-504A/TASK-505A).
 //
-// Host implementation lives in client/apps/lifeos_app/macos/McpBridge/.
-// This PR ships the stdio-tunnel half of the Doc 07 §3.2-12 contract
-// (`invokeLocalStdioMcp`); the two meeting-audio capture methods
-// (`startMeetingAudioCapture` / `stopMeetingAudioCapture`) belong to the
-// ScreenCaptureKit sensory task and are added to this same schema there —
-// shipping unimplemented methods now would violate the zero-slop law.
-// Only the stdio-tunnel half of Doc 07 §3.2-12 ships in TASK-504A; the
-// sensory task extends the same schema with the audio methods.
-// ignore_for_file: one_member_abstracts
+// Host implementation lives in client/apps/lifeos_app/macos/McpBridge/ and
+// client/apps/lifeos_app/macos/SensoryBridge/.
 import 'package:pigeon/pigeon.dart';
 
 @ConfigurePigeon(
@@ -21,9 +15,19 @@ import 'package:pigeon/pigeon.dart';
     swiftOptions: SwiftOptions(errorClassName: 'McpBridgeError'),
   ),
 )
-/// macOS MCP stdio bridge (Doc 07 §3.2-12 — stdio-tunnel half).
+/// macOS meeting-audio capture + MCP stdio bridge (Doc 07 §3.2-12).
 @HostApi()
 abstract class MacSensoryAndMcpService {
+  /// Starts native ScreenCaptureKit system-audio + microphone capture and
+  /// returns the JSON capture status. Raw frames stay in ephemeral memory.
+  @async
+  String startMeetingAudioCapture();
+
+  /// Stops meeting capture, purges the ephemeral RAM buffer and returns JSON
+  /// stats plus `raw_bytes_retained: 0`.
+  @async
+  String stopMeetingAudioCapture();
+
   /// Invokes a tool on a user-approved local stdio MCP server and returns the
   /// JSON result string (or throws `McpBridgeError`).
   @async

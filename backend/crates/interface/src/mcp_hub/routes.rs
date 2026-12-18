@@ -41,10 +41,7 @@ pub fn mcp_routes() -> Router<AppState> {
             post(create_binding).get(list_bindings),
         )
         .route("/mcp/goal-bindings/{id}", delete(delete_binding))
-        .route(
-            "/mcp/goal-bindings/{id}/progress",
-            get(goal_progress),
-        )
+        .route("/mcp/goal-bindings/{id}/progress", get(goal_progress))
         .route("/mcp/approvals", get(list_approvals))
         .route("/mcp/approvals/{id}/confirm", post(confirm_approval))
         .route("/mcp/approvals/{id}/deny", post(deny_approval))

@@ -59,6 +59,10 @@
 		A5040000000000000000000E /* McpBridgeSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5040000000000000000000D /* McpBridgeSetup.swift */; };
 		A50400000000000000000010 /* MacSensoryAndMcpService.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5040000000000000000000F /* MacSensoryAndMcpService.g.swift */; };
 		A50400000000000000000012 /* McpBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50400000000000000000011 /* McpBridgeTests.swift */; };
+		A50500000000000000000002 /* SensoryAudioBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50500000000000000000001 /* SensoryAudioBuffer.swift */; };
+		A50500000000000000000004 /* SensoryPcmConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50500000000000000000003 /* SensoryPcmConverter.swift */; };
+		A50500000000000000000006 /* MeetingAudioCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50500000000000000000005 /* MeetingAudioCaptureController.swift */; };
+		A50500000000000000000008 /* SensoryBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50500000000000000000007 /* SensoryBridgeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -142,6 +146,10 @@
 		A5040000000000000000000D /* McpBridgeSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "McpBridgeSetup.swift"; sourceTree = "<group>"; };
 		A5040000000000000000000F /* MacSensoryAndMcpService.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Generated/MacSensoryAndMcpService.g.swift"; sourceTree = "<group>"; };
 		A50400000000000000000011 /* McpBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpBridgeTests.swift; sourceTree = "<group>"; };
+		A50500000000000000000001 /* SensoryAudioBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensoryAudioBuffer.swift; sourceTree = "<group>"; };
+		A50500000000000000000003 /* SensoryPcmConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensoryPcmConverter.swift; sourceTree = "<group>"; };
+		A50500000000000000000005 /* MeetingAudioCaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAudioCaptureController.swift; sourceTree = "<group>"; };
+		A50500000000000000000007 /* SensoryBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensoryBridgeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -169,6 +177,7 @@
 				331C80D7294CF71000263BE5 /* RunnerTests.swift */,
 				A10600000000000000000927 /* TelemetryTests.swift */,
 				A50400000000000000000011 /* McpBridgeTests.swift */,
+				A50500000000000000000007 /* SensoryBridgeTests.swift */,
 				A10600000000000000000943 /* DriftInterceptorTests.swift */,
 			);
 			path = RunnerTests;
@@ -190,6 +199,7 @@
 			children = (
 				33FAB671232836740065AC1E /* Runner */,
 				A50400000000000000000020 /* McpBridge */,
+				A50500000000000000000030 /* SensoryBridge */,
 				33CEB47122A05771004F2AC0 /* Flutter */,
 				331C80D6294CF71000263BE5 /* RunnerTests */,
 				33CC10EE2044A3C60003C045 /* Products */,
@@ -290,6 +300,16 @@
 				A5040000000000000000000F /* MacSensoryAndMcpService.g.swift */,
 			);
 			path = McpBridge;
+			sourceTree = "<group>";
+		};
+		A50500000000000000000030 /* SensoryBridge */ = {
+			isa = PBXGroup;
+			children = (
+				A50500000000000000000001 /* SensoryAudioBuffer.swift */,
+				A50500000000000000000003 /* SensoryPcmConverter.swift */,
+				A50500000000000000000005 /* MeetingAudioCaptureController.swift */,
+			);
+			path = SensoryBridge;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -480,6 +500,7 @@
 				A10600000000000000000928 /* TelemetryTests.swift in Sources */,
 				A10600000000000000000944 /* DriftInterceptorTests.swift in Sources */,
 				A50400000000000000000012 /* McpBridgeTests.swift in Sources */,
+				A50500000000000000000008 /* SensoryBridgeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -496,6 +517,9 @@
 				A5040000000000000000000C /* McpBridgeSocketLink.swift in Sources */,
 				A5040000000000000000000E /* McpBridgeSetup.swift in Sources */,
 				A50400000000000000000010 /* MacSensoryAndMcpService.g.swift in Sources */,
+				A50500000000000000000002 /* SensoryAudioBuffer.swift in Sources */,
+				A50500000000000000000004 /* SensoryPcmConverter.swift in Sources */,
+				A50500000000000000000006 /* MeetingAudioCaptureController.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				A10600000000000000000902 /* MacTelemetryService.g.swift in Sources */,

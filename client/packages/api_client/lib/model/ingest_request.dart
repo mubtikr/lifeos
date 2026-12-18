@@ -13,28 +13,73 @@ part of openapi.api;
 class IngestRequest {
   /// Returns a new [IngestRequest] instance.
   IngestRequest({
-    this.samples = const [],
+    this.audioChunksBase64 = const [],
+    required this.deviceId,
+    this.meetingTitle,
+    this.room,
+    required this.sequenceId,
+    this.utterances = const [],
   });
 
-  /// Normalised samples produced by the bridge or webhook.
-  List<BiometricSampleRequest> samples;
+  /// Ephemeral base64-encoded audio chunks (purged post-distillation).
+  List<String> audioChunksBase64;
+
+  /// Target sensory node id.
+  String deviceId;
+
+  /// Optional meeting title.
+  String? meetingTitle;
+
+  /// Optional room name for private-room muting.
+  String? room;
+
+  /// Idempotent sequence id.
+  String sequenceId;
+
+  /// Transcript utterances.
+  List<IngestUtteranceDto> utterances;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is IngestRequest && _deepEquality.equals(other.samples, samples);
+      other is IngestRequest &&
+          _deepEquality.equals(other.audioChunksBase64, audioChunksBase64) &&
+          other.deviceId == deviceId &&
+          other.meetingTitle == meetingTitle &&
+          other.room == room &&
+          other.sequenceId == sequenceId &&
+          _deepEquality.equals(other.utterances, utterances);
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (samples.hashCode);
+      (audioChunksBase64.hashCode) +
+      (deviceId.hashCode) +
+      (meetingTitle == null ? 0 : meetingTitle!.hashCode) +
+      (room == null ? 0 : room!.hashCode) +
+      (sequenceId.hashCode) +
+      (utterances.hashCode);
 
   @override
-  String toString() => 'IngestRequest[samples=$samples]';
+  String toString() =>
+      'IngestRequest[audioChunksBase64=$audioChunksBase64, deviceId=$deviceId, meetingTitle=$meetingTitle, room=$room, sequenceId=$sequenceId, utterances=$utterances]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-    json[r'samples'] = this.samples;
+    json[r'audio_chunks_base64'] = this.audioChunksBase64;
+    json[r'device_id'] = this.deviceId;
+    if (this.meetingTitle != null) {
+      json[r'meeting_title'] = this.meetingTitle;
+    } else {
+      json[r'meeting_title'] = null;
+    }
+    if (this.room != null) {
+      json[r'room'] = this.room;
+    } else {
+      json[r'room'] = null;
+    }
+    json[r'sequence_id'] = this.sequenceId;
+    json[r'utterances'] = this.utterances;
     return json;
   }
 
@@ -59,7 +104,16 @@ class IngestRequest {
       }());
 
       return IngestRequest(
-        samples: BiometricSampleRequest.listFromJson(json[r'samples']),
+        audioChunksBase64: json[r'audio_chunks_base64'] is Iterable
+            ? (json[r'audio_chunks_base64'] as Iterable)
+                .cast<String>()
+                .toList(growable: false)
+            : const [],
+        deviceId: mapValueOfType<String>(json, r'device_id')!,
+        meetingTitle: mapValueOfType<String>(json, r'meeting_title'),
+        room: mapValueOfType<String>(json, r'room'),
+        sequenceId: mapValueOfType<String>(json, r'sequence_id')!,
+        utterances: IngestUtteranceDto.listFromJson(json[r'utterances']),
       );
     }
     return null;
@@ -116,6 +170,7 @@ class IngestRequest {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'samples',
+    'device_id',
+    'sequence_id',
   };
 }

@@ -120,6 +120,21 @@ fn openapi_document_is_31_and_lists_every_route() {
         "/api/v1/spiritual/prayer-settings",
         "/api/v1/spiritual/zakat/profile",
         "/api/v1/spiritual/floor-status",
+        "/api/v1/sensory/dashboard",
+        "/api/v1/sensory/devices",
+        "/api/v1/sensory/devices/{id}",
+        "/api/v1/sensory/preferences",
+        "/api/v1/sensory/ingest",
+        "/api/v1/sensory/ingest/ws",
+        "/api/v1/sensory/pause",
+        "/api/v1/sensory/resume",
+        "/api/v1/sensory/forget-last-5-minutes",
+        "/api/v1/sensory/proposals",
+        "/api/v1/sensory/proposals/{id}/approve",
+        "/api/v1/sensory/commitments",
+        "/api/v1/sensory/livekit/token",
+        "/api/v1/sensory/relationships/{id}/voiceprint",
+        "/api/v1/people/{id}/brief",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
