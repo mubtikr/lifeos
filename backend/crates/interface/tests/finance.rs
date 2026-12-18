@@ -2705,7 +2705,7 @@ async fn budgets_categories_shortcuts_templates_and_events_contract() {
         .iter()
         .find(|template| template["type"] == "qnb")
         .expect("QNB template listed");
-    assert_eq!(qnb["institution"], "QNB");
+    assert_eq!(qnb["institution"], "QNB Alahli");
     assert!(qnb["display_name_ar"]
         .as_str()
         .is_some_and(|name| !name.is_empty()));

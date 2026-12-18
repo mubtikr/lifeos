@@ -53,7 +53,7 @@ pub enum InvokeOutcome {
         /// Pending approval id used to confirm/deny.
         approval_id: Uuid,
         /// Structured card rendered in Future Self / returned to the caller.
-        card: CoachCard,
+        card: Box<CoachCard>,
     },
 }
 
@@ -351,7 +351,7 @@ impl McpHubService {
         }
         Ok(InvokeOutcome::ApprovalRequired {
             approval_id: record.id,
-            card,
+            card: Box::new(card),
         })
     }
 

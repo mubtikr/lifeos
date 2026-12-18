@@ -48,7 +48,7 @@ impl HttpClickUpDiscovery {
             .header("Authorization", api_token)
             .send()
             .await
-            .map_err(map_reqwest)?;
+            .map_err(|error| map_reqwest(&error))?;
         let status = response.status();
         if !status.is_success() {
             return Err(ConnectorServiceError::Net(NetError::Status {
@@ -77,7 +77,7 @@ impl ClickUpDiscoveryPort for HttpClickUpDiscovery {
                 let lists_value = self
                     .get_json(&client, api_token, &format!("/space/{space_id}/list"))
                     .await?;
-                lists.extend(parse_lists(&lists_value, &team.id, &space_name));
+                lists.extend(parse_lists(&lists_value, &team.id, space_name.as_ref()));
             }
         }
         Ok(ClickUpDiscovery { teams, lists })
@@ -123,7 +123,7 @@ fn parse_spaces(value: &Value) -> Vec<(String, Option<String>)> {
 fn parse_lists(
     value: &Value,
     team_id: &str,
-    space_name: &Option<String>,
+    space_name: Option<&String>,
 ) -> Vec<ClickUpListChoice> {
     value
         .get("lists")
@@ -138,7 +138,7 @@ fn parse_lists(
                         id,
                         name,
                         team_id: team_id.to_owned(),
-                        space_name: space_name.clone(),
+                        space_name: space_name.cloned(),
                     })
                 })
                 .collect()
@@ -235,7 +235,7 @@ impl ClickUpOAuthPort for HttpClickUpOAuth {
             }))
             .send()
             .await
-            .map_err(map_reqwest)?;
+            .map_err(|error| map_reqwest(&error))?;
         let status = response.status();
         if !status.is_success() {
             return Err(ConnectorServiceError::Net(NetError::Status {
@@ -260,7 +260,7 @@ impl ClickUpOAuthPort for HttpClickUpOAuth {
     }
 }
 
-fn map_reqwest(error: reqwest::Error) -> ConnectorServiceError {
+fn map_reqwest(error: &reqwest::Error) -> ConnectorServiceError {
     if error.is_timeout() {
         ConnectorServiceError::Net(NetError::Timeout)
     } else {

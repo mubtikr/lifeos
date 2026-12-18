@@ -651,6 +651,7 @@ impl ConnectorService {
     }
 
     /// Starts ClickUp OAuth consent for this user (A5/A9).
+    #[allow(clippy::unused_async, clippy::unused_async_trait_impl)] // authorization URL synthesis is synchronous
     pub async fn start_clickup_oauth(
         &self,
         user_id: Uuid,

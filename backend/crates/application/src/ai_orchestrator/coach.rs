@@ -1,6 +1,8 @@
 //! Coach threads, persisted messages, context assembly and card enrichment
 //! ports for T-P2-01 (Doc 04 §5, Doc 07 §6.4).
 
+use std::fmt::Write as _;
+
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_domain::ai_orchestrator::cards::CoachCard;
@@ -270,6 +272,7 @@ pub trait CoachContextReader: Send + Sync {
 /// `context_pillar`) renders to an empty string so no empty section headers
 /// are sent outbound.
 #[must_use]
+#[allow(clippy::too_many_lines)] // linear deterministic section assembly
 pub fn render_coach_context(
     snapshot: &CoachContextSnapshot,
     context_pillar: Option<&str>,
@@ -339,10 +342,10 @@ pub fn render_coach_context(
                 );
                 match (&goal.metric_current, &goal.metric_target) {
                     (Some(current), Some(target)) => {
-                        line.push_str(&format!(" (current {current} / target {target})"));
+                        let _ = write!(line, " (current {current} / target {target})");
                     }
                     (None, Some(target)) => {
-                        line.push_str(&format!(" (target {target})"));
+                        let _ = write!(line, " (target {target})");
                     }
                     _ => {}
                 }
@@ -374,7 +377,7 @@ pub fn render_coach_context(
                     let focus = anchor
                         .focus_rating
                         .map_or_else(|| "-".to_owned(), |rating| rating.to_string());
-                    line.push_str(&format!(" (energy {energy}, focus {focus})"));
+                    let _ = write!(line, " (energy {energy}, focus {focus})");
                 }
                 line
             })
@@ -389,10 +392,10 @@ pub fn render_coach_context(
             .map(|item| {
                 let mut line = format!("- {} ({})", item.title, item.item_type);
                 if let Some(progress) = &item.progress_pct {
-                    line.push_str(&format!(" {progress}%"));
+                    let _ = write!(line, " {progress}%");
                 }
                 if !item.topics.is_empty() {
-                    line.push_str(&format!(" [{}]", item.topics.join(", ")));
+                    let _ = write!(line, " [{}]", item.topics.join(", "));
                 }
                 line
             })

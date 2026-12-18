@@ -54,6 +54,11 @@ impl CalendarOAuthStateStore for PgCalendarOAuthStateStore {
     }
 
     async fn consume(&self, state: &str, now: DateTime<Utc>) -> Result<Uuid, CalendarServiceError> {
+        #[derive(FromRow)]
+        struct StateRow {
+            consumed_at: Option<DateTime<Utc>>,
+            expires_at: DateTime<Utc>,
+        }
         let hash = state_hash(state);
         // Atomic single-use claim: only a live, unconsumed row can be claimed.
         let claimed = sqlx::query_scalar::<_, Uuid>(
@@ -68,11 +73,6 @@ impl CalendarOAuthStateStore for PgCalendarOAuthStateStore {
         .map_err(|error| CalendarServiceError::store(error.to_string()))?;
         if let Some(user_id) = claimed {
             return Ok(user_id);
-        }
-        #[derive(FromRow)]
-        struct StateRow {
-            consumed_at: Option<DateTime<Utc>>,
-            expires_at: DateTime<Utc>,
         }
         let row = sqlx::query_as::<_, StateRow>(
             "SELECT consumed_at, expires_at FROM google_oauth_states WHERE state_hash = $1",

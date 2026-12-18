@@ -218,7 +218,7 @@ impl OrchestratorService {
                 "message must not be empty".to_owned(),
             ));
         }
-        let (model, tier) = self.resolve_model(command.model_override.as_deref())?;
+        let (model, tier) = Self::resolve_model(command.model_override.as_deref())?;
         self.ensure_interactive_quota(user_id).await?;
         let context_block = self
             .load_context_block(user_id, command.goal_pillar.as_deref())
@@ -263,6 +263,7 @@ impl OrchestratorService {
     /// redacted outbound request. Call [`Self::complete_turn_request`] and
     /// [`Self::finish_coach_turn`] to run and persist the turn, or use
     /// [`Self::coach_chat`] for the one-shot non-streaming path.
+    #[allow(clippy::too_many_lines)] // linear persisted-turn pipeline
     pub async fn begin_coach_turn(
         &self,
         user_id: Uuid,
@@ -293,7 +294,7 @@ impl OrchestratorService {
             Some(id) => id.to_owned(),
             None => Uuid::new_v4().to_string(),
         };
-        let (model, tier) = self.resolve_model(command.model_override.as_deref())?;
+        let (model, tier) = Self::resolve_model(command.model_override.as_deref())?;
         let context_pillar = normalize_pillar(command.context_pillar.as_deref())?;
         let goal_pillar = normalize_pillar_option(command.goal_pillar.as_deref())?;
         let effective_pillar = context_pillar.clone().or(goal_pillar.clone());
@@ -926,7 +927,6 @@ impl OrchestratorService {
     }
 
     fn resolve_model(
-        &self,
         override_model: Option<&str>,
     ) -> Result<(String, ModelTier), AiOrchestratorError> {
         let model = override_model

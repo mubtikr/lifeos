@@ -72,11 +72,25 @@ impl TaskRow {
 
 #[async_trait]
 impl ExternalTaskRepository for PgExternalTaskRepository {
+    #[allow(clippy::too_many_lines)] // transactional advisory-lock upsert
     async fn upsert(
         &self,
         user_id: Uuid,
         task: &NewExternalTask,
     ) -> Result<UpsertOutcome, ConnectorServiceError> {
+        type ExistingTask = (
+            Uuid,
+            String,
+            String,
+            Option<DateTime<Utc>>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<DateTime<Utc>>,
+            Option<String>,
+        );
         let mut transaction = self
             .pool
             .begin()
@@ -96,19 +110,6 @@ impl ExternalTaskRepository for PgExternalTaskRepository {
             .execute(&mut *transaction)
             .await
             .map_err(|error| ConnectorServiceError::store(error.to_string()))?;
-        type ExistingTask = (
-            Uuid,
-            String,
-            String,
-            Option<DateTime<Utc>>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<DateTime<Utc>>,
-            Option<String>,
-        );
         let existing = sqlx::query_as::<_, ExistingTask>(
             "SELECT id, title, status, due_at, priority, list_name, url, description, \
                     assignee_name, completed_at, parent_id FROM external_tasks \

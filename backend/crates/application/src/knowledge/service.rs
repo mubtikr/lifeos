@@ -473,9 +473,7 @@ impl KnowledgeService {
                 },
             )
             .await?;
-        let has_more = usize::try_from(fetch_limit)
-            .map(|expected| items.len() >= expected)
-            .unwrap_or(false);
+        let has_more = usize::try_from(fetch_limit).is_ok_and(|expected| items.len() >= expected);
         if has_more {
             items.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
         }
@@ -1069,6 +1067,7 @@ impl KnowledgeService {
             .await
     }
 
+    #[allow(clippy::too_many_lines)] // linear cheapest-paid fallback flow
     async fn resolve_paid_tier(
         &self,
         user_id: Uuid,
@@ -1457,6 +1456,7 @@ fn validate_estimated_hours_value(value: Decimal) -> Result<Decimal, KnowledgeEr
     Ok(value)
 }
 
+#[allow(clippy::option_option)] // PATCH tri-state: absent, clear, set
 fn merge_optional_text<F>(
     update: Option<Option<String>>,
     field: &str,
@@ -1484,6 +1484,7 @@ where
     }
 }
 
+#[allow(clippy::option_option)] // PATCH tri-state: absent, clear, set
 fn merge_optional_value<T, F>(
     update: Option<Option<T>>,
     validate: F,
@@ -1512,15 +1513,12 @@ fn encode_cursor(offset: u32) -> String {
 fn decode_cursor(raw: &str) -> Result<u32, KnowledgeError> {
     let invalid = || KnowledgeError::Validation("cursor is not valid".to_owned());
     let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.len() % 2 != 0 {
+    if trimmed.is_empty() || !trimmed.len().is_multiple_of(2) {
         return Err(invalid());
     }
     let bytes = trimmed.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len() / 2);
-    for pair in bytes.chunks_exact(2) {
-        let [high, low] = pair else {
-            return Err(invalid());
-        };
+    for [high, low] in bytes.as_chunks::<2>().0 {
         let high = char::from(*high).to_digit(16).ok_or_else(invalid)?;
         let low = char::from(*low).to_digit(16).ok_or_else(invalid)?;
         let value = u8::try_from(high * 16 + low).map_err(|_| invalid())?;

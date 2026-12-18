@@ -218,27 +218,29 @@ pub async fn list_items(
         None => None,
     };
     let sort = match query.sort.as_deref() {
-        Some(raw) => match ItemSort::parse(raw) {
-            Some(sort) => sort,
-            None => {
+        Some(raw) => {
+            if let Some(sort) = ItemSort::parse(raw) {
+                sort
+            } else {
                 let error = KnowledgeError::Validation(
                     "sort must be relevance, progress, updated or title".to_owned(),
                 );
                 return knowledge_problem(&error, instance);
             }
-        },
+        }
         None => ItemSort::Relevance,
     };
     let limit = match query.limit.as_deref() {
-        Some(raw) => match raw.trim().parse::<u32>() {
-            Ok(limit) => Some(limit),
-            Err(_) => {
+        Some(raw) => {
+            if let Ok(limit) = raw.trim().parse::<u32>() {
+                Some(limit)
+            } else {
                 let error = KnowledgeError::Validation(
                     "limit must be an integer between 1 and 100".to_owned(),
                 );
                 return knowledge_problem(&error, instance);
             }
-        },
+        }
         None => None,
     };
     match service

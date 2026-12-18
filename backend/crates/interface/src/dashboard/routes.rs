@@ -254,6 +254,7 @@ pub async fn horizon_dashboard(
         (status = 503, body = ProblemDetails)
     )
 )]
+#[allow(clippy::too_many_lines)] // linear dashboard aggregation flow
 pub async fn war_room_dashboard(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,

@@ -225,14 +225,11 @@ pub async fn list_coach_messages(
     let Some(service) = state.ai_orchestrator() else {
         return ai_unavailable(instance);
     };
-    let thread_id = match Uuid::parse_str(&raw_thread_id) {
-        Ok(id) => id,
-        Err(_) => {
-            return ai_problem(
-                &AiOrchestratorError::InvalidRequest("invalid thread id".to_owned()),
-                instance,
-            );
-        }
+    let Ok(thread_id) = Uuid::parse_str(&raw_thread_id) else {
+        return ai_problem(
+            &AiOrchestratorError::InvalidRequest("invalid thread id".to_owned()),
+            instance,
+        );
     };
     let limit = match query.limit.as_deref() {
         None => 50,
@@ -283,14 +280,11 @@ pub async fn delete_coach_thread(
     let Some(service) = state.ai_orchestrator() else {
         return ai_unavailable(instance);
     };
-    let thread_id = match Uuid::parse_str(&raw_thread_id) {
-        Ok(id) => id,
-        Err(_) => {
-            return ai_problem(
-                &AiOrchestratorError::InvalidRequest("invalid thread id".to_owned()),
-                instance,
-            );
-        }
+    let Ok(thread_id) = Uuid::parse_str(&raw_thread_id) else {
+        return ai_problem(
+            &AiOrchestratorError::InvalidRequest("invalid thread id".to_owned()),
+            instance,
+        );
     };
     match service.delete_coach_thread(user.user_id, thread_id).await {
         Ok(true) => StatusCode::NO_CONTENT.into_response(),
@@ -597,6 +591,7 @@ enum StreamPhase {
     End,
 }
 
+#[allow(clippy::too_many_lines)] // linear SSE state machine
 fn sse_response(
     service: Arc<OrchestratorService>,
     user_id: Uuid,
@@ -631,7 +626,6 @@ fn sse_response(
                             user_id,
                             start,
                         };
-                        continue;
                     }
                     StreamPhase::AwaitGateway {
                         service,
@@ -650,7 +644,6 @@ fn sse_response(
                                     chunks,
                                     index: 0,
                                 };
-                                continue;
                             }
                             Err(error) => {
                                 let event = sse_error_event(&error);
@@ -668,7 +661,7 @@ fn sse_response(
                     } => {
                         if let Some(chunk) = chunks.get(index).cloned() {
                             tokio::time::sleep(std::time::Duration::from_millis(15)).await;
-                            let event = sse_event("delta", json!({"delta": chunk}));
+                            let event = sse_event("delta", &json!({"delta": chunk}));
                             phase = StreamPhase::Deltas {
                                 service,
                                 user_id,
@@ -686,7 +679,6 @@ fn sse_response(
                             response,
                             index: 0,
                         };
-                        continue;
                     }
                     StreamPhase::Cards {
                         service,
@@ -699,7 +691,7 @@ fn sse_response(
                             tokio::time::sleep(std::time::Duration::from_millis(15)).await;
                             let dto = CoachCardDto::from_card(card);
                             let value = serde_json::to_value(&dto).unwrap_or(Value::Null);
-                            let event = sse_event("card", value);
+                            let event = sse_event("card", &value);
                             phase = StreamPhase::Cards {
                                 service,
                                 user_id,
@@ -715,7 +707,6 @@ fn sse_response(
                             start,
                             response,
                         };
-                        continue;
                     }
                     StreamPhase::ExistingDeltas {
                         outcome,
@@ -724,7 +715,7 @@ fn sse_response(
                     } => {
                         if let Some(chunk) = chunks.get(index).cloned() {
                             tokio::time::sleep(std::time::Duration::from_millis(15)).await;
-                            let event = sse_event("delta", json!({"delta": chunk}));
+                            let event = sse_event("delta", &json!({"delta": chunk}));
                             phase = StreamPhase::ExistingDeltas {
                                 outcome,
                                 chunks,
@@ -733,14 +724,13 @@ fn sse_response(
                             return Some((Ok::<Bytes, Infallible>(event), phase));
                         }
                         phase = StreamPhase::ExistingCards { outcome, index: 0 };
-                        continue;
                     }
                     StreamPhase::ExistingCards { outcome, index } => {
                         if let Some(card) = outcome.message.cards.get(index) {
                             tokio::time::sleep(std::time::Duration::from_millis(15)).await;
                             let dto = CoachCardDto::from_card(card);
                             let value = serde_json::to_value(&dto).unwrap_or(Value::Null);
-                            let event = sse_event("card", value);
+                            let event = sse_event("card", &value);
                             phase = StreamPhase::ExistingCards {
                                 outcome,
                                 index: index + 1,
@@ -748,7 +738,6 @@ fn sse_response(
                             return Some((Ok::<Bytes, Infallible>(event), phase));
                         }
                         phase = StreamPhase::EmitDone { outcome };
-                        continue;
                     }
                     StreamPhase::Finish {
                         service,
@@ -760,7 +749,6 @@ fn sse_response(
                         match service.finish_coach_turn(user_id, start, response).await {
                             Ok(outcome) => {
                                 phase = StreamPhase::EmitDone { outcome };
-                                continue;
                             }
                             Err(error) => {
                                 let event = sse_error_event(&error);
@@ -771,7 +759,7 @@ fn sse_response(
                     StreamPhase::EmitDone { outcome } => {
                         let dto = CoachMessageDto::from_outcome(&outcome);
                         let value = serde_json::to_value(&dto).unwrap_or(Value::Null);
-                        let event = sse_event("done", value);
+                        let event = sse_event("done", &value);
                         return Some((Ok::<Bytes, Infallible>(event), StreamPhase::End));
                     }
                     StreamPhase::End => return None,
@@ -792,8 +780,8 @@ fn sse_response(
     response
 }
 
-fn sse_event(event: &str, data: Value) -> Bytes {
-    let payload = serde_json::to_string(&data).unwrap_or_else(|_| "{}".to_owned());
+fn sse_event(event: &str, data: &Value) -> Bytes {
+    let payload = serde_json::to_string(data).unwrap_or_else(|_| "{}".to_owned());
     Bytes::from(format!("event: {event}\ndata: {payload}\n\n"))
 }
 
@@ -817,7 +805,7 @@ fn sse_error_event(error: &AiOrchestratorError) -> Bytes {
             ("ai_store_failure", "the request could not be completed")
         }
     };
-    sse_event("error", json!({"code": code, "detail": detail}))
+    sse_event("error", &json!({"code": code, "detail": detail}))
 }
 
 fn split_delta_chunks(text: &str) -> Vec<String> {

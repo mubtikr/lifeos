@@ -210,7 +210,7 @@ impl CoachRepository for PgCoachRepository {
             .map(MessageRow::into_record)
             .collect::<Result<Vec<_>, _>>()?;
         let next_cursor = if has_more {
-            offset.checked_add(limit).map(|next| encode_cursor(next))
+            offset.checked_add(limit).map(encode_cursor)
         } else {
             None
         };

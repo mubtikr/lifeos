@@ -226,32 +226,29 @@ impl PgCoachCardEnricher {
         memory_strip_days: &mut u32,
         review_id: &mut Option<Uuid>,
     ) -> Result<(), AiOrchestratorError> {
-        let (resolved_week, resolved_review) = match *week_start {
-            Some(week) => {
-                let id: Option<Uuid> = sqlx::query_scalar(
-                    "SELECT id FROM ai_weekly_reviews \
-                     WHERE user_id = $1 AND week_start = $2",
-                )
-                .bind(user_id)
-                .bind(week)
-                .fetch_optional(&self.pool)
-                .await
-                .map_err(store_error)?;
-                (week, id)
-            }
-            None => {
-                let row: Option<(NaiveDate, Uuid)> = sqlx::query_as(
-                    "SELECT week_start, id FROM ai_weekly_reviews \
-                     WHERE user_id = $1 ORDER BY week_start DESC LIMIT 1",
-                )
-                .bind(user_id)
-                .fetch_optional(&self.pool)
-                .await
-                .map_err(store_error)?;
-                match row {
-                    Some((week, id)) => (week, Some(id)),
-                    None => (week_start_for(Utc::now()), None),
-                }
+        let (resolved_week, resolved_review) = if let Some(week) = *week_start {
+            let id: Option<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM ai_weekly_reviews \
+                 WHERE user_id = $1 AND week_start = $2",
+            )
+            .bind(user_id)
+            .bind(week)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(store_error)?;
+            (week, id)
+        } else {
+            let row: Option<(NaiveDate, Uuid)> = sqlx::query_as(
+                "SELECT week_start, id FROM ai_weekly_reviews \
+                 WHERE user_id = $1 ORDER BY week_start DESC LIMIT 1",
+            )
+            .bind(user_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(store_error)?;
+            match row {
+                Some((week, id)) => (week, Some(id)),
+                None => (week_start_for(Utc::now()), None),
             }
         };
         *week_start = Some(resolved_week);
@@ -281,10 +278,10 @@ impl PgCoachCardEnricher {
                             day.sentence = Some(anchor.sentence.clone());
                         }
                         if day.thumbnail_r2_key.is_none() {
-                            day.thumbnail_r2_key = anchor.photo_r2_key.clone();
+                            day.thumbnail_r2_key.clone_from(&anchor.photo_r2_key);
                         }
                         if day.thumbnail.is_none() {
-                            day.thumbnail = anchor.photo_r2_key.clone();
+                            day.thumbnail.clone_from(&anchor.photo_r2_key);
                         }
                         if day.review_id.is_none() {
                             day.review_id = Some(anchor.id);
@@ -319,16 +316,15 @@ fn store_error(error: impl std::fmt::Display) -> AiOrchestratorError {
     AiOrchestratorError::Store(error.to_string())
 }
 
-fn option_url(value: &Option<serde_json::Value>) -> Option<String> {
+fn option_url(value: Option<&serde_json::Value>) -> Option<String> {
     value
-        .as_ref()
         .and_then(|json| json.get("url").or_else(|| json.get("link")))
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned)
 }
 
-fn option_price(value: &Option<serde_json::Value>) -> Option<String> {
-    let json = value.as_ref()?;
+fn option_price(value: Option<&serde_json::Value>) -> Option<String> {
+    let json = value?;
     let field = json.get("price").or_else(|| json.get("cost"))?;
     if let Some(text) = field.as_str() {
         Some(text.to_owned())
@@ -412,9 +408,9 @@ impl CoachCardEnricher for PgCoachCardEnricher {
                             *structured = Some(AcquisitionRoiStructured {
                                 recommendation_id: Some(row.id),
                                 tier_resolved: row.tier_resolved,
-                                free_url: option_url(&row.free_option),
-                                paid_url: option_url(&row.paid_option),
-                                paid_price: option_price(&row.paid_option),
+                                free_url: option_url(row.free_option.as_ref()),
+                                paid_url: option_url(row.paid_option.as_ref()),
+                                paid_price: option_price(row.paid_option.as_ref()),
                                 budget_ok: row.budget_ok,
                                 budget_remaining: None,
                                 budget_currency: None,

@@ -449,9 +449,9 @@ async fn budget_reader_subtracts_month_to_date_bucket_spend() {
     .unwrap();
     sqlx::query(
         "INSERT INTO transactions \
-         (user_id, account_id, direction, amount, currency, intent_bucket, idempotency_key) \
-         VALUES ($1::uuid, $2, 'debit', 200.0000, 'EGP', 'self_growth', 'k1'), \
-                ($1::uuid, $2, 'debit', 50.0000, 'EGP', 'lifestyle_want', 'k2')",
+         (user_id, account_id, direction, amount, balance_amount, currency, intent_bucket, idempotency_key) \
+         VALUES ($1::uuid, $2, 'debit', 200.0000, 200.0000, 'EGP', 'self_growth', 'k1'), \
+                ($1::uuid, $2, 'debit', 50.0000, 50.0000, 'EGP', 'lifestyle_want', 'k2')",
     )
     .bind(user)
     .bind(account)
@@ -477,9 +477,9 @@ async fn finance_ledger_and_season_readers_feed_the_service() {
     .unwrap();
     sqlx::query(
         "INSERT INTO transactions \
-         (user_id, account_id, direction, amount, currency, merchant, idempotency_key) \
-         VALUES ($1::uuid, $2, 'debit', 10.0000, 'USD', 'OPENCODE.AI', 's1'), \
-                ($1::uuid, $2, 'debit', 10.0000, 'USD', 'OPENCODE.AI', 's2')",
+         (user_id, account_id, direction, amount, balance_amount, currency, merchant, idempotency_key) \
+         VALUES ($1::uuid, $2, 'debit', 10.0000, 10.0000, 'USD', 'OPENCODE.AI', 's1'), \
+                ($1::uuid, $2, 'debit', 10.0000, 10.0000, 'USD', 'OPENCODE.AI', 's2')",
     )
     .bind(user)
     .bind(account)

@@ -69,6 +69,7 @@ fn store_error(error: impl std::fmt::Display) -> AiOrchestratorError {
 
 #[async_trait]
 impl CoachContextReader for PgCoachContextReader {
+    #[allow(clippy::too_many_lines)] // one snapshot of five context sources
     async fn load_coach_context(
         &self,
         user_id: Uuid,

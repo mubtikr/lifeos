@@ -1337,8 +1337,8 @@ async fn subscriptions_sync_patch_catalog_and_retry_cover_contract_fields() {
     for (index, key) in ["sync-tx-1", "sync-tx-2"].into_iter().enumerate() {
         sqlx::query(
             "INSERT INTO transactions \
-             (user_id, account_id, direction, amount, currency, merchant, idempotency_key) \
-             VALUES ($1::uuid, $2, 'debit', 299.0000, 'EGP', 'almentor.net', $3)",
+             (user_id, account_id, direction, amount, balance_amount, currency, merchant, idempotency_key) \
+             VALUES ($1::uuid, $2, 'debit', 299.0000, 299.0000, 'EGP', 'almentor.net', $3)",
         )
         .bind(user)
         .bind(account_id)

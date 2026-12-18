@@ -586,6 +586,7 @@ impl CalendarService {
     }
 }
 
+#[allow(clippy::too_many_lines)] // linear event/busy/proposal timeline merge
 fn build_timeline(
     events: &[CalendarEvent],
     busy: &[BusyInterval],

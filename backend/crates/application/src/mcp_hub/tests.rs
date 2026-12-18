@@ -678,7 +678,7 @@ async fn write_tool_invocation_halts_before_transport_and_emits_level1_approval_
     assert_eq!(cards.len(), 1);
     assert_eq!(cards[0].id, approval_id);
     assert_eq!(
-        card,
+        *card,
         lifeos_domain::ai_orchestrator::cards::CoachCard::McpApproval {
             server: "chess".to_owned(),
             tool: "log_game".to_owned(),
