@@ -2,6 +2,8 @@
 //! §2.2 hexagonal boundaries). Every repository method takes `user_id` first
 //! so every SQL statement stays tenant-scoped.
 
+use std::collections::BTreeMap;
+
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use lifeos_domain::memory::{MemoryError, Provenance, SourceModality};
@@ -53,6 +55,14 @@ pub struct StoredFact {
     pub created_at: DateTime<Utc>,
     /// Last update instant.
     pub updated_at: DateTime<Utc>,
+    /// When the fact was soft-deleted (`None` for live facts).
+    pub deleted_at: Option<DateTime<Utc>>,
+    /// Optional human-readable source title for provenance enrichment.
+    pub source_title: Option<String>,
+    /// Optional source excerpt (sanitized, never raw media) for provenance.
+    pub source_excerpt: Option<String>,
+    /// Resolved originating device name (tenanted join), when known.
+    pub source_device_name: Option<String>,
 }
 
 impl StoredFact {
@@ -84,6 +94,145 @@ pub struct NewFactRecord {
     pub participants: Vec<String>,
     /// When raw media was purged.
     pub raw_media_purged_at: Option<DateTime<Utc>>,
+    /// Optional human-readable source title.
+    pub source_title: Option<String>,
+    /// Optional sanitized source excerpt.
+    pub source_excerpt: Option<String>,
+}
+
+/// Sort orders for the paginated fact inspector listing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FactSort {
+    /// Newest first (default).
+    #[default]
+    Recent,
+    /// Oldest first.
+    Oldest,
+    /// Highest importance first, then newest.
+    Importance,
+}
+
+/// Decoded keyset page cursor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FactCursor {
+    /// Recent ordering cursor (`created_at DESC, id ASC`).
+    Recent {
+        /// Last row creation instant.
+        created_at: DateTime<Utc>,
+        /// Last row id.
+        id: Uuid,
+    },
+    /// Oldest ordering cursor (`created_at ASC, id ASC`).
+    Oldest {
+        /// Last row creation instant.
+        created_at: DateTime<Utc>,
+        /// Last row id.
+        id: Uuid,
+    },
+    /// Importance ordering cursor.
+    Importance {
+        /// Last row importance.
+        importance: Decimal,
+        /// Last row creation instant.
+        created_at: DateTime<Utc>,
+        /// Last row id.
+        id: Uuid,
+    },
+    /// Hybrid relevance ordering cursor (`memory_rank DESC, id ASC`).
+    Rank {
+        /// Last row weighted rank.
+        memory_rank: Decimal,
+        /// Last row id.
+        id: Uuid,
+    },
+}
+
+/// Query for the paginated Memory Inspector listing/hybrid search.
+#[derive(Debug, Clone)]
+pub struct FactBrowseQuery {
+    /// Owner account id.
+    pub user_id: Uuid,
+    /// Optional query text (lexical side of RRF); `None` for plain listing.
+    pub query_text: Option<String>,
+    /// Optional query embedding (vector side of RRF).
+    pub query_embedding: Option<Vec<f32>>,
+    /// Valid-time slice.
+    pub scope: FactScope,
+    /// Optional pillar filter.
+    pub pillar_key: Option<String>,
+    /// Optional modality filter.
+    pub source_modality: Option<SourceModality>,
+    /// Page size (`1..=100`).
+    pub limit: i64,
+    /// Decoded keyset cursor, when paging beyond the first page.
+    pub cursor: Option<FactCursor>,
+    /// Sort order (ignored when hybrid query is active).
+    pub sort: FactSort,
+}
+
+/// Facet counts for the inspector filter chips.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FactFacets {
+    /// Live fact count per pillar key.
+    pub pillars: BTreeMap<String, i64>,
+    /// Live fact count per provenance modality.
+    pub modalities: BTreeMap<String, i64>,
+}
+
+/// One paginated browse result.
+#[derive(Debug, Clone)]
+pub struct FactBrowseResult {
+    /// This page's ranked hits.
+    pub hits: Vec<RankedFactHit>,
+    /// Total matching live facts for the filter set.
+    pub total: i64,
+    /// Facet counts.
+    pub facets: FactFacets,
+    /// True when at least one more page remains after this one.
+    pub has_more: bool,
+}
+
+/// One node of a supersession history chain.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactHistoryItem {
+    /// Fact id.
+    pub id: Uuid,
+    /// Fact content.
+    pub fact_text: String,
+    /// Valid-time start.
+    pub valid_from: DateTime<Utc>,
+    /// Valid-time end (`None` for current truth).
+    pub valid_until: Option<DateTime<Utc>>,
+    /// `superseded` for historical nodes, `current` for the latest node.
+    pub relation: String,
+}
+
+/// Supersession chain for one fact (oldest first).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactHistory {
+    /// Ordered chain, oldest first.
+    pub chain: Vec<FactHistoryItem>,
+    /// Direct predecessor superseded by the requested fact, if any.
+    pub supersedes: Option<Uuid>,
+    /// Successor that superseded the requested fact, if any.
+    pub superseded_by: Option<Uuid>,
+}
+
+/// Aggregate memory counts for the inspector header.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FactStatsCounts {
+    /// Live (non-deleted) facts.
+    pub total_facts: i64,
+    /// Live current-truth facts (`valid_until IS NULL`).
+    pub current_count: i64,
+    /// Live historical facts (`valid_until IS NOT NULL`).
+    pub historical_count: i64,
+    /// Most recent fact update instant.
+    pub last_updated_at: Option<DateTime<Utc>>,
+    /// Live fact counts grouped by pillar key.
+    pub pillar_counts: BTreeMap<String, i64>,
+    /// Live fact counts grouped by source modality.
+    pub modality_counts: BTreeMap<String, i64>,
 }
 
 /// A search hit with its weighted memory rank.
@@ -206,6 +355,24 @@ pub trait MemoryRepository: Send + Sync {
     ) -> Result<Option<StoredFact>, MemoryError>;
     /// Hard-deletes one fact (edges cascade); true when a row was removed.
     async fn delete_fact(&self, user_id: Uuid, id: Uuid) -> Result<bool, MemoryError>;
+    /// Soft-deletes a live fact (`deleted_at = NOW()`); true when a row changed.
+    async fn soft_delete_fact(&self, user_id: Uuid, id: Uuid) -> Result<bool, MemoryError>;
+    /// Restores a soft-deleted fact; `None` when no deleted row matches.
+    async fn restore_fact(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> Result<Option<StoredFact>, MemoryError>;
+    /// Paginated listing / hybrid search with totals and facets.
+    async fn browse_facts(&self, query: &FactBrowseQuery) -> Result<FactBrowseResult, MemoryError>;
+    /// Supersession chain for one live fact; `None` when absent.
+    async fn fact_history(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> Result<Option<FactHistory>, MemoryError>;
+    /// Aggregate counts over live facts for `user_id`.
+    async fn fact_stats(&self, user_id: Uuid) -> Result<FactStatsCounts, MemoryError>;
     /// Reads the latest Tier-1 core block.
     async fn latest_core_block(&self, user_id: Uuid) -> Result<Option<CoreBlock>, MemoryError>;
     /// Persists the Tier-1 core block (update latest or insert first).

@@ -72,6 +72,31 @@ pub struct PairRequestResponse {
     pub device_name: String,
 }
 
+/// `POST /api/v1/devices/pair/lookup` body (manual code fallback).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PairLookupRequest {
+    /// Six-digit fallback code shown on the Mac.
+    pub code: String,
+}
+
+/// `POST /api/v1/devices/pair/lookup` response (session metadata only).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PairLookupResponse {
+    /// Session id to submit with `pair/confirm`.
+    pub session_id: uuid::Uuid,
+    /// Mac's device name shown on the confirm sheet.
+    pub device_name: String,
+    /// Initiating platform (`macos`).
+    pub platform: String,
+}
+
+/// `PATCH /api/v1/devices/{device_id}` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct RenameDeviceRequest {
+    /// New display name (1..=64 characters).
+    pub device_name: String,
+}
+
 /// `POST /api/v1/devices/pair/confirm` body (signed-in phone).
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PairConfirmRequest {
@@ -88,7 +113,7 @@ pub struct PairConfirmRequest {
 /// `POST /api/v1/devices/register` body.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct DeviceRegisterRequest {
-    /// `ios`, `macos` or `android`.
+    /// `ios`, `macos`, `android` or `windows`.
     pub platform: String,
     /// APNs a2 device token, when available.
     pub apns_token: Option<String>,
@@ -119,12 +144,14 @@ pub struct DeviceListItem {
     pub device_id: uuid::Uuid,
     /// Display name captured at pairing/registration time.
     pub device_name: Option<String>,
-    /// `ios`, `macos` or `android`.
+    /// `ios`, `macos`, `android` or `windows`.
     pub platform: String,
     /// Last time the device was seen (ISO-8601), when known.
     pub last_seen_at: Option<String>,
     /// ISO-8601 revocation time; absent while the device is live.
     pub revoked_at: Option<String>,
+    /// True when the request's `X-Device-Id` header matches this device.
+    pub is_current: bool,
 }
 
 /// `GET /api/v1/devices` response.
@@ -132,6 +159,8 @@ pub struct DeviceListItem {
 pub struct DeviceListResponse {
     /// The account's devices, newest seen first.
     pub devices: Vec<DeviceListItem>,
+    /// Device id echoed from the request's `X-Device-Id` header, when valid.
+    pub current_device_id: Option<uuid::Uuid>,
 }
 
 /// `POST /api/v1/devices/{id}/revoke` response.

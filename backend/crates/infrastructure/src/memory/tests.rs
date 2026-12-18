@@ -184,6 +184,8 @@ fn command(text: &str) -> IngestFactCommand {
         source_device_id: None,
         participants: vec![],
         raw_media_purged_at: None,
+        source_title: None,
+        source_excerpt: None,
     }
 }
 
@@ -629,7 +631,7 @@ async fn pin_appends_to_core_block_and_enforces_800() {
     let big = service.ingest_fact(user, command(&huge)).await.unwrap();
     assert!(matches!(
         service.pin_fact(user, big.fact.id).await,
-        Err(MemoryError::CoreBudgetExceeded(_))
+        Err(MemoryError::CoreBudgetExceeded { .. })
     ));
 }
 
@@ -689,7 +691,6 @@ async fn edit_updates_text_tsv_only_not_validity() {
 async fn delete_removes_row_edges_cascade() {
     let (_pg, pool) = start_db().await;
     let user = insert_user(&pool, "delete@example.com").await;
-    let service = service(&pool, Arc::new(TestEmbedder));
     let repo = PgMemoryRepository::new(pool.clone());
     let old_id = seed_fact_direct(&pool, user, "old truth", &unit(0), "0.5").await;
     let new_id = seed_fact_direct(&pool, user, "new truth", &unit(0), "0.7").await;
@@ -702,8 +703,8 @@ async fn delete_removes_row_edges_cascade() {
             .unwrap();
     assert_eq!(edges_before, 1);
 
-    assert!(service.delete_fact(user, new_id).await.unwrap());
-    assert!(!service.delete_fact(user, new_id).await.unwrap());
+    assert!(repo.delete_fact(user, new_id).await.unwrap());
+    assert!(!repo.delete_fact(user, new_id).await.unwrap());
     let edges_after: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM memory_edges WHERE user_id = $1::uuid")
             .bind(user)

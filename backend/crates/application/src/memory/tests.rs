@@ -14,9 +14,10 @@ use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use super::ports::{
-    CoreBlock, EpisodeDraft, FactEdit, FactScope, FactSearchQuery, KnowledgeChunkHit,
-    MemoryRepository, ModuleSnapshotReader, NewFactRecord, RankedFactHit, RecentTurnsReader,
-    SimilarFact, StoredFact, EMBEDDING_DIM,
+    CoreBlock, EpisodeDraft, FactBrowseQuery, FactBrowseResult, FactCursor, FactEdit, FactFacets,
+    FactHistory, FactHistoryItem, FactScope, FactSearchQuery, FactSort, FactStatsCounts,
+    KnowledgeChunkHit, MemoryRepository, ModuleSnapshotReader, NewFactRecord, RankedFactHit,
+    RecentTurnsReader, SimilarFact, StoredFact, EMBEDDING_DIM,
 };
 use super::service::{
     EditFactCommand, IngestFactCommand, MemoryPorts, MemoryService, SearchMemoryQuery,
@@ -139,6 +140,10 @@ impl FakeRepo {
             },
             created_at,
             updated_at: created_at,
+            deleted_at: None,
+            source_title: None,
+            source_excerpt: None,
+            source_device_name: None,
         });
         state.embeddings.insert(id, embedding);
         id
@@ -177,7 +182,11 @@ fn matches_filters(fact: &StoredFact, query: &FactSearchQuery) -> bool {
     let modality_ok = query
         .source_modality
         .is_none_or(|modality| fact.provenance.source_modality == modality);
-    fact.user_id == query.user_id && scope_ok && pillar_ok && modality_ok
+    fact.user_id == query.user_id
+        && fact.deleted_at.is_none()
+        && scope_ok
+        && pillar_ok
+        && modality_ok
 }
 
 #[async_trait]
@@ -203,6 +212,10 @@ impl MemoryRepository for FakeRepo {
             },
             created_at: now,
             updated_at: now,
+            deleted_at: None,
+            source_title: record.source_title,
+            source_excerpt: record.source_excerpt,
+            source_device_name: None,
         };
         state.embeddings.insert(id, record.embedding);
         state.facts.push(fact.clone());
@@ -216,7 +229,7 @@ impl MemoryRepository for FakeRepo {
             .unwrap()
             .facts
             .iter()
-            .find(|fact| fact.id == id && fact.user_id == user_id)
+            .find(|fact| fact.id == id && fact.user_id == user_id && fact.deleted_at.is_none())
             .cloned())
     }
 
@@ -291,6 +304,248 @@ impl MemoryRepository for FakeRepo {
             .facts
             .retain(|fact| !(fact.id == id && fact.user_id == user_id));
         Ok(state.facts.len() < before)
+    }
+
+    async fn soft_delete_fact(&self, user_id: Uuid, id: Uuid) -> Result<bool, MemoryError> {
+        let mut state = self.state.lock().unwrap();
+        let Some(fact) = state
+            .facts
+            .iter_mut()
+            .find(|fact| fact.id == id && fact.user_id == user_id && fact.deleted_at.is_none())
+        else {
+            return Ok(false);
+        };
+        fact.deleted_at = Some(Utc::now());
+        fact.updated_at = Utc::now();
+        Ok(true)
+    }
+
+    async fn restore_fact(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> Result<Option<StoredFact>, MemoryError> {
+        let mut state = self.state.lock().unwrap();
+        let Some(fact) = state
+            .facts
+            .iter_mut()
+            .find(|fact| fact.id == id && fact.user_id == user_id && fact.deleted_at.is_some())
+        else {
+            return Ok(None);
+        };
+        fact.deleted_at = None;
+        fact.updated_at = Utc::now();
+        Ok(Some(fact.clone()))
+    }
+
+    async fn browse_facts(&self, query: &FactBrowseQuery) -> Result<FactBrowseResult, MemoryError> {
+        let state = self.state.lock().unwrap();
+        let now = Utc::now();
+        let hybrid = query.query_text.is_some();
+        let rrf = if hybrid {
+            rrf_score(Some(1), Some(1))
+        } else {
+            Decimal::ZERO
+        };
+        let mut all: Vec<RankedFactHit> = state
+            .facts
+            .iter()
+            .filter(|fact| {
+                if fact.user_id != query.user_id || fact.deleted_at.is_some() {
+                    return false;
+                }
+                let scope_ok = match query.scope {
+                    FactScope::Current => fact.valid_until.is_none(),
+                    FactScope::Historical => fact.valid_until.is_some(),
+                };
+                let pillar_ok = query
+                    .pillar_key
+                    .as_deref()
+                    .is_none_or(|pillar| fact.pillar_key.as_deref() == Some(pillar));
+                let modality_ok = query
+                    .source_modality
+                    .is_none_or(|modality| fact.provenance.source_modality == modality);
+                scope_ok && pillar_ok && modality_ok
+            })
+            .map(|fact| RankedFactHit {
+                memory_rank: memory_rank(rrf, fact.importance, fact.created_at, now),
+                fact: fact.clone(),
+            })
+            .collect();
+        let total = i64::try_from(all.len()).unwrap_or(i64::MAX);
+        let mut facets = FactFacets::default();
+        for fact in state
+            .facts
+            .iter()
+            .filter(|fact| fact.user_id == query.user_id && fact.deleted_at.is_none())
+        {
+            let scope_ok = match query.scope {
+                FactScope::Current => fact.valid_until.is_none(),
+                FactScope::Historical => fact.valid_until.is_some(),
+            };
+            if !scope_ok {
+                continue;
+            }
+            if let Some(pillar) = &fact.pillar_key {
+                *facets.pillars.entry(pillar.clone()).or_insert(0) += 1;
+            }
+            *facets
+                .modalities
+                .entry(fact.provenance.source_modality.as_str().to_owned())
+                .or_insert(0) += 1;
+        }
+        if hybrid {
+            all.sort_by(|a, b| {
+                b.memory_rank
+                    .cmp(&a.memory_rank)
+                    .then_with(|| a.fact.id.cmp(&b.fact.id))
+            });
+        } else {
+            match query.sort {
+                FactSort::Recent => all.sort_by(|a, b| {
+                    b.fact
+                        .created_at
+                        .cmp(&a.fact.created_at)
+                        .then_with(|| a.fact.id.cmp(&b.fact.id))
+                }),
+                FactSort::Oldest => all.sort_by(|a, b| {
+                    a.fact
+                        .created_at
+                        .cmp(&b.fact.created_at)
+                        .then_with(|| a.fact.id.cmp(&b.fact.id))
+                }),
+                FactSort::Importance => all.sort_by(|a, b| {
+                    b.fact
+                        .importance
+                        .cmp(&a.fact.importance)
+                        .then_with(|| b.fact.created_at.cmp(&a.fact.created_at))
+                        .then_with(|| a.fact.id.cmp(&b.fact.id))
+                }),
+            }
+        }
+        if let Some(cursor) = &query.cursor {
+            all.retain(|hit| match cursor {
+                FactCursor::Rank { memory_rank, id } => {
+                    hit.memory_rank < *memory_rank
+                        || (hit.memory_rank == *memory_rank && hit.fact.id > *id)
+                }
+                FactCursor::Recent { created_at, id } => {
+                    hit.fact.created_at < *created_at
+                        || (hit.fact.created_at == *created_at && hit.fact.id > *id)
+                }
+                FactCursor::Oldest { created_at, id } => {
+                    hit.fact.created_at > *created_at
+                        || (hit.fact.created_at == *created_at && hit.fact.id > *id)
+                }
+                FactCursor::Importance {
+                    importance,
+                    created_at,
+                    id,
+                } => {
+                    hit.fact.importance < *importance
+                        || (hit.fact.importance == *importance
+                            && (hit.fact.created_at < *created_at
+                                || (hit.fact.created_at == *created_at && hit.fact.id > *id)))
+                }
+            });
+        }
+        let limit = usize::try_from(query.limit).unwrap_or(0);
+        let has_more = all.len() > limit;
+        all.truncate(limit);
+        Ok(FactBrowseResult {
+            hits: all,
+            total,
+            facets,
+            has_more,
+        })
+    }
+
+    async fn fact_history(
+        &self,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> Result<Option<FactHistory>, MemoryError> {
+        let state = self.state.lock().unwrap();
+        let Some(target) = state
+            .facts
+            .iter()
+            .find(|fact| fact.id == id && fact.user_id == user_id && fact.deleted_at.is_none())
+        else {
+            return Ok(None);
+        };
+        let mut ids: Vec<Uuid> = Vec::new();
+        let mut current = Some(target.id);
+        let mut guard = 0;
+        while let Some(fact_id) = current {
+            guard += 1;
+            if guard > 64 || ids.contains(&fact_id) {
+                break;
+            }
+            let Some(fact) = state.facts.iter().find(|fact| fact.id == fact_id) else {
+                break;
+            };
+            ids.push(fact_id);
+            current = state
+                .facts
+                .iter()
+                .find(|candidate| candidate.superseded_by == Some(fact.id))
+                .map(|candidate| candidate.id);
+        }
+        ids.reverse();
+        let chain = ids
+            .iter()
+            .filter_map(|fact_id| state.facts.iter().find(|fact| fact.id == *fact_id))
+            .map(|fact| FactHistoryItem {
+                id: fact.id,
+                fact_text: fact.fact_text.clone(),
+                valid_from: fact.valid_from,
+                valid_until: fact.valid_until,
+                relation: if fact.valid_until.is_none() {
+                    "current".to_owned()
+                } else {
+                    "superseded".to_owned()
+                },
+            })
+            .collect();
+        Ok(Some(FactHistory {
+            chain,
+            supersedes: state
+                .facts
+                .iter()
+                .find(|candidate| candidate.superseded_by == Some(target.id))
+                .map(|candidate| candidate.id),
+            superseded_by: target.superseded_by,
+        }))
+    }
+
+    async fn fact_stats(&self, user_id: Uuid) -> Result<FactStatsCounts, MemoryError> {
+        let state = self.state.lock().unwrap();
+        let mut stats = FactStatsCounts::default();
+        for fact in state
+            .facts
+            .iter()
+            .filter(|fact| fact.user_id == user_id && fact.deleted_at.is_none())
+        {
+            stats.total_facts += 1;
+            if fact.valid_until.is_none() {
+                stats.current_count += 1;
+            } else {
+                stats.historical_count += 1;
+            }
+            if let Some(pillar) = &fact.pillar_key {
+                *stats.pillar_counts.entry(pillar.clone()).or_insert(0) += 1;
+            }
+            *stats
+                .modality_counts
+                .entry(fact.provenance.source_modality.as_str().to_owned())
+                .or_insert(0) += 1;
+            stats.last_updated_at = Some(
+                stats
+                    .last_updated_at
+                    .map_or(fact.updated_at, |prev| prev.max(fact.updated_at)),
+            );
+        }
+        Ok(stats)
     }
 
     async fn latest_core_block(&self, user_id: Uuid) -> Result<Option<CoreBlock>, MemoryError> {
@@ -490,6 +745,8 @@ fn command(text: &str) -> IngestFactCommand {
         source_device_id: None,
         participants: vec![" Ali ".to_owned(), "Ali".to_owned()],
         raw_media_purged_at: None,
+        source_title: None,
+        source_excerpt: None,
     }
 }
 
@@ -653,7 +910,7 @@ async fn pin_and_unpin_manage_core_block_and_budget() {
     let big = service.ingest_fact(user, command(&huge)).await.unwrap();
     assert!(matches!(
         service.pin_fact(user, big.fact.id).await,
-        Err(MemoryError::CoreBudgetExceeded(_))
+        Err(MemoryError::CoreBudgetExceeded { .. })
     ));
 }
 
@@ -717,7 +974,7 @@ async fn delete_and_edit_pinned_fact_keep_core_block_clean() {
             },
         )
         .await;
-    assert!(matches!(error, Err(MemoryError::CoreBudgetExceeded(_))));
+    assert!(matches!(error, Err(MemoryError::CoreBudgetExceeded { .. })));
     let stored = service
         .get_fact(user, second.fact.id)
         .await

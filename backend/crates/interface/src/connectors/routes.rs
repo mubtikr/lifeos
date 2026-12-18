@@ -17,12 +17,14 @@ use uuid::Uuid;
 
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
+use crate::connectors::calendar::error::calendar_problem;
 use crate::connectors::dto::{
     AckDto, ClickUpDiscoveryDto, ClickUpListDto, ClickUpOAuthCallbackQuery,
     ClickUpOAuthCallbackRequest, ClickUpOAuthStartDto, ClickUpOAuthStartRequest, ClickUpTeamDto,
-    DeleteWorkspaceResponse, DiscoverClickUpRequest, ExternalTaskDto, ExternalTaskListResponse,
-    ExternalTaskMetaDto, FocusTimeRequest, ListTasksQuery, RegisterWorkspaceRequest,
-    SyncSummaryDto, UpdateExternalTaskRequest, WorkspaceDto, WorkspaceListResponse,
+    ConnectorStatusDto, ConnectorsAggregateResponse, DeleteWorkspaceResponse,
+    DiscoverClickUpRequest, ExternalTaskDto, ExternalTaskListResponse, ExternalTaskMetaDto,
+    FocusTimeRequest, ListTasksQuery, RegisterWorkspaceRequest, SyncSummaryDto,
+    UpdateExternalTaskRequest, WorkspaceDto, WorkspaceListResponse,
 };
 use crate::connectors::error::{
     connector_problem, connectors_unavailable, invalid_webhook_signature,
@@ -33,6 +35,7 @@ use crate::AppState;
 /// Builds the `/api/v1` connector sub-router.
 pub fn connectors_routes() -> axum::Router<AppState> {
     axum::Router::new()
+        .route("/connectors", get(list_connectors))
         .route(
             "/connectors/clickup/workspaces",
             get(list_workspaces).post(register_workspace),
@@ -88,6 +91,86 @@ fn invalid_request(instance: String, detail: impl Into<String>) -> Response {
 fn parse_uuid(raw: &str, what: &str, instance: String) -> Result<Uuid, Response> {
     Uuid::parse_str(raw.trim())
         .map_err(|_| invalid_request(instance, format!("{what} must be a UUID")))
+}
+
+/// `GET /api/v1/connectors`: aggregate status of ClickUp workspaces and Google
+/// Calendar for the Settings connectors screen (T-API-01 API-24).
+#[utoipa::path(
+    get,
+    tag = "Connectors",
+    operation_id = "list_connectors",
+    path = "/api/v1/connectors",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = ConnectorsAggregateResponse),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn list_connectors(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(connectors) = state.connectors() else {
+        return connectors_unavailable(instance);
+    };
+    let workspaces = match connectors.list_workspaces(user.user_id).await {
+        Ok(workspaces) => workspaces,
+        Err(error) => return connector_problem(&error, instance),
+    };
+    let mut items = Vec::new();
+    if workspaces.is_empty() {
+        items.push(ConnectorStatusDto {
+            provider: "clickup".to_owned(),
+            connected: false,
+            account_label: None,
+            status: "disconnected".to_owned(),
+            workspace_tag: None,
+            pillar_key: None,
+        });
+    } else {
+        let mut workspaces = workspaces;
+        workspaces.sort_by(|left, right| {
+            left.workspace_tag
+                .cmp(&right.workspace_tag)
+                .then_with(|| left.connector_id.cmp(&right.connector_id))
+        });
+        for workspace in workspaces {
+            items.push(ConnectorStatusDto {
+                provider: "clickup".to_owned(),
+                connected: true,
+                account_label: Some(workspace.workspace_tag.clone()),
+                status: "connected".to_owned(),
+                workspace_tag: Some(workspace.workspace_tag),
+                pillar_key: Some(workspace.pillar_key),
+            });
+        }
+    }
+    if let Some(calendar) = state.calendar() {
+        match calendar.status(user.user_id).await {
+            Ok(status) => items.push(ConnectorStatusDto {
+                provider: "google_calendar".to_owned(),
+                connected: status.connected,
+                account_label: None,
+                status: if status.connected {
+                    "connected".to_owned()
+                } else {
+                    "disconnected".to_owned()
+                },
+                workspace_tag: None,
+                pillar_key: None,
+            }),
+            Err(error) => return calendar_problem(&error, instance),
+        }
+    }
+    (
+        StatusCode::OK,
+        [(axum::http::header::CACHE_CONTROL, "no-store")],
+        Json(ConnectorsAggregateResponse { items }),
+    )
+        .into_response()
 }
 
 /// `POST /api/v1/connectors/clickup/workspaces`: register one independent

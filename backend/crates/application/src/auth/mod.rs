@@ -10,4 +10,4 @@ pub use ports::{
     AuthError, AuthStore, CredentialsHasher, DeviceRecord, EmailSender, PairingSession,
     PairingStore, RateLimiter, RefreshTokenRecord, TokenIssuer, UserRecord,
 };
-pub use service::{AuthService, PairConfirmOutcome, PairRequest, TokenPair};
+pub use service::{AuthService, PairConfirmOutcome, PairLookup, PairRequest, TokenPair};

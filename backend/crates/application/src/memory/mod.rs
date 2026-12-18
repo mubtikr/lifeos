@@ -5,13 +5,14 @@ pub mod service;
 
 pub use lifeos_domain::memory::MemoryError;
 pub use ports::{
-    CoreBlock, Embedder, EpisodeDraft, FactEdit, FactScope, FactSearchQuery, KnowledgeChunkHit,
-    MemoryRepository, ModuleSnapshotReader, NewFactRecord, RankedFactHit, RecentTurnsReader,
-    SimilarFact, StoredFact,
+    CoreBlock, Embedder, EpisodeDraft, FactBrowseQuery, FactBrowseResult, FactCursor, FactEdit,
+    FactFacets, FactHistory, FactHistoryItem, FactScope, FactSearchQuery, FactSort,
+    FactStatsCounts, KnowledgeChunkHit, MemoryRepository, ModuleSnapshotReader, NewFactRecord,
+    RankedFactHit, RecentTurnsReader, SimilarFact, StoredFact,
 };
 pub use service::{
-    ConsolidationReport, EditFactCommand, FactView, IngestFactCommand, MemoryPorts, MemoryService,
-    SearchMemoryQuery,
+    BrowseFactsResult, BulkFactAction, BulkFactOutcome, ConsolidationReport, EditFactCommand,
+    FactView, IngestFactCommand, MemoryPorts, MemoryService, MemoryStatsView, SearchMemoryQuery,
 };
 
 #[cfg(test)]

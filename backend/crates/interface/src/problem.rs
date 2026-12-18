@@ -24,6 +24,12 @@ pub struct ProblemDetails {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(value_type = Object, nullable)]
     latest: Option<Value>,
+    /// RFC 7807 §3.2 extension members used for localization-friendly,
+    /// structured error data (numeric budgets, field-level validation maps,
+    /// onboarding constraint numbers). Omitted when empty.
+    #[serde(flatten)]
+    #[schema(value_type = Object)]
+    extra: serde_json::Map<String, Value>,
 }
 
 impl ProblemDetails {
@@ -44,6 +50,7 @@ impl ProblemDetails {
             instance,
             code,
             latest: None,
+            extra: serde_json::Map::new(),
         }
     }
 
@@ -51,6 +58,22 @@ impl ProblemDetails {
     #[must_use]
     pub fn with_latest(mut self, latest: Value) -> Self {
         self.latest = Some(latest);
+        self
+    }
+
+    /// Attaches one structured extension member (RFC 7807 §3.2).
+    #[must_use]
+    pub fn with_field(mut self, key: &str, value: Value) -> Self {
+        self.extra.insert(key.to_owned(), value);
+        self
+    }
+
+    /// Attaches several structured extension members at once.
+    #[must_use]
+    pub fn with_fields(mut self, fields: impl IntoIterator<Item = (&'static str, Value)>) -> Self {
+        for (key, value) in fields {
+            self.extra.insert(key.to_owned(), value);
+        }
         self
     }
 }

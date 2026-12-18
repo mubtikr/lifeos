@@ -11,11 +11,13 @@ use axum::routing::{get, post, put};
 use axum::Json;
 use chrono::NaiveDate;
 
+use crate::account::{account_problem, account_unavailable};
 use crate::auth::AuthUser;
 use crate::problem::ProblemDetails;
 use crate::time_focus::dto::{
-    DriftContextDto, LaserSessionDto, LaserSessionsResponse, LaserStartRequest,
-    LaserToggleResponse, PrayerAutoPauseSettingsDto, PrayerLocationRequest, PrayerLocationResponse,
+    DistractionBlockerRequest, DistractionBlockerSettingsDto, DriftContextDto, LaserSessionDto,
+    LaserSessionsResponse, LaserStartRequest, LaserToggleResponse, PrayerAutoPauseSettingsDto,
+    PrayerLocationRequest, PrayerLocationResponse,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
 use crate::time_focus::routes::idempotency_key;
@@ -36,6 +38,10 @@ pub fn laser_routes() -> axum::Router<AppState> {
         .route(
             "/laser/settings/prayer-auto-pause/location",
             put(put_prayer_location),
+        )
+        .route(
+            "/laser/settings/distraction-blocker",
+            get(get_distraction_blocker).put(put_distraction_blocker),
         )
         .route("/laser/drift-context", get(drift_context))
 }
@@ -418,5 +424,85 @@ pub async fn drift_context(
     match laser.drift_context(user.user_id).await {
         Ok(context) => (StatusCode::OK, Json(DriftContextDto::from(context))).into_response(),
         Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/laser/settings/distraction-blocker`: opt-in value for the
+/// Focus Shield distraction blocker.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "laser_distraction_blocker_get",
+    path = "/api/v1/laser/settings/distraction-blocker",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = DistractionBlockerSettingsDto),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_distraction_blocker(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(account) = state.account() else {
+        return account_unavailable(instance);
+    };
+    match account.distraction_blocker(user.user_id).await {
+        Ok(enabled) => (
+            StatusCode::OK,
+            Json(DistractionBlockerSettingsDto {
+                available: true,
+                enabled,
+                reason: None,
+            }),
+        )
+            .into_response(),
+        Err(error) => account_problem(&error, instance),
+    }
+}
+
+/// `PUT /api/v1/laser/settings/distraction-blocker`: opt in/out of the
+/// distraction blocker.
+#[utoipa::path(
+    put,
+    tag = "Time & Focus",
+    operation_id = "laser_distraction_blocker_put",
+    path = "/api/v1/laser/settings/distraction-blocker",
+    security(("bearer" = [])),
+    request_body = DistractionBlockerRequest,
+    responses(
+        (status = 200, body = DistractionBlockerSettingsDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn put_distraction_blocker(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Json(request): Json<DistractionBlockerRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(account) = state.account() else {
+        return account_unavailable(instance);
+    };
+    match account
+        .set_distraction_blocker(user.user_id, request.enabled)
+        .await
+    {
+        Ok(enabled) => (
+            StatusCode::OK,
+            Json(DistractionBlockerSettingsDto {
+                available: true,
+                enabled,
+                reason: None,
+            }),
+        )
+            .into_response(),
+        Err(error) => account_problem(&error, instance),
     }
 }

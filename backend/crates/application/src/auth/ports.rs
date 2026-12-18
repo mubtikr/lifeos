@@ -32,6 +32,14 @@ pub enum AuthError {
     /// Input rejected at the API edge.
     #[error("{0}")]
     InvalidRequest(String),
+    /// A specific input field was rejected (structured `fields` extension).
+    #[error("{message}")]
+    InvalidField {
+        /// Stable field name matching the request body/header.
+        field: &'static str,
+        /// Human-readable reason.
+        message: String,
+    },
     /// Pairing session expired, belongs to another account, or was already used.
     #[error("pairing session expired or already used")]
     PairingExpired,
@@ -180,6 +188,13 @@ pub trait AuthStore: Send + Sync {
     ) -> Result<Uuid, AuthError>;
     /// Lists the account's devices, newest seen first.
     async fn list_devices(&self, user_id: Uuid) -> Result<Vec<DeviceRecord>, AuthError>;
+    /// Renames a device owned by the account; `None` when not owned/live.
+    async fn rename_device(
+        &self,
+        user_id: Uuid,
+        device_id: Uuid,
+        device_name: &str,
+    ) -> Result<Option<DeviceRecord>, AuthError>;
     /// Marks a device revoked and kills its refresh-token sessions.
     /// Returns false when the device is not owned by the account.
     async fn revoke_device(&self, user_id: Uuid, device_id: Uuid) -> Result<bool, AuthError>;
@@ -214,6 +229,11 @@ pub trait PairingStore: Send + Sync {
     async fn find_session(&self, session_id: Uuid) -> Result<Option<PairingSession>, AuthError>;
     /// Consumes the code and returns the session it was minted for.
     async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError>;
+    /// Reads the session a live code belongs to without consuming it
+    /// (manual pairing-code lookup). Defaults to `None` for test fakes.
+    async fn peek_code(&self, _code_hash: &str) -> Result<Option<Uuid>, AuthError> {
+        Ok(None)
+    }
 }
 
 /// Password hashing port (Argon2id adapter in infrastructure).
