@@ -27,6 +27,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks:
+      default:
+        # Stack-private DNS name: `api` also joins the shared Coolify network,
+        # which may contain other services named `postgres`.
+        aliases:
+          - lifeos-postgres
 
   valkey:
     image: valkey/valkey:8-alpine
@@ -41,6 +47,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks:
+      default:
+        aliases:
+          - lifeos-valkey
 
   # Dev-only smoke profile: `docker compose up -d` starts dependencies only,
   # so `cargo run` can own :8080 (AC1). Gate 7 enables this profile.
@@ -53,8 +63,8 @@ services:
       - PORT=8080
       - RUST_LOG=${RUST_LOG:-info}
       - LIFEOS_ENV=${LIFEOS_ENV:-development}
-      - DATABASE_URL=postgres://${POSTGRES_USER:-lifeos}:${POSTGRES_PASSWORD:-lifeos}@postgres:5432/${POSTGRES_DB:-lifeos}
-      - VALKEY_URL=redis://valkey:6379
+      - DATABASE_URL=postgres://${POSTGRES_USER:-lifeos}:${POSTGRES_PASSWORD:-lifeos}@lifeos-postgres:5432/${POSTGRES_DB:-lifeos}
+      - VALKEY_URL=redis://lifeos-valkey:6379
       # Coolify injects app-level envs into compose interpolation ONLY — every
       # runtime env must be passed through here to reach the container. Bare
       # names forward the value when the compose env defines it and omit it

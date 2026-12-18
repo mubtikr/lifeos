@@ -10,13 +10,14 @@ lists secret values — secret/env keys are referenced by name only.
 | Changed paths | Client release (`release.yml`) | Backend CI (`backend-ci.yml`) | Coolify backend deploy |
 |---|---|---|---|
 | `client/**`, `packages/**`, root `pubspec.yaml`/`pubspec.lock` | **Triggers** (SemVer computed from merged PRs; still honors `[skip release]` and `workflow_dispatch` batching) | No | **No** |
-| `backend/**`, `docker-compose.yml`, `infra/**`, `deploy/**`, `.github/workflows/backend-ci.yml` | No | **Triggers** (Rust fmt/clippy/sqlx/tests; never builds Flutter) | **Manual** — deploy only after Backend CI is green (auto-deploy disabled) |
-| `docs/**`, `**/*.md`, `**/*.mdx` (including Markdown under `client/`, `backend/`, `deploy/`; and untracked `RESEARCH.md`, `PLAN.md`, `SCREEN_RESEARCH.md`, `TASKS.md`) | No | No | No |
-| Mixed client + backend PR | Client release per policy | Backend CI | Backend deploy after green checks + batched client release coordinated |
+| `backend/**`, `docker-compose.yml`, `infra/**`, `deploy/**`, `.github/workflows/backend-ci.yml` | No | **Triggers** (Rust fmt/clippy/sqlx/tests; never builds Flutter) | **Automatic** — Coolify auto-deploy is enabled (founder decision, 2026-12-18) |
+| `docs/**`, `**/*.md`, `**/*.mdx` (including Markdown under `client/`, `backend/`, `deploy/`; and untracked `RESEARCH.md`, `PLAN.md`, `SCREEN_RESEARCH.md`, `TASKS.md`) | No | No | **Automatic** only if the push also touches a deploy-relevant path; Coolify receives repo pushes and does not path-filter |
+| Mixed client + backend PR | Client release per policy | Backend CI | Automatic via Coolify on merge to `main`; keep `Backend CI` green on the merged commit |
 
 `backend-ci.yml` runs checks only; it does not call the Coolify API or a
-deploy webhook. A Coolify backend deploy is a manual operator action after a
-green `Backend CI` run on the merged commit.
+deploy webhook. Because Coolify auto-deploy is enabled, a merged push to
+`main` triggers the backend deployment; `Backend CI` and the Docker smoke gate
+run on the same commit in parallel, and the merged commit must stay green.
 
 Verify a change set offline before opening a PR:
 
@@ -47,15 +48,15 @@ How this maps to the workflows:
 
 ## 2. Coolify backend auto-deploy guard
 
-**Applied state (2026-12-18):** `is_auto_deploy_enabled=false` was applied to
+**Applied state (2026-12-18):** T-P0-02 initially applied
+`is_auto_deploy_enabled=false`; later on 2026-12-18 the founder instructed
+enabling auto-deploy, and `is_auto_deploy_enabled=true` was applied to
 `lifeos-backend` (uuid `jhaq2yqxaedhjfoyo55h1jsk`) via Coolify MCP
-`manage_application` update by the implementation agent operating under
-T-P0-02 (founder instruction from Hesham Mohamed). The Coolify read API does
-not echo the `is_auto_deploy_enabled` field; resulting state is verified
-behaviorally — after any non-backend merge (this PR and later client/docs-only
-merges), the Coolify deployment list must show no new `lifeos-backend`
-deployment. Coolify backend deploys are manual: wait for a green
-`Backend CI` run on the merged commit, then trigger **Deploy** in Coolify.
+`manage_application` update. The Coolify read API does not echo the
+`is_auto_deploy_enabled` field; resulting state is verified behaviorally — a
+push to `main` at `2026-12-18T00:09:39Z` created and finished a new
+`lifeos-backend` deployment. Keep `Backend CI` and the Docker smoke gate green
+on every merged commit because Coolify deploys on push to `main`.
 
 **Standalone apps (`lifeos-laya`, `lifeos-searxng`, `lifeos-litellm`):** no
 auto-deploy changes were made in T-P0-02. If any is connected to this
