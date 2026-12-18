@@ -44,7 +44,7 @@ final class LaserLiveActivityProvider
   }
 }
 
-String _$laserLiveActivityHash() => r'c23d6dedf37cb95e7f742f25ec09fceea5bc81ca';
+String _$laserLiveActivityHash() => r'a92fc22ad7926e3a74e11f05cd23fd037caa458d';
 
 /// Owns the Laser toggle, the widget snapshot and the Live Activity.
 

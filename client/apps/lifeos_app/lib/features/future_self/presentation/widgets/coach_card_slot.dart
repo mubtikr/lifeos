@@ -29,7 +29,7 @@ class CoachCardSlot extends StatelessWidget {
         card: typed,
       ),
       final McpApprovalCardView typed => McpApprovalCard(card: typed),
-      final UnknownCoachCardView typed => _UnknownCard(kind: typed.kind),
+      UnknownCoachCardView() => const _UnknownCard(),
     };
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: LifeOSTokens.spaceXs),
@@ -39,9 +39,7 @@ class CoachCardSlot extends StatelessWidget {
 }
 
 class _UnknownCard extends StatelessWidget {
-  const _UnknownCard({required this.kind});
-
-  final String kind;
+  const _UnknownCard();
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +48,7 @@ class _UnknownCard extends StatelessWidget {
     return LifeOsCard(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Text(
-        strings.unknownCard(kind),
+        strings.unknownCard(),
         style: theme.textTheme.bodyMedium?.copyWith(
           color: LifeOsTheme.secondaryText(theme.brightness),
         ),

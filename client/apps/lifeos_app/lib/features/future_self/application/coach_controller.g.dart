@@ -8,15 +8,15 @@ part of 'coach_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Drives the interactive coach chat.
+/// Drives the interactive coach chat (streaming, threads, retry/regenerate).
 
 @ProviderFor(CoachThread)
 final coachThreadProvider = CoachThreadProvider._();
 
-/// Drives the interactive coach chat.
+/// Drives the interactive coach chat (streaming, threads, retry/regenerate).
 final class CoachThreadProvider
     extends $NotifierProvider<CoachThread, CoachThreadState> {
-  /// Drives the interactive coach chat.
+  /// Drives the interactive coach chat (streaming, threads, retry/regenerate).
   CoachThreadProvider._()
     : super(
         from: null,
@@ -44,9 +44,9 @@ final class CoachThreadProvider
   }
 }
 
-String _$coachThreadHash() => r'0df30d818d15f3e4c6183f306f8176374e43c732';
+String _$coachThreadHash() => r'a71e30ae994d4650be6756c666ec585ef545886d';
 
-/// Drives the interactive coach chat.
+/// Drives the interactive coach chat (streaming, threads, retry/regenerate).
 
 abstract class _$CoachThread extends $Notifier<CoachThreadState> {
   CoachThreadState build();

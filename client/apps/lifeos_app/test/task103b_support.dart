@@ -207,6 +207,9 @@ class FakeGateway extends TimeFocusGateway {
   /// Number of filmstrip fetches.
   int filmstripCalls = 0;
 
+  /// Number of month filmstrip fetches.
+  int monthFilmstripCalls = 0;
+
   /// Failure thrown by [lockHighlight].
   GatewayFailure? lockFailure;
 
@@ -227,6 +230,9 @@ class FakeGateway extends TimeFocusGateway {
 
   /// The week returned by [weeklyFilmstrip].
   FilmstripResponse week = sampleWeek();
+
+  /// The month returned by [monthlyFilmstrip]; defaults to [week].
+  FilmstripResponse? month;
 
   @override
   Future<HighlightResponse> lockHighlight(
@@ -278,6 +284,14 @@ class FakeGateway extends TimeFocusGateway {
     final failure = filmstripFailure;
     if (failure != null) throw failure;
     return week;
+  }
+
+  @override
+  Future<FilmstripResponse> monthlyFilmstrip({DateTime? date}) async {
+    monthFilmstripCalls += 1;
+    final failure = filmstripFailure;
+    if (failure != null) throw failure;
+    return month ?? week;
   }
 
   @override

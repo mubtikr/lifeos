@@ -37,7 +37,7 @@ final class HealthHabitsControllerProvider
 }
 
 String _$healthHabitsControllerHash() =>
-    r'26b48f316a4def82cf88afe1ca59e29962e4db9f';
+    r'242f8d8926f325684d4a709462b350264112b3b6';
 
 /// Loads and mutates the Health & Habits Deep View.
 

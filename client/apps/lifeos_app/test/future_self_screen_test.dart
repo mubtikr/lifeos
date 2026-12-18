@@ -100,7 +100,8 @@ void main() {
       find.text('Your Future Self starts with one sentence.'),
       findsOneWidget,
     );
-    expect(find.text('Refresh'), findsOneWidget);
+    expect(find.text('Write your North Star'), findsOneWidget);
+    expect(find.text('Refresh'), findsNothing);
   });
 
   testWidgets('server failure renders calm error copy with 1-tap Retry', (
@@ -115,7 +116,7 @@ void main() {
     expect(find.text("Couldn't load your Future Self"), findsOneWidget);
     expect(
       find.text(
-        "The coach couldn't respond. Check your connection and try again.",
+        "Couldn't load your data. Check your connection and try again.",
       ),
       findsOneWidget,
     );

@@ -36,7 +36,7 @@ final class MenubarControllerProvider
   MenubarController create() => MenubarController();
 }
 
-String _$menubarControllerHash() => r'9c9e900f3187e8877709a4daaa14d8067464275a';
+String _$menubarControllerHash() => r'3df29144014855a5569b36a99763410121b4f013';
 
 /// Loads the summary, drives the Laser toggle and refreshes while visible.
 

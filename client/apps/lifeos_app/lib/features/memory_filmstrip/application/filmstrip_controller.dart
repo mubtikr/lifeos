@@ -1,11 +1,12 @@
-/// The weekly Memory Filmstrip controller (TASK-103B, D12).
+/// The Memory Filmstrip controller (TASK-103B, D12; T-W5-02 range toggle).
 ///
-/// Reads `GET /api/v1/memory-anchors?range=week` (seven ordered day slots),
-/// caches the last good week, and serves the cache with the offline banner
-/// when the network is gone (Doc 01 §8-3).
+/// Reads `GET /api/v1/memory-anchors?range=week|month`, caches the last good
+/// range payload, and serves the cache with the offline banner when the
+/// network is gone (Doc 01 §8-3).
 library;
 
 import 'package:api_client/api.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/memory_filmstrip/data/filmstrip_cache_store.dart';
 import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
 import 'package:lifeos_app/features/today/data/time_focus_gateway.dart';
@@ -49,19 +50,51 @@ final class FilmstripError extends FilmstripState {
   const FilmstripError();
 }
 
-/// Builds the strip from the network with a cached-week fallback.
+/// The visible Filmstrip span.
+enum FilmstripRange {
+  /// Seven day slots starting at the current civil week's start.
+  week,
+
+  /// Every day slot of the current civil month.
+  month,
+}
+
+/// Holds the selected Filmstrip range; switching it rebuilds [Filmstrip].
+class FilmstripRangeController extends Notifier<FilmstripRange> {
+  @override
+  FilmstripRange build() => FilmstripRange.week;
+
+  /// Selects [range] when it differs from the current one.
+  void select(FilmstripRange range) {
+    if (state != range) state = range;
+  }
+}
+
+/// Provider for the selected [FilmstripRange].
+final filmstripRangeProvider =
+    NotifierProvider<FilmstripRangeController, FilmstripRange>(
+      FilmstripRangeController.new,
+    );
+
+/// Builds the strip from the network with a cached-range fallback.
 @Riverpod(keepAlive: true)
 class Filmstrip extends _$Filmstrip {
   @override
   Future<FilmstripState> build() async {
+    final range = ref.watch(filmstripRangeProvider);
     final store = await ref.watch(filmstripCacheStoreProvider.future);
-    final start = weekStart(DateTime.now());
-    final cached = await store.readWeek(start);
+    final now = DateTime.now();
+    final start = range == FilmstripRange.week
+        ? weekStart(now)
+        : DateTime(now.year, now.month);
+    final rangeKey = range == FilmstripRange.week ? 'week' : 'month';
+    final cached = await store.readRange(range: rangeKey, start: start);
     try {
-      final response = await ref
-          .read(timeFocusGatewayProvider)
-          .weeklyFilmstrip();
-      await store.writeWeek(start, response);
+      final gateway = ref.read(timeFocusGatewayProvider);
+      final response = range == FilmstripRange.week
+          ? await gateway.weeklyFilmstrip()
+          : await gateway.monthlyFilmstrip(date: start);
+      await store.writeRange(range: rangeKey, start: start, response: response);
       return _fromResponse(response);
     } on GatewayNetwork {
       if (cached != null) return _fromResponse(cached, offline: true);

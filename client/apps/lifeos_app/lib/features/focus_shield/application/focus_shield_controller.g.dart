@@ -45,7 +45,7 @@ final class FocusShieldControllerProvider
 }
 
 String _$focusShieldControllerHash() =>
-    r'ed2c900891ddb0b908361f6806abfa0c9c07f3eb';
+    r'eaabc232067ba9db7464827dd3f47a2424e35dbc';
 
 /// Owns the shield state and every Pigeon `FocusShieldService` call.
 

@@ -38,7 +38,7 @@ final class FinanceTriageControllerProvider
 }
 
 String _$financeTriageControllerHash() =>
-    r'd3499e98f98c50639badf5665d122e7775cc2505';
+    r'e5e06291cbb7c564f0ac2911788c520d109862b2';
 
 /// Loads the pending queue and persists local confirmations.
 
