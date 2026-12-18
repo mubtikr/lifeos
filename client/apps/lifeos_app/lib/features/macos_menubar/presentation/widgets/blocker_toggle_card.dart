@@ -27,29 +27,35 @@ class BlockerToggleCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
     return LifeOsCard(
+      key: const ValueKey<String>('menubar-blocker-card'),
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
-      child: Row(
-        children: [
-          Icon(
-            laserActive ? Icons.shield_outlined : Icons.shield,
-            color: muted,
-            size: LifeOSTokens.spaceSm,
+      child: Semantics(
+        container: true,
+        enabled: false,
+        label: '${strings.blockerTitle}. ${strings.blockerReason}',
+        child: ExcludeSemantics(
+          child: Row(
+            children: [
+              Icon(
+                laserActive ? Icons.shield_outlined : Icons.shield,
+                color: muted,
+                size: LifeOSTokens.spaceSm,
+              ),
+              const SizedBox(width: LifeOSTokens.spaceXs),
+              Expanded(
+                child: Text(
+                  '${strings.blockerTitle} · ${strings.blockerReason}',
+                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                  textAlign: TextAlign.start,
+                  maxLines: 2,
+                ),
+              ),
+              // Visibly disabled: macOS shielding ships in a later task
+              // (Doc 07 §5.6).
+              const Switch(value: false, onChanged: null),
+            ],
           ),
-          const SizedBox(width: LifeOSTokens.spaceXs),
-          Expanded(
-            child: Text(
-              '${strings.blockerTitle} · ${strings.blockerReason}',
-              style: theme.textTheme.labelMedium?.copyWith(color: muted),
-              textAlign: TextAlign.start,
-              maxLines: 2,
-            ),
-          ),
-          // Visibly disabled: macOS shielding ships in a later task
-          // (Doc 07 §5.6).
-          const ExcludeSemantics(
-            child: Switch(value: false, onChanged: null),
-          ),
-        ],
+        ),
       ),
     );
   }

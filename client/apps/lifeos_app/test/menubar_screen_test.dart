@@ -10,9 +10,13 @@ import 'package:lifeos_app/features/macos_menubar/data/menubar_providers.dart';
 import 'package:lifeos_app/features/macos_menubar/data/native_telemetry_host.dart';
 import 'package:lifeos_app/features/macos_menubar/data/telemetry_gateway.dart';
 import 'package:lifeos_app/features/macos_menubar/domain/focus_breakdown.dart';
+import 'package:lifeos_app/features/macos_menubar/popover_entry.dart';
 import 'package:lifeos_app/features/macos_menubar/presentation/macos_menubar_screen.dart';
+import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/settings/data/persisted_appearance.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeGateway extends TelemetryGateway {
   _FakeGateway({this.summary, this.failure}) : super(Dio());
@@ -263,5 +267,106 @@ void main() {
     final state = await container.read(menubarControllerProvider.future);
     expect(state, isA<MenubarPopulated>());
     container.dispose();
+  });
+
+  testWidgets('popover applies persisted dark theme and Arabic before '
+      'the first frame', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      themeModeStorageKey: 'dark',
+      localeStorageKey: 'ar',
+    });
+    final appearance = await PersistedAppearance.load();
+    expect(appearance.themeMode, ThemeMode.dark);
+    expect(appearance.locale, const Locale('ar'));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          telemetryGatewayProvider.overrideWithValue(
+            _FakeGateway(summary: _populatedSummary),
+          ),
+          nativeTelemetryHostProvider.overrideWithValue(_FakeHost()),
+          authSessionProvider.overrideWithValue(_FakeAuthSession()),
+        ],
+        child: MenubarPopoverApp(appearance: appearance),
+      ),
+    );
+    await _settle(tester);
+
+    final context = tester.element(find.byType(MacOsMenubarScreen));
+    expect(Theme.of(context).brightness, Brightness.dark);
+    expect(Directionality.of(context), TextDirection.rtl);
+    expect(find.text('إنجاز اليوم'), findsOneWidget);
+    expect(find.text('بدء الليزر'), findsOneWidget);
+  });
+
+  testWidgets('popover follows system locale when no preference is stored', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final appearance = await PersistedAppearance.load();
+    expect(appearance.themeMode, ThemeMode.system);
+    expect(appearance.locale, isNull);
+    expect(appearance.resolveLocale(const [Locale('fr')]), const Locale('en'));
+    expect(appearance.resolveLocale(const [Locale('ar')]), const Locale('ar'));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          telemetryGatewayProvider.overrideWithValue(
+            _FakeGateway(summary: _populatedSummary),
+          ),
+          nativeTelemetryHostProvider.overrideWithValue(_FakeHost()),
+          authSessionProvider.overrideWithValue(_FakeAuthSession()),
+        ],
+        child: MenubarPopoverApp(appearance: appearance),
+      ),
+    );
+    await _settle(tester);
+    final context = tester.element(find.byType(MacOsMenubarScreen));
+    expect(Directionality.of(context), TextDirection.rtl);
+    expect(find.text('إنجاز اليوم'), findsOneWidget);
+  });
+
+  testWidgets('quick capture rows expose disabled button semantics with hint', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(_FakeGateway(summary: _populatedSummary), _FakeHost()),
+    );
+    await _settle(tester);
+
+    expect(
+      tester.getSemantics(
+        find.byKey(const ValueKey<String>('menubar-quick-capture-expense')),
+      ),
+      isSemantics(
+        label: 'Expense',
+        hint: 'Arrives with its module',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Global quick capture shortcut: Command Shift Space',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('menubar-laser-toggle')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Distraction Blocker. Arrives with macOS Shielding',
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 }

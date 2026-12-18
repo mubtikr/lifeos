@@ -73,6 +73,12 @@ class MenubarStrings {
   /// Global hotkey hint.
   String get hotkeyHint => '⌘⇧Space';
 
+  /// Screen-reader label for the global hotkey hint glyphs.
+  String get hotkeyHintSemantics => _t(
+    'Global quick capture shortcut: Command Shift Space',
+    'اختصار الالتقاط السريع: Command Shift Space',
+  );
+
   /// Expense capture row.
   String get captureExpense => _t('Expense', 'مصروف');
 

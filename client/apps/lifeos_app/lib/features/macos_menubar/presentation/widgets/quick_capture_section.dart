@@ -5,7 +5,14 @@ import 'package:material_ui/material_ui.dart';
 /// One quick-capture row (Expense, Task, Idea, Book Quote).
 class QuickCaptureRow {
   /// Creates a row.
-  const QuickCaptureRow({required this.label, required this.icon});
+  const QuickCaptureRow({
+    required this.id,
+    required this.label,
+    required this.icon,
+  });
+
+  /// Stable identifier used for keys and semantics.
+  final String id;
 
   /// Localized label.
   final String label;
@@ -19,7 +26,9 @@ class QuickCaptureRow {
 ///
 /// The four capture destinations ship in later Phase 1 tasks; matching the
 /// repo's `QuickCaptureFab` precedent they render disabled with an honest
-/// reason — no dead navigation and no fake handlers (Doc 07 §5.6).
+/// reason — no dead navigation and no fake handlers (Doc 07 §5.6). Each row
+/// still exposes an enabled=false button semantics node with the reason as
+/// its hint so VoiceOver never announces a dead control.
 class QuickCaptureSection extends StatelessWidget {
   /// Creates the section.
   const QuickCaptureSection({required this.strings, super.key});
@@ -33,20 +42,28 @@ class QuickCaptureSection extends StatelessWidget {
     final muted = LifeOsTheme.mutedText(theme.brightness);
     final rows = <QuickCaptureRow>[
       QuickCaptureRow(
+        id: 'expense',
         label: strings.captureExpense,
         icon: Icons.receipt_long_outlined,
       ),
-      QuickCaptureRow(label: strings.captureTask, icon: Icons.task_alt),
       QuickCaptureRow(
+        id: 'task',
+        label: strings.captureTask,
+        icon: Icons.task_alt,
+      ),
+      QuickCaptureRow(
+        id: 'idea',
         label: strings.captureIdea,
         icon: Icons.lightbulb_outline,
       ),
       QuickCaptureRow(
+        id: 'book-quote',
         label: strings.captureBookQuote,
         icon: Icons.menu_book_outlined,
       ),
     ];
     return LifeOsCard(
+      key: const ValueKey<String>('menubar-quick-capture'),
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,6 +81,7 @@ class QuickCaptureSection extends StatelessWidget {
               ),
               Text(
                 strings.hotkeyHint,
+                semanticsLabel: strings.hotkeyHintSemantics,
                 style: theme.textTheme.labelMedium?.copyWith(color: muted),
               ),
             ],
@@ -74,40 +92,48 @@ class QuickCaptureSection extends StatelessWidget {
               for (final row in rows) ...[
                 Expanded(
                   child: Semantics(
+                    key: ValueKey<String>(
+                      'menubar-quick-capture-${row.id}',
+                    ),
+                    button: true,
                     enabled: false,
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: LifeOSTokens.spaceXs / 2,
-                        vertical: LifeOSTokens.spaceXs / 2,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: theme.brightness == Brightness.dark
-                              ? LifeOSTokens.surfacesBorderSubtleDark
-                              : LifeOSTokens.surfacesBorderSubtleLight,
+                    label: row.label,
+                    hint: strings.comingSoon,
+                    child: ExcludeSemantics(
+                      child: Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: LifeOSTokens.spaceXs / 2,
+                          vertical: LifeOSTokens.spaceXs / 2,
                         ),
-                        borderRadius: BorderRadius.circular(
-                          LifeOSTokens.radiusCardMacos,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            row.icon,
-                            size: LifeOSTokens.spaceSm,
-                            color: muted,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: theme.brightness == Brightness.dark
+                                ? LifeOSTokens.surfacesBorderSubtleDark
+                                : LifeOSTokens.surfacesBorderSubtleLight,
                           ),
-                          const SizedBox(height: LifeOSTokens.spaceXs / 2),
-                          Text(
-                            row.label,
-                            style: theme.textTheme.labelSmall?.copyWith(
+                          borderRadius: BorderRadius.circular(
+                            LifeOSTokens.radiusCardMacos,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              row.icon,
+                              size: LifeOSTokens.spaceSm,
                               color: muted,
                             ),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                            const SizedBox(height: LifeOSTokens.spaceXs / 2),
+                            Text(
+                              row.label,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: muted,
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
