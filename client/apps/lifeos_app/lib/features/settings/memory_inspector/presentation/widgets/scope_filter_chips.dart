@@ -52,6 +52,7 @@ class MemoryFilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minWidth: LifeOSTokens.spaceTouchTarget,

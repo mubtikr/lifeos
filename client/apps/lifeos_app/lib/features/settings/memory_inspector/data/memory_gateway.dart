@@ -1,15 +1,13 @@
 /// AI Memory Inspector API gateway over the authenticated Dio transport
-/// (TASK-406, Doc 07 §6.5).
+/// (TASK-406, Doc 07 §6.5; T-W7-02 envelope/history/restore/bulk).
 ///
-/// Mirrors the app's established gateway pattern (`DioKnowledgeGateway`): the
-/// JWT-bearing Dio carries the session and rotates on 401 while generated
-/// `api_client` DTOs own the wire deserialization (never hand-edited — Doc 07
-/// §1.10). Every transport error AND every decode/mapping failure is converted
-/// to a [MemoryFailure] inside `_guard`, so a contract drift can never leave a
+/// Every transport error AND every decode/mapping failure is converted to a
+/// [MemoryFailure] inside `_guard`, so a contract drift can never leave a
 /// controller stuck in loading or leak a raw exception (Doc 01 §8-9).
+/// Parsing is tolerant: both the legacy `Vec<FactDto>` list and the T-API-02
+/// envelope (`{facts, next_cursor, total, facets, core_budget}`) decode.
 library;
 
-import 'package:api_client/api.dart';
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
@@ -26,31 +24,62 @@ enum MemoryFailureKind {
   /// The API rejected the call or returned an unusable body.
   server,
 
+  /// A 422 validation error (`validation_error`) — field-level, not budget.
+  validation,
+
   /// Anything else (decoding, unexpected transport shape).
   unexpected,
 }
 
 /// A calm-message failure raised for every transport/contract problem.
 ///
-/// The UI renders its own localized error copy (Doc 01 §8-9.5: never raw
-/// stack traces or HTTP codes); this type carries diagnostic detail only.
+/// The UI renders its own localized copy (Doc 01 §8-9.5: never raw stack
+/// traces or HTTP codes); this type carries diagnostic detail plus the
+/// structured RFC 7807 fields for classification.
 class MemoryFailure implements Exception {
   /// Creates a memory failure.
   const MemoryFailure(
     this.detail, {
     this.kind = MemoryFailureKind.server,
     this.coreBudget = false,
+    this.validation = false,
+    this.code,
+    this.serverDetail,
+    this.usedTokens,
+    this.limitTokens,
+    this.statusCode,
   });
 
-  /// Diagnostic detail (never rendered to the user).
+  /// Diagnostic detail (never rendered to the user raw).
   final String detail;
 
-  /// Offline vs server vs unexpected classification.
+  /// Offline vs server vs validation vs unexpected classification.
   final MemoryFailureKind kind;
 
   /// True when the API refused a pin because the 800-token core block is full
   /// (HTTP 422, code `memory_core_budget`).
   final bool coreBudget;
+
+  /// True when a 422 carried `validation_error` (or another non-budget code).
+  final bool validation;
+
+  /// RFC 7807 `code` when present.
+  final String? code;
+
+  /// RFC 7807 `detail` (human-written server message) when present.
+  final String? serverDetail;
+
+  /// Core budget usage at failure time, when the server sent it.
+  final int? usedTokens;
+
+  /// Core budget limit at failure time, when the server sent it.
+  final int? limitTokens;
+
+  /// HTTP status when a response arrived.
+  final int? statusCode;
+
+  /// True when the route itself is absent (404/405).
+  bool get unsupported => statusCode == 404 || statusCode == 405;
 
   @override
   String toString() => 'MemoryFailure($detail)';
@@ -58,12 +87,24 @@ class MemoryFailure implements Exception {
 
 /// The memory endpoints the inspector consumes.
 abstract interface class MemoryGateway {
-  /// `GET /api/v1/memory/facts` (query, scope, pillar filters).
-  Future<List<MemoryFactView>> fetchFacts({
+  /// `GET /api/v1/memory/facts` — envelope or legacy list.
+  Future<InspectorSnapshot> fetchFacts({
     required MemoryScope scope,
     String? query,
     String? pillarKey,
+    String? cursor,
+    int limit = 20,
+    String? sort,
   });
+
+  /// `GET /api/v1/memory/facts/{id}`.
+  Future<MemoryFactView> fetchFact(String id);
+
+  /// `GET /api/v1/memory/facts/{id}/history`.
+  Future<MemoryHistory> fetchHistory(String id);
+
+  /// `GET /api/v1/memory/stats`.
+  Future<MemoryStats> fetchStats();
 
   /// `POST /api/v1/memory/facts/{id}/pin`.
   Future<MemoryFactView> pinFact(String id);
@@ -80,8 +121,17 @@ abstract interface class MemoryGateway {
     String? importance,
   });
 
-  /// `DELETE /api/v1/memory/facts/{id}`.
+  /// `DELETE /api/v1/memory/facts/{id}` (soft delete).
   Future<void> deleteFact(String id);
+
+  /// `POST /api/v1/memory/facts/{id}/restore`.
+  Future<MemoryFactView?> restoreFact(String id);
+
+  /// `POST /api/v1/memory/facts/bulk` `{ids, action}`.
+  Future<void> bulkAction({
+    required List<String> ids,
+    required MemoryBulkAction action,
+  });
 }
 
 /// Dio-backed implementation of [MemoryGateway].
@@ -91,35 +141,75 @@ class DioMemoryGateway implements MemoryGateway {
 
   final Dio _dio;
 
+  static const _base = '/api/v1/memory';
+
   @override
-  Future<List<MemoryFactView>> fetchFacts({
+  Future<InspectorSnapshot> fetchFacts({
     required MemoryScope scope,
     String? query,
     String? pillarKey,
+    String? cursor,
+    int limit = 20,
+    String? sort,
   }) => _guard(
     () => _dio.get<Object>(
-      '/api/v1/memory/facts',
+      '$_base/facts',
       queryParameters: {
         if (query != null && query.trim().isNotEmpty) 'query': query.trim(),
         'scope': scope.wireValue,
         if (pillarKey != null) 'pillar_key': pillarKey,
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+        'limit': limit,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     ),
-    (data) => [
-      for (final dto in FactDto.listFromJson(data)) _mapFact(dto),
-    ],
+    (data) => _decodePage(
+      data,
+      scope: scope,
+      query: query ?? '',
+      pillarKey: pillarKey,
+    ),
+  );
+
+  @override
+  Future<MemoryFactView> fetchFact(String id) => _guard(
+    () => _dio.get<Object>('$_base/facts/$id'),
+    _mapFactResponse,
+  );
+
+  @override
+  Future<MemoryHistory> fetchHistory(String id) async {
+    try {
+      return await _guard(
+        () => _dio.get<Object>('$_base/facts/$id/history'),
+        (data) => data is Map
+            ? MemoryHistory.fromJson(Map<String, Object?>.from(data))
+            : const MemoryHistory(),
+      );
+    } on MemoryFailure catch (failure) {
+      if (failure.unsupported) return const MemoryHistory();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<MemoryStats> fetchStats() => _guard(
+    () => _dio.get<Object>('$_base/stats'),
+    (data) => data is Map
+        ? MemoryStats.fromJson(Map<String, Object?>.from(data))
+        : const MemoryStats(),
   );
 
   @override
   Future<MemoryFactView> pinFact(String id) => _guard(
-    () => _dio.post<Object>('/api/v1/memory/facts/$id/pin'),
-    _mapFactDto,
+    () => _dio.post<Object>('$_base/facts/$id/pin'),
+    _mapFactResponse,
   );
 
   @override
   Future<MemoryFactView> unpinFact(String id) => _guard(
-    () => _dio.delete<Object>('/api/v1/memory/facts/$id/pin'),
-    _mapFactDto,
+    () => _dio.delete<Object>('$_base/facts/$id/pin'),
+    _mapFactResponse,
   );
 
   @override
@@ -131,7 +221,7 @@ class DioMemoryGateway implements MemoryGateway {
     String? importance,
   }) => _guard(
     () => _dio.patch<Object>(
-      '/api/v1/memory/facts/$id',
+      '$_base/facts/$id',
       data: {
         if (factText != null) 'fact_text': factText,
         if (pillarKey != null) 'pillar_key': pillarKey,
@@ -139,39 +229,148 @@ class DioMemoryGateway implements MemoryGateway {
         if (importance != null) 'importance': importance,
       },
     ),
-    _mapFactDto,
+    _mapFactResponse,
   );
 
   @override
   Future<void> deleteFact(String id) => _guard(
-    () => _dio.delete<Object>('/api/v1/memory/facts/$id'),
+    () => _dio.delete<Object>('$_base/facts/$id'),
     (_) {},
   );
 
-  MemoryFactView _mapFactDto(Object? data) {
-    final dto = FactDto.fromJson(_asMap(data));
-    if (dto == null) {
-      throw const MemoryFailure('expected a fact JSON object body');
+  @override
+  Future<MemoryFactView?> restoreFact(String id) => _guard(
+    () => _dio.post<Object>('$_base/facts/$id/restore'),
+    (data) {
+      if (data == null) return null;
+      if (data is Map && data.isEmpty) return null;
+      try {
+        return _mapFactResponse(data);
+      } on MemoryFailure {
+        return null;
+      }
+    },
+  );
+
+  @override
+  Future<void> bulkAction({
+    required List<String> ids,
+    required MemoryBulkAction action,
+  }) => _guard(
+    () => _dio.post<Object>(
+      '$_base/facts/bulk',
+      data: <String, Object?>{
+        'ids': ids,
+        'action': action.wireValue,
+      },
+    ),
+    (_) {},
+  );
+
+  InspectorSnapshot _decodePage(
+    Object? data, {
+    required MemoryScope scope,
+    required String query,
+    required String? pillarKey,
+  }) {
+    if (data is List) {
+      final facts = _factsFromList(data);
+      return InspectorSnapshot(
+        facts: facts,
+        scope: scope,
+        pillarKey: pillarKey,
+        query: query,
+        offline: false,
+        total: facts.length,
+      );
     }
-    return _mapFact(dto);
+    if (data is Map) {
+      final map = Map<String, Object?>.from(data);
+      final rawFacts =
+          map['facts'] ?? map['items'] ?? map['results'] ?? const <Object?>[];
+      final facts = rawFacts is List
+          ? _factsFromList(rawFacts)
+          : const <MemoryFactView>[];
+      final totalRaw = map['total'] ?? map['total_count'];
+      final total = totalRaw is num ? totalRaw.toInt() : facts.length;
+      final rawCursor = map['next_cursor'];
+      final nextCursor = rawCursor is String && rawCursor.isNotEmpty
+          ? rawCursor
+          : null;
+      return InspectorSnapshot(
+        facts: facts,
+        scope: scope,
+        pillarKey: pillarKey,
+        query: query,
+        offline: false,
+        nextCursor: nextCursor,
+        total: total,
+        facets: MemoryFacets.fromJson(map['facets']),
+        budget: MemoryBudget.fromJson(
+          map['core_budget'] ?? map['budget'],
+        ),
+      );
+    }
+    throw const MemoryFailure(
+      'expected a facts list or envelope',
+      kind: MemoryFailureKind.unexpected,
+    );
   }
 
-  MemoryFactView _mapFact(FactDto dto) {
-    final modality =
-        SourceModality.tryParse(dto.sourceModality) ?? SourceModality.chat;
+  List<MemoryFactView> _factsFromList(List<Object?> rows) => [
+    for (final row in rows)
+      if (row is Map) _factFromJson(Map<String, Object?>.from(row)),
+  ];
+
+  MemoryFactView _mapFactResponse(Object? data) {
+    if (data is Map) {
+      final map = Map<String, Object?>.from(data);
+      final inner = map['fact'];
+      if (inner is Map) {
+        return _factFromJson(Map<String, Object?>.from(inner));
+      }
+      if (map.containsKey('id') || map.containsKey('fact_text')) {
+        return _factFromJson(map);
+      }
+    }
+    throw const MemoryFailure(
+      'expected a fact JSON object body',
+      kind: MemoryFailureKind.unexpected,
+    );
+  }
+
+  MemoryFactView _factFromJson(Map<String, Object?> json) {
+    final rawImportance = json['importance'];
+    final importance = switch (rawImportance) {
+      String s => s,
+      num n => n.toString(),
+      _ => '0.5',
+    };
+    final rawParticipants = json['participants'];
     return MemoryFactView(
-      id: dto.id,
-      pillarKey: dto.pillarKey,
-      factText: dto.factText,
-      importance: dto.importance,
-      validFrom: dto.validFrom,
-      validUntil: dto.validUntil,
-      supersededBy: dto.supersededBy,
-      sourceModality: modality,
-      participants: List.unmodifiable(dto.participants),
-      createdAt: dto.createdAt,
-      pinnedInCore: dto.pinnedInCore,
-      memoryRank: dto.memoryRank,
+      id: (json['id'] ?? '').toString(),
+      pillarKey: json['pillar_key'] as String?,
+      factText: (json['fact_text'] ?? json['text'] ?? '').toString(),
+      importance: importance,
+      validFrom: (json['valid_from'] ?? '').toString(),
+      validUntil: json['valid_until'] as String?,
+      supersededBy: json['superseded_by'] as String?,
+      sourceModality:
+          SourceModality.tryParse(
+            (json['source_modality'] ?? '').toString(),
+          ) ??
+          SourceModality.chat,
+      participants: [
+        if (rawParticipants is List)
+          for (final participant in rawParticipants)
+            if (participant is String) participant,
+      ],
+      createdAt: (json['created_at'] ?? '').toString(),
+      pinnedInCore: json['pinned_in_core'] == true,
+      memoryRank: json['memory_rank']?.toString(),
+      sourceExcerpt: json['source_excerpt'] as String?,
+      sourceTitle: json['source_title'] as String?,
+      sourceDeviceName: json['source_device_name'] as String?,
     );
   }
 
@@ -183,28 +382,7 @@ class DioMemoryGateway implements MemoryGateway {
     try {
       response = await call();
     } on DioException catch (error) {
-      final kind = switch (error.type) {
-        DioExceptionType.connectionError ||
-        DioExceptionType.connectionTimeout ||
-        DioExceptionType.sendTimeout ||
-        DioExceptionType.receiveTimeout => MemoryFailureKind.offline,
-        DioExceptionType.badResponse ||
-        DioExceptionType.badCertificate ||
-        DioExceptionType.cancel ||
-        DioExceptionType.transformTimeout => MemoryFailureKind.server,
-        DioExceptionType.unknown => MemoryFailureKind.offline,
-      };
-      final status = error.response?.statusCode;
-      final body = error.response?.data;
-      var coreBudget = status == 422;
-      if (body is Map && body['code'] is String) {
-        coreBudget = body['code'] == 'memory_core_budget';
-      }
-      throw MemoryFailure(
-        '${error.type.name}: ${error.message ?? ''}',
-        kind: kind,
-        coreBudget: coreBudget,
-      );
+      throw _mapDio(error);
     } on MemoryFailure {
       rethrow;
     } on Object catch (error) {
@@ -225,9 +403,67 @@ class DioMemoryGateway implements MemoryGateway {
     }
   }
 
-  Map<String, dynamic> _asMap(Object? data) {
-    if (data is Map) return data.cast<String, dynamic>();
-    throw const MemoryFailure('expected a JSON object body');
+  static MemoryFailure _mapDio(DioException error) {
+    final response = error.response;
+    final diagnostic = '${error.type.name}: ${error.message ?? ''}';
+    if (response == null) {
+      final offline = switch (error.type) {
+        DioExceptionType.connectionError ||
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.unknown => true,
+        _ => false,
+      };
+      return MemoryFailure(
+        diagnostic,
+        kind: offline ? MemoryFailureKind.offline : MemoryFailureKind.server,
+      );
+    }
+    final status = response.statusCode;
+    final body = response.data;
+    String? code;
+    String? serverDetail;
+    if (body is Map) {
+      if (body['code'] is String) code = body['code'] as String;
+      if (body['detail'] is String) serverDetail = body['detail'] as String;
+    }
+    // Classification is by structured `code` ONLY — a generic 422 is a
+    // validation error, never a core-budget error.
+    if (status == 422) {
+      if (code == 'memory_core_budget') {
+        final budget = body is Map
+            ? MemoryBudget.fromJson(
+                body['core_budget'] ?? body['budget'] ?? body,
+              )
+            : null;
+        return MemoryFailure(
+          diagnostic,
+          kind: MemoryFailureKind.server,
+          coreBudget: true,
+          code: code,
+          serverDetail: serverDetail,
+          usedTokens: budget?.usedTokens,
+          limitTokens: budget?.limitTokens,
+          statusCode: status,
+        );
+      }
+      return MemoryFailure(
+        diagnostic,
+        kind: MemoryFailureKind.validation,
+        validation: true,
+        code: code ?? 'validation_error',
+        serverDetail: serverDetail,
+        statusCode: status,
+      );
+    }
+    return MemoryFailure(
+      diagnostic,
+      kind: MemoryFailureKind.server,
+      code: code,
+      serverDetail: serverDetail,
+      statusCode: status,
+    );
   }
 }
 

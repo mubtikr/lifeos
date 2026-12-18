@@ -1,0 +1,213 @@
+/// Domain models for the rebuilt Settings surface (T-W7-01).
+library;
+
+/// A device owned by the signed-in account, as returned by `/api/v1/devices`.
+class ManagedDevice {
+  /// Creates a managed device.
+  const ManagedDevice({
+    required this.deviceId,
+    required this.platform,
+    this.deviceName,
+    this.lastSeenAt,
+    this.revokedAt,
+    this.isCurrent = false,
+  });
+
+  /// Parses a device row tolerantly (legacy rows without `is_current`).
+  factory ManagedDevice.fromJson(
+    Map<String, Object?> json, {
+    String? currentDeviceId,
+  }) {
+    final id = (json['device_id'] ?? json['id'] ?? '').toString();
+    final rawName = json['device_name'] ?? json['name'];
+    final name = rawName is String && rawName.trim().isNotEmpty
+        ? rawName.trim()
+        : null;
+    final flag = json['is_current'] ?? json['current'];
+    final isCurrent =
+        (flag is bool && flag) ||
+        (currentDeviceId != null && currentDeviceId.isNotEmpty && currentDeviceId == id);
+    return ManagedDevice(
+      deviceId: id,
+      platform: (json['platform'] ?? '').toString(),
+      deviceName: name,
+      lastSeenAt: _stringOrNull(json['last_seen_at'] ?? json['lastSeenAt']),
+      revokedAt: _stringOrNull(json['revoked_at'] ?? json['revokedAt']),
+      isCurrent: isCurrent,
+    );
+  }
+
+  /// Server id.
+  final String deviceId;
+
+  /// Display name captured at pairing/registration time.
+  final String? deviceName;
+
+  /// Wire platform: `ios`, `android`, `macos`, `windows`, ...
+  final String platform;
+
+  /// ISO-8601 last-seen time, when known.
+  final String? lastSeenAt;
+
+  /// ISO-8601 revocation time; absent while the device is live.
+  final String? revokedAt;
+
+  /// Whether this is the device issuing the request.
+  final bool isCurrent;
+
+  /// True while the device has not been revoked.
+  bool get isActive => revokedAt == null || revokedAt!.isEmpty;
+
+  /// Returns a copy with a new display name.
+  ManagedDevice copyWithName(String name) => ManagedDevice(
+    deviceId: deviceId,
+    platform: platform,
+    deviceName: name,
+    lastSeenAt: lastSeenAt,
+    revokedAt: revokedAt,
+    isCurrent: isCurrent,
+  );
+
+  /// Returns a copy marked revoked.
+  ManagedDevice copyWithRevoked() => ManagedDevice(
+    deviceId: deviceId,
+    platform: platform,
+    deviceName: deviceName,
+    lastSeenAt: lastSeenAt,
+    revokedAt: DateTime.now().toUtc().toIso8601String(),
+    isCurrent: isCurrent,
+  );
+}
+
+String? _stringOrNull(Object? value) {
+  if (value is String && value.isNotEmpty) return value;
+  return null;
+}
+
+/// One connector row (Google Calendar, ClickUp).
+class ConnectorStatus {
+  /// Creates a connector status.
+  const ConnectorStatus({
+    required this.id,
+    required this.connected,
+    this.accountLabel,
+    this.available = true,
+  });
+
+  /// Stable id: `google-calendar` or `clickup`.
+  final String id;
+
+  /// Whether the connector is linked to an account.
+  final bool connected;
+
+  /// Optional connected account label (email / workspace).
+  final String? accountLabel;
+
+  /// False when the server reports the connector as unconfigured.
+  final bool available;
+
+  /// Returns a copy with a new [connected] flag.
+  ConnectorStatus copyWith({required bool connected}) => ConnectorStatus(
+    id: id,
+    connected: connected,
+    accountLabel: accountLabel,
+    available: available,
+  );
+}
+
+/// Export summary from `GET /api/v1/account/export/summary`.
+class ExportSummary {
+  /// Creates the summary.
+  const ExportSummary({
+    this.sizeBytes,
+    this.generatedAt,
+    this.records,
+  });
+
+  /// Parses the wire body tolerantly.
+  factory ExportSummary.fromJson(Map<String, Object?> json) {
+    final size = json['size_bytes'] ?? json['sizeBytes'];
+    final generated = json['generated_at'] ?? json['generatedAt'];
+    int? records;
+    final counts = json['counts'];
+    if (counts is Map) {
+      var total = 0;
+      var found = false;
+      for (final value in counts.values) {
+        if (value is num) {
+          total += value.toInt();
+          found = true;
+        }
+      }
+      if (found) records = total;
+    }
+    if (records == null) {
+      final direct = json['records'] ?? json['total_records'] ?? json['total'];
+      if (direct is num) records = direct.toInt();
+    }
+    return ExportSummary(
+      sizeBytes: size is num ? size.toInt() : int.tryParse('$size'),
+      generatedAt: generated is String ? generated : null,
+      records: records,
+    );
+  }
+
+  /// Approximate payload size in bytes.
+  final int? sizeBytes;
+
+  /// When the summary was generated (ISO-8601).
+  final String? generatedAt;
+
+  /// Total record count across tables.
+  final int? records;
+}
+
+/// Failure categories the Settings screen maps to calm copy.
+enum SettingsFailureKind {
+  /// No connectivity / timeout — show the offline banner.
+  offline,
+
+  /// 5xx or unexpected server response.
+  server,
+
+  /// 401/403 — session no longer valid.
+  unauthorized,
+
+  /// Anything else.
+  unexpected,
+}
+
+/// Structured Settings failure carrying the RFC 7807 `code`/`detail` when
+/// present so the screen can localize known codes (never showing raw HTTP).
+class SettingsFailure implements Exception {
+  /// Creates a failure.
+  const SettingsFailure(
+    this.message, {
+    this.kind = SettingsFailureKind.unexpected,
+    this.statusCode,
+    this.code,
+    this.detail,
+  });
+
+  /// Developer-facing message (never shown raw).
+  final String message;
+
+  /// Failure category.
+  final SettingsFailureKind kind;
+
+  /// HTTP status when a response arrived.
+  final int? statusCode;
+
+  /// RFC 7807 `code`, e.g. `device_not_found`.
+  final String? code;
+
+  /// RFC 7807 `detail` (human-written server message).
+  final String? detail;
+
+  /// True when the endpoint itself is absent (404/405) — callers may degrade
+  /// gracefully to local-only behavior.
+  bool get unsupported => statusCode == 404 || statusCode == 405;
+
+  @override
+  String toString() => 'SettingsFailure($kind, $statusCode, $code)';
+}

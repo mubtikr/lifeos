@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/application/memory_inspector_controller.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/data/memory_gateway.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/data/memory_repository.dart';
@@ -45,13 +47,25 @@ Widget _wrap(Widget child, {Locale locale = const Locale('en')}) {
 Widget _screen(
   FakeMemoryRepository repo, {
   Locale locale = const Locale('en'),
+  List<Override> overrides = const [],
 }) => ProviderScope(
   key: UniqueKey(),
   overrides: [
     memoryRepositoryProvider.overrideWith((ref) async => repo),
+    ...overrides,
   ],
   child: _wrap(const MemoryInspectorScreen(), locale: locale),
 );
+
+Finder _listScrollable() => find.descendant(
+  of: find.byKey(const ValueKey<String>('memory-list')),
+  matching: find.byType(Scrollable),
+);
+
+Future<void> _scrollListTo(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 160, scrollable: _listScrollable());
+  await tester.pumpAndSettle();
+}
 
 void main() {
   test('loads populated, offline and error faces', () async {
@@ -176,7 +190,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_screen(FakeMemoryRepository()));
     await tester.pumpAndSettle();
-    expect(find.text('AI Memory Inspector'), findsOneWidget);
+    expect(find.text('Memory'), findsOneWidget);
     expect(find.textContaining('Zakat savings target'), findsOneWidget);
     expect(find.text('Chat'), findsOneWidget);
     expect(find.text('Finance'), findsWidgets);
@@ -197,7 +211,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_screen(FakeMemoryRepository(facts: const [])));
     await tester.pumpAndSettle();
-    expect(find.text('Your memory is empty.'), findsOneWidget);
+    expect(find.text('No memories yet.'), findsOneWidget);
     expect(
       find.text(
         "Laya remembers facts as you use LifeOS — they'll appear here.",
@@ -215,18 +229,18 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();
-    expect(find.text('No memories match "zzz".'), findsOneWidget);
-    expect(find.text('Try a pillar filter or a shorter word.'), findsOneWidget);
+    expect(find.text('No results for "\u2066zzz\u2069".'), findsOneWidget);
+    expect(
+      find.text('Try a different pillar or a shorter word.'),
+      findsOneWidget,
+    );
 
     final errorRepo = FakeMemoryRepository(
       loadFailure: const MemoryFailure('down'),
     );
     await tester.pumpWidget(_screen(errorRepo));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Something went wrong loading your memory.'),
-      findsOneWidget,
-    );
+    expect(find.text("We couldn't load your memory."), findsOneWidget);
     expect(find.text('Check your connection and try again.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
@@ -275,8 +289,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('مفتش ذاكرة الذكاء الاصطناعي'), findsOneWidget);
-    expect(find.text('الحقيقة الحالية'), findsOneWidget);
+    expect(find.text('الذاكرة'), findsOneWidget);
+    expect(find.text('الحالية'), findsOneWidget);
     expect(find.textContaining('Zakat savings target'), findsOneWidget);
   });
 
@@ -327,4 +341,234 @@ void main() {
       expect(stillOnline.offline, isFalse);
     },
   );
+
+  testWidgets('load more paginates with cursors until the last page', (
+    tester,
+  ) async {
+    final repo = FakeMemoryRepository()..paginationPageSize = 3;
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    expect(repo.loadCursors, [null]);
+    expect(find.textContaining('Zakat savings target'), findsOneWidget);
+    final loadMore = find.byKey(const ValueKey<String>('memory-load-more'));
+
+    await _scrollListTo(tester, loadMore);
+    await tester.tap(loadMore);
+    await tester.pumpAndSettle();
+    expect(repo.loadCursors, [null, '3']);
+
+    await _scrollListTo(tester, loadMore);
+    await tester.tap(loadMore);
+    await tester.pumpAndSettle();
+    expect(repo.loadCursors, [null, '3', '6']);
+    expect(loadMore, findsNothing);
+  });
+
+  testWidgets('delete confirms, offers Undo and restores the fact', (
+    tester,
+  ) async {
+    final repo = FakeMemoryRepository();
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-delete-fact-zakat')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Forget this memory?'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-delete-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.deleteCalls, ['fact-zakat']);
+    expect(find.text('Memory forgotten'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repo.restoreCalls, ['fact-zakat']);
+    expect(find.text('Memory restored'), findsOneWidget);
+    expect(find.textContaining('Zakat savings target'), findsOneWidget);
+  });
+
+  testWidgets('pin core-budget 422 shows calm localized companion copy', (
+    tester,
+  ) async {
+    final repo = FakeMemoryRepository(coreBudgetOnPin: true);
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    final pin = find.byKey(const ValueKey<String>('memory-pin-fact-room'));
+    await _scrollListTo(tester, pin);
+    await tester.tap(pin);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Your pinned core memory is full (800 tokens). Unpin a fact first.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('edit dialog parses Arabic-Indic percentages and rejects 150', (
+    tester,
+  ) async {
+    final repo = FakeMemoryRepository();
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-edit-fact-zakat')),
+    );
+    await tester.pumpAndSettle();
+    final importance = find.byKey(
+      const ValueKey<String>('memory-edit-importance'),
+    );
+    await tester.enterText(importance, '150');
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-edit-save')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter an importance between 0 and 100%.'),
+      findsOneWidget,
+    );
+    expect(repo.editCalls, isEmpty);
+
+    await tester.enterText(importance, '٩٥');
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-edit-save')),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.editCalls, hasLength(1));
+    expect(repo.editCalls.single['importance'], '0.95');
+    expect(find.text('Changes saved'), findsOneWidget);
+  });
+
+  testWidgets('edit 422 validation code maps to calm localized copy', (
+    tester,
+  ) async {
+    final repo = FakeMemoryRepository()
+      ..editFailure = const MemoryFailure(
+        'unprocessable',
+        kind: MemoryFailureKind.validation,
+        validation: true,
+        code: 'fact_text_too_long',
+        serverDetail: 'fact_text must be at most 280 chars',
+      );
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-edit-fact-zakat')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-edit-save')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('The fact text is too long.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('memory-edit-error')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('opening a fact loads its supersession history chain', (
+    tester,
+  ) async {
+    final repo = FakeMemoryRepository();
+    repo.histories['fact-zakat'] = const MemoryHistory(
+      chain: [
+        MemoryHistoryEntry(
+          id: 'fact-old-zakat',
+          factText: 'Zakat savings target was 15,000 EGP',
+          relation: 'supersedes',
+        ),
+        MemoryHistoryEntry(
+          id: 'fact-zakat',
+          factText: 'Zakat savings target is 20,000 EGP this year',
+          relation: 'current',
+        ),
+      ],
+    );
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-card-body-fact-zakat')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('memory-detail-fact-zakat')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('memory-history-fact-old-zakat')),
+      findsOneWidget,
+    );
+    expect(find.text('Zakat savings target was 15,000 EGP'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+  });
+
+  testWidgets('history failure shows calm unavailable line', (tester) async {
+    final repo = FakeMemoryRepository()
+      ..historyFailure = const MemoryFailure('missing', statusCode: 404);
+    await tester.pumpWidget(_screen(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-card-body-fact-zakat')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text("History isn't available right now."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('desktop bulk mode pins and deletes selected facts', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = FakeMemoryRepository();
+    await tester.pumpWidget(
+      _screen(
+        repo,
+        overrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            const PlatformCapabilities(platform: TargetPlatform.macOS),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('memory-detail-empty')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-bulk-toggle')),
+    );
+    await tester.pumpAndSettle();
+    final check = find.byKey(
+      const ValueKey<String>('memory-bulk-check-fact-room'),
+    );
+    await _scrollListTo(tester, check);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('memory-bulk-count')),
+      findsOneWidget,
+    );
+    expect(find.text('1 selected'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-bulk-delete')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('memory-bulk-delete-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.bulkCalls, ['delete:fact-room']);
+    expect(find.text('1 facts updated'), findsOneWidget);
+  });
 }
