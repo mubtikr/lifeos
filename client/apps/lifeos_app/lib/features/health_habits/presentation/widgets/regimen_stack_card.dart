@@ -23,6 +23,8 @@ class RegimenStackCard extends StatelessWidget {
     required this.onTakeAll,
     required this.onAdd,
     required this.onRetry,
+    this.onSkip,
+    this.onUndo,
     this.pendingRegimenIds = const {},
     super.key,
   });
@@ -44,6 +46,12 @@ class RegimenStackCard extends StatelessWidget {
 
   /// Called when Take all in slot is tapped.
   final ValueChanged<SlotGroupView> onTakeAll;
+
+  /// Called when a pending dose is skipped.
+  final ValueChanged<RegimenSlotView>? onSkip;
+
+  /// Called when a logged/skipped dose is undone.
+  final ValueChanged<RegimenSlotView>? onUndo;
 
   /// Opens the Add regimen sheet.
   final VoidCallback onAdd;
@@ -128,6 +136,8 @@ class RegimenStackCard extends StatelessWidget {
             busyRegimenIds: pendingRegimenIds,
             onTake: onTake,
             onTakeAll: onTakeAll,
+            onSkip: onSkip,
+            onUndo: onUndo,
           ),
           if (i < stack.groups.length - 1)
             const SizedBox(height: LifeOSTokens.spaceSm),

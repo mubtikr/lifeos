@@ -207,7 +207,7 @@ class _ConditionRow extends StatelessWidget {
                 if (condition.severity != null &&
                     condition.severity!.isNotEmpty)
                   _TagPill(
-                    label: condition.severity!,
+                    label: strings.severityOptionLabel(condition.severity!),
                     color: LifeOSTokens.statusWarning,
                   ),
               ],

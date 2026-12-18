@@ -99,6 +99,7 @@ class RegimenSlotView {
     this.foodRule,
     this.timingAnchor,
     this.activeIngredients = const [],
+    this.logId,
   });
 
   /// Maps a generated `StackSlotDto` into the view model.
@@ -138,6 +139,7 @@ class RegimenSlotView {
           for (final tag in (json['active_ingredients'] as List?) ?? const [])
             tag.toString(),
         ],
+        logId: json['log_id'] as String?,
       );
 
   /// Owning regimen id.
@@ -184,6 +186,10 @@ class RegimenSlotView {
   /// Normalised active-ingredient tags.
   final List<String> activeIngredients;
 
+  /// Today's log row id joined from `GET /health/regimens/logs`, used for
+  /// undo (DELETE `.../logs/{log_id}`).
+  final String? logId;
+
   /// True for a fasted medication (empty stomach or levothyroxine) — mirrors
   /// the backend's `is_fasted_slot` (pharmacokinetics.rs:181–190).
   bool get isFasted =>
@@ -196,22 +202,45 @@ class RegimenSlotView {
   /// Whether the slot still wants a one-tap "take" action.
   bool get canTake => status == DoseStatus.pending;
 
+  /// Whether the slot still wants a "skip" action.
+  bool get canSkip => status == DoseStatus.pending;
+
+  /// Whether a logged or skipped dose can be undone.
+  bool get canUndo {
+    final id = logId;
+    return id != null && id.isNotEmpty;
+  }
+
+  /// Whether the slot was skipped.
+  bool get isSkipped => status == DoseStatus.skipped;
+
   /// Copy helper: applies [takenAt] to a copy.
-  RegimenSlotView copyWithTakenAt(DateTime? takenAt) => RegimenSlotView(
+  RegimenSlotView copyWithTakenAt(DateTime? takenAt) =>
+      copyWith(takenAt: takenAt, clearTakenAt: takenAt == null);
+
+  /// Copy helper with optional status/timestamp/log id overrides.
+  RegimenSlotView copyWith({
+    DoseStatus? status,
+    DateTime? takenAt,
+    bool clearTakenAt = false,
+    String? logId,
+    bool clearLogId = false,
+  }) => RegimenSlotView(
     regimenId: regimenId,
     name: name,
     regimenType: regimenType,
     group: group,
     groupWire: groupWire,
     scheduledFor: scheduledFor,
-    status: status,
+    status: status ?? this.status,
     shiftedByConflict: shiftedByConflict,
-    takenAt: takenAt,
+    takenAt: clearTakenAt ? null : (takenAt ?? this.takenAt),
     pillsRemaining: pillsRemaining,
     fastedBufferMin: fastedBufferMin,
     foodRule: foodRule,
     timingAnchor: timingAnchor,
     activeIngredients: activeIngredients,
+    logId: clearLogId ? null : (logId ?? this.logId),
   );
 
   /// Serialises for the offline cache.
@@ -229,6 +258,7 @@ class RegimenSlotView {
     'food_rule': foodRule,
     'timing_anchor': timingAnchor,
     'active_ingredients': activeIngredients,
+    'log_id': logId,
   };
 }
 
@@ -523,10 +553,16 @@ class DayStackView {
     ],
   );
 
-  /// Returns a copy whose taken slots carry `takenAt` joined from [logs].
+  /// Returns a copy whose slots carry `takenAt` and `logId` joined from
+  /// [logs].
   DayStackView joinLogs(List<RegimenLogView> logs) {
     final takenAtByRegimen = <String, DateTime>{};
+    final logIdByRegimen = <String, String>{};
     for (final log in logs) {
+      final id = log.id;
+      if (id != null && id.isNotEmpty) {
+        logIdByRegimen[log.regimenId] = id;
+      }
       if (!log.status.isTaken) continue;
       final at = (log.takenAt ?? log.scheduledFor)?.toLocal();
       if (at == null) continue;
@@ -540,10 +576,13 @@ class DayStackView {
       disclaimer: disclaimer,
       slots: List.unmodifiable([
         for (final slot in slots)
-          slot.copyWithTakenAt(
-            slot.status.isTaken
+          slot.copyWith(
+            takenAt: slot.status.isTaken
                 ? (takenAtByRegimen[slot.regimenId] ?? slot.takenAt)
                 : null,
+            clearTakenAt: !slot.status.isTaken,
+            logId: logIdByRegimen[slot.regimenId],
+            clearLogId: !logIdByRegimen.containsKey(slot.regimenId),
           ),
       ]),
       conflicts: conflicts,
@@ -696,6 +735,7 @@ class RegimenLogOutcome {
     this.safeCoffeeMealAt,
     this.takenAt,
     this.rippleShifts = const [],
+    this.offlineQueued = false,
   });
 
   /// Maps a generated `LogDoseResponse`.
@@ -716,6 +756,9 @@ class RegimenLogOutcome {
       for (final shift in dto.rippleShifts) RippleShiftView.fromDto(shift),
     ],
   );
+
+  /// True when the log was queued locally because the device is offline.
+  final bool offlineQueued;
 
   /// The logged regimen's id.
   final String regimenId;

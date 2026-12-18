@@ -11,7 +11,9 @@ import 'package:lifeos_app/features/health_habits/data/health_cache_store.dart';
 import 'package:lifeos_app/features/health_habits/data/health_habits_gateway.dart';
 import 'package:lifeos_app/features/health_habits/domain/condition_models.dart';
 import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
+import 'package:lifeos_app/features/health_habits/domain/health_today.dart';
 import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
+import 'package:lifeos_app/features/health_habits/domain/regimen_format.dart';
 import 'package:lifeos_app/features/health_habits/domain/trend_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -47,17 +49,57 @@ abstract interface class HealthHabitsRepository {
   ///
   /// Throws [HealthFailure] when neither the network nor a cache is
   /// available (the Error face).
-  Future<HealthSnapshot> loadSnapshot();
+  Future<HealthSnapshot> loadSnapshot({String? asOf});
 
-  /// The readiness seam — [ManualReadiness] from the local subjective
-  /// check-in today, or null before the first rating (plan D3).
-  Future<ReadinessState?> readiness();
+  /// Date-scoped readiness (structured T-API-03 first, cached fallback).
+  Future<ReadinessState?> readiness({String? date});
 
   /// Persists the manual subjective energy rating (1–5) and optional sleep
-  /// hours locally (Doc 03 §3.2-7 zero-hardware mode).
+  /// hours locally (Doc 03 §3.2-7 zero-hardware mode) and best-effort remote.
   Future<ManualReadiness> saveSubjective({
     required int subjective,
     double? sleepHours,
+    String? date,
+  });
+
+  /// Undoes today's check-in.
+  Future<HabitCard> undoHabitLog({
+    required String habitId,
+    required String date,
+  });
+
+  /// Edits / pauses / resumes a habit.
+  Future<HabitCard> updateHabit(
+    String habitId, {
+    String? title,
+    String? anchorEvent,
+    String? seedAction,
+    String? targetAction,
+    bool? active,
+  });
+
+  /// Deletes a habit.
+  Future<void> deleteHabit(String habitId);
+
+  /// Condition editor schema (tolerant; cached; null when absent).
+  Future<ConditionSchema?> conditionsSchema();
+
+  /// Real wearable connection status (tolerant; cached; null when absent).
+  Future<WearableStatusView?> wearableStatus();
+
+  /// Issues a custom ingest token (null when endpoint unavailable).
+  Future<WearableIngestToken?> createIngestToken();
+
+  /// Revokes the custom ingest token.
+  Future<void> revokeIngestToken();
+
+  /// Compact today aggregate (tolerant; null when absent).
+  Future<HealthTodayAggregate?> loadToday({required String date});
+
+  /// Server-side biometrics series (non-iOS trend fallback; null absent).
+  Future<HealthTrends?> loadServerTrends({
+    required String sinceIso,
+    required String untilIso,
   });
 
   /// Loads on-device HealthKit samples since [sinceIso] into sleep/HRV
@@ -144,12 +186,16 @@ class CachedHealthHabitsRepository implements HealthHabitsRepository {
   static const _contraindicationsKey = 'contraindications';
   static const _subjectiveKey = 'readiness.subjective';
   static const _wearablePermissionKey = 'wearable.permission';
+  static const _schemaKey = 'conditions.schema';
+  static const _wearableStatusKey = 'wearable.status';
+
+  String _readinessStateKey(String date) => 'readiness.state.$date';
 
   @override
-  Future<HealthSnapshot> loadSnapshot() async {
+  Future<HealthSnapshot> loadSnapshot({String? asOf}) async {
     try {
       final results = await Future.wait<Object>([
-        gateway.listHabits(),
+        gateway.listHabits(asOf: asOf),
         gateway.listConditions(),
         gateway.contraindications(),
       ]);
@@ -188,13 +234,52 @@ class CachedHealthHabitsRepository implements HealthHabitsRepository {
   }
 
   @override
-  Future<ReadinessState?> readiness() async {
+  Future<ReadinessState?> readiness({String? date}) async {
+    final today = date ?? todayLocalDate(DateTime.now());
+    try {
+      final remote = await gateway.fetchReadiness(date: today);
+      if (remote != null) {
+        await cache.write(
+          _readinessStateKey(today),
+          jsonEncode(readinessToJson(remote)),
+        );
+        if (remote is ManualReadiness) {
+          await cache.write(_subjectiveKey, jsonEncode(remote.toJson()));
+        }
+        return remote;
+      }
+    } on HealthFailure {
+      // Older backend or offline: fall through to the date-scoped cache.
+    }
+    return _readCachedReadiness(today);
+  }
+
+  Future<ReadinessState?> _readCachedReadiness(String today) async {
+    final stateRaw = await cache.read(_readinessStateKey(today));
+    if (stateRaw != null && stateRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(stateRaw);
+        if (decoded is Map) {
+          final parsed = readinessFromJson(decoded.cast<String, Object?>());
+          if (parsed != null) return parsed;
+        }
+      } on FormatException {
+        // fall through to the legacy key
+      }
+    }
     final raw = await cache.read(_subjectiveKey);
     if (raw == null || raw.isEmpty) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
-      return ManualReadiness.fromJson(decoded.cast<String, Object?>());
+      final manual = ManualReadiness.fromJson(
+        decoded.cast<String, Object?>(),
+      );
+      if (manual == null) return null;
+      // A rating from a previous day must not leak into today's ring;
+      // legacy rows without a date are treated as current for compatibility.
+      if (manual.date != null && manual.date != today) return null;
+      return manual;
     } on FormatException {
       return null;
     }
@@ -204,12 +289,29 @@ class CachedHealthHabitsRepository implements HealthHabitsRepository {
   Future<ManualReadiness> saveSubjective({
     required int subjective,
     double? sleepHours,
+    String? date,
   }) async {
-    final state = ManualReadiness(
+    final today = date ?? todayLocalDate(DateTime.now());
+    var state = ManualReadiness(
       subjective: subjective.clamp(1, 5),
       manualSleepHours: sleepHours,
+      date: today,
     );
+    try {
+      final remote = await gateway.saveSubjectiveRemote(
+        date: today,
+        subjective: state.subjective,
+        sleepHours: sleepHours,
+      );
+      if (remote != null) state = remote;
+    } on HealthFailure {
+      // Offline / older backend: keep the optimistic local write-through.
+    }
     await cache.write(_subjectiveKey, jsonEncode(state.toJson()));
+    await cache.write(
+      _readinessStateKey(today),
+      jsonEncode(readinessToJson(state)),
+    );
     return state;
   }
 
@@ -301,6 +403,156 @@ class CachedHealthHabitsRepository implements HealthHabitsRepository {
         if (habit.id == updated.id) updated else habit,
     ]);
     return updated;
+  }
+
+  @override
+  Future<HabitCard> undoHabitLog({
+    required String habitId,
+    required String date,
+  }) async {
+    final updated = await gateway.deleteHabitLog(
+      habitId: habitId,
+      date: date,
+    );
+    final cleared = updated.copyWith(
+      clearTodayStatus: true,
+      clearTodayDate: true,
+      clearTodayLoggedAt: true,
+    );
+    await _upsertHabit(cleared);
+    return cleared;
+  }
+
+  @override
+  Future<HabitCard> updateHabit(
+    String habitId, {
+    String? title,
+    String? anchorEvent,
+    String? seedAction,
+    String? targetAction,
+    bool? active,
+  }) async {
+    final updated = await gateway.updateHabit(
+      habitId,
+      title: title,
+      anchorEvent: anchorEvent,
+      seedAction: seedAction,
+      targetAction: targetAction,
+      active: active,
+    );
+    await _upsertHabit(updated);
+    return updated;
+  }
+
+  @override
+  Future<void> deleteHabit(String habitId) async {
+    await gateway.deleteHabit(habitId);
+    final habits = await _readHabits();
+    await _writeHabits([
+      for (final habit in habits)
+        if (habit.id != habitId) habit,
+    ]);
+  }
+
+  Future<void> _upsertHabit(HabitCard updated) async {
+    final habits = await _readHabits();
+    final exists = habits.any((habit) => habit.id == updated.id);
+    if (!exists) return;
+    await _writeHabits([
+      for (final habit in habits)
+        if (habit.id == updated.id) updated else habit,
+    ]);
+  }
+
+  @override
+  Future<ConditionSchema?> conditionsSchema() async {
+    try {
+      final remote = await gateway.conditionsSchema();
+      if (remote != null) {
+        await cache.write(_schemaKey, jsonEncode(remote.toJson()));
+        return remote;
+      }
+    } on HealthFailure {
+      // fall through to cache
+    }
+    final raw = await cache.read(_schemaKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return ConditionSchema.tryParse(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  Future<WearableStatusView?> wearableStatus() async {
+    try {
+      final remote = await gateway.wearableStatus();
+      if (remote != null) {
+        await cache.write(
+          _wearableStatusKey,
+          jsonEncode({
+            'connected': remote.connected,
+            'provider': remote.provider,
+            'last_synced_at': remote.lastSyncedAt?.toIso8601String(),
+            'available': remote.available,
+            'ingest_token_active': remote.ingestTokenActive,
+          }),
+        );
+        return remote;
+      }
+    } on HealthFailure {
+      // fall through to cache
+    }
+    final raw = await cache.read(_wearableStatusKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return WearableStatusView.tryParse(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  Future<WearableIngestToken?> createIngestToken() =>
+      gateway.createIngestToken();
+
+  @override
+  Future<void> revokeIngestToken() async {
+    await gateway.revokeIngestToken();
+    final raw = await cache.read(_wearableStatusKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final map = decoded.cast<String, Object?>();
+        map['ingest_token_active'] = false;
+        await cache.write(_wearableStatusKey, jsonEncode(map));
+      }
+    } on FormatException {
+      // ignore malformed cache row
+    }
+  }
+
+  @override
+  Future<HealthTodayAggregate?> loadToday({required String date}) async {
+    try {
+      return await gateway.todayAggregate(date: date);
+    } on HealthFailure {
+      return null;
+    }
+  }
+
+  @override
+  Future<HealthTrends?> loadServerTrends({
+    required String sinceIso,
+    required String untilIso,
+  }) async {
+    try {
+      return await gateway.biometricsSeries(from: sinceIso, to: untilIso);
+    } on HealthFailure {
+      return null;
+    }
   }
 
   @override

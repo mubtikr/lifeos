@@ -308,40 +308,7 @@ class RegimenStackController extends _$RegimenStackController {
   ///
   /// A per-regimen in-flight guard makes a double-tap while the request is
   /// pending a no-op (Doc 07 §6.7-59), on top of the deterministic key.
-  Future<bool> take(RegimenSlotView slot) async {
-    final current = state.value;
-    if (current is RegimenStackData &&
-        current.pendingRegimenIds.contains(slot.regimenId)) {
-      return false;
-    }
-    if (current is RegimenStackData) {
-      state = AsyncData(
-        current.copyWith(
-          pendingRegimenIds: {...current.pendingRegimenIds, slot.regimenId},
-        ),
-      );
-    }
-    try {
-      final repository = await _repository();
-      final outcome = await repository.logDose(slot, takenAt: DateTime.now());
-      _recordOutcomes([outcome]);
-      await refresh();
-      await _syncBufferActivity();
-      return true;
-    } on Object {
-      final latest = state.value;
-      if (latest is RegimenStackData &&
-          latest.pendingRegimenIds.contains(slot.regimenId)) {
-        state = AsyncData(
-          latest.copyWith(
-            pendingRegimenIds: {...latest.pendingRegimenIds}
-              ..remove(slot.regimenId),
-          ),
-        );
-      }
-      return false;
-    }
-  }
+  Future<bool> take(RegimenSlotView slot) => _logDose(slot);
 
   /// "Take All in Slot": fans out one idempotent log per pending slot (D4).
   Future<bool> takeAll(SlotGroupView group) async {
@@ -509,6 +476,142 @@ class RegimenStackController extends _$RegimenStackController {
         nextDueDate: nextDueDate,
         notes: notes,
       );
+      await refresh();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// True when the last [take]/[skip] was queued locally while offline.
+  bool lastDoseQueuedOffline = false;
+
+  /// Skips one slot's dose with its deterministic idempotency key.
+  Future<bool> skip(RegimenSlotView slot) =>
+      _logDose(slot, skipped: true);
+
+  Future<bool> _logDose(
+    RegimenSlotView slot, {
+    bool skipped = false,
+  }) async {
+    final current = state.value;
+    if (current is RegimenStackData &&
+        current.pendingRegimenIds.contains(slot.regimenId)) {
+      return false;
+    }
+    lastDoseQueuedOffline = false;
+    if (current is RegimenStackData) {
+      state = AsyncData(
+        current.copyWith(
+          pendingRegimenIds: {...current.pendingRegimenIds, slot.regimenId},
+        ),
+      );
+    }
+    try {
+      final repository = await _repository();
+      final outcome = await repository.logDose(
+        slot,
+        takenAt: DateTime.now(),
+        skipped: skipped,
+      );
+      lastDoseQueuedOffline = outcome.offlineQueued;
+      _recordOutcomes([outcome]);
+      await refresh();
+      await _syncBufferActivity();
+      return true;
+    } on Object {
+      final latest = state.value;
+      if (latest is RegimenStackData &&
+          latest.pendingRegimenIds.contains(slot.regimenId)) {
+        state = AsyncData(
+          latest.copyWith(
+            pendingRegimenIds: {...latest.pendingRegimenIds}
+              ..remove(slot.regimenId),
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
+  /// Undoes a logged or skipped dose using its server log id.
+  Future<bool> undoDose(RegimenSlotView slot) async {
+    final logId = slot.logId;
+    if (logId == null || logId.isEmpty) return false;
+    try {
+      final repository = await _repository();
+      await repository.undoDose(regimenId: slot.regimenId, logId: logId);
+      _authoritativeSafeAt.remove(slot.regimenId);
+      _refillDueIds.remove(slot.regimenId);
+      await refresh();
+      await _syncBufferActivity();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Deletes a regimen and refreshes the stack.
+  Future<bool> deleteRegimen(String regimenId) async {
+    try {
+      final repository = await _repository();
+      await repository.deleteRegimen(regimenId);
+      _authoritativeSafeAt.remove(regimenId);
+      _refillDueIds.remove(regimenId);
+      await refresh();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Pauses a regimen (keeps history, hides it from the daily stack).
+  Future<bool> pauseRegimen(String regimenId) =>
+      updateRegimen(regimenId, active: false);
+
+  /// Resumes a paused regimen.
+  Future<bool> resumeRegimen(String regimenId) =>
+      updateRegimen(regimenId, active: true);
+
+  /// Edits a lab result row and refreshes the trend cards.
+  Future<bool> updateLabResult(
+    String labId, {
+    String? biomarkerKey,
+    String? panelName,
+    String? value,
+    String? unit,
+    String? refLow,
+    String? refHigh,
+    String? testedAt,
+    String? nextDueDate,
+    String? notes,
+  }) async {
+    try {
+      final repository = await _repository();
+      await repository.updateLabResult(
+        labId,
+        biomarkerKey: biomarkerKey,
+        panelName: panelName,
+        value: value,
+        unit: unit,
+        refLow: refLow,
+        refHigh: refHigh,
+        testedAt: testedAt,
+        nextDueDate: nextDueDate,
+        notes: notes,
+      );
+      await refresh();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Deletes a lab result row and refreshes the trend cards.
+  Future<bool> deleteLabResult(String labId) async {
+    try {
+      final repository = await _repository();
+      await repository.deleteLabResult(labId);
       await refresh();
       return true;
     } on Object {

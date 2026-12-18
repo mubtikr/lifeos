@@ -186,6 +186,38 @@ class LabResultView {
         : formatIsoCivilDate(nextDueDate!),
     'notes': notes,
   };
+
+  /// Returns a copy with selected fields replaced.
+  LabResultView copyWith({
+    String? biomarkerKey,
+    String? panelName,
+    bool clearPanelName = false,
+    LabNumber? value,
+    String? unit,
+    bool clearUnit = false,
+    LabNumber? refLow,
+    bool clearRefLow = false,
+    LabNumber? refHigh,
+    bool clearRefHigh = false,
+    DateTime? testedAt,
+    DateTime? nextDueDate,
+    bool clearNextDueDate = false,
+    String? notes,
+    bool clearNotes = false,
+  }) => LabResultView(
+    id: id,
+    biomarkerKey: biomarkerKey ?? this.biomarkerKey,
+    panelName: clearPanelName ? null : (panelName ?? this.panelName),
+    value: value ?? this.value,
+    unit: clearUnit ? null : (unit ?? this.unit),
+    refLow: clearRefLow ? null : (refLow ?? this.refLow),
+    refHigh: clearRefHigh ? null : (refHigh ?? this.refHigh),
+    testedAt: testedAt ?? this.testedAt,
+    nextDueDate: clearNextDueDate
+        ? null
+        : (nextDueDate ?? this.nextDueDate),
+    notes: clearNotes ? null : (notes ?? this.notes),
+  );
 }
 
 /// One point on a biomarker's trend line.
@@ -347,32 +379,214 @@ List<LabSeries> buildLabSeries(List<LabResultView> rows) {
   return series;
 }
 
-/// The server Doctor Summary export (`GET /api/v1/health/labs/summary`).
+/// One structured biomarker row inside the Doctor Summary.
+@immutable
+class LabSummaryRow {
+  /// Creates a structured summary row.
+  const LabSummaryRow({
+    required this.biomarkerKey,
+    this.label,
+    this.panelName,
+    this.value,
+    this.unit,
+    this.refLow,
+    this.refHigh,
+    this.testedAt,
+    this.flag,
+  });
+
+  /// Tolerant parse of a structured biomarker row.
+  static LabSummaryRow? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final map = raw.cast<String, Object?>();
+    final key =
+        (map['biomarker_key'] ?? map['key'] ?? map['code'])?.toString();
+    final label = (map['label'] ?? map['name'] ?? map['biomarker_label'])
+        ?.toString();
+    if ((key == null || key.trim().isEmpty) &&
+        (label == null || label.trim().isEmpty)) {
+      return null;
+    }
+    return LabSummaryRow(
+      biomarkerKey: (key ?? label!).trim(),
+      label: label,
+      panelName: (map['panel_name'] ?? map['panel'])?.toString(),
+      value: map['value']?.toString(),
+      unit: map['unit']?.toString(),
+      refLow: (map['ref_low'] ?? map['reference_low'])?.toString(),
+      refHigh: (map['ref_high'] ?? map['reference_high'])?.toString(),
+      testedAt: (map['tested_at'] ?? map['tested'])?.toString(),
+      flag: (map['flag'] ?? map['status'] ?? map['range_state'])?.toString(),
+    );
+  }
+
+  /// Biomarker key.
+  final String biomarkerKey;
+
+  /// Server-localized label when present.
+  final String? label;
+
+  /// Panel name.
+  final String? panelName;
+
+  /// Measured value (decimal string).
+  final String? value;
+
+  /// Unit.
+  final String? unit;
+
+  /// Reference low.
+  final String? refLow;
+
+  /// Reference high.
+  final String? refHigh;
+
+  /// Tested date/instant.
+  final String? testedAt;
+
+  /// Server range flag (`in_range` / `out_of_range` / `high` / `low`).
+  final String? flag;
+
+  /// Whether the row is flagged outside the reference range.
+  bool get isOutOfRange =>
+      flag == 'out_of_range' || flag == 'high' || flag == 'low';
+
+  /// Cache JSON.
+  Map<String, Object?> toJson() => {
+    'biomarker_key': biomarkerKey,
+    if (label != null) 'label': label,
+    if (panelName != null) 'panel_name': panelName,
+    if (value != null) 'value': value,
+    if (unit != null) 'unit': unit,
+    if (refLow != null) 'ref_low': refLow,
+    if (refHigh != null) 'ref_high': refHigh,
+    if (testedAt != null) 'tested_at': testedAt,
+    if (flag != null) 'flag': flag,
+  };
+}
+
+/// The server Doctor Summary export
+/// (`GET /api/v1/health/labs/summary?format=json&lang=`).
+///
+/// Supports the T-API-03 structured payload (biomarkers, patient, language,
+/// generated_at) and falls back to the legacy Markdown-only body.
 @immutable
 class LabSummaryView {
   /// Creates a summary view.
-  const LabSummaryView({required this.markdown, required this.disclaimer});
+  const LabSummaryView({
+    required this.markdown,
+    required this.disclaimer,
+    this.rows = const [],
+    this.patientName,
+    this.generatedAt,
+    this.language,
+    this.title,
+  });
 
   /// Maps a generated `LabSummaryResponse`.
   factory LabSummaryView.fromDto(LabSummaryResponse dto) =>
       LabSummaryView(markdown: dto.markdown, disclaimer: dto.disclaimer);
 
+  /// Tolerant parse of `GET /api/v1/health/labs/summary` JSON or Markdown.
+  static LabSummaryView? tryParseApi(Object? data, {String? language}) {
+    if (data is Map) {
+      final map = data.cast<String, Object?>();
+      final markdown = (map['markdown'] ?? '') as String;
+      final disclaimer = (map['disclaimer'] ?? '') as String;
+      final rows = <LabSummaryRow>[];
+      final rawRows = map['biomarkers'] ?? map['results'] ?? map['rows'];
+      if (rawRows is List) {
+        for (final item in rawRows) {
+          final row = LabSummaryRow.tryParse(item);
+          if (row != null) rows.add(row);
+        }
+      }
+      String? patientName;
+      final patient = map['patient'];
+      if (patient is Map) {
+        final p = patient.cast<String, Object?>();
+        patientName =
+            (p['name'] ?? p['full_name'] ?? p['display_name'])?.toString();
+      } else if (patient is String) {
+        patientName = patient;
+      }
+      if (rows.isEmpty && markdown.isEmpty && disclaimer.isEmpty) {
+        return null;
+      }
+      return LabSummaryView(
+        markdown: markdown,
+        disclaimer: disclaimer,
+        rows: List.unmodifiable(rows),
+        patientName: patientName,
+        generatedAt: (map['generated_at'] ?? map['computed_at'])?.toString(),
+        language: (map['language'] ?? map['lang'] ?? language)?.toString(),
+        title: map['title']?.toString(),
+      );
+    }
+    if (data is String && data.trim().isNotEmpty) {
+      return LabSummaryView(markdown: data, disclaimer: '');
+    }
+    return null;
+  }
+
   /// Restores a summary from cached JSON.
   factory LabSummaryView.fromJson(Map<String, Object?> json) => LabSummaryView(
     markdown: (json['markdown'] as String?) ?? '',
     disclaimer: (json['disclaimer'] as String?) ?? '',
+    rows: [
+      for (final item in (json['biomarkers'] as List?) ?? const [])
+        if (LabSummaryRow.tryParse(item) case final row?) row,
+    ],
+    patientName: json['patient_name'] as String?,
+    generatedAt: json['generated_at'] as String?,
+    language: json['language'] as String?,
+    title: json['title'] as String?,
   );
 
-  /// Clinician-ready Markdown table.
+  /// Clinician-ready Markdown table (legacy / fallback body).
   final String markdown;
 
   /// Server disclaimer footer.
   final String disclaimer;
 
+  /// Structured biomarker rows when the backend returns JSON format.
+  final List<LabSummaryRow> rows;
+
+  /// Patient display name when provided.
+  final String? patientName;
+
+  /// Server generation instant.
+  final String? generatedAt;
+
+  /// Language of the server copy (`ar` / `en`).
+  final String? language;
+
+  /// Optional summary title.
+  final String? title;
+
+  /// True when structured rows are available.
+  bool get hasStructured => rows.isNotEmpty;
+
+  /// Markdown body with any duplicate disclaimer sentence stripped.
+  String get bodyMarkdown {
+    final trimmed = markdown.trim();
+    final dis = disclaimer.trim();
+    if (trimmed.isEmpty || dis.isEmpty) return trimmed;
+    if (trimmed.endsWith(dis)) {
+      return trimmed.substring(0, trimmed.length - dis.length).trim();
+    }
+    return trimmed.replaceAll(dis, '').trim();
+  }
+
   /// Serialises for the offline cache.
   Map<String, Object?> toJson() => {
     'markdown': markdown,
     'disclaimer': disclaimer,
+    'biomarkers': [for (final row in rows) row.toJson()],
+    if (patientName != null) 'patient_name': patientName,
+    if (generatedAt != null) 'generated_at': generatedAt,
+    if (language != null) 'language': language,
+    if (title != null) 'title': title,
   };
 }
 

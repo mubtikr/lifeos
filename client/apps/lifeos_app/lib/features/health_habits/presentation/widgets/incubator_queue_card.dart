@@ -1,4 +1,5 @@
-/// Habit Incubator Queue card (Doc 03 §3.3 Capacity Cap routing, plan D8).
+/// Habit Incubator Queue card (Doc 03 §3.3 Capacity Cap routing, plan D8;
+/// T-W3-01 structured unlock criteria + blocking habits).
 library;
 
 import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
@@ -16,6 +17,9 @@ class IncubatorQueueCard extends StatelessWidget {
     required this.activationRefused,
     required this.onActivate,
     required this.onRetry,
+    this.buildingNames = const [],
+    this.onEdit,
+    this.onDelete,
     super.key,
   });
 
@@ -33,6 +37,15 @@ class IncubatorQueueCard extends StatelessWidget {
 
   /// Retry handler for the error face.
   final VoidCallback onRetry;
+
+  /// Titles of habits currently occupying the building slots.
+  final List<String> buildingNames;
+
+  /// Opens the edit sheet for an incubating habit.
+  final ValueChanged<HabitCard>? onEdit;
+
+  /// Deletes an incubating habit (after confirmation).
+  final ValueChanged<HabitCard>? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +129,10 @@ class IncubatorQueueCard extends StatelessWidget {
         for (var i = 0; i < incubator.length; i++) ...[
           _IncubatorRow(
             habit: incubator[i],
+            buildingNames: buildingNames,
             onActivate: () => onActivate(incubator[i].id),
+            onEdit: onEdit == null ? null : () => onEdit!(incubator[i]),
+            onDelete: onDelete == null ? null : () => onDelete!(incubator[i]),
           ),
           if (i < incubator.length - 1)
             const SizedBox(height: LifeOSTokens.spaceSm),
@@ -132,10 +148,19 @@ class IncubatorQueueCard extends StatelessWidget {
 }
 
 class _IncubatorRow extends StatelessWidget {
-  const _IncubatorRow({required this.habit, required this.onActivate});
+  const _IncubatorRow({
+    required this.habit,
+    required this.buildingNames,
+    required this.onActivate,
+    this.onEdit,
+    this.onDelete,
+  });
 
   final HabitCard habit;
+  final List<String> buildingNames;
   final VoidCallback onActivate;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -143,14 +168,56 @@ class _IncubatorRow extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = LifeOsTheme.secondaryText(theme.brightness);
     final unlock = habit.unlockExplanation;
+    final unlockLine = strings.unlockLine(habit);
+    final blocking = (unlock?.blocking.isNotEmpty ?? false)
+        ? unlock!.blocking
+        : buildingNames;
+    final hasStructured =
+        unlock != null &&
+        (unlock.continuousTargetDays > 0 ||
+            unlock.blocking.isNotEmpty ||
+            unlock.code != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          habit.title,
-          style: theme.textTheme.titleSmall,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                habit.title,
+                style: theme.textTheme.titleSmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (onEdit != null || onDelete != null)
+              PopupMenuButton<String>(
+                tooltip: strings.habitMoreActions,
+                icon: Icon(
+                  Icons.more_horiz,
+                  size: LifeOSTokens.spaceLg,
+                  color: muted,
+                  semanticLabel: strings.habitMoreActions,
+                ),
+                onSelected: (value) {
+                  if (value == 'edit') onEdit?.call();
+                  if (value == 'delete') onDelete?.call();
+                },
+                itemBuilder: (context) => [
+                  if (onEdit != null)
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(strings.editCta),
+                    ),
+                  if (onDelete != null)
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(strings.deleteCta),
+                    ),
+                ],
+              ),
+          ],
         ),
         if (habit.seedAction != null) ...[
           const SizedBox(height: LifeOSTokens.spaceXs),
@@ -159,12 +226,22 @@ class _IncubatorRow extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
         ],
-        if (unlock != null) ...[
+        if (unlockLine.isNotEmpty) ...[
           const SizedBox(height: LifeOSTokens.spaceXs),
-          LifeOsTabularText(
-            strings.unlockLabel(unlock.stabilityThresholdPct),
+          Text(
+            unlockLine,
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
+        ],
+        if (blocking.isNotEmpty) ...[
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Text(
+            strings.blockingHabitsLine(blocking),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+        ] else if (!hasStructured &&
+            unlock != null &&
+            unlock.criteria.trim().isNotEmpty) ...[
           const SizedBox(height: LifeOSTokens.spaceXs),
           Text(
             unlock.criteria,

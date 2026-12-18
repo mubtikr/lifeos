@@ -97,6 +97,18 @@ class RegimenSlotSection extends ConsumerWidget {
                         .read(regimenStackControllerProvider.notifier)
                         .takeAll(group);
                   },
+                  onSkip: (slot) {
+                    _haptic(ref);
+                    ref
+                        .read(regimenStackControllerProvider.notifier)
+                        .skip(slot);
+                  },
+                  onUndo: (slot) {
+                    _haptic(ref);
+                    ref
+                        .read(regimenStackControllerProvider.notifier)
+                        .undoDose(slot);
+                  },
                 ),
                 if (i < stack.groups.length - 1)
                   const SizedBox(height: LifeOSTokens.spaceXs),
