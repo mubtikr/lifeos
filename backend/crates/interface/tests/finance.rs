@@ -2275,7 +2275,7 @@ async fn summary_exact_decimal_excludes_transfers_and_isolates_currencies() {
     assert_eq!(dec(&bank["balance"]), Decimal::from_str("10000").unwrap());
 
     // 300 EGP essential need.
-    let (status, _, a) = send(
+    let (status, _, essential) = send(
         &app,
         post_json(
             "/api/v1/finance/transactions",
@@ -2293,10 +2293,10 @@ async fn summary_exact_decimal_excludes_transfers_and_isolates_currencies() {
         ),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{a}");
+    assert_eq!(status, StatusCode::CREATED, "{essential}");
 
     // 450 EGP late-night lifestyle want (impulse, still counted).
-    let (status, _, b) = send(
+    let (status, _, impulse) = send(
         &app,
         post_json(
             "/api/v1/finance/transactions",
@@ -2314,11 +2314,11 @@ async fn summary_exact_decimal_excludes_transfers_and_isolates_currencies() {
         ),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{b}");
-    assert_eq!(b["impulse_flag"], true);
+    assert_eq!(status, StatusCode::CREATED, "{impulse}");
+    assert_eq!(impulse["impulse_flag"], true);
 
     // 25,000 EGP income.
-    let (status, _, c) = send(
+    let (status, _, income) = send(
         &app,
         post_json(
             "/api/v1/finance/transactions",
@@ -2335,10 +2335,10 @@ async fn summary_exact_decimal_excludes_transfers_and_isolates_currencies() {
         ),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{c}");
+    assert_eq!(status, StatusCode::CREATED, "{income}");
 
     // 10 USD essential need isolated to USD summaries.
-    let (status, _, d) = send(
+    let (status, _, usd_expense) = send(
         &app,
         post_json(
             "/api/v1/finance/transactions",
@@ -2356,10 +2356,10 @@ async fn summary_exact_decimal_excludes_transfers_and_isolates_currencies() {
         ),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{d}");
+    assert_eq!(status, StatusCode::CREATED, "{usd_expense}");
 
     // 100 EGP essential need parked in pending review.
-    let (status, _, e) = send(
+    let (status, _, pending) = send(
         &app,
         post_json(
             "/api/v1/finance/transactions",
@@ -2377,12 +2377,12 @@ async fn summary_exact_decimal_excludes_transfers_and_isolates_currencies() {
         ),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{e}");
-    let e_id = e["id"].as_str().unwrap().to_owned();
+    assert_eq!(status, StatusCode::CREATED, "{pending}");
+    let pending_id = pending["id"].as_str().unwrap().to_owned();
     let (status, _, _) = send(
         &app,
         patch_json(
-            &format!("/api/v1/finance/transactions/{e_id}"),
+            &format!("/api/v1/finance/transactions/{pending_id}"),
             &token,
             json!({"triage_status": "pending_review"}),
         ),
@@ -2706,12 +2706,16 @@ async fn budgets_categories_shortcuts_templates_and_events_contract() {
         .find(|template| template["type"] == "qnb")
         .expect("QNB template listed");
     assert_eq!(qnb["institution"], "QNB");
-    assert!(!qnb["display_name_ar"].as_str().unwrap().is_empty());
+    assert!(qnb["display_name_ar"]
+        .as_str()
+        .is_some_and(|name| !name.is_empty()));
     assert!(qnb["sender_ids"]
         .as_array()
         .unwrap()
         .contains(&json!("QNB")));
-    assert!(!qnb["trigger_keywords_ar"].as_array().unwrap().is_empty());
+    assert!(qnb["trigger_keywords_ar"]
+        .as_array()
+        .is_some_and(|keywords| !keywords.is_empty()));
     assert!(qnb["artifact_ref"].as_str().unwrap().contains("qnb"));
     assert!(qnb["install_url"].is_null());
     let (status, _, one) = send(&app, get("/api/v1/finance/shortcuts/templates/qnb", &alice)).await;

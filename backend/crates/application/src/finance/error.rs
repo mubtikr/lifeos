@@ -65,8 +65,7 @@ impl FinanceError {
             Self::CurrencyMismatch { .. } => "currency_mismatch",
             Self::Validation(_) => "invalid_request",
             Self::NotFound(_) => "not_found",
-            Self::Conflict { code, .. } => code,
-            Self::Unprocessable { code, .. } => code,
+            Self::Conflict { code, .. } | Self::Unprocessable { code, .. } => code,
             Self::RateLimited => "rate_limited",
             Self::Store(_) => "store_failure",
         }

@@ -194,10 +194,7 @@ fn to_command(body: CaptureRequest) -> Result<CaptureCommand, FinanceError> {
         CaptureSource::Sms { raw_text } => CaptureInput::Sms(raw_text),
         CaptureSource::QuickAdd { text, direction } => CaptureInput::QuickAdd {
             text,
-            direction: direction
-                .as_deref()
-                .map(|value| parse_direction(value))
-                .transpose()?,
+            direction: direction.as_deref().map(parse_direction).transpose()?,
         },
         CaptureSource::Structured {
             direction,

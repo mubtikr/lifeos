@@ -13,6 +13,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+// Deliberately distinguishes absent (outer `None`) from explicit null (inner
+// `None`) so PATCH bodies can clear nullable fields.
+#[allow(clippy::option_option)]
 fn double_option<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
 where
     D: Deserializer<'de>,

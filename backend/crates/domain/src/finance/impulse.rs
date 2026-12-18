@@ -24,7 +24,7 @@ pub fn is_impulse(
         return false;
     }
     let hour = occurred_at.with_timezone(&Cairo).hour();
-    hour >= LATE_NIGHT_START_HOUR || hour < LATE_NIGHT_END_HOUR
+    !(LATE_NIGHT_END_HOUR..LATE_NIGHT_START_HOUR).contains(&hour)
 }
 
 #[cfg(test)]

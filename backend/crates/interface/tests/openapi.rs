@@ -6,6 +6,7 @@
 use lifeos_interface::openapi::ApiDoc;
 
 #[test]
+#[allow(clippy::too_many_lines)] // one contract sweep: routes, parameters, and schemas
 fn openapi_document_is_31_and_lists_every_route() {
     let document = ApiDoc::document();
     let value = serde_json::to_value(&document).unwrap();

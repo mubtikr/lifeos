@@ -567,19 +567,19 @@ impl FinanceService {
         let mut patch = patch.clone();
         if let Some(raw) = patch.note.take() {
             patch.note = Some(match raw {
-                Some(text) => validate_optional_text(text, "note", MAX_NOTE_CHARS)?,
+                Some(text) => validate_optional_text(&text, "note", MAX_NOTE_CHARS)?,
                 None => None,
             });
         }
         if let Some(raw) = patch.merchant.take() {
             patch.merchant = Some(match raw {
-                Some(text) => validate_optional_text(text, "merchant", MAX_TEXT_FIELD_CHARS)?,
+                Some(text) => validate_optional_text(&text, "merchant", MAX_TEXT_FIELD_CHARS)?,
                 None => None,
             });
         }
         if let Some(raw) = patch.counterparty.take() {
             patch.counterparty = Some(match raw {
-                Some(text) => validate_optional_text(text, "counterparty", MAX_TEXT_FIELD_CHARS)?,
+                Some(text) => validate_optional_text(&text, "counterparty", MAX_TEXT_FIELD_CHARS)?,
                 None => None,
             });
         }
@@ -856,16 +856,15 @@ impl FinanceService {
         } else {
             draft.triage
         };
-        let (account_id, account_name, account_confidence) = match command.account_id {
-            Some(account_id) => {
+        let (account_id, account_name, account_confidence) =
+            if let Some(account_id) = command.account_id {
                 let account = self
                     .accounts
                     .find(user_id, account_id)
                     .await?
                     .ok_or(FinanceError::NotFound("account"))?;
                 (Some(account.id), Some(account.name), "high")
-            }
-            None => {
+            } else {
                 let accounts = self.accounts.list(user_id).await?;
                 if accounts.is_empty() {
                     (None, None, "none")
@@ -877,8 +876,7 @@ impl FinanceService {
                         None => (None, None, "none"),
                     }
                 }
-            }
-        };
+            };
         let institution = if draft.institution == Institution::Unknown {
             None
         } else {
@@ -1257,6 +1255,7 @@ impl FinanceService {
     }
 
     /// Exact-decimal summary for one currency/reference month (T-P5-05).
+    #[allow(clippy::too_many_lines)] // single linear summary: window → balances → aggregates → buckets → runway
     pub async fn summary(
         &self,
         user_id: Uuid,
@@ -1550,6 +1549,7 @@ impl FinanceService {
             .is_some())
     }
 
+    #[allow(clippy::too_many_lines)] // one per-source draft builder: SMS / quick-add / structured
     async fn build_draft(
         &self,
         user_id: Uuid,
@@ -1805,13 +1805,13 @@ fn validate_name(raw: &str, field: &str, max_chars: usize) -> Result<String, Fin
 
 fn validate_note(note: Option<String>) -> Result<Option<String>, FinanceError> {
     match note {
-        Some(raw) => validate_optional_text(raw, "note", MAX_NOTE_CHARS),
+        Some(raw) => validate_optional_text(&raw, "note", MAX_NOTE_CHARS),
         None => Ok(None),
     }
 }
 
 fn validate_optional_text(
-    raw: String,
+    raw: &str,
     field: &str,
     max_chars: usize,
 ) -> Result<Option<String>, FinanceError> {
