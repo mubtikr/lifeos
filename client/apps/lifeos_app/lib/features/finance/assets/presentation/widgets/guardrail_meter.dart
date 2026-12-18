@@ -49,11 +49,7 @@ class GuardrailMeter extends StatelessWidget {
     final tradeInResale = ExactDecimal.tryParse(tradeInGap.currentResaleValue);
     final hasTradeIn =
         tradeInResale != null && tradeInResale.compareTo(ExactDecimal.zero) > 0;
-    final safeDateRaw = report.safeToBuyDate;
-    final parsedSafeDate = safeDateRaw == null
-        ? null
-        : DateTime.tryParse(safeDateRaw);
-    final safeDate = parsedSafeDate?.toUtc();
+    final safeDate = _parseCalendarDate(report.safeToBuyDate);
     return Semantics(
       container: true,
       label: '${strings.guardrailTitle}: $verdictLabel',
@@ -184,6 +180,19 @@ class GuardrailMeter extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Parses the API's `yyyy-MM-dd` calendar date as UTC so the displayed day
+  /// never shifts with the device timezone.
+  static DateTime? _parseCalendarDate(String? raw) {
+    if (raw == null) return null;
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(raw);
+    if (match == null) return null;
+    return DateTime.utc(
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(3)!),
     );
   }
 
