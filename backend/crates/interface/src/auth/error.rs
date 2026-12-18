@@ -82,6 +82,21 @@ pub fn auth_problem(error: &AuthError, instance: String) -> Response {
             "rate_limited",
         ),
         AuthError::InvalidRequest(_) => (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request"),
+        AuthError::InvalidField { field, message } => {
+            let mut fields = serde_json::Map::new();
+            fields.insert((*field).to_owned(), serde_json::json!(message));
+            return with_challenge(
+                StatusCode::BAD_REQUEST,
+                ProblemDetails::new(
+                    StatusCode::BAD_REQUEST,
+                    "Bad Request",
+                    message.clone(),
+                    instance,
+                    "invalid_request",
+                )
+                .with_field("fields", serde_json::Value::Object(fields)),
+            );
+        }
         AuthError::PairingExpired => (StatusCode::GONE, "Gone", "pairing_expired"),
         AuthError::DeviceNotFound => (StatusCode::NOT_FOUND, "Not Found", "device_not_found"),
         AuthError::Store(_) => return internal_error(instance, error),

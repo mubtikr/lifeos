@@ -382,6 +382,35 @@ impl AuthStore for PgAuthStore {
             .collect()
     }
 
+    async fn rename_device(
+        &self,
+        user_id: Uuid,
+        device_id: Uuid,
+        device_name: &str,
+    ) -> Result<Option<DeviceRecord>, AuthError> {
+        let row = sqlx::query(
+            "UPDATE devices SET device_name = $3, updated_at = NOW() \
+             WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL \
+             RETURNING id, device_name, platform, last_seen_at, revoked_at",
+        )
+        .bind(device_id)
+        .bind(user_id)
+        .bind(device_name)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| store_error(&error))?;
+        row.map(|row| {
+            Ok(DeviceRecord {
+                id: row.try_get("id").map_err(|e| decode_error(&e))?,
+                device_name: row.try_get("device_name").map_err(|e| decode_error(&e))?,
+                platform: row.try_get("platform").map_err(|e| decode_error(&e))?,
+                last_seen_at: row.try_get("last_seen_at").map_err(|e| decode_error(&e))?,
+                revoked_at: row.try_get("revoked_at").map_err(|e| decode_error(&e))?,
+            })
+        })
+        .transpose()
+    }
+
     async fn revoke_device(&self, user_id: Uuid, device_id: Uuid) -> Result<bool, AuthError> {
         let mut transaction = self.pool.begin().await.map_err(|e| store_error(&e))?;
         let updated = sqlx::query(
@@ -413,7 +442,7 @@ impl AuthStore for PgAuthStore {
         let tables: Vec<String> = sqlx::query_scalar(
             "SELECT table_name::text FROM information_schema.columns \
              WHERE table_schema = 'public' AND column_name = 'user_id' \
-               AND table_name NOT IN ('refresh_tokens', 'password_reset_codes') \
+               AND table_name NOT IN ('refresh_tokens', 'password_reset_codes', 'export_jobs') \
              ORDER BY table_name",
         )
         .fetch_all(&self.pool)

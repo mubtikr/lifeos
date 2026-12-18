@@ -25,28 +25,76 @@ pub fn identity_unavailable(instance: String) -> Response {
 /// (TASK-101 AC1) and uses the dedicated `over_constraint` code so the wizard
 /// can render it calmly instead of treating it as a transport error.
 pub fn identity_problem(error: &IdentityError, instance: String) -> Response {
-    let (status, title, code) = match error {
-        IdentityError::OverConstraint { .. } => (
+    match error {
+        IdentityError::OverConstraint {
+            requested,
+            available,
+            deficit,
+        } => ProblemDetails::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "Unprocessable Entity",
+            error.to_string(),
+            instance,
             "over_constraint",
-        ),
-        IdentityError::Validation(_) => (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request"),
-        IdentityError::NotFound(_) => (StatusCode::NOT_FOUND, "Not Found", "not_found"),
-        IdentityError::OnboardingIncomplete(_) => {
-            (StatusCode::CONFLICT, "Conflict", "onboarding_incomplete")
+        )
+        .with_fields([
+            ("requested_hours", hours_value(*requested)),
+            ("available_hours", hours_value(*available)),
+            ("deficit_hours", hours_value(*deficit)),
+        ])
+        .into_response(),
+        IdentityError::OnboardingIncomplete(missing) => {
+            let stage = match *missing {
+                "the identity profile" => "identity_profile",
+                "the pillar floors" => "pillar_floors",
+                "the season goals" => "season_goals",
+                _ => "unknown",
+            };
+            ProblemDetails::new(
+                StatusCode::CONFLICT,
+                "Conflict",
+                error.to_string(),
+                instance,
+                "onboarding_incomplete",
+            )
+            .with_fields([
+                ("missing_stage", serde_json::json!(stage)),
+                ("current_stage", serde_json::json!(stage)),
+            ])
+            .into_response()
         }
+        IdentityError::Validation(_) => ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            error.to_string(),
+            instance,
+            "invalid_request",
+        )
+        .into_response(),
+        IdentityError::NotFound(_) => ProblemDetails::new(
+            StatusCode::NOT_FOUND,
+            "Not Found",
+            error.to_string(),
+            instance,
+            "not_found",
+        )
+        .into_response(),
         IdentityError::Store(_) => {
             tracing::error!(%error, "identity persistence failure");
-            return ProblemDetails::new(
+            ProblemDetails::new(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Internal Server Error",
                 "the request could not be completed",
                 instance,
                 "store_failure",
             )
-            .into_response();
+            .into_response()
         }
-    };
-    ProblemDetails::new(status, title, error.to_string(), instance, code).into_response()
+    }
+}
+
+/// Serializes a weekly-hours value as a JSON number for structured clients.
+fn hours_value(hours: lifeos_domain::identity::WeeklyHours) -> serde_json::Value {
+    let text = hours.as_decimal().to_string();
+    serde_json::Value::from(text.parse::<f64>().unwrap_or_default())
 }

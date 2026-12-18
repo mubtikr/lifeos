@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod account;
 pub mod ai_orchestrator;
 pub mod auth;
 pub mod calendar_supervisor;

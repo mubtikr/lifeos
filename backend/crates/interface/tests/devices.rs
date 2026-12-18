@@ -10,10 +10,12 @@ use axum::{
     http::{header, Method, Request, StatusCode},
     Router,
 };
+use lifeos_application::account::{AccountService, AccountStore};
 use lifeos_application::auth::{
     AuthError, AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter,
     TokenIssuer,
 };
+use lifeos_infrastructure::account::PgAccountStore;
 use lifeos_infrastructure::auth::{
     Argon2Hasher, Ed25519Issuer, PgAuthStore, RedisPairingStore, RedisRateLimiter,
 };
@@ -116,7 +118,7 @@ async fn fixture() -> Fixture {
     let limiter: Arc<dyn RateLimiter> = Arc::new(RedisRateLimiter::new(redis.clone()));
     let pairing: Arc<dyn PairingStore> = Arc::new(RedisPairingStore::new(redis));
     let service = AuthService::new(
-        store,
+        Arc::clone(&store),
         hasher,
         tokens,
         30 * 24 * 60 * 60,
@@ -125,9 +127,15 @@ async fn fixture() -> Fixture {
         pairing,
     )
     .unwrap();
+    let account_store: Arc<dyn AccountStore> = Arc::new(PgAccountStore::new(pool.clone()));
+    let account = Arc::new(AccountService::new(account_store, store));
     Fixture {
         pool,
-        app: router(AppState::default().with_auth(Arc::new(service))),
+        app: router(
+            AppState::default()
+                .with_auth(Arc::new(service))
+                .with_account(account),
+        ),
         valkey_url,
         _pg: pg,
         _valkey: valkey,

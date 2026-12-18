@@ -5,14 +5,16 @@ use axum::extract::{OriginalUri, Path, State};
 use axum::http::header::HeaderMap;
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::Json;
 use uuid::Uuid;
 
+use crate::account::validation_bad_request;
 use crate::api_json::ApiJson;
 use crate::auth::dto::{
     DeviceListItem, DeviceListResponse, DeviceRegisterRequest, DeviceResponse, PairConfirmRequest,
-    PairConfirmResponse, PairRequestRequest, PairRequestResponse, RevokeDeviceResponse,
+    PairConfirmResponse, PairLookupRequest, PairLookupResponse, PairRequestRequest,
+    PairRequestResponse, RenameDeviceRequest, RevokeDeviceResponse,
 };
 use crate::auth::error::{auth_problem, unavailable};
 use crate::auth::AuthUser;
@@ -24,8 +26,14 @@ pub fn routes() -> axum::Router<AppState> {
         .route("/devices/register", post(register))
         .route("/devices", get(list_devices))
         .route("/devices/pair/request", post(pair_request))
+        .route("/devices/pair/lookup", post(pair_lookup))
         .route("/devices/pair/confirm", post(pair_confirm))
+        .route("/devices/{device_id}", patch(rename_device))
         .route("/devices/{device_id}/revoke", post(revoke_device))
+}
+
+fn device_id_from_headers(headers: &HeaderMap) -> Option<Uuid> {
+    device_id(headers)
 }
 
 fn device_id(headers: &HeaderMap) -> Option<Uuid> {
@@ -69,9 +77,10 @@ pub async fn register(
     };
     let Some(device_id) = device_id(&headers) else {
         return auth_problem(
-            &lifeos_application::auth::AuthError::InvalidRequest(
-                "X-Device-Id must be a UUID".to_owned(),
-            ),
+            &lifeos_application::auth::AuthError::InvalidField {
+                field: "X-Device-Id",
+                message: "X-Device-Id must be a UUID".to_owned(),
+            },
             instance,
         );
     };
@@ -139,6 +148,50 @@ pub async fn pair_request(
                 code: started.code,
                 expires_in: started.expires_in,
                 device_name: started.device_name,
+            }),
+        )
+            .into_response(),
+        Err(error) => auth_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/devices/pair/lookup`: resolves a live six-digit pairing code
+/// to its session metadata without consuming it (manual pairing fallback).
+#[utoipa::path(
+    post,
+    tag = "Devices",
+    operation_id = "device_pair_lookup",
+    path = "/api/v1/devices/pair/lookup",
+    request_body = PairLookupRequest,
+    responses(
+        (status = 200, body = PairLookupResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 410, body = crate::problem::ProblemDetails),
+        (status = 429, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn pair_lookup(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    ApiJson(body): ApiJson<PairLookupRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(auth) = state.auth() else {
+        return unavailable(instance);
+    };
+    let hint = client_hint(&headers);
+    match auth.pair_lookup(&body.code, hint).await {
+        Ok(lookup) => (
+            StatusCode::OK,
+            [
+                (header::CACHE_CONTROL, "no-store"),
+                (header::PRAGMA, "no-cache"),
+            ],
+            Json(PairLookupResponse {
+                session_id: lookup.session_id,
+                device_name: lookup.device_name,
+                platform: lookup.platform,
             }),
         )
             .into_response(),
@@ -234,12 +287,14 @@ pub async fn pair_confirm(
 pub async fn list_devices(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
     user: AuthUser,
 ) -> Response {
     let instance = uri.path().to_owned();
     let Some(auth) = state.auth() else {
         return unavailable(instance);
     };
+    let current_device_id = device_id(&headers);
     match auth.list_devices(user.user_id).await {
         Ok(devices) => {
             let devices = devices
@@ -250,6 +305,7 @@ pub async fn list_devices(
                     platform: device.platform,
                     last_seen_at: device.last_seen_at.map(|at| at.to_rfc3339()),
                     revoked_at: device.revoked_at.map(|at| at.to_rfc3339()),
+                    is_current: current_device_id == Some(device.id),
                 })
                 .collect();
             (
@@ -258,10 +314,69 @@ pub async fn list_devices(
                     (header::CACHE_CONTROL, "no-store"),
                     (header::PRAGMA, "no-cache"),
                 ],
-                Json(DeviceListResponse { devices }),
+                Json(DeviceListResponse {
+                    devices,
+                    current_device_id,
+                }),
             )
                 .into_response()
         }
+        Err(error) => auth_problem(&error, instance),
+    }
+}
+
+/// `PATCH /api/v1/devices/{device_id}`: rename a paired device.
+#[utoipa::path(
+    patch,
+    tag = "Devices",
+    operation_id = "device_rename",
+    path = "/api/v1/devices/{device_id}",
+    security(("bearer" = [])),
+    params(("device_id" = uuid::Uuid, Path, description = "Device to rename")),
+    request_body = RenameDeviceRequest,
+    responses(
+        (status = 200, body = DeviceListItem),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn rename_device(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    user: AuthUser,
+    Path(device_id): Path<String>,
+    ApiJson(body): ApiJson<RenameDeviceRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(auth) = state.auth() else {
+        return unavailable(instance);
+    };
+    let Ok(device_id) = Uuid::parse_str(device_id.trim()) else {
+        return validation_bad_request(instance, "device_id", "device_id must be a UUID");
+    };
+    let current_device_id = device_id_from_headers(&headers);
+    match auth
+        .rename_device(user.user_id, device_id, &body.device_name)
+        .await
+    {
+        Ok(device) => (
+            StatusCode::OK,
+            [
+                (header::CACHE_CONTROL, "no-store"),
+                (header::PRAGMA, "no-cache"),
+            ],
+            Json(DeviceListItem {
+                device_id: device.id,
+                device_name: device.device_name,
+                platform: device.platform,
+                last_seen_at: device.last_seen_at.map(|at| at.to_rfc3339()),
+                revoked_at: device.revoked_at.map(|at| at.to_rfc3339()),
+                is_current: current_device_id == Some(device.id),
+            }),
+        )
+            .into_response(),
         Err(error) => auth_problem(&error, instance),
     }
 }

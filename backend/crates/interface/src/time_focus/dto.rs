@@ -521,3 +521,22 @@ impl From<lifeos_application::time_focus::DriftContext> for DriftContextDto {
         }
     }
 }
+
+/// `GET/PUT /api/v1/laser/settings/distraction-blocker` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DistractionBlockerSettingsDto {
+    /// Whether the server accepts the toggle (always true when configured).
+    pub available: bool,
+    /// Persisted opt-in value; enforcement happens on the client's Focus Shield.
+    pub enabled: bool,
+    /// Optional machine reason when unavailable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// `PUT /api/v1/laser/settings/distraction-blocker` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DistractionBlockerRequest {
+    /// Desired opt-in value.
+    pub enabled: bool,
+}

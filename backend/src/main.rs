@@ -4,6 +4,7 @@
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use lifeos_application::account::{AccountService, AccountStore};
 use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
@@ -27,6 +28,7 @@ use lifeos_application::notifications::PushDispatcher;
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_application::time_focus::LaserSyncBroadcaster;
 use lifeos_application::time_focus::{LaserService, TelemetryService, TimeFocusService};
+use lifeos_infrastructure::account::PgAccountStore;
 use lifeos_infrastructure::ai_orchestrator::{
     spawn_ai_orchestrator_runtime, LiteLlmClient, LiteLlmClientConfig, PgQuotaLedger,
     System2Settings,
@@ -160,6 +162,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     spawn_startup_migrations(pool.clone());
     let redis_client = redis::Client::open(valkey_url.clone())?;
     let auth = build_auth_service(pool.clone(), AuthSettings::from_env()?, &redis_client)?;
+    let account_store: Arc<dyn AccountStore> = Arc::new(PgAccountStore::new(pool.clone()));
+    let account_auth_store: Arc<dyn AuthStore> = Arc::new(PgAuthStore::new(pool.clone()));
+    let account = Arc::new(AccountService::new(account_store, account_auth_store));
     let connector_settings = ConnectorSettings::from_env()?;
     let vault_key = connector_settings.vault_key;
     let (connectors, connector_registrations) =
@@ -219,6 +224,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(ValkeyProbe::new(redis_client)),
     )
     .with_hub(hub)
+    .with_account(account)
     .with_auth(Arc::new(auth))
     .with_connectors(connectors)
     .with_calendar(Arc::clone(&calendar))

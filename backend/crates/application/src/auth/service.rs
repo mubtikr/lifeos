@@ -47,6 +47,17 @@ pub struct PairRequest {
     pub device_name: String,
 }
 
+/// Public metadata of a live pairing session resolved from its fallback code.
+#[derive(Debug, Clone)]
+pub struct PairLookup {
+    /// Session id to submit with `pair/confirm`.
+    pub session_id: Uuid,
+    /// Mac name shown on the phone's confirm sheet.
+    pub device_name: String,
+    /// Initiating platform (`macos`).
+    pub platform: String,
+}
+
 /// The outcome of a phone-confirmed pairing: the new Mac device and its session.
 #[derive(Debug, Clone)]
 pub struct PairConfirmOutcome {
@@ -78,13 +89,23 @@ fn invalid(message: &str) -> AuthError {
     AuthError::InvalidRequest(message.to_owned())
 }
 
+fn invalid_field(field: &'static str, message: &str) -> AuthError {
+    AuthError::InvalidField {
+        field,
+        message: message.to_owned(),
+    }
+}
+
 fn validate_credentials(email: &str, password: &str) -> Result<(), AuthError> {
     let email = email.trim();
     if email.chars().count() < 3 || email.chars().count() > 254 || !email.contains('@') {
-        return Err(invalid("email is not valid"));
+        return Err(invalid_field("email", "email is not valid"));
     }
     if !(8..=128).contains(&password.chars().count()) {
-        return Err(invalid("password must be 8 to 128 characters"));
+        return Err(invalid_field(
+            "password",
+            "password must be 8 to 128 characters",
+        ));
     }
     Ok(())
 }
@@ -129,7 +150,10 @@ impl AuthService {
     ) -> Result<(UserRecord, TokenPair), AuthError> {
         validate_credentials(email, password)?;
         if display_name.is_some_and(|name| name.chars().count() > 100) {
-            return Err(invalid("display name must be at most 100 characters"));
+            return Err(invalid_field(
+                "display_name",
+                "display name must be at most 100 characters",
+            ));
         }
         let email = email.trim().to_lowercase();
         let hasher = Arc::clone(&self.hasher);
@@ -296,8 +320,11 @@ impl AuthService {
         platform: &str,
         apns_token: Option<&str>,
     ) -> Result<(), AuthError> {
-        if !matches!(platform, "ios" | "macos" | "android") {
-            return Err(invalid("platform must be ios, macos or android"));
+        if !matches!(platform, "ios" | "macos" | "android" | "windows") {
+            return Err(invalid_field(
+                "platform",
+                "platform must be ios, macos, android or windows",
+            ));
         }
         self.store
             .upsert_device(user_id, device_id, platform, apns_token)
@@ -317,14 +344,23 @@ impl AuthService {
         client_hint: &str,
     ) -> Result<PairRequest, AuthError> {
         if platform != "macos" {
-            return Err(invalid("only macOS may start a pairing session"));
+            return Err(invalid_field(
+                "platform",
+                "only macOS may start a pairing session",
+            ));
         }
         let device_name = device_name.trim();
         if device_name.is_empty() || device_name.chars().count() > DEVICE_NAME_MAX_CHARS {
-            return Err(invalid("device_name must be 1 to 64 characters"));
+            return Err(invalid_field(
+                "device_name",
+                "device_name must be 1 to 64 characters",
+            ));
         }
         if attestation_secret.chars().count() < ATTESTATION_SECRET_MIN_CHARS {
-            return Err(invalid("attestation_secret is too short"));
+            return Err(invalid_field(
+                "attestation_secret",
+                "attestation_secret is too short",
+            ));
         }
         // Pre-auth endpoint: bound per client hint and globally so a fresh
         // attacker cannot mint sessions without limit.
@@ -395,12 +431,18 @@ impl AuthService {
         client_hint: &str,
     ) -> Result<PairConfirmOutcome, AuthError> {
         if !matches!(platform, "ios" | "android") {
-            return Err(invalid("platform must be ios or android"));
+            return Err(invalid_field("platform", "platform must be ios or android"));
         }
         let phone_device_name = phone_device_name.trim();
         if phone_device_name.is_empty() || phone_device_name.chars().count() > DEVICE_NAME_MAX_CHARS
         {
-            return Err(invalid("device_name must be 1 to 64 characters"));
+            return Err(invalid_field(
+                "device_name",
+                "device_name must be 1 to 64 characters",
+            ));
+        }
+        if code.trim().is_empty() {
+            return Err(invalid_field("code", "code is required"));
         }
         let code_hash = self.tokens.hash_refresh(code.trim());
         // Three gates: per submitted code, per client hint (X-Forwarded-For),
@@ -443,6 +485,64 @@ impl AuthService {
             phone_device_name: phone_device_name.to_owned(),
             tokens,
         })
+    }
+
+    /// Looks up a live pairing session from its six-digit fallback code
+    /// without consuming it, then re-reads the session for display metadata.
+    pub async fn pair_lookup(
+        &self,
+        code: &str,
+        client_hint: &str,
+    ) -> Result<PairLookup, AuthError> {
+        let code = code.trim();
+        if code.is_empty() || code.chars().count() > 12 {
+            return Err(invalid_field("code", "code must be 1 to 12 characters"));
+        }
+        let code_hash = self.tokens.hash_refresh(code);
+        for (key, max, window) in [
+            (format!("pair-lookup:code:{code_hash}"), 10, 60),
+            (format!("pair-lookup:client:{client_hint}"), 30, 60),
+            ("pair-lookup:global".to_owned(), 240, 60),
+        ] {
+            if !self.limiter.allow(&key, max, window).await? {
+                return Err(AuthError::RateLimited);
+            }
+        }
+        let session_id = self
+            .pairing
+            .peek_code(&code_hash)
+            .await?
+            .ok_or(AuthError::PairingExpired)?;
+        let session = self
+            .pairing
+            .find_session(session_id)
+            .await?
+            .ok_or(AuthError::PairingExpired)?;
+        Ok(PairLookup {
+            session_id: session.session_id,
+            device_name: session.device_name,
+            platform: session.platform,
+        })
+    }
+
+    /// Renames a licensed device owned by the account.
+    pub async fn rename_device(
+        &self,
+        user_id: Uuid,
+        device_id: Uuid,
+        device_name: &str,
+    ) -> Result<DeviceRecord, AuthError> {
+        let device_name = device_name.trim();
+        if device_name.is_empty() || device_name.chars().count() > DEVICE_NAME_MAX_CHARS {
+            return Err(invalid_field(
+                "device_name",
+                "device_name must be 1 to 64 characters",
+            ));
+        }
+        self.store
+            .rename_device(user_id, device_id, device_name)
+            .await?
+            .ok_or(AuthError::DeviceNotFound)
     }
 
     /// Returns the authenticated account's login email (profile fallback for

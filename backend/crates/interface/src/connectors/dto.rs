@@ -196,3 +196,30 @@ impl From<Ack> for AckDto {
         }
     }
 }
+
+/// One provider (or one ClickUp workspace registration) in the aggregate list.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ConnectorStatusDto {
+    /// `clickup` or `google_calendar`.
+    pub provider: String,
+    /// Whether the provider is connected for this account.
+    pub connected: bool,
+    /// Human-readable account/workspace label, when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub account_label: Option<String>,
+    /// `connected` or `disconnected`.
+    pub status: String,
+    /// ClickUp workspace tag, when this row is one registration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace_tag: Option<String>,
+    /// Pillar key stamped on the workspace's tasks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pillar_key: Option<String>,
+}
+
+/// `GET /api/v1/connectors` aggregate response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ConnectorsAggregateResponse {
+    /// Connected and available providers/workspaces.
+    pub items: Vec<ConnectorStatusDto>,
+}

@@ -19,9 +19,16 @@ pub enum MemoryError {
     /// A named entity does not exist for this user (tenancy-safe 404).
     #[error("{0} was not found")]
     NotFound(&'static str),
-    /// Pinning would push the Tier-1 core block past its 800-token budget.
-    #[error("core persona block budget exceeded: {0}")]
-    CoreBudgetExceeded(String),
+    /// Pinning/editing would push the Tier-1 core block past its 800-token budget.
+    #[error("core persona block budget exceeded: {message}")]
+    CoreBudgetExceeded {
+        /// Token count the attempted change would have used.
+        used_tokens: i64,
+        /// Hard Tier-1 token budget.
+        limit_tokens: i64,
+        /// Human-readable explanation (never the only error signal).
+        message: String,
+    },
     /// The local embedding worker is unreachable or returned a bad vector.
     #[error("memory embedding unavailable: {0}")]
     Embedder(String),

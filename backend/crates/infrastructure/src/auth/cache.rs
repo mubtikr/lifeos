@@ -127,6 +127,20 @@ impl PairingStore for RedisPairingStore {
         }
     }
 
+    async fn peek_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError> {
+        let mut connection = self
+            .client
+            .get_multiplexed_async_connection()
+            .await
+            .map_err(|error| redis_error(&error))?;
+        let value: Option<String> = redis::cmd("GET")
+            .arg(code_key(code_hash))
+            .query_async(&mut connection)
+            .await
+            .map_err(|error| redis_error(&error))?;
+        Ok(value.and_then(|text| Uuid::parse_str(&text).ok()))
+    }
+
     async fn take_code(&self, code_hash: &str) -> Result<Option<Uuid>, AuthError> {
         let mut connection = self
             .client

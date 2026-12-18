@@ -15,10 +15,10 @@ use super::public_table_names;
 /// Doc 07 §2 authoritative table manifest (54 tables) plus the TASK-203A
 /// `finance_recurring_schedules` table and the TASK-202 notification tables.
 const TABLE_MANIFEST: &str = "\
-accounts acquisition_recommendations activity_sessions ambient_sessions asset_goals \
+account_preferences accounts acquisition_recommendations activity_sessions ambient_sessions asset_goals \
 asset_maintenance_schedules asset_valuations assets biometric_samples budgets \
 calendar_auto_rules calendar_proposals commitments daily_highlights daily_readiness \
-devices entity_categories external_tasks goals habit_logs habits health_conditions \
+devices entity_categories export_jobs external_tasks goals habit_logs habits health_conditions \
 health_lab_results health_regimens identity_profiles knowledge_chunks knowledge_experiments \
 knowledge_items laser_sessions laya_feedback_samples life_categories life_pillars \
 finance_recurring_schedules \
@@ -26,7 +26,7 @@ mcp_goal_bindings mcp_metric_snapshots mcp_servers mcp_tool_approvals mcp_tools_
 memory_anchors memory_core_blocks memory_edges memory_episodes memory_facts \
 ai_quota_usage ai_weekly_reviews \
 notification_nudge_state notifications \
-password_reset_codes prayer_logs refresh_tokens regimen_logs relationship_interactions \
+password_reset_codes prayer_logs quick_captures refresh_tokens regimen_logs relationship_interactions \
 relationships sensory_devices speaker_profiles subscription_catalog_items subscriptions \
 transactions users";
 
@@ -119,8 +119,8 @@ fn expected_tables() -> Vec<String> {
     let mut expected = names(TABLE_MANIFEST);
     assert_eq!(
         expected.len(),
-        60,
-        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, the TASK-202 notification tables, the TASK-404 System 2 quota tables and the TASK-504A mcp_tool_approvals table"
+        63,
+        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, the TASK-202 notification tables, the TASK-404 System 2 quota tables, the TASK-504A mcp_tool_approvals table and the T-API-01 account_preferences/export_jobs/quick_captures tables"
     );
     expected.sort();
     expected

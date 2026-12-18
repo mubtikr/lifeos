@@ -17,8 +17,10 @@ pub mod mcp_hub;
 pub mod memory;
 pub mod openapi;
 pub mod problem;
+pub mod quick_captures;
 pub mod spiritual_relations;
 pub mod time_focus;
+pub mod today;
 pub mod ws;
 
 use std::sync::Arc;
@@ -30,6 +32,7 @@ use axum::{
     routing::get,
     Json, Router,
 };
+use lifeos_application::account::AccountService;
 use lifeos_application::ai_orchestrator::service::OrchestratorService;
 use lifeos_application::auth::AuthService;
 use lifeos_application::calendar_supervisor::CalendarSupervisorService;
@@ -54,6 +57,7 @@ pub use problem::ProblemDetails;
 pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
+    account: Option<Arc<AccountService>>,
     ai_orchestrator: Option<Arc<OrchestratorService>>,
     auth: Option<Arc<AuthService>>,
     connectors: Option<Arc<ConnectorService>>,
@@ -81,6 +85,7 @@ impl AppState {
         Self {
             database: Some(database),
             valkey: Some(valkey),
+            account: None,
             ai_orchestrator: None,
             auth: None,
             connectors: None,
@@ -113,6 +118,19 @@ impl AppState {
     #[must_use]
     pub fn ai_orchestrator(&self) -> Option<&OrchestratorService> {
         self.ai_orchestrator.as_deref()
+    }
+
+    /// Attaches the T-API-01 account/settings/quick-capture/today service.
+    #[must_use]
+    pub fn with_account(mut self, account: Arc<AccountService>) -> Self {
+        self.account = Some(account);
+        self
+    }
+
+    /// Returns the T-API-01 account service when configured.
+    #[must_use]
+    pub fn account(&self) -> Option<&AccountService> {
+        self.account.as_deref()
     }
 
     /// Attaches the auth services (register/login/refresh/logout/delete).
@@ -362,6 +380,8 @@ pub fn router(state: AppState) -> Router {
         .merge(ai_orchestrator::ai_routes())
         .merge(calendar_supervisor::supervisor_routes())
         .merge(account::routes())
+        .merge(today::routes())
+        .merge(quick_captures::routes())
         .merge(connectors::connectors_routes())
         .merge(connectors::calendar::calendar_routes())
         .merge(device::routes())
