@@ -10,6 +10,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/focus_shield/presentation/drift_banner_screen.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,12 +30,16 @@ class DriftBannerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LifeOS Drift Interceptor',
+      onGenerateTitle: (context) =>
+          AppLocalizations.of(context).driftBannerWindowTitle,
       debugShowCheckedModeBanner: false,
       theme: LifeOsTheme.build(Brightness.light),
       darkTheme: LifeOsTheme.build(Brightness.dark),
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       home: const Scaffold(
         backgroundColor: Colors.transparent,
         body: DriftBannerScreen(),

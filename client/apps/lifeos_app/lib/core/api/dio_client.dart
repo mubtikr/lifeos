@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Timeout for every LifeOS HTTP request — connect, send and receive.
 ///
@@ -9,11 +11,21 @@ import 'package:lifeos_app/core/auth/auth_session.dart';
 const lifeosRequestTimeout = Duration(seconds: 10);
 
 /// [BaseOptions] carrying the shared [lifeosRequestTimeout] budget.
-BaseOptions lifeosRequestOptions({required String baseUrl}) => BaseOptions(
+///
+/// When [locale] is supplied, requests advertise the normalized UI language
+/// through `Accept-Language` (en/ar) so structured server problems can be
+/// rendered in the same language (T-API-01/03/04 contract).
+BaseOptions lifeosRequestOptions({
+  required String baseUrl,
+  Locale? locale,
+}) => BaseOptions(
   baseUrl: baseUrl,
   connectTimeout: lifeosRequestTimeout,
   receiveTimeout: lifeosRequestTimeout,
   sendTimeout: lifeosRequestTimeout,
+  headers: {
+    if (locale != null) 'Accept-Language': normalizedLanguageCode(locale),
+  },
 );
 
 /// Dio interceptor that attaches the Keychain JWT and rotates it on 401

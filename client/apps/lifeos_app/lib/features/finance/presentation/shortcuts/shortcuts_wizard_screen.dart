@@ -550,7 +550,6 @@ class _SourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final metadata = template;
     final name =
@@ -630,8 +629,9 @@ class _SourceCard extends StatelessWidget {
                   ),
                   const SizedBox(width: LifeOSTokens.spaceXs),
                   ExcludeSemantics(
-                    child: Icon(
-                      isRtl ? Icons.chevron_left : Icons.chevron_right,
+                    child: const Icon(
+                      // matchTextDirection glyph; the Icon widget mirrors it.
+                      Icons.chevron_right,
                       color: LifeOSTokens.pillarFinance,
                     ),
                   ),

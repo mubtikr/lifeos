@@ -121,6 +121,82 @@ void main() {
     // A static countdown must not schedule timers (no pending-timer failure).
   });
 
+  test('temporalHorizonAnchorX maps the axis for LTR and RTL and clamps', () {
+    expect(temporalHorizonAnchorX(0, 200, TextDirection.ltr), 0);
+    expect(temporalHorizonAnchorX(0.25, 200, TextDirection.ltr), 50);
+    expect(temporalHorizonAnchorX(1, 200, TextDirection.ltr), 200);
+    expect(temporalHorizonAnchorX(0, 200, TextDirection.rtl), 200);
+    expect(temporalHorizonAnchorX(0.25, 200, TextDirection.rtl), 150);
+    expect(temporalHorizonAnchorX(1, 200, TextDirection.rtl), 0);
+    expect(temporalHorizonAnchorX(-0.5, 200, TextDirection.ltr), 0);
+    expect(temporalHorizonAnchorX(1.5, 200, TextDirection.ltr), 200);
+    expect(temporalHorizonAnchorX(-0.5, 200, TextDirection.rtl), 200);
+    expect(temporalHorizonAnchorX(1.5, 200, TextDirection.rtl), 0);
+  });
+
+  testWidgets('strip height grows with text scaling without overflow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(TemporalHorizonStrip(data: _data())));
+    final baseHeight = tester.getSize(find.byType(TemporalHorizonStrip)).height;
+    expect(baseHeight, 88);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          home: Scaffold(
+            body: MediaQuery(
+              data: const MediaQueryData(
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: Center(
+                child: TemporalHorizonStrip(data: _data()),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final scaledHeight = tester
+        .getSize(find.byType(TemporalHorizonStrip))
+        .height;
+    expect(scaledHeight, greaterThan(baseHeight));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RTL strip with scaled text paints at a narrow width', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.rtl,
+        child: MaterialApp(
+          theme: LifeOsTheme.build(Brightness.dark),
+          home: Scaffold(
+            body: MediaQuery(
+              data: const MediaQueryData(
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: Center(
+                child: TemporalHorizonStrip(
+                  data: _data(fajr: 'الفجر', sleep: 'النوم'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TemporalHorizonStrip), findsOneWidget);
+  });
+
   testWidgets('countdown advances on the injected clock, not the device', (
     tester,
   ) async {

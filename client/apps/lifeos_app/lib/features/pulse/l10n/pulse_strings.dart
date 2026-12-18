@@ -1,73 +1,70 @@
-/// Feature-local bilingual copy for the Pulse Life Modules Hub (TASK-506).
+/// Bilingual copy for the Pulse Life Modules Hub (TASK-506; migrated to the
+/// shared ARB layer by T-P6-02).
 ///
-/// Kept inside `features/pulse/` so the shared `lib/l10n/*.arb` files stay
-/// untouched (same convention as `FutureSelfStrings`, `FinanceStrings`, Doc 01
-/// §8-11).
+/// Compatibility wrapper: call sites keep using [PulseStrings.of]; the
+/// strings themselves live in `lib/l10n/app_en.arb` / `app_ar.arb` and are
+/// resolved with `lookupAppLocalizations` so no `AppLocalizations` delegate is
+/// required above the widget.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Pulse hub and module-route copy in both supported languages.
 class PulseStrings {
-  const PulseStrings._(this.isArabic);
+  const PulseStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory PulseStrings.of(BuildContext context) =>
-      PulseStrings._(Localizations.localeOf(context).languageCode == 'ar');
+  factory PulseStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return PulseStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
 
-  String _t(String en, String ar) => isArabic ? ar : en;
-
   /// Hub title.
-  String get hubTitle => _t('Life Modules', 'وحدات الحياة');
+  String get hubTitle => _l10n.pulseHubTitle;
 
   /// Hub subtitle.
-  String get hubSubtitle => _t(
-    'Every module you record into, two taps away.',
-    'كل وحدة تسجّل فيها على بعد نقرتين.',
-  );
+  String get hubSubtitle => _l10n.pulseHubSubtitle;
 
   /// Finance module title.
-  String get financeTitle => _t('Finance', 'المال');
+  String get financeTitle => _l10n.pulseFinanceTitle;
 
   /// Finance module subtitle.
-  String get financeSubtitle =>
-      _t('Wallets, cashflow & triage', 'المحافظ والتدفق المالي والمراجعة');
+  String get financeSubtitle => _l10n.pulseFinanceSubtitle;
 
   /// Health & Habits module title.
-  String get healthTitle => _t('Health & Habits', 'الصحة والعادات');
+  String get healthTitle => _l10n.pulseHealthTitle;
 
   /// Health & Habits module subtitle.
-  String get healthSubtitle =>
-      _t('Habits, readiness & labs', 'العادات والجاهزية والتحاليل');
+  String get healthSubtitle => _l10n.pulseHealthSubtitle;
 
   /// Deen & Relations module title.
-  String get deenTitle => _t('Deen & Relations', 'الدين والصلة');
+  String get deenTitle => _l10n.pulseDeenTitle;
 
   /// Deen & Relations module subtitle.
-  String get deenSubtitle =>
-      _t('Prayer, adhkar & family cadence', 'الصلاة والأذكار والتواصل الأسري');
+  String get deenSubtitle => _l10n.pulseDeenSubtitle;
 
   /// Knowledge Library module title.
-  String get knowledgeTitle => _t('Knowledge Library', 'المكتبة المعرفية');
+  String get knowledgeTitle => _l10n.pulseKnowledgeTitle;
 
   /// Knowledge Library module subtitle.
-  String get knowledgeSubtitle => _t(
-    'Owned books, subscriptions & search',
-    'الكتب المملوكة والاشتراكات والبحث',
-  );
+  String get knowledgeSubtitle => _l10n.pulseKnowledgeSubtitle;
 
   /// Desktop War Room entry title.
-  String get warRoomTitle => _t('Strategy War Room', 'غرفة الاستراتيجية');
+  String get warRoomTitle => _l10n.pulseWarRoomTitle;
 
   /// Desktop War Room entry subtitle.
-  String get warRoomSubtitle => _t(
-    'Weekly review, goal tree & supervisor',
-    'المراجعة الأسبوعية وشجرة الأهداف والمشرف',
-  );
+  String get warRoomSubtitle => _l10n.pulseWarRoomSubtitle;
 
   /// Back affordance tooltip for module routes.
-  String get back => _t('Back', 'رجوع');
+  String get back => _l10n.pulseBack;
 }

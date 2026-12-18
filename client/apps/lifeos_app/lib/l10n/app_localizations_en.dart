@@ -1014,4 +1014,354 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get horizonPrayerUnset =>
       'Choose your city on Today to add prayer anchors.';
+
+  @override
+  String get pulseHubTitle => 'Life Modules';
+
+  @override
+  String get pulseHubSubtitle => 'Every module you record into, two taps away.';
+
+  @override
+  String get pulseFinanceTitle => 'Finance';
+
+  @override
+  String get pulseFinanceSubtitle => 'Wallets, cashflow & triage';
+
+  @override
+  String get pulseHealthTitle => 'Health & Habits';
+
+  @override
+  String get pulseHealthSubtitle => 'Habits, readiness & labs';
+
+  @override
+  String get pulseDeenTitle => 'Deen & Relations';
+
+  @override
+  String get pulseDeenSubtitle => 'Prayer, adhkar & family cadence';
+
+  @override
+  String get pulseKnowledgeTitle => 'Knowledge Library';
+
+  @override
+  String get pulseKnowledgeSubtitle => 'Owned books, subscriptions & search';
+
+  @override
+  String get pulseWarRoomTitle => 'Strategy War Room';
+
+  @override
+  String get pulseWarRoomSubtitle => 'Weekly review, goal tree & supervisor';
+
+  @override
+  String get pulseBack => 'Back';
+
+  @override
+  String get menubarTitle => 'Focus';
+
+  @override
+  String get menubarEmptyTitle => 'Plan today\'s Highlight';
+
+  @override
+  String get menubarEmptyMessage =>
+      'Pick one 60–90 minute mission to anchor the day.';
+
+  @override
+  String get menubarEmptyCta => 'Plan today\'s Highlight';
+
+  @override
+  String get menubarHighlightLabel => 'Today\'s Highlight';
+
+  @override
+  String menubarLaserActive(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Laser Mode · ${minutes}m',
+      one: 'Laser Mode · 1m',
+      zero: 'Laser Mode · 0m',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menubarLaserIdle => 'Laser Mode is off';
+
+  @override
+  String get menubarStartLaser => 'Start Laser';
+
+  @override
+  String get menubarPauseLaser => 'Pause Laser';
+
+  @override
+  String get menubarBreakdownTitle => 'Focus today';
+
+  @override
+  String get menubarDeepWork => 'Deep Work';
+
+  @override
+  String get menubarWorkMaintenance => 'Work Maintenance';
+
+  @override
+  String get menubarDrift => 'Drift';
+
+  @override
+  String menubarMinutes(int value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      value,
+      locale: localeName,
+      other: '${value}m',
+      one: '1m',
+      zero: '0m',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menubarQuickCaptureTitle => 'Quick capture';
+
+  @override
+  String get menubarCaptureExpense => 'Expense';
+
+  @override
+  String get menubarCaptureTask => 'Task';
+
+  @override
+  String get menubarCaptureIdea => 'Idea';
+
+  @override
+  String get menubarCaptureBookQuote => 'Book Quote';
+
+  @override
+  String get menubarComingSoon => 'Arrives with its module';
+
+  @override
+  String get menubarBlockerTitle => 'Distraction Blocker';
+
+  @override
+  String get menubarBlockerReason => 'Arrives with macOS Shielding';
+
+  @override
+  String menubarOfflinePending(int pending) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pending,
+      locale: localeName,
+      other: 'Offline — buffering locally, $pending sessions pending',
+      one: 'Offline — buffering locally, 1 session pending',
+      zero: 'Offline — buffering locally, 0 sessions pending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menubarOfflineBody =>
+      'Sessions sync automatically when the network returns.';
+
+  @override
+  String get menubarErrorTitle => 'Something went wrong';
+
+  @override
+  String get menubarErrorMessage => 'Couldn\'t load your focus breakdown.';
+
+  @override
+  String get menubarRetry => 'Retry';
+
+  @override
+  String get menubarRefreshingNote => 'Updates every minute';
+
+  @override
+  String get supervisorSheetTitle => 'Schedule proposals';
+
+  @override
+  String supervisorProposalPosition(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get supervisorApproveAndAdd => 'Approve & Add to Calendar';
+
+  @override
+  String get supervisorShiftTime => 'Shift Time';
+
+  @override
+  String get supervisorApprove => 'Approve';
+
+  @override
+  String get supervisorShiftShort => 'Shift';
+
+  @override
+  String get supervisorDismiss => 'Dismiss';
+
+  @override
+  String get supervisorClose => 'Close';
+
+  @override
+  String get supervisorActionFailed =>
+      'That action didn’t go through. Try again.';
+
+  @override
+  String get supervisorLoadingCaption => 'Loading schedule proposals…';
+
+  @override
+  String get supervisorEmptyTitle => 'No schedule proposals right now';
+
+  @override
+  String get supervisorEmptyMessage =>
+      'The Supervisor proposes times when your actions need a slot — nothing is waiting on you.';
+
+  @override
+  String get supervisorRebalanceCta => 'Rebalance my day';
+
+  @override
+  String get supervisorRebalanceQuick => '1-tap Rebalance';
+
+  @override
+  String get supervisorRebalancePlanTitle => 'Day Rebalance Plan';
+
+  @override
+  String get supervisorRebalanceNone =>
+      'Nothing to rebalance — today still fits.';
+
+  @override
+  String get supervisorRebalanceTriggeredDefault =>
+      'A collision or low energy moved today’s blocks.';
+
+  @override
+  String get supervisorRebalanceShiftHint =>
+      'Approve a shifted slot to add it to your calendar.';
+
+  @override
+  String get supervisorRebalanceFailed =>
+      'Rebalance couldn’t run right now. Try again.';
+
+  @override
+  String get supervisorBackToProposals => 'Back to proposals';
+
+  @override
+  String get supervisorOfflineBanner =>
+      'Showing cached proposals — you’re offline';
+
+  @override
+  String get supervisorErrorTitle => 'Couldn’t load proposals';
+
+  @override
+  String get supervisorErrorMessage =>
+      'Your schedule proposals didn’t load. Your calendar is unchanged — try again.';
+
+  @override
+  String get supervisorRetry => 'Retry';
+
+  @override
+  String supervisorSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count schedule proposals to review',
+      one: '1 schedule proposal to review',
+      zero: '0 schedule proposals to review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get supervisorReviewInToday => 'Review in Today';
+
+  @override
+  String get supervisorQueueTitle => 'Supervisor Schedule Queue';
+
+  @override
+  String get supervisorQueueEmpty => 'Queue clear — the Supervisor is quiet.';
+
+  @override
+  String get supervisorCanvasProposedLabel => 'Proposed slots';
+
+  @override
+  String get supervisorCanvasApprovedSemantics => 'Added to calendar';
+
+  @override
+  String get supervisorCanvasPendingSemantics => 'Pending approval';
+
+  @override
+  String get supervisorRationaleDeepCreative =>
+      'Chosen in a deep-focus window — your clearest energy of the day.';
+
+  @override
+  String get supervisorRationaleOperationalWork =>
+      'Chosen in a steady work window for quick operational tasks.';
+
+  @override
+  String get supervisorRationaleLightAdmin =>
+      'Chosen in a light admin window that needs little focus.';
+
+  @override
+  String get supervisorRationalePhysicalErrand =>
+      'Chosen in a low-energy afternoon gap — ideal for errands.';
+
+  @override
+  String get supervisorRationaleSocialRelational =>
+      'Chosen in an evening window that fits family and connection.';
+
+  @override
+  String get supervisorRationaleFallback =>
+      'Suggested in your next free focus window.';
+
+  @override
+  String durationHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+      zero: '0 hours',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+      zero: '0 minutes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationJoin(String first, String second) {
+    return '$first $second';
+  }
+
+  @override
+  String relativeDate(String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'today': 'Today',
+        'yesterday': 'Yesterday',
+        'tomorrow': 'Tomorrow',
+        'other': '$date',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listJoinLast(String head, String last) {
+    return '$head and $last';
+  }
+
+  @override
+  String get serverErrorGeneric =>
+      'We couldn\'t complete that request. Try again.';
+
+  @override
+  String get serverErrorInvalidRequest =>
+      'Check the details you entered and try again.';
+
+  @override
+  String get menubarWindowTitle => 'LifeOS Focus';
+
+  @override
+  String get driftBannerWindowTitle => 'LifeOS Drift Interceptor';
 }

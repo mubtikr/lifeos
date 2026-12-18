@@ -941,7 +941,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'الوصول إلى التقويم مرفوض. اسمح به من الإعدادات لمزامنة الأحداث.';
 
   @override
-  String get horizonTabErrorTitle => 'لم يتم تحميل الأفق';
+  String get horizonTabErrorTitle => 'تعذّر فتح الأفق';
 
   @override
   String get horizonTabErrorMessage =>
@@ -998,4 +998,368 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get horizonPrayerUnset =>
       'اختر مدينتك في «اليوم» لإضافة مراسل الصلاة.';
+
+  @override
+  String get pulseHubTitle => 'وحدات الحياة';
+
+  @override
+  String get pulseHubSubtitle => 'كل وحداتك في مكان واحد.';
+
+  @override
+  String get pulseFinanceTitle => 'المال';
+
+  @override
+  String get pulseFinanceSubtitle => 'المحافظ والدخل والمصروفات والمراجعة';
+
+  @override
+  String get pulseHealthTitle => 'الصحة والعادات';
+
+  @override
+  String get pulseHealthSubtitle => 'العادات والجاهزية والتحاليل';
+
+  @override
+  String get pulseDeenTitle => 'الدين وصلة الرحم';
+
+  @override
+  String get pulseDeenSubtitle => 'الصلاة والأذكار والتواصل الأسري';
+
+  @override
+  String get pulseKnowledgeTitle => 'مكتبة المعرفة';
+
+  @override
+  String get pulseKnowledgeSubtitle => 'الكتب المملوكة والاشتراكات والبحث';
+
+  @override
+  String get pulseWarRoomTitle => 'غرفة الاستراتيجية';
+
+  @override
+  String get pulseWarRoomSubtitle => 'المراجعة الأسبوعية وشجرة الأهداف والمشرف';
+
+  @override
+  String get pulseBack => 'عودة';
+
+  @override
+  String get menubarTitle => 'التركيز';
+
+  @override
+  String get menubarEmptyTitle => 'خطّط إنجاز اليوم';
+
+  @override
+  String get menubarEmptyMessage =>
+      'اختر مهمة واحدة تستغرق 60–90 دقيقة ترتكز عليها يومك.';
+
+  @override
+  String get menubarEmptyCta => 'خطّط إنجاز اليوم';
+
+  @override
+  String get menubarHighlightLabel => 'إنجاز اليوم';
+
+  @override
+  String menubarLaserActive(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'وضع الليزر · $minutes دقيقة',
+      many: 'وضع الليزر · $minutes دقيقة',
+      few: 'وضع الليزر · $minutes دقائق',
+      two: 'وضع الليزر · دقيقتان',
+      one: 'وضع الليزر · دقيقة واحدة',
+      zero: 'وضع الليزر · 0 دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menubarLaserIdle => 'وضع الليزر متوقف';
+
+  @override
+  String get menubarStartLaser => 'ابدأ وضع الليزر';
+
+  @override
+  String get menubarPauseLaser => 'أوقف الليزر مؤقتًا';
+
+  @override
+  String get menubarBreakdownTitle => 'تركيز اليوم';
+
+  @override
+  String get menubarDeepWork => 'عمل عميق';
+
+  @override
+  String get menubarWorkMaintenance => 'صيانة العمل';
+
+  @override
+  String get menubarDrift => 'تشتّت';
+
+  @override
+  String menubarMinutes(int value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      value,
+      locale: localeName,
+      other: '$value دقيقة',
+      many: '$value دقيقة',
+      few: '$value دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '0 دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menubarQuickCaptureTitle => 'إضافة سريعة';
+
+  @override
+  String get menubarCaptureExpense => 'مصروف';
+
+  @override
+  String get menubarCaptureTask => 'مهمة';
+
+  @override
+  String get menubarCaptureIdea => 'فكرة';
+
+  @override
+  String get menubarCaptureBookQuote => 'اقتباس كتاب';
+
+  @override
+  String get menubarComingSoon => 'يتوفّر مع إطلاق وحدته';
+
+  @override
+  String get menubarBlockerTitle => 'حاجب المشتّتات';
+
+  @override
+  String get menubarBlockerReason => 'يتوفّر مع حماية macOS';
+
+  @override
+  String menubarOfflinePending(int pending) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pending,
+      locale: localeName,
+      other: 'غير متصل — نحفظ الجلسات محليًا، $pending جلسة بانتظار المزامنة',
+      many: 'غير متصل — نحفظ الجلسات محليًا، $pending جلسة بانتظار المزامنة',
+      few: 'غير متصل — نحفظ الجلسات محليًا، $pending جلسات بانتظار المزامنة',
+      two: 'غير متصل — نحفظ الجلسات محليًا، جلستان بانتظار المزامنة',
+      one: 'غير متصل — نحفظ الجلسات محليًا، جلسة واحدة بانتظار المزامنة',
+      zero: 'غير متصل — نحفظ الجلسات محليًا، لا جلسات بانتظار المزامنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menubarOfflineBody => 'تتزامن الجلسات تلقائيًا عند عودة الشبكة.';
+
+  @override
+  String get menubarErrorTitle => 'تعذّر التحميل';
+
+  @override
+  String get menubarErrorMessage => 'تعذّر تحميل تفصيل تركيزك.';
+
+  @override
+  String get menubarRetry => 'أعد المحاولة';
+
+  @override
+  String get menubarRefreshingNote => 'يتحدّث كل دقيقة';
+
+  @override
+  String get supervisorSheetTitle => 'مقترحات الجدولة';
+
+  @override
+  String supervisorProposalPosition(int index, int total) {
+    return '$index من $total';
+  }
+
+  @override
+  String get supervisorApproveAndAdd => 'موافقة وإضافة إلى التقويم';
+
+  @override
+  String get supervisorShiftTime => 'تغيير الوقت';
+
+  @override
+  String get supervisorApprove => 'موافقة';
+
+  @override
+  String get supervisorShiftShort => 'نقل';
+
+  @override
+  String get supervisorDismiss => 'تجاهل';
+
+  @override
+  String get supervisorClose => 'إغلاق';
+
+  @override
+  String get supervisorActionFailed => 'تعذّر تنفيذ الإجراء. حاول مرة أخرى.';
+
+  @override
+  String get supervisorLoadingCaption => 'جارٍ تحميل مقترحات الجدولة…';
+
+  @override
+  String get supervisorEmptyTitle => 'لا توجد مقترحات جدولة الآن';
+
+  @override
+  String get supervisorEmptyMessage =>
+      'يقترح المشرف أوقاتًا عندما تحتاج أعمالك إلى فترة مناسبة — لا شيء ينتظر منك.';
+
+  @override
+  String get supervisorRebalanceCta => 'أعد ترتيب يومي';
+
+  @override
+  String get supervisorRebalanceQuick => 'أعد ترتيب اليوم بنقرة واحدة';
+
+  @override
+  String get supervisorRebalancePlanTitle => 'خطة إعادة ترتيب اليوم';
+
+  @override
+  String get supervisorRebalanceNone => 'لا حاجة لإعادة ترتيب — يومك يتّسع.';
+
+  @override
+  String get supervisorRebalanceTriggeredDefault =>
+      'تعارض أو طاقة منخفضة حرّك فترات اليوم.';
+
+  @override
+  String get supervisorRebalanceShiftHint =>
+      'وافق على الفترة المنقولة لإضافتها إلى تقويمك.';
+
+  @override
+  String get supervisorRebalanceFailed =>
+      'تعذّر تشغيل إعادة الترتيب الآن. حاول مرة أخرى.';
+
+  @override
+  String get supervisorBackToProposals => 'عودة إلى المقترحات';
+
+  @override
+  String get supervisorOfflineBanner =>
+      'نعرض المقترحات المحفوظة — أنت غير متصل';
+
+  @override
+  String get supervisorErrorTitle => 'تعذّر تحميل المقترحات';
+
+  @override
+  String get supervisorErrorMessage =>
+      'تعذّر تحميل مقترحات جدولتك. تقويمك لم يتغيّر — حاول مرة أخرى.';
+
+  @override
+  String get supervisorRetry => 'أعد المحاولة';
+
+  @override
+  String supervisorSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مقترح جدولة للمراجعة',
+      many: '$count مقترح جدولة للمراجعة',
+      few: '$count مقترحات جدولة للمراجعة',
+      two: 'مقترحا جدولة للمراجعة',
+      one: 'مقترح جدولة واحد للمراجعة',
+      zero: '0 مقترح جدولة للمراجعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get supervisorReviewInToday => 'راجع في اليوم';
+
+  @override
+  String get supervisorQueueTitle => 'قائمة جدولة المشرف';
+
+  @override
+  String get supervisorQueueEmpty => 'القائمة فارغة — المشرف هادئ.';
+
+  @override
+  String get supervisorCanvasProposedLabel => 'الفترات المقترحة';
+
+  @override
+  String get supervisorCanvasApprovedSemantics => 'أُضيفت إلى التقويم';
+
+  @override
+  String get supervisorCanvasPendingSemantics => 'بانتظار الموافقة';
+
+  @override
+  String get supervisorRationaleDeepCreative =>
+      'اختيرت في نافذة تركيز عميق — أوضح طاقة لديك في اليوم.';
+
+  @override
+  String get supervisorRationaleOperationalWork =>
+      'اختيرت في نافذة عمل ثابتة للمهام التشغيلية السريعة.';
+
+  @override
+  String get supervisorRationaleLightAdmin =>
+      'اختيرت في نافذة إدارية خفيفة لا تحتاج تركيزًا كبيرًا.';
+
+  @override
+  String get supervisorRationalePhysicalErrand =>
+      'اختيرت في فجوة عصرية منخفضة الطاقة — مثالية للمشاوير.';
+
+  @override
+  String get supervisorRationaleSocialRelational =>
+      'اختيرت في نافذة مسائية تناسب العائلة والتواصل.';
+
+  @override
+  String get supervisorRationaleFallback =>
+      'مقترحة في أول فجوة تركيز متاحة لك.';
+
+  @override
+  String durationHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ساعة',
+      many: '$hours ساعة',
+      few: '$hours ساعات',
+      two: 'ساعتان',
+      one: 'ساعة واحدة',
+      zero: '0 ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '0 دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationJoin(String first, String second) {
+    return '$first و$second';
+  }
+
+  @override
+  String relativeDate(String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'today': 'اليوم',
+        'yesterday': 'أمس',
+        'tomorrow': 'غدًا',
+        'other': '$date',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listJoinLast(String head, String last) {
+    return '$head و$last';
+  }
+
+  @override
+  String get serverErrorGeneric => 'تعذّر إكمال الطلب. حاول مرة أخرى.';
+
+  @override
+  String get serverErrorInvalidRequest =>
+      'تحقّق من البيانات التي أدخلتها ثم حاول مرة أخرى.';
+
+  @override
+  String get menubarWindowTitle => 'LifeOS — التركيز';
+
+  @override
+  String get driftBannerWindowTitle => 'LifeOS — حاجب التشتّت';
 }

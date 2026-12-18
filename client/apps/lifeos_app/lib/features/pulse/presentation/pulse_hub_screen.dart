@@ -185,7 +185,6 @@ class _ModuleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final badge = Container(
       width: LifeOSTokens.spaceXl,
       height: LifeOSTokens.spaceXl,
@@ -204,7 +203,8 @@ class _ModuleCard extends StatelessWidget {
       ),
     );
     final chevron = Icon(
-      isRtl ? Icons.chevron_left : Icons.chevron_right,
+      // Icons.chevron_right sets matchTextDirection; Icon mirrors it in RTL.
+      Icons.chevron_right,
       color: LifeOsTheme.mutedText(theme.brightness),
     );
     final content = horizontal
@@ -264,7 +264,6 @@ class _WarRoomCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final badge = Container(
       width: LifeOSTokens.spaceXl,
       height: LifeOSTokens.spaceXl,
@@ -314,7 +313,8 @@ class _WarRoomCard extends StatelessWidget {
                 ),
                 const SizedBox(width: LifeOSTokens.spaceXs),
                 Icon(
-                  isRtl ? Icons.chevron_left : Icons.chevron_right,
+                  // matchTextDirection glyph; the Icon widget mirrors it.
+                  Icons.chevron_right,
                   color: LifeOsTheme.mutedText(theme.brightness),
                 ),
               ],

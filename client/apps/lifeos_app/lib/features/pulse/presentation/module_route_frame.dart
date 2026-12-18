@@ -37,7 +37,6 @@ class ModuleRouteFrame extends StatelessWidget {
     final strings = PulseStrings.of(context);
     final brightness = Theme.of(context).brightness;
     final dark = brightness == Brightness.dark;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Scaffold(
       backgroundColor: dark
           ? LifeOSTokens.surfacesCanvasDark
@@ -66,7 +65,9 @@ class ModuleRouteFrame extends StatelessWidget {
                           : LifeOSTokens.textPrimaryLight,
                     ),
                     onPressed: () => _goBack(context),
-                    icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
+                    // Icons.arrow_back sets matchTextDirection; Icon mirrors
+                    // it automatically in RTL.
+                    icon: const Icon(Icons.arrow_back),
                   ),
                 ),
               ),

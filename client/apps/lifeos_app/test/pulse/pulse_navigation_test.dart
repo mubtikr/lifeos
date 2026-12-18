@@ -256,8 +256,8 @@ void main() {
     expect(find.text('وحدات الحياة'), findsOneWidget);
     expect(find.text('المال'), findsOneWidget);
     expect(find.text('الصحة والعادات'), findsOneWidget);
-    expect(find.text('الدين والصلة'), findsOneWidget);
-    expect(find.text('المكتبة المعرفية'), findsOneWidget);
+    expect(find.text('الدين وصلة الرحم'), findsOneWidget);
+    expect(find.text('مكتبة المعرفة'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byType(PulseHubScreen))),
       TextDirection.rtl,

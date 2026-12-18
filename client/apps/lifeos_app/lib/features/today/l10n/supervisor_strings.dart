@@ -1,180 +1,138 @@
 /// Shared bilingual copy for the AI Calendar Supervisor surfaces (TASK-502;
-/// Doc 02 §2.4, Doc 01 §5-17.3, §6B-24).
+/// migrated to the shared ARB layer by T-P6-02).
 ///
-/// Kept inside `lib/features/today/` so the TASK-502 Allowed PR Scope stays
-/// exact (shared ARB files live outside it) — same convention as
-/// `future_self_strings.dart` and `war_room_strings.dart` (Doc 01 §8-11).
+/// Compatibility wrapper: call sites keep using [SupervisorStrings.of]; copy
+/// and ICU plurals live in `lib/l10n/app_en.arb` / `app_ar.arb`. Layout-only
+/// helpers (`slotLabel`, `clock`, `weekdayShort`) stay here.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_bidi.dart';
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Supervisor copy in both supported languages.
 class SupervisorStrings {
-  const SupervisorStrings._(this.isArabic);
+  const SupervisorStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory SupervisorStrings.of(BuildContext context) => SupervisorStrings._(
-    Localizations.localeOf(context).languageCode == 'ar',
-  );
+  factory SupervisorStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return SupervisorStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
 
-  String _t(String en, String ar) => isArabic ? ar : en;
-
   // ------------------------------------------------------------- Sheet copy
 
   /// Sheet header title.
-  String get sheetTitle => _t('Schedule proposals', 'مقترحات الجدولة');
+  String get sheetTitle => _l10n.supervisorSheetTitle;
 
   /// Card position indicator ("1 of 3").
   String proposalPosition(int index, int total) =>
-      _t('$index of $total', '$index من $total');
+      _l10n.supervisorProposalPosition(index, total);
 
   /// Primary approve CTA (the viewport's single Dawn Gold button).
-  String get approveAndAdd =>
-      _t('Approve & Add to Calendar', 'موافقة وإضافة إلى التقويم');
+  String get approveAndAdd => _l10n.supervisorApproveAndAdd;
 
   /// Shift-time action label.
-  String get shiftTime => _t('Shift Time', 'تغيير الوقت');
+  String get shiftTime => _l10n.supervisorShiftTime;
 
   /// Compact approve label for plan rows and the War Room queue row.
-  String get approve => _t('Approve', 'موافقة');
+  String get approve => _l10n.supervisorApprove;
 
   /// Compact shift label for the War Room queue row.
-  String get shiftShort => _t('Shift', 'نقل');
+  String get shiftShort => _l10n.supervisorShiftShort;
 
   /// Dismiss action label.
-  String get dismiss => _t('Dismiss', 'تجاهل');
+  String get dismiss => _l10n.supervisorDismiss;
 
   /// Sheet close label.
-  String get close => _t('Close', 'إغلاق');
+  String get close => _l10n.supervisorClose;
 
   /// Calm copy when an approve / shift / dismiss call fails.
-  String get actionFailed => _t(
-    'That action didn’t go through. Try again.',
-    'لم يكتمل الإجراء. حاول مرة أخرى.',
-  );
+  String get actionFailed => _l10n.supervisorActionFailed;
 
   /// Loading caption above the shimmer skeleton.
-  String get loadingCaption => _t(
-    'Loading schedule proposals…',
-    'جارٍ تحميل مقترحات الجدولة…',
-  );
+  String get loadingCaption => _l10n.supervisorLoadingCaption;
 
   /// Empty face title (Doc 01 §8-9.2).
-  String get emptyTitle => _t(
-    'No schedule proposals right now',
-    'لا توجد مقترحات جدولة الآن',
-  );
+  String get emptyTitle => _l10n.supervisorEmptyTitle;
 
   /// Empty face guidance.
-  String get emptyMessage => _t(
-    'The Supervisor proposes times when your actions need a slot — '
-        'nothing is waiting on you.',
-    'يقترح المشرف أوقاتًا عندما تحتاج أعمالك إلى فتحة زمنية — '
-        'لا شيء ينتظر منك.',
-  );
+  String get emptyMessage => _l10n.supervisorEmptyMessage;
 
   /// Empty face CTA.
-  String get rebalanceCta => _t('Rebalance my day', 'أعد ترتيب يومي');
+  String get rebalanceCta => _l10n.supervisorRebalanceCta;
 
   /// Quiet 1-tap rebalance action (sheet header + War Room queue header).
-  String get rebalanceQuick =>
-      _t('1-tap Rebalance', 'إعادة ترتيب اليوم بنقرة واحدة');
+  String get rebalanceQuick => _l10n.supervisorRebalanceQuick;
 
   /// Rebalance plan view title.
-  String get rebalancePlanTitle =>
-      _t('Day Rebalance Plan', 'خطة إعادة ترتيب اليوم');
+  String get rebalancePlanTitle => _l10n.supervisorRebalancePlanTitle;
 
   /// Calm copy when the rebalance endpoint reports nothing to move.
-  String get rebalanceNone => _t(
-    'Nothing to rebalance — today still fits.',
-    'لا يوجد ما يُعاد ترتيبه — يومك يتّسع.',
-  );
+  String get rebalanceNone => _l10n.supervisorRebalanceNone;
 
   /// Fallback trigger copy when the API returns no reason.
-  String get rebalanceTriggeredDefault => _t(
-    'A collision or low energy moved today’s blocks.',
-    'تعارض أو طاقة منخفضة حرّك فترات اليوم.',
-  );
+  String get rebalanceTriggeredDefault =>
+      _l10n.supervisorRebalanceTriggeredDefault;
 
   /// Plan view guidance.
-  String get rebalanceShiftHint => _t(
-    'Approve a shifted slot to add it to your calendar.',
-    'وافق على الفترة المُنقولة لإضافتها إلى تقويمك.',
-  );
+  String get rebalanceShiftHint => _l10n.supervisorRebalanceShiftHint;
 
   /// Quiet failure copy when a rebalance request fails.
-  String get rebalanceFailed => _t(
-    'Rebalance couldn’t run right now. Try again.',
-    'تعذّر تشغيل إعادة الترتيب الآن. حاول لاحقًا.',
-  );
+  String get rebalanceFailed => _l10n.supervisorRebalanceFailed;
 
   /// Quiet action returning from the plan view to the proposal stack.
-  String get backToProposals => _t('Back to proposals', 'عودة إلى المقترحات');
+  String get backToProposals => _l10n.supervisorBackToProposals;
 
   /// Offline/Cached banner copy.
-  String get offlineBanner => _t(
-    'Showing cached proposals — you’re offline',
-    'تُعرض المقترحات المخزّنة — أنت غير متصل',
-  );
+  String get offlineBanner => _l10n.supervisorOfflineBanner;
 
   /// Error face title (calm, no status codes).
-  String get errorTitle => _t(
-    'Couldn’t load proposals',
-    'تعذّر تحميل المقترحات',
-  );
+  String get errorTitle => _l10n.supervisorErrorTitle;
 
   /// Error face message.
-  String get errorMessage => _t(
-    'Your schedule proposals didn’t load. Your calendar is unchanged — '
-        'try again.',
-    'لم تُحمّل مقترحات جدولتك. تقويمك لم يتغيّر — حاول مرة أخرى.',
-  );
+  String get errorMessage => _l10n.supervisorErrorMessage;
 
   /// Retry label.
-  String get retry => _t('Retry', 'إعادة المحاولة');
+  String get retry => _l10n.supervisorRetry;
 
   // --------------------------------------------------- Today Home banner
 
   /// Supervisor summary row inside the collapsible triage banner.
-  String supervisorSummary(int count) => count == 1
-      ? _t('1 schedule proposal to review', 'مقترح جدولة واحد للمراجعة')
-      : _t(
-          '$count schedule proposals to review',
-          '$count مقترح جدولة للمراجعة',
-        );
+  String supervisorSummary(int count) => _l10n.supervisorSummary(count);
 
   // ------------------------------------------------ Future Self chat card
 
   /// Quiet row on an unbound coach card that opens the triage sheet.
-  String get reviewInToday => _t('Review in Today', 'راجع في اليوم');
+  String get reviewInToday => _l10n.supervisorReviewInToday;
 
   // ------------------------------------------------------- War Room queue
 
   /// War Room inspector queue card title.
-  String get queueTitle =>
-      _t('Supervisor Schedule Queue', 'قائمة جدولة المشرف');
+  String get queueTitle => _l10n.supervisorQueueTitle;
 
   /// Calm empty line when no proposal is waiting.
-  String get queueEmpty => _t(
-    'Queue clear — the Supervisor is quiet.',
-    'القائمة فارغة — المشرف هادئ.',
-  );
+  String get queueEmpty => _l10n.supervisorQueueEmpty;
 
   // ------------------------------------------------------ Canvas proposed
 
   /// Heading above the proposed-slot chips on the War Room day timeline.
-  String get canvasProposedLabel => _t('Proposed slots', 'الفترات المقترحة');
+  String get canvasProposedLabel => _l10n.supervisorCanvasProposedLabel;
 
   /// Semantics label for an approved (scheduled) chip.
-  String get canvasApprovedSemantics =>
-      _t('Added to calendar', 'أُضيفت إلى التقويم');
+  String get canvasApprovedSemantics => _l10n.supervisorCanvasApprovedSemantics;
 
   /// Semantics label for a pending chip.
-  String get canvasPendingSemantics =>
-      _t('Pending approval', 'بانتظار الموافقة');
+  String get canvasPendingSemantics => _l10n.supervisorCanvasPendingSemantics;
 
   // ------------------------------------------------------------- Rationale
 
@@ -185,30 +143,12 @@ class SupervisorStrings {
     final backend = rationale?.trim();
     if (backend != null && backend.isNotEmpty) return backend;
     return switch (cognitiveProfile) {
-      'deep_creative' => _t(
-        'Chosen in a deep-focus window — your clearest energy of the day.',
-        'اختيرت في نافذة تركيز عميق — أوضح طاقة لديك في اليوم.',
-      ),
-      'operational_work' => _t(
-        'Chosen in a steady work window for quick operational tasks.',
-        'اختيرت في نافذة عمل ثابتة للمهام التشغيلية السريعة.',
-      ),
-      'light_admin' => _t(
-        'Chosen in a light admin window that needs little focus.',
-        'اختيرت في نافذة إدارية خفيفة لا تحتاج تركيزًا كبيرًا.',
-      ),
-      'physical_errand' => _t(
-        'Chosen in a low-energy afternoon gap — ideal for errands.',
-        'اختيرت في فجوة عصرية منخفضة الطاقة — مثالية للمشاوير.',
-      ),
-      'social_relational' => _t(
-        'Chosen in an evening window that fits family and connection.',
-        'اختيرت في نافذة مسائية تناسب العائلة والتواصل.',
-      ),
-      _ => _t(
-        'Suggested in your next free focus window.',
-        'مقترحة في أول فجوة تركيز متاحة لك.',
-      ),
+      'deep_creative' => _l10n.supervisorRationaleDeepCreative,
+      'operational_work' => _l10n.supervisorRationaleOperationalWork,
+      'light_admin' => _l10n.supervisorRationaleLightAdmin,
+      'physical_errand' => _l10n.supervisorRationalePhysicalErrand,
+      'social_relational' => _l10n.supervisorRationaleSocialRelational,
+      _ => _l10n.supervisorRationaleFallback,
     };
   }
 
@@ -222,7 +162,7 @@ class SupervisorStrings {
     final from = start.toLocal();
     final to = end.toLocal();
     return '${weekdayShort(from.weekday)} '
-        '\u2066${clock(from)}–${clock(to)}\u2069';
+        '${ltrIsolate('${clock(from)}–${clock(to)}')}';
   }
 
   /// 24-hour clock label (`HH:mm`).

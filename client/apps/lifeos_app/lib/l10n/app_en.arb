@@ -388,5 +388,429 @@
   "horizonExternalEvent": "External",
   "horizonConnectedPill": "Synced",
   "horizonNotConnectedPill": "Not connected",
-  "horizonPrayerUnset": "Choose your city on Today to add prayer anchors."
+  "horizonPrayerUnset": "Choose your city on Today to add prayer anchors.",
+  "pulseHubTitle": "Life Modules",
+  "@pulseHubTitle": {
+    "description": "Pulse hub heading."
+  },
+  "pulseHubSubtitle": "Every module you record into, two taps away.",
+  "@pulseHubSubtitle": {
+    "description": "Pulse hub supporting line."
+  },
+  "pulseFinanceTitle": "Finance",
+  "@pulseFinanceTitle": {
+    "description": "Pulse card title for the Finance module."
+  },
+  "pulseFinanceSubtitle": "Wallets, cashflow & triage",
+  "@pulseFinanceSubtitle": {
+    "description": "Pulse card subtitle for the Finance module."
+  },
+  "pulseHealthTitle": "Health & Habits",
+  "@pulseHealthTitle": {
+    "description": "Pulse card title for the Health & Habits module."
+  },
+  "pulseHealthSubtitle": "Habits, readiness & labs",
+  "@pulseHealthSubtitle": {
+    "description": "Pulse card subtitle for the Health & Habits module."
+  },
+  "pulseDeenTitle": "Deen & Relations",
+  "@pulseDeenTitle": {
+    "description": "Pulse card title for the Deen & Relations module."
+  },
+  "pulseDeenSubtitle": "Prayer, adhkar & family cadence",
+  "@pulseDeenSubtitle": {
+    "description": "Pulse card subtitle for the Deen & Relations module."
+  },
+  "pulseKnowledgeTitle": "Knowledge Library",
+  "@pulseKnowledgeTitle": {
+    "description": "Pulse card title for the Knowledge Library module."
+  },
+  "pulseKnowledgeSubtitle": "Owned books, subscriptions & search",
+  "@pulseKnowledgeSubtitle": {
+    "description": "Pulse card subtitle for the Knowledge Library module."
+  },
+  "pulseWarRoomTitle": "Strategy War Room",
+  "@pulseWarRoomTitle": {
+    "description": "Desktop Pulse entry title for the Strategy War Room."
+  },
+  "pulseWarRoomSubtitle": "Weekly review, goal tree & supervisor",
+  "@pulseWarRoomSubtitle": {
+    "description": "Desktop Pulse entry subtitle for the Strategy War Room."
+  },
+  "pulseBack": "Back",
+  "@pulseBack": {
+    "description": "Back affordance tooltip for module deep views."
+  },
+  "menubarTitle": "Focus",
+  "@menubarTitle": {
+    "description": "Menu bar popover heading."
+  },
+  "menubarEmptyTitle": "Plan today's Highlight",
+  "@menubarEmptyTitle": {
+    "description": "Menu bar empty state title when no Highlight is locked."
+  },
+  "menubarEmptyMessage": "Pick one 60–90 minute mission to anchor the day.",
+  "@menubarEmptyMessage": {
+    "description": "Menu bar empty state guidance."
+  },
+  "menubarEmptyCta": "Plan today's Highlight",
+  "@menubarEmptyCta": {
+    "description": "Menu bar empty state primary action."
+  },
+  "menubarHighlightLabel": "Today's Highlight",
+  "@menubarHighlightLabel": {
+    "description": "Label above the Highlight title in the menu bar."
+  },
+  "menubarLaserActive": "{minutes, plural, =0 {Laser Mode · 0m} one {Laser Mode · 1m} other {Laser Mode · {minutes}m}}",
+  "@menubarLaserActive": {
+    "description": "Active Laser Mode indicator with elapsed minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "description": "Elapsed minutes in the active session."
+      }
+    }
+  },
+  "menubarLaserIdle": "Laser Mode is off",
+  "@menubarLaserIdle": {
+    "description": "Idle Laser Mode indicator."
+  },
+  "menubarStartLaser": "Start Laser",
+  "@menubarStartLaser": {
+    "description": "Primary action to start a Laser session."
+  },
+  "menubarPauseLaser": "Pause Laser",
+  "@menubarPauseLaser": {
+    "description": "Primary action to pause an active Laser session."
+  },
+  "menubarBreakdownTitle": "Focus today",
+  "@menubarBreakdownTitle": {
+    "description": "Focus breakdown heading in the menu bar."
+  },
+  "menubarDeepWork": "Deep Work",
+  "@menubarDeepWork": {
+    "description": "Deep Work focus bucket label."
+  },
+  "menubarWorkMaintenance": "Work Maintenance",
+  "@menubarWorkMaintenance": {
+    "description": "Work Maintenance focus bucket label."
+  },
+  "menubarDrift": "Drift",
+  "@menubarDrift": {
+    "description": "Drift focus bucket label."
+  },
+  "menubarMinutes": "{value, plural, =0 {0m} one {1m} other {{value}m}}",
+  "@menubarMinutes": {
+    "description": "Minutes value for a focus bucket.",
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "description": "Number of minutes."
+      }
+    }
+  },
+  "menubarQuickCaptureTitle": "Quick capture",
+  "@menubarQuickCaptureTitle": {
+    "description": "Quick capture section heading."
+  },
+  "menubarCaptureExpense": "Expense",
+  "@menubarCaptureExpense": {
+    "description": "Quick capture row for an expense."
+  },
+  "menubarCaptureTask": "Task",
+  "@menubarCaptureTask": {
+    "description": "Quick capture row for a task."
+  },
+  "menubarCaptureIdea": "Idea",
+  "@menubarCaptureIdea": {
+    "description": "Quick capture row for an idea."
+  },
+  "menubarCaptureBookQuote": "Book Quote",
+  "@menubarCaptureBookQuote": {
+    "description": "Quick capture row for a book quote."
+  },
+  "menubarComingSoon": "Arrives with its module",
+  "@menubarComingSoon": {
+    "description": "Reason shown on quick capture rows whose module has not shipped yet."
+  },
+  "menubarBlockerTitle": "Distraction Blocker",
+  "@menubarBlockerTitle": {
+    "description": "Distraction blocker section heading."
+  },
+  "menubarBlockerReason": "Arrives with macOS Shielding",
+  "@menubarBlockerReason": {
+    "description": "Reason shown while macOS shielding is not available yet."
+  },
+  "menubarOfflinePending": "{pending, plural, =0 {Offline — buffering locally, 0 sessions pending} one {Offline — buffering locally, 1 session pending} other {Offline — buffering locally, {pending} sessions pending}}",
+  "@menubarOfflinePending": {
+    "description": "Offline banner copy with the number of buffered sessions.",
+    "placeholders": {
+      "pending": {
+        "type": "int",
+        "description": "Sessions waiting in the local buffer."
+      }
+    }
+  },
+  "menubarOfflineBody": "Sessions sync automatically when the network returns.",
+  "@menubarOfflineBody": {
+    "description": "Offline explanatory line."
+  },
+  "menubarErrorTitle": "Something went wrong",
+  "@menubarErrorTitle": {
+    "description": "Menu bar error state title."
+  },
+  "menubarErrorMessage": "Couldn't load your focus breakdown.",
+  "@menubarErrorMessage": {
+    "description": "Menu bar error state message."
+  },
+  "menubarRetry": "Retry",
+  "@menubarRetry": {
+    "description": "Retry action label in the menu bar."
+  },
+  "menubarRefreshingNote": "Updates every minute",
+  "@menubarRefreshingNote": {
+    "description": "Periodic refresh note in the menu bar."
+  },
+  "supervisorSheetTitle": "Schedule proposals",
+  "@supervisorSheetTitle": {
+    "description": "Supervisor schedule proposals sheet title."
+  },
+  "supervisorProposalPosition": "{index} of {total}",
+  "@supervisorProposalPosition": {
+    "description": "Position indicator for a proposal in the stack.",
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "description": "One-based proposal index."
+      },
+      "total": {
+        "type": "int",
+        "description": "Total proposals in the stack."
+      }
+    }
+  },
+  "supervisorApproveAndAdd": "Approve & Add to Calendar",
+  "@supervisorApproveAndAdd": {
+    "description": "Primary approve action that adds the slot to the calendar."
+  },
+  "supervisorShiftTime": "Shift Time",
+  "@supervisorShiftTime": {
+    "description": "Shift-time action label."
+  },
+  "supervisorApprove": "Approve",
+  "@supervisorApprove": {
+    "description": "Compact approve label."
+  },
+  "supervisorShiftShort": "Shift",
+  "@supervisorShiftShort": {
+    "description": "Compact shift label."
+  },
+  "supervisorDismiss": "Dismiss",
+  "@supervisorDismiss": {
+    "description": "Dismiss action label."
+  },
+  "supervisorClose": "Close",
+  "@supervisorClose": {
+    "description": "Sheet close label."
+  },
+  "supervisorActionFailed": "That action didn’t go through. Try again.",
+  "@supervisorActionFailed": {
+    "description": "Calm copy when an approve, shift, or dismiss call fails."
+  },
+  "supervisorLoadingCaption": "Loading schedule proposals…",
+  "@supervisorLoadingCaption": {
+    "description": "Loading caption for schedule proposals."
+  },
+  "supervisorEmptyTitle": "No schedule proposals right now",
+  "@supervisorEmptyTitle": {
+    "description": "Empty state title for schedule proposals."
+  },
+  "supervisorEmptyMessage": "The Supervisor proposes times when your actions need a slot — nothing is waiting on you.",
+  "@supervisorEmptyMessage": {
+    "description": "Empty state guidance for schedule proposals."
+  },
+  "supervisorRebalanceCta": "Rebalance my day",
+  "@supervisorRebalanceCta": {
+    "description": "Empty state action to rebalance the day."
+  },
+  "supervisorRebalanceQuick": "1-tap Rebalance",
+  "@supervisorRebalanceQuick": {
+    "description": "Quiet one-tap rebalance action."
+  },
+  "supervisorRebalancePlanTitle": "Day Rebalance Plan",
+  "@supervisorRebalancePlanTitle": {
+    "description": "Rebalance plan view title."
+  },
+  "supervisorRebalanceNone": "Nothing to rebalance — today still fits.",
+  "@supervisorRebalanceNone": {
+    "description": "Copy shown when rebalancing reports nothing to move."
+  },
+  "supervisorRebalanceTriggeredDefault": "A collision or low energy moved today’s blocks.",
+  "@supervisorRebalanceTriggeredDefault": {
+    "description": "Fallback trigger copy when rebalance returns no reason."
+  },
+  "supervisorRebalanceShiftHint": "Approve a shifted slot to add it to your calendar.",
+  "@supervisorRebalanceShiftHint": {
+    "description": "Guidance in the rebalance plan view."
+  },
+  "supervisorRebalanceFailed": "Rebalance couldn’t run right now. Try again.",
+  "@supervisorRebalanceFailed": {
+    "description": "Failure copy when a rebalance request fails."
+  },
+  "supervisorBackToProposals": "Back to proposals",
+  "@supervisorBackToProposals": {
+    "description": "Action returning from the plan view to the proposal stack."
+  },
+  "supervisorOfflineBanner": "Showing cached proposals — you’re offline",
+  "@supervisorOfflineBanner": {
+    "description": "Offline cached proposals banner."
+  },
+  "supervisorErrorTitle": "Couldn’t load proposals",
+  "@supervisorErrorTitle": {
+    "description": "Schedule proposals error title."
+  },
+  "supervisorErrorMessage": "Your schedule proposals didn’t load. Your calendar is unchanged — try again.",
+  "@supervisorErrorMessage": {
+    "description": "Schedule proposals error message."
+  },
+  "supervisorRetry": "Retry",
+  "@supervisorRetry": {
+    "description": "Retry label for schedule proposals."
+  },
+  "supervisorSummary": "{count, plural, =0 {0 schedule proposals to review} one {1 schedule proposal to review} other {{count} schedule proposals to review}}",
+  "@supervisorSummary": {
+    "description": "Summary row in the Today triage banner.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of schedule proposals to review."
+      }
+    }
+  },
+  "supervisorReviewInToday": "Review in Today",
+  "@supervisorReviewInToday": {
+    "description": "Row on an unbound coach card that opens the triage sheet."
+  },
+  "supervisorQueueTitle": "Supervisor Schedule Queue",
+  "@supervisorQueueTitle": {
+    "description": "War Room inspector queue card title."
+  },
+  "supervisorQueueEmpty": "Queue clear — the Supervisor is quiet.",
+  "@supervisorQueueEmpty": {
+    "description": "Empty line when no proposal is waiting."
+  },
+  "supervisorCanvasProposedLabel": "Proposed slots",
+  "@supervisorCanvasProposedLabel": {
+    "description": "Heading above proposed-slot chips on the War Room timeline."
+  },
+  "supervisorCanvasApprovedSemantics": "Added to calendar",
+  "@supervisorCanvasApprovedSemantics": {
+    "description": "Semantics label for an approved scheduled chip."
+  },
+  "supervisorCanvasPendingSemantics": "Pending approval",
+  "@supervisorCanvasPendingSemantics": {
+    "description": "Semantics label for a pending proposal chip."
+  },
+  "supervisorRationaleDeepCreative": "Chosen in a deep-focus window — your clearest energy of the day.",
+  "@supervisorRationaleDeepCreative": {
+    "description": "Fallback rationale for the deep_creative cognitive profile."
+  },
+  "supervisorRationaleOperationalWork": "Chosen in a steady work window for quick operational tasks.",
+  "@supervisorRationaleOperationalWork": {
+    "description": "Fallback rationale for the operational_work cognitive profile."
+  },
+  "supervisorRationaleLightAdmin": "Chosen in a light admin window that needs little focus.",
+  "@supervisorRationaleLightAdmin": {
+    "description": "Fallback rationale for the light_admin cognitive profile."
+  },
+  "supervisorRationalePhysicalErrand": "Chosen in a low-energy afternoon gap — ideal for errands.",
+  "@supervisorRationalePhysicalErrand": {
+    "description": "Fallback rationale for the physical_errand cognitive profile."
+  },
+  "supervisorRationaleSocialRelational": "Chosen in an evening window that fits family and connection.",
+  "@supervisorRationaleSocialRelational": {
+    "description": "Fallback rationale for the social_relational cognitive profile."
+  },
+  "supervisorRationaleFallback": "Suggested in your next free focus window.",
+  "@supervisorRationaleFallback": {
+    "description": "Default rationale when no profile matches."
+  },
+  "durationHours": "{hours, plural, =0 {0 hours} one {1 hour} other {{hours} hours}}",
+  "@durationHours": {
+    "description": "Localized full-hour duration unit.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "description": "Number of whole hours."
+      }
+    }
+  },
+  "durationMinutes": "{minutes, plural, =0 {0 minutes} one {1 minute} other {{minutes} minutes}}",
+  "@durationMinutes": {
+    "description": "Localized minute duration unit.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "description": "Number of minutes."
+      }
+    }
+  },
+  "durationJoin": "{first} {second}",
+  "@durationJoin": {
+    "description": "Joins formatted hour and minute duration parts.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "description": "Formatted hours part."
+      },
+      "second": {
+        "type": "String",
+        "description": "Formatted minutes part."
+      }
+    }
+  },
+  "relativeDate": "{kind, select, today {Today} yesterday {Yesterday} tomorrow {Tomorrow} other {{date}}}",
+  "@relativeDate": {
+    "description": "Relative or absolute date label.",
+    "placeholders": {
+      "kind": {
+        "type": "String",
+        "description": "today, yesterday, tomorrow, or other."
+      },
+      "date": {
+        "type": "String",
+        "description": "Formatted date for the other branch."
+      }
+    }
+  },
+  "listJoinLast": "{head} and {last}",
+  "@listJoinLast": {
+    "description": "Joins the head of a list with its final item.",
+    "placeholders": {
+      "head": {
+        "type": "String",
+        "description": "Earlier items joined with separators."
+      },
+      "last": {
+        "type": "String",
+        "description": "Final item."
+      }
+    }
+  },
+  "serverErrorGeneric": "We couldn't complete that request. Try again.",
+  "@serverErrorGeneric": {
+    "description": "Fallback when a structured server problem has no specific localized mapping."
+  },
+  "serverErrorInvalidRequest": "Check the details you entered and try again.",
+  "@serverErrorInvalidRequest": {
+    "description": "Fallback for invalid_request when no structured field error is available."
+  },
+  "menubarWindowTitle": "LifeOS Focus",
+  "@menubarWindowTitle": {
+    "description": "Window title for the macOS menu bar popover engine."
+  },
+  "driftBannerWindowTitle": "LifeOS Drift Interceptor",
+  "@driftBannerWindowTitle": {
+    "description": "Window title for the macOS drift banner engine."
+  }
 }
