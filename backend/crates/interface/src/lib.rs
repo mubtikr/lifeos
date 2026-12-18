@@ -36,7 +36,9 @@ use lifeos_application::calendar_supervisor::CalendarSupervisorService;
 use lifeos_application::connectors::calendar::CalendarService;
 use lifeos_application::connectors::ConnectorService;
 use lifeos_application::finance::service::FinanceService;
-use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
+use lifeos_application::health_habits::{
+    HabitService, HealthHabitsService, ReadinessService, RegimenService,
+};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::knowledge::KnowledgeService;
 use lifeos_application::mcp_hub::McpHubService;
@@ -62,6 +64,7 @@ pub struct AppState {
     finance: Option<Arc<FinanceService>>,
     health_habits: Option<Arc<HealthHabitsService>>,
     habits: Option<Arc<HabitService>>,
+    readiness: Option<Arc<ReadinessService>>,
     regimens: Option<Arc<RegimenService>>,
     identity: Option<Arc<IdentityService>>,
     knowledge: Option<Arc<KnowledgeService>>,
@@ -89,6 +92,7 @@ impl AppState {
             finance: None,
             health_habits: None,
             habits: None,
+            readiness: None,
             regimens: None,
             identity: None,
             knowledge: None,
@@ -164,6 +168,13 @@ impl AppState {
     #[must_use]
     pub fn with_habits(mut self, habits: Arc<HabitService>) -> Self {
         self.habits = Some(habits);
+        self
+    }
+
+    /// Attaches the Daily Energy Readiness service (T-API-03).
+    #[must_use]
+    pub fn with_readiness(mut self, readiness: Arc<ReadinessService>) -> Self {
+        self.readiness = Some(readiness);
         self
     }
 
@@ -287,6 +298,12 @@ impl AppState {
     #[must_use]
     pub fn habits(&self) -> Option<&HabitService> {
         self.habits.as_deref()
+    }
+
+    /// Returns the Daily Energy Readiness service when configured.
+    #[must_use]
+    pub fn readiness(&self) -> Option<&ReadinessService> {
+        self.readiness.as_deref()
     }
 
     /// Returns the medication/supplement/lab protocol service when configured.

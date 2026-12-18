@@ -843,3 +843,363 @@ async fn prayer_auto_pause_fires_server_side_at_adhan_without_client() {
     .unwrap();
     assert_eq!(resumed, 1);
 }
+
+#[tokio::test]
+async fn bypass_drift_events_and_settings_are_idempotent_and_tenant_scoped() {
+    let h = fixture().await;
+    let token = register(&h.app, "shield-events@example.com").await;
+    let foreign_token = register(&h.app, "shield-events-other@example.com").await;
+
+    // Lock today's Highlight with a scheduled window, then start a Laser session.
+    let start_at = Utc::now() + ChronoDuration::hours(1);
+    let end_at = Utc::now() + ChronoDuration::hours(2);
+    let (status, locked) = send(
+        &h.app,
+        post(
+            "/api/v1/highlights/today",
+            &token,
+            "hl-shield",
+            json!({
+                "title": "Deep work block",
+                "category": "satisfaction",
+                "scheduled_start": start_at.to_rfc3339(),
+                "scheduled_end": end_at.to_rfc3339()
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "lock: {locked}");
+    let (status, started) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/start",
+            &token,
+            "laser-shield-start",
+            json!({"mode": "deep_lock"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "start: {started}");
+    let session_id = started["session"]["id"].as_str().unwrap().to_owned();
+
+    // First bypass event persists and links the active Laser session.
+    let bypass_one = json!({
+        "client_event_id": "bypass-evt-1",
+        "channel": "banner",
+        "domain": "twitter.com",
+        "statement": "opened feed",
+        "emergency_reason": null,
+        "occurred_at": "2026-12-16T10:00:00Z"
+    });
+    let (status, first) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/bypass-events",
+            &token,
+            "bypass-key-1",
+            bypass_one.clone(),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "bypass create: {first}");
+    assert_eq!(first["persisted"], true);
+    assert_eq!(first["event"]["channel"], "banner");
+    assert_eq!(first["event"]["domain"], "twitter.com");
+    assert_eq!(first["event"]["session_id"], session_id);
+    let first_id = first["event"]["id"].clone();
+
+    // Replaying the same client_event_id is a 200 with the stored row.
+    let (status, replay) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/bypass-events",
+            &token,
+            "bypass-key-1",
+            bypass_one,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "bypass replay: {replay}");
+    assert_eq!(replay["persisted"], false);
+    assert_eq!(replay["event"]["id"], first_id);
+
+    // A second event on another channel/domain.
+    let (status, second) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/bypass-events",
+            &token,
+            "bypass-key-2",
+            json!({
+                "client_event_id": "bypass-evt-2",
+                "channel": "lock_screen",
+                "domain": "news.ycombinator.com",
+                "occurred_at": "2026-12-16T11:00:00Z"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "second bypass: {second}");
+    assert_eq!(second["event"]["session_id"], session_id);
+
+    // Missing identifiers and malformed ranges are rejected.
+    let (status, bad) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/bypass-events",
+            &token,
+            "bypass-key-bad",
+            json!({"client_event_id": "", "channel": "banner"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "empty event id: {bad}");
+    let (status, bad) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/bypass-events",
+            &token,
+            "bypass-key-bad-2",
+            json!({"client_event_id": "bypass-evt-x", "channel": "  "}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "empty channel: {bad}");
+
+    // The list is newest-first, tenanted, and range-bounded.
+    let range = "from=2026-12-16T00:00:00Z&to=2026-12-17T00:00:00Z";
+    let (status, listed) = send(
+        &h.app,
+        get(&format!("/api/v1/laser/bypass-events?{range}"), &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "list: {listed}");
+    let events = listed["events"].as_array().unwrap();
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0]["client_event_id"], "bypass-evt-2");
+    assert_eq!(events[1]["client_event_id"], "bypass-evt-1");
+    let (status, foreign_list) = send(
+        &h.app,
+        get(
+            &format!("/api/v1/laser/bypass-events?{range}"),
+            &foreign_token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(foreign_list["events"].as_array().unwrap().is_empty());
+
+    // The summary aggregates counts by channel and domain.
+    let (status, summary) = send(
+        &h.app,
+        get(
+            &format!("/api/v1/laser/bypass-events/summary?{range}"),
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "summary: {summary}");
+    assert_eq!(summary["total"], 2);
+    assert_eq!(summary["by_channel"]["banner"], 1);
+    assert_eq!(summary["by_channel"]["lock_screen"], 1);
+    assert_eq!(summary["by_domain"]["twitter.com"], 1);
+    assert_eq!(summary["by_domain"]["news.ycombinator.com"], 1);
+    let (status, bad_range) = send(
+        &h.app,
+        get(
+            "/api/v1/laser/bypass-events/summary?from=2026-12-17T00:00:00Z&to=2026-12-16T00:00:00Z",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "inverted: {bad_range}");
+    let (status, bad_instant) = send(
+        &h.app,
+        get("/api/v1/laser/bypass-events?from=yesterday", &token),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "bad instant: {bad_instant}"
+    );
+
+    // Drift events are idempotent on client_event_id and validated.
+    let drift_one = json!({
+        "client_event_id": "drift-evt-1",
+        "event_type": "ack",
+        "domain": "twitter.com",
+        "drift_minutes": 4.5,
+        "occurred_at": "2026-12-16T10:05:00Z"
+    });
+    let (status, drift) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/drift-events",
+            &token,
+            "drift-key-1",
+            drift_one.clone(),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "drift create: {drift}");
+    assert_eq!(drift["persisted"], true);
+    assert_eq!(drift["event"]["event_type"], "ack");
+    assert_eq!(drift["event"]["drift_minutes"], 4.5);
+    let drift_id = drift["event"]["id"].clone();
+    let (status, drift_replay) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/drift-events",
+            &token,
+            "drift-key-1",
+            drift_one,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "drift replay: {drift_replay}");
+    assert_eq!(drift_replay["persisted"], false);
+    assert_eq!(drift_replay["event"]["id"], drift_id);
+    let (status, bad_drift) = send(
+        &h.app,
+        post(
+            "/api/v1/laser/drift-events",
+            &token,
+            "drift-key-bad",
+            json!({"client_event_id": "drift-evt-2", "event_type": "explode"}),
+        ),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "bad drift type: {bad_drift}"
+    );
+
+    // Drift settings default, validate, persist, and stay per-user.
+    let (status, defaults) = send(&h.app, get("/api/v1/laser/settings/drift", &token)).await;
+    assert_eq!(status, StatusCode::OK, "defaults: {defaults}");
+    assert_eq!(defaults["enabled"], true);
+    assert_eq!(defaults["sensitivity"], "medium");
+    assert_eq!(defaults["grace_minutes"], 5);
+    assert!(defaults["updated_at"].is_string());
+    let (status, updated) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/drift",
+            &token,
+            json!({"enabled": false, "sensitivity": "HIGH", "grace_minutes": 15}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "put drift settings: {updated}");
+    assert_eq!(updated["enabled"], false);
+    assert_eq!(updated["sensitivity"], "high");
+    assert_eq!(updated["grace_minutes"], 15);
+    let (status, stored) = send(&h.app, get("/api/v1/laser/settings/drift", &token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(stored["enabled"], false);
+    assert_eq!(stored["sensitivity"], "high");
+    assert_eq!(stored["grace_minutes"], 15);
+    let (status, foreign_settings) =
+        send(&h.app, get("/api/v1/laser/settings/drift", &foreign_token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(foreign_settings["enabled"], true);
+    assert_eq!(foreign_settings["sensitivity"], "medium");
+    let (status, bad_sensitivity) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/drift",
+            &token,
+            json!({"enabled": true, "sensitivity": "extreme", "grace_minutes": 5}),
+        ),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "bad sensitivity: {bad_sensitivity}"
+    );
+    let (status, bad_grace) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/drift",
+            &token,
+            json!({"enabled": true, "sensitivity": "low", "grace_minutes": 121}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "bad grace: {bad_grace}");
+
+    // The drift context now carries the rich fields.
+    let (status, context) = send(&h.app, get("/api/v1/laser/drift-context", &token)).await;
+    assert_eq!(status, StatusCode::OK, "context: {context}");
+    assert_eq!(context["highlight_title"], "Deep work block");
+    assert_eq!(context["highlight_incomplete"], true);
+    assert!(
+        context["highlight_scheduled_end"].is_string(),
+        "scheduled_end must be present: {context}"
+    );
+    assert_eq!(context["laser_active"], true);
+    assert_eq!(context["mode"], "deep_lock");
+    assert!(context["drift_minutes"].is_i64());
+    assert!(context["sanitized_domain"].is_null());
+    assert!(context["generated_at"].is_string());
+    let (status, foreign_context) =
+        send(&h.app, get("/api/v1/laser/drift-context", &foreign_token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(foreign_context["laser_active"], false);
+    assert!(foreign_context["mode"].is_null());
+}
+
+#[tokio::test]
+async fn prayer_location_requires_consent_when_prayer_settings_forbid_it() {
+    let h = fixture().await;
+    let token = register(&h.app, "consent@example.com").await;
+    let user_id: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind("consent@example.com")
+        .fetch_one(&h.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO prayer_settings (user_id, location_consent) VALUES ($1, FALSE)")
+        .bind(user_id)
+        .execute(&h.pool)
+        .await
+        .unwrap();
+    let (status, blocked) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/prayer-auto-pause/location",
+            &token,
+            json!({"latitude": 30.0444, "longitude": 31.2357, "utc_offset_seconds": 7200}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "consent gate: {blocked}");
+    assert_eq!(blocked["code"], "location_consent_required");
+    // No coordinates were stored while consent is false.
+    let stored: (Option<f64>, Option<f64>) =
+        sqlx::query_as("SELECT latitude, longitude FROM prayer_settings WHERE user_id = $1")
+            .bind(user_id)
+            .fetch_one(&h.pool)
+            .await
+            .unwrap();
+    assert!(stored.0.is_none() && stored.1.is_none());
+
+    sqlx::query("UPDATE prayer_settings SET location_consent = TRUE WHERE user_id = $1")
+        .bind(user_id)
+        .execute(&h.pool)
+        .await
+        .unwrap();
+    let (status, allowed) = send(
+        &h.app,
+        put(
+            "/api/v1/laser/settings/prayer-auto-pause/location",
+            &token,
+            json!({"latitude": 30.0444, "longitude": 31.2357, "utc_offset_seconds": 7200}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "consented: {allowed}");
+    assert_eq!(allowed["stored"], true);
+}

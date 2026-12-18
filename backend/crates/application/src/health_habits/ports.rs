@@ -40,6 +40,30 @@ pub struct InsertOutcome {
     pub duplicates: u64,
 }
 
+/// One generated wearable ingest token metadata (never the secret itself).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IngestTokenRecord {
+    /// Token primary key.
+    pub id: Uuid,
+    /// Non-secret prefix shown in the UI.
+    pub token_prefix: String,
+    /// Optional device / service label.
+    pub label: Option<String>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last used instant.
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+/// One local-day point of an aggregated biometric series.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BiometricSeriesPoint {
+    /// Local calendar day in the user's timezone.
+    pub date: NaiveDate,
+    /// Aggregated value for the day.
+    pub value: f64,
+}
+
 /// Input for one `health_conditions` row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewHealthCondition {
@@ -80,6 +104,77 @@ pub trait BiometricSampleRepository: Send + Sync {
         user_id: Uuid,
         samples: &[NewBiometricSample],
     ) -> Result<InsertOutcome, HealthError>;
+
+    /// Returns the user's IANA timezone (falls back to `UTC`).
+    async fn user_timezone(&self, _user_id: Uuid) -> Result<String, HealthError> {
+        Ok("UTC".to_owned())
+    }
+
+    /// Reads the stored health reminders JSON document.
+    async fn get_reminders(&self, _user_id: Uuid) -> Result<Option<String>, HealthError> {
+        Err(HealthError::Store(
+            "reminders repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Persists the health reminders JSON document.
+    async fn put_reminders(&self, _user_id: Uuid, _config: &str) -> Result<(), HealthError> {
+        Err(HealthError::Store(
+            "reminders repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Creates one wearable ingest token (hash only).
+    async fn create_ingest_token(
+        &self,
+        _user_id: Uuid,
+        _token_hash: &str,
+        _token_prefix: &str,
+        _label: Option<&str>,
+    ) -> Result<IngestTokenRecord, HealthError> {
+        Err(HealthError::Store(
+            "ingest token repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Revokes all active ingest tokens for this user.
+    async fn revoke_ingest_tokens(&self, _user_id: Uuid) -> Result<u64, HealthError> {
+        Err(HealthError::Store(
+            "ingest token repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Returns the newest active ingest token metadata, if any.
+    async fn active_ingest_token(
+        &self,
+        _user_id: Uuid,
+    ) -> Result<Option<IngestTokenRecord>, HealthError> {
+        Err(HealthError::Store(
+            "ingest token repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Latest sample instant and row count for the wearables status view.
+    async fn biometric_stats(
+        &self,
+        _user_id: Uuid,
+    ) -> Result<(Option<DateTime<Utc>>, i64), HealthError> {
+        Ok((None, 0))
+    }
+
+    /// Local-day aggregated series for `sleep`, `hrv` or `rhr`.
+    async fn biometric_series(
+        &self,
+        _user_id: Uuid,
+        _metric: &str,
+        _from: NaiveDate,
+        _to: NaiveDate,
+        _timezone: &str,
+    ) -> Result<Vec<BiometricSeriesPoint>, HealthError> {
+        Err(HealthError::Store(
+            "biometric series repository is not configured".to_owned(),
+        ))
+    }
 }
 
 /// Persists the medical-conditions graph.
@@ -127,7 +222,7 @@ pub struct RegimenMiss {
 }
 
 /// Input row persisted into `daily_readiness`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NewDailyReadiness {
     /// Calendar date the score applies to.
     pub date: NaiveDate,
@@ -139,10 +234,14 @@ pub struct NewDailyReadiness {
     pub subjective_score: i16,
     /// Serialised breakdown JSONB document.
     pub breakdown: String,
+    /// Optional manual sleep hours reported with the slider.
+    pub sleep_hours: Option<f64>,
+    /// Instant the readiness score was computed.
+    pub computed_at: DateTime<Utc>,
 }
 
 /// A `daily_readiness` row read back from storage.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StoredDailyReadiness {
     /// Calendar date the score applies to.
     pub date: NaiveDate,
@@ -154,6 +253,10 @@ pub struct StoredDailyReadiness {
     pub subjective_score: Option<i16>,
     /// Stored breakdown JSONB, as text.
     pub breakdown: Option<String>,
+    /// Optional manual sleep hours captured with the slider.
+    pub sleep_hours: Option<f64>,
+    /// Instant the score was last computed.
+    pub computed_at: DateTime<Utc>,
 }
 
 /// Loads the rolling biometric window the readiness engine scores.
@@ -165,6 +268,11 @@ pub trait ReadinessWindowPort: Send + Sync {
         user_id: Uuid,
         as_of: NaiveDate,
     ) -> Result<ReadinessWindow, HealthError>;
+
+    /// Returns the user's IANA timezone (falls back to `UTC`).
+    async fn user_timezone(&self, _user_id: Uuid) -> Result<String, HealthError> {
+        Ok("UTC".to_owned())
+    }
 }
 
 /// Reads `prescription_critical` regimen misses for the readiness engine.
@@ -237,6 +345,36 @@ pub struct StoredHabit {
     pub created_on: NaiveDate,
     /// Day-two missed-streak date already notified (durable dedupe marker).
     pub missed_streak_notified_on: Option<NaiveDate>,
+    /// Archive instant; `None` while the habit is active.
+    pub archived_at: Option<DateTime<Utc>>,
+}
+
+/// Partial habit update (`PATCH` semantics).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UpdateHabit {
+    /// New title.
+    pub title: Option<String>,
+    /// New anchor event.
+    pub anchor_event: Option<String>,
+    /// New micro-action.
+    pub seed_action: Option<String>,
+    /// New target action.
+    pub target_action: Option<String>,
+    /// New optional category (`Some(None)` clears).
+    pub primary_category_id: Option<Option<Uuid>>,
+    /// Archive / unarchive flag.
+    pub archived: Option<bool>,
+}
+
+/// One day's latest log state for a habit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabitDayLog {
+    /// Habit the log belongs to.
+    pub habit_id: Uuid,
+    /// Logged status for the day.
+    pub status: HabitLogStatus,
+    /// Last write instant.
+    pub logged_at: DateTime<Utc>,
 }
 
 /// Input for one `habit_logs` row.
@@ -392,6 +530,47 @@ pub trait HabitRepository: Send + Sync {
         stage: HabitStage,
         momentum_score: Decimal,
     ) -> Result<(), HealthError>;
+
+    /// Returns the user's IANA timezone (falls back to `UTC`).
+    async fn user_timezone(&self, _user_id: Uuid) -> Result<String, HealthError> {
+        Ok("UTC".to_owned())
+    }
+
+    /// Lists every habit including archived rows.
+    async fn list_with_archived(&self, user_id: Uuid) -> Result<Vec<StoredHabit>, HealthError> {
+        self.list(user_id).await
+    }
+
+    /// Applies a partial update; `None` when the habit is not owned.
+    async fn update_habit(
+        &self,
+        _user_id: Uuid,
+        _habit_id: Uuid,
+        _changes: &UpdateHabit,
+    ) -> Result<Option<StoredHabit>, HealthError> {
+        Err(HealthError::Store(
+            "habit update repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Archives or restores one habit; `None` when not owned.
+    async fn set_archived(
+        &self,
+        _user_id: Uuid,
+        _habit_id: Uuid,
+        _archived: bool,
+    ) -> Result<Option<StoredHabit>, HealthError> {
+        Err(HealthError::Store(
+            "habit archive repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Deletes one habit (and its logs via cascade); `false` when not owned.
+    async fn delete_habit(&self, _user_id: Uuid, _habit_id: Uuid) -> Result<bool, HealthError> {
+        Err(HealthError::Store(
+            "habit delete repository is not configured".to_owned(),
+        ))
+    }
 }
 
 /// Persists and reads `habit_logs`, always tenanted by `user_id`.
@@ -414,6 +593,28 @@ pub trait HabitLogRepository: Send + Sync {
         habit_ids: &[Uuid],
         from: NaiveDate,
     ) -> Result<Vec<(Uuid, NaiveDate, HabitLogStatus)>, HealthError>;
+
+    /// Deletes the log for `(habit, date)`; `false` when none existed.
+    async fn delete_for_date(
+        &self,
+        _user_id: Uuid,
+        _habit_id: Uuid,
+        _date: NaiveDate,
+    ) -> Result<bool, HealthError> {
+        Err(HealthError::Store(
+            "habit log delete repository is not configured".to_owned(),
+        ))
+    }
+
+    /// Latest stored log per habit for one local calendar day.
+    async fn day_logs(
+        &self,
+        _user_id: Uuid,
+        _habit_ids: &[Uuid],
+        _date: NaiveDate,
+    ) -> Result<Vec<HabitDayLog>, HealthError> {
+        Ok(Vec::new())
+    }
 }
 
 /// Input for one `health_regimens` row (TASK-304A, Doc 03 §3.4).

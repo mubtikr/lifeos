@@ -13,6 +13,9 @@ pub enum SpiritualError {
     /// Stored care notes failed AES-256-GCM authentication / decoding.
     #[error("relationship care notes could not be decrypted")]
     NotesCorrupt,
+    /// A backing service needed for this feature is not configured.
+    #[error("unavailable: {0}")]
+    Unavailable(&'static str),
     /// Persistence failure; the driver text is logged, never returned.
     #[error("spiritual relations persistence failure: {0}")]
     Store(String),

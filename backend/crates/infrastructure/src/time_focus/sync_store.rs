@@ -7,7 +7,9 @@
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::time_focus::ports::{
-    DriftContext, DuePrayerPause, LaserSyncStore, PrayerPauseCandidate,
+    BypassEventOutcome, BypassEventRecord, DriftContext, DriftEventOutcome, DriftEventRecord,
+    DriftSettings, DuePrayerPause, LaserSyncStore, NewBypassEvent, NewDriftEvent,
+    PrayerPauseCandidate,
 };
 use lifeos_application::time_focus::TimeFocusError;
 use lifeos_domain::time_focus::HighlightStatus;
@@ -21,6 +23,82 @@ struct DuePrayerRow {
     id: Uuid,
     highlight_id: Option<Uuid>,
     mode: String,
+}
+
+#[derive(sqlx::FromRow)]
+struct DriftSettingsRow {
+    enabled: bool,
+    sensitivity: String,
+    grace_minutes: i32,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<DriftSettingsRow> for DriftSettings {
+    fn from(row: DriftSettingsRow) -> Self {
+        Self {
+            enabled: row.enabled,
+            sensitivity: row.sensitivity,
+            grace_minutes: row.grace_minutes,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct BypassEventRow {
+    id: Uuid,
+    session_id: Option<Uuid>,
+    client_event_id: String,
+    channel: String,
+    domain: Option<String>,
+    statement: Option<String>,
+    emergency_reason: Option<String>,
+    occurred_at: DateTime<Utc>,
+    created_at: DateTime<Utc>,
+}
+
+impl From<BypassEventRow> for BypassEventRecord {
+    fn from(row: BypassEventRow) -> Self {
+        Self {
+            id: row.id,
+            session_id: row.session_id,
+            client_event_id: row.client_event_id,
+            channel: row.channel,
+            domain: row.domain,
+            statement: row.statement,
+            emergency_reason: row.emergency_reason,
+            occurred_at: row.occurred_at,
+            created_at: row.created_at,
+        }
+    }
+}
+
+const BYPASS_EVENT_COLUMNS: &str = "id, session_id, client_event_id, channel, domain, \
+                                     statement, emergency_reason, occurred_at, created_at";
+
+#[derive(sqlx::FromRow)]
+struct DriftEventRow {
+    id: Uuid,
+    client_event_id: String,
+    event_type: String,
+    domain: Option<String>,
+    drift_minutes: Option<f64>,
+    occurred_at: DateTime<Utc>,
+    created_at: DateTime<Utc>,
+}
+
+impl From<DriftEventRow> for DriftEventRecord {
+    fn from(row: DriftEventRow) -> Self {
+        Self {
+            id: row.id,
+            client_event_id: row.client_event_id,
+            event_type: row.event_type,
+            domain: row.domain,
+            drift_minutes: row.drift_minutes,
+            occurred_at: row.occurred_at,
+            created_at: row.created_at,
+        }
+    }
 }
 
 #[derive(sqlx::FromRow)]
@@ -90,8 +168,8 @@ impl LaserSyncStore for PgTimeFocusStore {
         user_id: Uuid,
         today: NaiveDate,
     ) -> Result<DriftContext, TimeFocusError> {
-        let highlight: Option<(String, String)> = sqlx::query_as(
-            "SELECT title, status FROM daily_highlights \
+        let highlight: Option<(String, String, Option<DateTime<Utc>>)> = sqlx::query_as(
+            "SELECT title, status, scheduled_end FROM daily_highlights \
              WHERE user_id = $1::uuid AND date = $2 LIMIT 1",
         )
         .bind(user_id)
@@ -108,17 +186,53 @@ impl LaserSyncStore for PgTimeFocusStore {
         .await
         .map_err(TimeFocusError::store)?
         .flatten();
-        let (highlight_title, highlight_incomplete) = match highlight {
-            Some((title, status)) => {
+        let (highlight_title, highlight_incomplete, highlight_scheduled_end) = match highlight {
+            Some((title, status, scheduled_end)) => {
                 let incomplete = HighlightStatus::parse(&status) == Some(HighlightStatus::Locked);
-                (Some(title), incomplete)
+                (Some(title), incomplete, scheduled_end)
             }
-            None => (None, false),
+            None => (None, false, None),
         };
+        let drift_secs: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(a.duration_sec), 0)::bigint FROM activity_sessions a \
+             JOIN users u ON u.id = a.user_id \
+             WHERE a.user_id = $1::uuid AND a.focus_class = 'drift' \
+               AND (a.started_at AT TIME ZONE u.timezone)::date = $2::date",
+        )
+        .bind(user_id)
+        .bind(today)
+        .fetch_one(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        let sanitized_domain: Option<String> = sqlx::query_scalar(
+            "SELECT sanitized_domain FROM activity_sessions \
+             WHERE user_id = $1::uuid AND sanitized_domain IS NOT NULL \
+               AND sanitized_domain <> '' \
+             ORDER BY started_at DESC LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        let active_laser_mode: Option<String> = sqlx::query_scalar(
+            "SELECT mode FROM laser_sessions \
+             WHERE user_id = $1::uuid AND ended_at IS NULL \
+             ORDER BY started_at DESC LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
         Ok(DriftContext {
             highlight_title,
             highlight_incomplete,
+            highlight_scheduled_end,
             anti_vision_excerpt: narrative.as_deref().and_then(excerpt),
+            drift_minutes: drift_secs / 60,
+            sanitized_domain,
+            laser_active: active_laser_mode.is_some(),
+            mode: active_laser_mode,
+            generated_at: Utc::now(),
         })
     }
 
@@ -218,6 +332,199 @@ impl LaserSyncStore for PgTimeFocusStore {
         Ok(())
     }
 
+    async fn prayer_location_consent(&self, user_id: Uuid) -> Result<Option<bool>, TimeFocusError> {
+        sqlx::query_scalar("SELECT location_consent FROM prayer_settings WHERE user_id = $1::uuid")
+            .bind(user_id)
+            .fetch_optional(self.pool())
+            .await
+            .map_err(TimeFocusError::store)
+    }
+
+    async fn drift_settings(&self, user_id: Uuid) -> Result<DriftSettings, TimeFocusError> {
+        if let Some(row) = sqlx::query_as::<_, DriftSettingsRow>(
+            "SELECT enabled, sensitivity, grace_minutes, updated_at \
+             FROM laser_drift_settings WHERE user_id = $1::uuid",
+        )
+        .bind(user_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?
+        {
+            return Ok(row.into());
+        }
+        sqlx::query(
+            "INSERT INTO laser_drift_settings (user_id) VALUES ($1::uuid) \
+             ON CONFLICT (user_id) DO NOTHING",
+        )
+        .bind(user_id)
+        .execute(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        let row = sqlx::query_as::<_, DriftSettingsRow>(
+            "SELECT enabled, sensitivity, grace_minutes, updated_at \
+             FROM laser_drift_settings WHERE user_id = $1::uuid",
+        )
+        .bind(user_id)
+        .fetch_one(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        Ok(row.into())
+    }
+
+    async fn set_drift_settings(
+        &self,
+        user_id: Uuid,
+        enabled: bool,
+        sensitivity: &str,
+        grace_minutes: i32,
+    ) -> Result<DriftSettings, TimeFocusError> {
+        let row = sqlx::query_as::<_, DriftSettingsRow>(
+            "INSERT INTO laser_drift_settings \
+                 (user_id, enabled, sensitivity, grace_minutes, updated_at) \
+             VALUES ($1::uuid, $2, $3, $4, NOW()) \
+             ON CONFLICT (user_id) DO UPDATE SET \
+                 enabled = EXCLUDED.enabled, \
+                 sensitivity = EXCLUDED.sensitivity, \
+                 grace_minutes = EXCLUDED.grace_minutes, \
+                 updated_at = NOW() \
+             RETURNING enabled, sensitivity, grace_minutes, updated_at",
+        )
+        .bind(user_id)
+        .bind(enabled)
+        .bind(sensitivity)
+        .bind(grace_minutes)
+        .fetch_one(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        Ok(row.into())
+    }
+
+    async fn record_bypass_event(
+        &self,
+        user_id: Uuid,
+        new: &NewBypassEvent,
+    ) -> Result<BypassEventOutcome, TimeFocusError> {
+        if let Some(existing) =
+            find_bypass_event(self.pool(), user_id, &new.client_event_id).await?
+        {
+            return Ok(BypassEventOutcome {
+                event: existing,
+                persisted: false,
+            });
+        }
+        let session_id: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM laser_sessions \
+             WHERE user_id = $1::uuid AND ended_at IS NULL \
+             ORDER BY started_at DESC LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        let id = Uuid::new_v4();
+        let sql = format!(
+            "INSERT INTO laser_bypass_events \
+                 (id, user_id, session_id, client_event_id, channel, domain, \
+                  statement, emergency_reason, occurred_at, created_at) \
+             VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, NOW()) \
+             ON CONFLICT (user_id, client_event_id) DO NOTHING \
+             RETURNING {BYPASS_EVENT_COLUMNS}"
+        );
+        let inserted = sqlx::query_as::<_, BypassEventRow>(sqlx::AssertSqlSafe(sql))
+            .bind(id)
+            .bind(user_id)
+            .bind(session_id)
+            .bind(&new.client_event_id)
+            .bind(&new.channel)
+            .bind(new.domain.as_deref())
+            .bind(new.statement.as_deref())
+            .bind(new.emergency_reason.as_deref())
+            .bind(new.occurred_at)
+            .fetch_optional(self.pool())
+            .await
+            .map_err(TimeFocusError::store)?;
+        if let Some(row) = inserted {
+            return Ok(BypassEventOutcome {
+                event: row.into(),
+                persisted: true,
+            });
+        }
+        let existing = find_bypass_event(self.pool(), user_id, &new.client_event_id)
+            .await?
+            .ok_or_else(|| TimeFocusError::store("bypass event vanished after conflict"))?;
+        Ok(BypassEventOutcome {
+            event: existing,
+            persisted: false,
+        })
+    }
+
+    async fn list_bypass_events(
+        &self,
+        user_id: Uuid,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<BypassEventRecord>, TimeFocusError> {
+        let sql = format!(
+            "SELECT {BYPASS_EVENT_COLUMNS} FROM laser_bypass_events \
+             WHERE user_id = $1::uuid AND occurred_at >= $2 AND occurred_at <= $3 \
+             ORDER BY occurred_at DESC, created_at DESC"
+        );
+        let rows = sqlx::query_as::<_, BypassEventRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(from)
+            .bind(to)
+            .fetch_all(self.pool())
+            .await
+            .map_err(TimeFocusError::store)?;
+        Ok(rows.into_iter().map(BypassEventRecord::from).collect())
+    }
+
+    async fn record_drift_event(
+        &self,
+        user_id: Uuid,
+        new: &NewDriftEvent,
+    ) -> Result<DriftEventOutcome, TimeFocusError> {
+        if let Some(existing) = find_drift_event(self.pool(), user_id, &new.client_event_id).await?
+        {
+            return Ok(DriftEventOutcome {
+                event: existing,
+                persisted: false,
+            });
+        }
+        let inserted = sqlx::query_as::<_, DriftEventRow>(
+            "INSERT INTO laser_drift_events \
+                 (id, user_id, client_event_id, event_type, domain, drift_minutes, \
+                  occurred_at, created_at) \
+             VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, NOW()) \
+             ON CONFLICT (user_id, client_event_id) DO NOTHING \
+             RETURNING id, client_event_id, event_type, domain, drift_minutes, \
+                       occurred_at, created_at",
+        )
+        .bind(Uuid::new_v4())
+        .bind(user_id)
+        .bind(&new.client_event_id)
+        .bind(&new.event_type)
+        .bind(new.domain.as_deref())
+        .bind(new.drift_minutes)
+        .bind(new.occurred_at)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        if let Some(row) = inserted {
+            return Ok(DriftEventOutcome {
+                event: row.into(),
+                persisted: true,
+            });
+        }
+        let existing = find_drift_event(self.pool(), user_id, &new.client_event_id)
+            .await?
+            .ok_or_else(|| TimeFocusError::store("drift event vanished after conflict"))?;
+        Ok(DriftEventOutcome {
+            event: existing,
+            persisted: false,
+        })
+    }
+
     async fn prayer_pause_candidates(&self) -> Result<Vec<PrayerPauseCandidate>, TimeFocusError> {
         let rows = sqlx::query_as::<_, PrayerPauseCandidateRow>(
             "SELECT s.user_id, r.latitude, r.longitude, r.utc_offset_seconds, \
@@ -253,6 +560,42 @@ impl LaserSyncStore for PgTimeFocusStore {
             })
             .collect())
     }
+}
+
+async fn find_bypass_event(
+    pool: &sqlx::PgPool,
+    user_id: Uuid,
+    client_event_id: &str,
+) -> Result<Option<BypassEventRecord>, TimeFocusError> {
+    let sql = format!(
+        "SELECT {BYPASS_EVENT_COLUMNS} FROM laser_bypass_events \
+         WHERE user_id = $1::uuid AND client_event_id = $2"
+    );
+    let row = sqlx::query_as::<_, BypassEventRow>(sqlx::AssertSqlSafe(sql))
+        .bind(user_id)
+        .bind(client_event_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(TimeFocusError::store)?;
+    Ok(row.map(BypassEventRecord::from))
+}
+
+async fn find_drift_event(
+    pool: &sqlx::PgPool,
+    user_id: Uuid,
+    client_event_id: &str,
+) -> Result<Option<DriftEventRecord>, TimeFocusError> {
+    let row = sqlx::query_as::<_, DriftEventRow>(
+        "SELECT id, client_event_id, event_type, domain, drift_minutes, \
+                occurred_at, created_at \
+         FROM laser_drift_events WHERE user_id = $1::uuid AND client_event_id = $2",
+    )
+    .bind(user_id)
+    .bind(client_event_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(TimeFocusError::store)?;
+    Ok(row.map(DriftEventRecord::from))
 }
 
 /// Collapses whitespace and truncates to the banner excerpt budget.

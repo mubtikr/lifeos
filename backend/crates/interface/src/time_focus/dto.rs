@@ -2,12 +2,15 @@
 //! `/api/v1/memory-anchors*` (TASK-103A).
 
 use chrono::{DateTime, NaiveDate, Utc};
+use std::collections::BTreeMap;
+
 use lifeos_application::time_focus::ports::{
-    HighlightRecord, LaserSessionRecord, MemoryAnchorRecord,
+    BypassEventRecord, DriftEventRecord, DriftSettings, HighlightRecord, LaserSessionRecord,
+    MemoryAnchorRecord, SignedDownload,
 };
 use lifeos_application::time_focus::service::{
     Filmstrip, FilmstripSlot, LockHighlightCommand, PhotoUpload, PhotoUploadCommand,
-    UpdateHighlightCommand, UpsertAnchorCommand,
+    UpdateAnchorCommand, UpdateHighlightCommand, UpsertAnchorCommand,
 };
 use lifeos_application::time_focus::{SummaryView, TimeFocusError};
 use lifeos_domain::time_focus::{
@@ -508,8 +511,20 @@ pub struct DriftContextDto {
     pub highlight_title: Option<String>,
     /// True only while today's Highlight is locked and incomplete.
     pub highlight_incomplete: bool,
+    /// Today's Highlight scheduled end, when one is set (RFC 3339).
+    pub highlight_scheduled_end: Option<String>,
     /// Sanitized excerpt (≤280 chars) of the Anti-Vision narrative.
     pub anti_vision_excerpt: Option<String>,
+    /// Today's accumulated drift minutes (drift-classified telemetry).
+    pub drift_minutes: i64,
+    /// Most recent sanitized destination domain, when any.
+    pub sanitized_domain: Option<String>,
+    /// True while a Laser session is currently active.
+    pub laser_active: bool,
+    /// Active Laser session mode (`standard|deep_lock|research`), when active.
+    pub mode: Option<String>,
+    /// Instant this context was generated (RFC 3339).
+    pub generated_at: String,
 }
 
 impl From<lifeos_application::time_focus::DriftContext> for DriftContextDto {
@@ -517,7 +532,283 @@ impl From<lifeos_application::time_focus::DriftContext> for DriftContextDto {
         Self {
             highlight_title: context.highlight_title,
             highlight_incomplete: context.highlight_incomplete,
+            highlight_scheduled_end: context
+                .highlight_scheduled_end
+                .map(|value| value.to_rfc3339()),
             anti_vision_excerpt: context.anti_vision_excerpt,
+            drift_minutes: context.drift_minutes,
+            sanitized_domain: context.sanitized_domain,
+            laser_active: context.laser_active,
+            mode: context.mode,
+            generated_at: context.generated_at.to_rfc3339(),
         }
     }
+}
+
+// ---------------------------------------------- highlights/anchors (T-API-04)
+
+/// `GET /api/v1/highlights/today?date=` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct HighlightDayResponse {
+    /// The resolved calendar day.
+    pub date: NaiveDate,
+    /// The day's Highlight, when locked.
+    pub highlight: Option<HighlightDto>,
+}
+
+/// `GET /api/v1/highlights/range?from&to` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct HighlightRangeResponse {
+    /// First day of the range.
+    pub from: NaiveDate,
+    /// Last day of the range (inclusive).
+    pub to: NaiveDate,
+    /// Highlights ordered by date.
+    pub highlights: Vec<HighlightDto>,
+}
+
+/// `GET /api/v1/memory-anchors/today?date=` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AnchorDayResponse {
+    /// The resolved calendar day.
+    pub date: NaiveDate,
+    /// That day's Memory Anchor, when saved.
+    pub anchor: Option<MemoryAnchorDto>,
+}
+
+/// `PATCH /api/v1/memory-anchors/{anchor_id}` body (full content replace).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateAnchorRequest {
+    /// The single distinguishing sentence.
+    pub sentence: String,
+    /// Object-storage key of the day's photo.
+    pub photo_r2_key: Option<String>,
+    /// Energy Level, 1–5.
+    pub energy_rating: Option<i16>,
+    /// Focus Integrity, 1–5.
+    pub focus_rating: Option<i16>,
+}
+
+impl UpdateAnchorRequest {
+    /// Converts the wire body into the use-case command.
+    #[must_use]
+    pub fn into_command(self) -> UpdateAnchorCommand {
+        UpdateAnchorCommand {
+            sentence: self.sentence,
+            photo_r2_key: self.photo_r2_key,
+            energy_rating: self.energy_rating,
+            focus_rating: self.focus_rating,
+        }
+    }
+}
+
+/// `GET /api/v1/memory-anchors/{anchor_id}/photo` response: short-lived
+/// signed `GET` URL for the stored photo.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PhotoDownloadResponse {
+    /// Signed `GET` URL valid until `expires_at`.
+    pub download_url: String,
+    /// URL expiry instant (RFC 3339).
+    pub expires_at: String,
+}
+
+impl From<SignedDownload> for PhotoDownloadResponse {
+    fn from(download: SignedDownload) -> Self {
+        Self {
+            download_url: download.download_url,
+            expires_at: download.expires_at.to_rfc3339(),
+        }
+    }
+}
+
+// ------------------------------------------------- bypass / drift (T-API-04)
+
+/// `POST /api/v1/laser/bypass-events` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct BypassEventRequest {
+    /// Producer-generated dedup key (unique per user).
+    pub client_event_id: String,
+    /// Bypass channel (`notification`, `banner`, `lock_screen`, ...).
+    pub channel: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Short user statement.
+    pub statement: Option<String>,
+    /// Emergency reason, when the override was used.
+    pub emergency_reason: Option<String>,
+    /// When the bypass happened (RFC 3339); defaults to now.
+    pub occurred_at: Option<DateTime<Utc>>,
+}
+
+/// One stored bypass event.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BypassEventDto {
+    /// Primary key.
+    pub id: Uuid,
+    /// Active Laser session at capture time, when one existed.
+    pub session_id: Option<Uuid>,
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// Bypass channel.
+    pub channel: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Short user statement.
+    pub statement: Option<String>,
+    /// Emergency reason.
+    pub emergency_reason: Option<String>,
+    /// When the bypass happened (RFC 3339).
+    pub occurred_at: String,
+    /// Persistence instant (RFC 3339).
+    pub created_at: String,
+}
+
+impl From<&BypassEventRecord> for BypassEventDto {
+    fn from(record: &BypassEventRecord) -> Self {
+        Self {
+            id: record.id,
+            session_id: record.session_id,
+            client_event_id: record.client_event_id.clone(),
+            channel: record.channel.clone(),
+            domain: record.domain.clone(),
+            statement: record.statement.clone(),
+            emergency_reason: record.emergency_reason.clone(),
+            occurred_at: record.occurred_at.to_rfc3339(),
+            created_at: record.created_at.to_rfc3339(),
+        }
+    }
+}
+
+/// `POST /api/v1/laser/bypass-events` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BypassEventResponse {
+    /// The stored (or replayed) bypass event.
+    pub event: BypassEventDto,
+    /// True only for the call that inserted the row.
+    pub persisted: bool,
+}
+
+/// `GET /api/v1/laser/bypass-events` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BypassEventListResponse {
+    /// Events newest first.
+    pub events: Vec<BypassEventDto>,
+}
+
+/// `GET /api/v1/laser/bypass-events/summary` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BypassSummaryDto {
+    /// Range start instant (RFC 3339).
+    pub from: String,
+    /// Range end instant (RFC 3339).
+    pub to: String,
+    /// Total bypass events in the range.
+    pub total: u32,
+    /// Counts keyed by channel.
+    pub by_channel: BTreeMap<String, u32>,
+    /// Counts keyed by sanitized domain (events with a domain only).
+    pub by_domain: BTreeMap<String, u32>,
+}
+
+/// `POST /api/v1/laser/drift-events` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DriftEventRequest {
+    /// Producer-generated dedup key (unique per user).
+    pub client_event_id: String,
+    /// `ack|dismiss|closed_tab|returned`.
+    pub event_type: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Drift minutes reported with the event.
+    pub drift_minutes: Option<f64>,
+    /// When the event happened (RFC 3339); defaults to now.
+    pub occurred_at: Option<DateTime<Utc>>,
+}
+
+/// One stored drift event.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DriftEventDto {
+    /// Primary key.
+    pub id: Uuid,
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// `ack|dismiss|closed_tab|returned`.
+    pub event_type: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Drift minutes reported with the event.
+    pub drift_minutes: Option<f64>,
+    /// When the event happened (RFC 3339).
+    pub occurred_at: String,
+    /// Persistence instant (RFC 3339).
+    pub created_at: String,
+}
+
+impl From<&DriftEventRecord> for DriftEventDto {
+    fn from(record: &DriftEventRecord) -> Self {
+        Self {
+            id: record.id,
+            client_event_id: record.client_event_id.clone(),
+            event_type: record.event_type.clone(),
+            domain: record.domain.clone(),
+            drift_minutes: record.drift_minutes,
+            occurred_at: record.occurred_at.to_rfc3339(),
+            created_at: record.created_at.to_rfc3339(),
+        }
+    }
+}
+
+/// `POST /api/v1/laser/drift-events` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DriftEventResponse {
+    /// The stored (or replayed) drift event.
+    pub event: DriftEventDto,
+    /// True only for the call that inserted the row.
+    pub persisted: bool,
+}
+
+/// `GET/PUT /api/v1/laser/settings/drift` body.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct DriftSettingsDto {
+    /// Whether drift interceptors are enabled.
+    pub enabled: bool,
+    /// `low|medium|high`.
+    pub sensitivity: String,
+    /// Grace period in minutes (0–120).
+    pub grace_minutes: i32,
+    /// Last write instant (RFC 3339); omitted on PUT.
+    #[serde(default)]
+    pub updated_at: Option<String>,
+}
+
+impl From<&DriftSettings> for DriftSettingsDto {
+    fn from(settings: &DriftSettings) -> Self {
+        Self {
+            enabled: settings.enabled,
+            sensitivity: settings.sensitivity.clone(),
+            grace_minutes: settings.grace_minutes,
+            updated_at: Some(settings.updated_at.to_rfc3339()),
+        }
+    }
+}
+
+/// `PUT /api/v1/laser/settings/drift` body (no `updated_at`).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DriftSettingsUpdateRequest {
+    /// Whether drift interceptors are enabled.
+    pub enabled: bool,
+    /// `low|medium|high`.
+    pub sensitivity: String,
+    /// Grace period in minutes (0–120).
+    pub grace_minutes: i32,
+}
+
+/// Query for bypass list/summary: RFC 3339 `from` / `to` bounds.
+#[derive(Debug, Deserialize, Default, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct BypassRangeQuery {
+    /// Range start instant (RFC 3339); defaults to 30 days before `to`.
+    pub from: Option<String>,
+    /// Range end instant (RFC 3339); defaults to now.
+    pub to: Option<String>,
 }

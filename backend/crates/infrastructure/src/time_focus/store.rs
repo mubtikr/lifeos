@@ -318,4 +318,97 @@ impl TimeFocusStore for PgTimeFocusStore {
             .map_err(TimeFocusError::store)?;
         Ok(rows.into_iter().map(MemoryAnchorRecord::from).collect())
     }
+
+    async fn highlights_in_range(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+        let sql = format!(
+            "SELECT {HIGHLIGHT_COLUMNS} FROM daily_highlights \
+             WHERE user_id = $1::uuid AND date BETWEEN $2 AND $3 ORDER BY date"
+        );
+        let rows = sqlx::query_as::<_, HighlightRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(from)
+            .bind(to)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(TimeFocusError::store)?;
+        rows.into_iter().map(HighlightRecord::try_from).collect()
+    }
+
+    async fn find_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+    ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+        let sql = format!(
+            "SELECT {ANCHOR_COLUMNS} FROM memory_anchors \
+             WHERE user_id = $1::uuid AND id = $2::uuid"
+        );
+        let row = sqlx::query_as::<_, AnchorRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(anchor_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(TimeFocusError::store)?;
+        Ok(row.map(MemoryAnchorRecord::from))
+    }
+
+    async fn find_anchor_by_date(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+        let sql = format!(
+            "SELECT {ANCHOR_COLUMNS} FROM memory_anchors \
+             WHERE user_id = $1::uuid AND date = $2"
+        );
+        let row = sqlx::query_as::<_, AnchorRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(date)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(TimeFocusError::store)?;
+        Ok(row.map(MemoryAnchorRecord::from))
+    }
+
+    async fn update_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+        draft: &MemoryAnchorDraft,
+    ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+        let sql = format!(
+            "UPDATE memory_anchors SET \
+               sentence = $3, photo_r2_key = $4, energy_rating = $5, focus_rating = $6, \
+               version = version + 1, updated_at = NOW() \
+             WHERE user_id = $1::uuid AND id = $2::uuid \
+             RETURNING {ANCHOR_COLUMNS}"
+        );
+        let row = sqlx::query_as::<_, AnchorRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(anchor_id)
+            .bind(&draft.sentence)
+            .bind(draft.photo_r2_key.as_deref())
+            .bind(draft.energy_rating)
+            .bind(draft.focus_rating)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(TimeFocusError::store)?;
+        Ok(row.map(MemoryAnchorRecord::from))
+    }
+
+    async fn delete_anchor(&self, user_id: Uuid, anchor_id: Uuid) -> Result<bool, TimeFocusError> {
+        let result =
+            sqlx::query("DELETE FROM memory_anchors WHERE user_id = $1::uuid AND id = $2::uuid")
+                .bind(user_id)
+                .bind(anchor_id)
+                .execute(&self.pool)
+                .await
+                .map_err(TimeFocusError::store)?;
+        Ok(result.rows_affected() > 0)
+    }
 }

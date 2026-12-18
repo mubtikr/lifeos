@@ -9,7 +9,7 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use lifeos_application::time_focus::ports::{PhotoUploadSigner, SignedUpload};
+use lifeos_application::time_focus::ports::{PhotoUploadSigner, SignedDownload, SignedUpload};
 use lifeos_application::time_focus::TimeFocusError;
 use rusty_s3::{Bucket, Credentials, S3Action, UrlStyle};
 
@@ -97,6 +97,22 @@ impl PhotoUploadSigner for S3PhotoUploadSigner {
                 .map_err(|error| TimeFocusError::store(format!("invalid TTL: {error}")))?;
         Ok(SignedUpload {
             upload_url,
+            expires_at,
+        })
+    }
+
+    fn sign_get(
+        &self,
+        photo_key: &str,
+        expires_in: Duration,
+    ) -> Result<SignedDownload, TimeFocusError> {
+        let action = self.bucket.get_object(Some(&self.credentials), photo_key);
+        let download_url = action.sign(expires_in).to_string();
+        let expires_at: DateTime<Utc> = Utc::now()
+            + chrono::Duration::from_std(expires_in)
+                .map_err(|error| TimeFocusError::store(format!("invalid TTL: {error}")))?;
+        Ok(SignedDownload {
+            download_url,
             expires_at,
         })
     }

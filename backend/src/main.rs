@@ -16,7 +16,9 @@ use lifeos_application::connectors::{
     ConnectorService, TokenVault,
 };
 use lifeos_application::finance::service::FinanceService;
-use lifeos_application::health_habits::{HabitService, HealthHabitsService, RegimenService};
+use lifeos_application::health_habits::{
+    HabitService, HealthHabitsService, ReadinessService, RegimenService,
+};
 use lifeos_application::identity::IdentityService;
 use lifeos_application::knowledge::ports::{CatalogResearchQueue, SearchProvider};
 use lifeos_application::knowledge::{KnowledgePorts, KnowledgeService};
@@ -57,8 +59,8 @@ use lifeos_infrastructure::health_habits::{
     habit_scan_interval_from_env, regimen_scan_interval_from_env, spawn_habit_momentum_runtime,
     spawn_regimen_runtime, PgBiometricSampleRepository, PgDailyReadinessRepository,
     PgHabitLogRepository, PgHabitRepository, PgHealthConditionRepository, PgLabResultRepository,
-    PgReadinessWindowRepository, PgRegimenLogRepository, PgRegimenRepository,
-    TracingHealthEventPublisher,
+    PgReadinessWindowRepository, PgRegimenComplianceRepository, PgRegimenLogRepository,
+    PgRegimenRepository, TracingHealthEventPublisher,
 };
 use lifeos_infrastructure::identity::{PgIdentityStore, TracingIdentityEventPublisher};
 use lifeos_infrastructure::knowledge::{
@@ -81,8 +83,9 @@ use lifeos_infrastructure::memory::{
 use lifeos_infrastructure::notifications::{A2PushDispatcher, LoggingPushDispatcher, PushConfig};
 use lifeos_infrastructure::spiritual_relations::{
     spawn_spiritual_floor_runtime, spiritual_scan_interval_from_env, AesGcmNoteCipher,
-    PgPrayerLogRepository, PgRelationshipInteractionRepository, PgRelationshipRepository,
-    PgSleepSampleRepository, PgZakatSourceRepository, TracingSpiritualRelationsEventPublisher,
+    PgPrayerLogRepository, PgPrayerSettingsRepository, PgRelationshipInteractionRepository,
+    PgRelationshipRepository, PgSleepSampleRepository, PgZakatProfileRepository,
+    PgZakatSourceRepository, TracingSpiritualRelationsEventPublisher,
 };
 use lifeos_infrastructure::time_focus::{
     spawn_prayer_auto_pause_runtime, spawn_prayer_resume_runtime, PgTimeFocusStore,
@@ -214,6 +217,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "connector sync runtime unavailable; background delta sync disabled"
         );
     }
+    let readiness = Arc::new(build_readiness_service(pool.clone()));
     let state = AppState::new(
         Arc::new(PgProbe::new(pool)),
         Arc::new(ValkeyProbe::new(redis_client)),
@@ -226,6 +230,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_finance(Arc::new(finance))
     .with_health_habits(Arc::new(health_habits))
     .with_habits(habits)
+    .with_readiness(readiness)
     .with_regimens(regimens)
     .with_identity(Arc::new(identity))
     .with_knowledge(knowledge)
@@ -440,6 +445,16 @@ fn build_health_habits_service(pool: sqlx::PgPool) -> HealthHabitsService {
     )
 }
 
+/// Builds the Daily Energy Readiness service over the shared pool (T-API-03).
+fn build_readiness_service(pool: sqlx::PgPool) -> ReadinessService {
+    ReadinessService::new(
+        Arc::new(PgReadinessWindowRepository::new(pool.clone())),
+        Arc::new(PgRegimenComplianceRepository::new(pool.clone())),
+        Arc::new(PgDailyReadinessRepository::new(pool)),
+        Arc::new(TracingHealthEventPublisher),
+    )
+}
+
 /// Builds the TASK-304A medication/supplement/lab protocol service: SQLx
 /// regimen, regimen-log and lab-result repositories with the tracing
 /// `regimen.*` publisher.
@@ -643,6 +658,8 @@ fn build_spiritual_relations_service(
         Arc::new(PgSleepSampleRepository::new(pool.clone())),
         Arc::new(TracingSpiritualRelationsEventPublisher),
     )
+    .with_prayer_settings(Arc::new(PgPrayerSettingsRepository::new(pool.clone())))
+    .with_zakat_profile(Arc::new(PgZakatProfileRepository::new(pool.clone())))
 }
 
 /// Builds the Module 1 identity service (TASK-101) over the shared pool.

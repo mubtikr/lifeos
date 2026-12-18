@@ -115,6 +115,8 @@ impl DailyReadinessRepository for FakeReadinessRepo {
                 is_calibrating: row.is_calibrating,
                 subjective_score: Some(row.subjective_score),
                 breakdown: Some(row.breakdown.clone()),
+                sleep_hours: row.sleep_hours,
+                computed_at: row.computed_at,
             }))
     }
 }
@@ -476,6 +478,7 @@ impl HabitRepository for FakeHabits {
             momentum_score: plan.momentum_score,
             created_on: day(0),
             missed_streak_notified_on: None,
+            archived_at: None,
         };
         self.seed(user_id, stored.clone());
         Ok((stored, plan))
@@ -687,6 +690,7 @@ fn stored_habit(id: Uuid, stage: HabitStage, momentum: u32, created_on: NaiveDat
         momentum_score: Decimal::from(momentum),
         created_on,
         missed_streak_notified_on: None,
+        archived_at: None,
     }
 }
 

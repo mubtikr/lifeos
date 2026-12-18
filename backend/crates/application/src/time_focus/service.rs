@@ -15,7 +15,7 @@ use uuid::Uuid;
 use super::error::TimeFocusError;
 use super::event::TimeFocusEvent;
 use super::ports::{
-    HighlightRecord, HighlightUpdate, MemoryAnchorRecord, PhotoUploadSigner,
+    HighlightRecord, HighlightUpdate, MemoryAnchorRecord, PhotoUploadSigner, SignedDownload,
     TimeFocusEventPublisher, TimeFocusStore,
 };
 
@@ -31,6 +31,19 @@ const ALLOWED_PHOTO_TYPES: &[(&str, &str)] = &[
     ("image/webp", "webp"),
     ("image/heic", "heic"),
 ];
+
+/// One `PATCH /api/v1/memory-anchors/{id}` command (full content replace).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateAnchorCommand {
+    /// The single distinguishing sentence.
+    pub sentence: String,
+    /// Optional object-storage key of the day's photo.
+    pub photo_r2_key: Option<String>,
+    /// Energy Level, 1–5.
+    pub energy_rating: Option<i16>,
+    /// Focus Integrity, 1–5.
+    pub focus_rating: Option<i16>,
+}
 
 /// One `POST /api/v1/highlights/today` command.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -273,6 +286,113 @@ impl TimeFocusService {
         self.store.find_highlight(user_id, date).await
     }
 
+    /// `GET /api/v1/highlights/today?date=`: resolves the requested/local day
+    /// and returns the day's Highlight when one exists.
+    pub async fn highlight_day(
+        &self,
+        user_id: Uuid,
+        date: Option<NaiveDate>,
+    ) -> Result<(NaiveDate, Option<HighlightRecord>), TimeFocusError> {
+        let date = self.resolve_date(user_id, date).await?;
+        let highlight = self.store.find_highlight(user_id, date).await?;
+        Ok((date, highlight))
+    }
+
+    /// `GET /api/v1/highlights/range?from&to`: Highlights in `[from, to]`,
+    /// ordered by date, bounded to 366 days.
+    pub async fn highlights_in_range(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+        if from > to {
+            return Err(TimeFocusError::Validation(
+                "from must not be after to".to_owned(),
+            ));
+        }
+        if (to - from).num_days() > 366 {
+            return Err(TimeFocusError::Validation(
+                "date range may span at most 366 days".to_owned(),
+            ));
+        }
+        self.store.highlights_in_range(user_id, from, to).await
+    }
+
+    /// `GET /api/v1/memory-anchors/today?date=`: resolves the day and returns
+    /// that day's Memory Anchor when one exists.
+    pub async fn anchor_day(
+        &self,
+        user_id: Uuid,
+        date: Option<NaiveDate>,
+    ) -> Result<(NaiveDate, Option<MemoryAnchorRecord>), TimeFocusError> {
+        let date = self.resolve_date(user_id, date).await?;
+        let anchor = self.store.find_anchor_by_date(user_id, date).await?;
+        Ok((date, anchor))
+    }
+
+    /// One owned Memory Anchor by id (tenancy-safe 404).
+    pub async fn get_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+    ) -> Result<MemoryAnchorRecord, TimeFocusError> {
+        self.store
+            .find_anchor(user_id, anchor_id)
+            .await?
+            .ok_or(TimeFocusError::NotFound("memory anchor"))
+    }
+
+    /// Replaces the content of one owned anchor after domain validation.
+    pub async fn update_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+        command: UpdateAnchorCommand,
+    ) -> Result<MemoryAnchorRecord, TimeFocusError> {
+        let draft = validate_anchor(
+            &command.sentence,
+            command.photo_r2_key.as_deref(),
+            command.energy_rating,
+            command.focus_rating,
+        )
+        .map_err(|error| TimeFocusError::Validation(error.to_string()))?;
+        self.store
+            .update_anchor(user_id, anchor_id, &draft)
+            .await?
+            .ok_or(TimeFocusError::NotFound("memory anchor"))
+    }
+
+    /// Deletes one owned anchor (tenancy-safe 404).
+    pub async fn delete_anchor(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+    ) -> Result<(), TimeFocusError> {
+        if self.store.delete_anchor(user_id, anchor_id).await? {
+            Ok(())
+        } else {
+            Err(TimeFocusError::NotFound("memory anchor"))
+        }
+    }
+
+    /// Signs a short-lived GET URL for the anchor's stored photo.
+    pub async fn anchor_photo_download(
+        &self,
+        user_id: Uuid,
+        anchor_id: Uuid,
+    ) -> Result<SignedDownload, TimeFocusError> {
+        let anchor = self.get_anchor(user_id, anchor_id).await?;
+        let Some(photo_key) = anchor.photo_r2_key else {
+            return Err(TimeFocusError::NotFound("memory anchor photo"));
+        };
+        let signer = self
+            .signer
+            .as_ref()
+            .ok_or(TimeFocusError::Unavailable("photo downloads"))?;
+        signer.sign_get(&photo_key, PHOTO_URL_TTL)
+    }
+
     /// Upserts the Evening Memory Anchor. A replayed `Idempotency-Key` returns
     /// the stored row and creates no duplicate (task AC2).
     pub async fn upsert_anchor(
@@ -420,7 +540,7 @@ mod tests {
     use lifeos_domain::time_focus::{HighlightDraft, MemoryAnchorDraft};
 
     use super::*;
-    use crate::time_focus::ports::SignedUpload;
+    use crate::time_focus::ports::{SignedDownload, SignedUpload};
 
     fn date(year: i32, month: u32, day: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(year, month, day).expect("valid date")
@@ -612,6 +732,79 @@ mod tests {
             rows.sort_by_key(|anchor| anchor.date);
             Ok(rows)
         }
+
+        async fn highlights_in_range(
+            &self,
+            user_id: Uuid,
+            from: NaiveDate,
+            to: NaiveDate,
+        ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+            let mut rows: Vec<HighlightRecord> = self
+                .highlights
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|((owner, day), _)| *owner == user_id && *day >= from && *day <= to)
+                .map(|(_, highlight)| highlight.clone())
+                .collect();
+            rows.sort_by_key(|highlight| highlight.date);
+            Ok(rows)
+        }
+
+        async fn find_anchor(
+            &self,
+            user_id: Uuid,
+            anchor_id: Uuid,
+        ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+            Ok(self
+                .anchors
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|((owner, _), anchor)| *owner == user_id && anchor.id == anchor_id)
+                .map(|(_, anchor)| anchor.clone()))
+        }
+
+        async fn find_anchor_by_date(
+            &self,
+            user_id: Uuid,
+            date: NaiveDate,
+        ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+            Ok(self.anchors.lock().unwrap().get(&(user_id, date)).cloned())
+        }
+
+        async fn update_anchor(
+            &self,
+            user_id: Uuid,
+            anchor_id: Uuid,
+            draft: &lifeos_domain::time_focus::MemoryAnchorDraft,
+        ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+            let mut anchors = self.anchors.lock().unwrap();
+            let Some((_, anchor)) = anchors
+                .iter_mut()
+                .find(|(key, anchor)| key.0 == user_id && anchor.id == anchor_id)
+            else {
+                return Ok(None);
+            };
+            anchor.sentence = draft.sentence.clone();
+            anchor.photo_r2_key = draft.photo_r2_key.clone();
+            anchor.energy_rating = draft.energy_rating;
+            anchor.focus_rating = draft.focus_rating;
+            anchor.version += 1;
+            anchor.updated_at = Utc::now();
+            Ok(Some(anchor.clone()))
+        }
+
+        async fn delete_anchor(
+            &self,
+            user_id: Uuid,
+            anchor_id: Uuid,
+        ) -> Result<bool, TimeFocusError> {
+            let mut anchors = self.anchors.lock().unwrap();
+            let before = anchors.len();
+            anchors.retain(|(owner, _), anchor| !(*owner == user_id && anchor.id == anchor_id));
+            Ok(anchors.len() < before)
+        }
     }
 
     #[derive(Default)]
@@ -637,6 +830,17 @@ mod tests {
         ) -> Result<SignedUpload, TimeFocusError> {
             Ok(SignedUpload {
                 upload_url: format!("https://s3.example/{photo_key}?content-type={content_type}"),
+                expires_at: Utc::now() + chrono::Duration::from_std(expires_in).unwrap(),
+            })
+        }
+
+        fn sign_get(
+            &self,
+            photo_key: &str,
+            expires_in: Duration,
+        ) -> Result<SignedDownload, TimeFocusError> {
+            Ok(SignedDownload {
+                download_url: format!("https://s3.example/{photo_key}?signed=get"),
                 expires_at: Utc::now() + chrono::Duration::from_std(expires_in).unwrap(),
             })
         }

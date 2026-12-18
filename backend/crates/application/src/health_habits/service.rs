@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use chrono::{Duration as ChronoDuration, NaiveDate};
+use chrono::{DateTime, Duration as ChronoDuration, NaiveDate, Utc};
 use lifeos_domain::health_habits::{
     compute, evaluate_contraindications, evaluate_habit, route_new_habit, BiometricSample,
     BuildingHabit, Contraindication, EvaluatedHabit, HabitLogStatus, HabitStage, HabitWindow,
@@ -13,6 +13,7 @@ use lifeos_domain::health_habits::{
     SUBJECTIVE_WEIGHT,
 };
 use rust_decimal::Decimal;
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::error::HealthError;
@@ -20,9 +21,56 @@ use super::ports::{
     BiometricSampleRepository, DailyReadinessRepository, HabitLogRepository, HabitRepository,
     HabitRoutingPlan, HealthConditionRepository, HealthEvent, HealthEventPublisher, InsertOutcome,
     NewBiometricSample, NewDailyReadiness, NewHabit, NewHabitLog, NewHealthCondition,
-    ReadinessWindowPort, RegimenCompliancePort, ScheduledHabit, StoredHabit, UpdateHealthCondition,
-    UserHabitState,
+    ReadinessWindowPort, RegimenCompliancePort, ScheduledHabit, StoredHabit, UpdateHabit,
+    UpdateHealthCondition, UserHabitState,
 };
+
+/// Status view for the wearables ingestion connection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WearableStatus {
+    /// Timezone used for local-day grouping.
+    pub timezone: String,
+    /// True when an active ingest token exists.
+    pub connected: bool,
+    /// Non-secret prefix of the active token.
+    pub token_prefix: Option<String>,
+    /// Label of the active token.
+    pub token_label: Option<String>,
+    /// When the active token was created.
+    pub token_created_at: Option<DateTime<Utc>>,
+    /// Last time the active token was used.
+    pub token_last_used_at: Option<DateTime<Utc>>,
+    /// Latest biometric sample instant.
+    pub last_sample_at: Option<DateTime<Utc>>,
+    /// Total stored biometric samples.
+    pub sample_count: i64,
+}
+
+/// Newly minted ingest token: the secret is returned exactly once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MintedIngestToken {
+    /// Secret token value (never stored in plaintext).
+    pub token: String,
+    /// Stored metadata.
+    pub record: super::ports::IngestTokenRecord,
+}
+
+/// Local-day aggregated biometric series.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BiometricSeries {
+    /// Requested metric alias (`sleep`, `hrv`, `rhr`).
+    pub metric: String,
+    /// Canonical unit (`h`, `ms`, `bpm`).
+    pub unit: String,
+    /// First local day.
+    pub from: NaiveDate,
+    /// Last local day.
+    pub to: NaiveDate,
+    /// Timezone used for local-day grouping.
+    pub timezone: String,
+    /// Aggregated points ordered by date.
+    pub points: Vec<super::ports::BiometricSeriesPoint>,
+}
 
 /// Health, biometrics and conditions service shared by every HTTP handler.
 pub struct HealthHabitsService {
@@ -160,6 +208,251 @@ impl HealthHabitsService {
         let active = self.conditions.list_active(user_id).await?;
         Ok(evaluate_contraindications(&active))
     }
+
+    /// Returns the user's local calendar today based on their IANA timezone.
+    pub async fn local_today(&self, user_id: Uuid) -> Result<NaiveDate, HealthError> {
+        let timezone = self.samples.user_timezone(user_id).await?;
+        Ok(local_date_for(Utc::now(), &timezone))
+    }
+
+    /// Wearables connection and sample status.
+    pub async fn wearables_status(&self, user_id: Uuid) -> Result<WearableStatus, HealthError> {
+        let timezone = self.samples.user_timezone(user_id).await?;
+        let token = self.samples.active_ingest_token(user_id).await?;
+        let (last_sample_at, sample_count) = self.samples.biometric_stats(user_id).await?;
+        Ok(WearableStatus {
+            timezone,
+            connected: token.is_some(),
+            token_prefix: token.as_ref().map(|item| item.token_prefix.clone()),
+            token_label: token.as_ref().and_then(|item| item.label.clone()),
+            token_created_at: token.as_ref().map(|item| item.created_at),
+            token_last_used_at: token.as_ref().and_then(|item| item.last_used_at),
+            last_sample_at,
+            sample_count,
+        })
+    }
+
+    /// Mints a new wearable ingest token; the secret is returned once.
+    pub async fn create_ingest_token(
+        &self,
+        user_id: Uuid,
+        label: Option<String>,
+    ) -> Result<MintedIngestToken, HealthError> {
+        let label = label
+            .map(|raw| raw.trim().to_owned())
+            .filter(|raw| !raw.is_empty());
+        if label.as_ref().is_some_and(|raw| raw.chars().count() > 120) {
+            return Err(HealthError::Validation(
+                "label must be at most 120 characters".to_owned(),
+            ));
+        }
+        let token = format!("lsw_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+        let digest = Sha256::digest(token.as_bytes());
+        let token_hash = format!("{digest:x}");
+        let prefix: String = token.chars().take(12).collect();
+        let record = self
+            .samples
+            .create_ingest_token(user_id, &token_hash, &prefix, label.as_deref())
+            .await?;
+        Ok(MintedIngestToken { token, record })
+    }
+
+    /// Revokes every active wearable ingest token for this user.
+    pub async fn revoke_ingest_tokens(&self, user_id: Uuid) -> Result<u64, HealthError> {
+        self.samples.revoke_ingest_tokens(user_id).await
+    }
+
+    /// Reads the stored health reminders document (defaults when unset).
+    pub async fn get_reminders(&self, user_id: Uuid) -> Result<serde_json::Value, HealthError> {
+        let stored = self.samples.get_reminders(user_id).await?;
+        match stored {
+            Some(raw) => serde_json::from_str(&raw)
+                .map_err(|error| HealthError::store(format!("invalid reminders JSON: {error}"))),
+            None => Ok(default_reminders()),
+        }
+    }
+
+    /// Persists the health reminders document (must be a JSON object).
+    pub async fn put_reminders(
+        &self,
+        user_id: Uuid,
+        config: &serde_json::Value,
+    ) -> Result<serde_json::Value, HealthError> {
+        let Some(object) = config.as_object() else {
+            return Err(HealthError::Validation(
+                "reminders config must be a JSON object".to_owned(),
+            ));
+        };
+        for key in ["morning_time", "evening_time"] {
+            if let Some(value) = object.get(key) {
+                if !value.is_null() {
+                    let Some(text) = value.as_str() else {
+                        return Err(HealthError::Validation(format!(
+                            "{key} must be an HH:MM string"
+                        )));
+                    };
+                    if !valid_hhmm(text) {
+                        return Err(HealthError::Validation(format!(
+                            "{key} must be an HH:MM time"
+                        )));
+                    }
+                }
+            }
+        }
+        for key in [
+            "enabled",
+            "habits_enabled",
+            "regimens_enabled",
+            "labs_enabled",
+        ] {
+            if let Some(value) = object.get(key) {
+                if !value.is_boolean() {
+                    return Err(HealthError::Validation(format!("{key} must be a boolean")));
+                }
+            }
+        }
+        let raw = serde_json::to_string(config)
+            .map_err(|error| HealthError::Validation(format!("invalid reminders: {error}")))?;
+        self.samples.put_reminders(user_id, &raw).await?;
+        Ok(config.clone())
+    }
+
+    /// Local-day biometric series for `sleep`, `hrv` or `rhr`.
+    pub async fn biometric_series(
+        &self,
+        user_id: Uuid,
+        metric: &str,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<BiometricSeries, HealthError> {
+        let metric = metric.trim().to_ascii_lowercase();
+        let unit = match metric.as_str() {
+            "sleep" => "h",
+            "hrv" => "ms",
+            "rhr" => "bpm",
+            other => {
+                return Err(HealthError::Validation(format!(
+                    "unknown metric: {other} (accepted: sleep, hrv, rhr)"
+                )));
+            }
+        };
+        if from > to {
+            return Err(HealthError::Validation(
+                "from must not be after to".to_owned(),
+            ));
+        }
+        if (to - from).num_days() > 366 {
+            return Err(HealthError::Validation(
+                "date range may span at most 366 days".to_owned(),
+            ));
+        }
+        let timezone = self.samples.user_timezone(user_id).await?;
+        let points = self
+            .samples
+            .biometric_series(user_id, &metric, from, to, &timezone)
+            .await?;
+        Ok(BiometricSeries {
+            metric,
+            unit: unit.to_owned(),
+            from,
+            to,
+            timezone,
+            points,
+        })
+    }
+}
+
+fn default_reminders() -> serde_json::Value {
+    serde_json::json!({
+        "enabled": true,
+        "morning_time": "08:00",
+        "evening_time": "21:00",
+        "habits_enabled": true,
+        "regimens_enabled": true,
+        "labs_enabled": true,
+    })
+}
+
+fn valid_hhmm(raw: &str) -> bool {
+    let Some((hour, minute)) = raw.split_once(':') else {
+        return false;
+    };
+    let (Ok(hour), Ok(minute)) = (hour.parse::<u32>(), minute.parse::<u32>()) else {
+        return false;
+    };
+    hour <= 23 && minute <= 59 && hour.to_string().len() <= 2 && minute.to_string().len() <= 2
+}
+
+/// One readiness component on the wire.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadinessComponentView {
+    /// Component kind (`sleep_duration`, `sleep_architecture`, `hrv`, `rhr`, `subjective`).
+    pub kind: String,
+    /// Weight percentage applied in the active mode.
+    pub weight_pct: u32,
+    /// Component score 0–100.
+    pub score: u8,
+    /// Weighted contribution to the final score.
+    pub contribution: f64,
+}
+
+/// One structured, localized-ready anomaly on the wire.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadinessAnomalyView {
+    /// Machine code (`sleep_deprivation`, `rhr_spike`, `missed_critical_regimen`).
+    pub code: String,
+    /// Structured parameters for localized rendering.
+    pub params: serde_json::Value,
+}
+
+/// Full readiness snapshot returned by the readiness endpoints.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadinessView {
+    /// Evaluated calendar day.
+    pub date: NaiveDate,
+    /// `calibrating` or `full`.
+    pub mode: String,
+    /// Final score (`None` only for hand-seeded rows).
+    pub score: Option<u8>,
+    /// True while fewer than seven days of history exist.
+    pub is_calibrating: bool,
+    /// Day X of 7 while calibrating.
+    pub calibrating_day: Option<u8>,
+    /// Structured component breakdown.
+    pub components: Vec<ReadinessComponentView>,
+    /// Structured anomalies with parameters.
+    pub anomalies: Vec<ReadinessAnomalyView>,
+    /// Stored slider value 1–5.
+    pub subjective_score: Option<u8>,
+    /// Manual sleep hours captured with the slider.
+    pub sleep_hours: Option<f64>,
+    /// Instant the score was last computed.
+    pub computed_at: DateTime<Utc>,
+    /// Morning Highlight downscale recommendation.
+    pub highlight_scale_to_minutes: Option<u16>,
+}
+
+fn anomaly_details(triggers: &[lifeos_domain::health_habits::AnomalyTrigger]) -> serde_json::Value {
+    use lifeos_domain::health_habits::AnomalyTrigger;
+    serde_json::Value::Array(
+        triggers
+            .iter()
+            .map(|trigger| match trigger {
+                AnomalyTrigger::SleepDeprivation { consecutive_nights } => serde_json::json!({
+                    "code": "sleep_deprivation",
+                    "params": { "consecutive_nights": consecutive_nights },
+                }),
+                AnomalyTrigger::RhrSpike { delta_bpm } => serde_json::json!({
+                    "code": "rhr_spike",
+                    "params": { "delta_bpm": delta_bpm },
+                }),
+                AnomalyTrigger::MissedCriticalRegimen { regimen_id } => serde_json::json!({
+                    "code": "missed_critical_regimen",
+                    "params": { "regimen_id": regimen_id },
+                }),
+            })
+            .collect(),
+    )
 }
 
 /// Daily Energy Readiness use case (TASK-302, Doc 03 §3.2).
@@ -237,6 +530,7 @@ impl ReadinessService {
                 "subjective": SUBJECTIVE_WEIGHT,
             })
         };
+        let computed_at = Utc::now();
         let breakdown = serde_json::json!({
             "mode": if outcome.is_calibrating { "calibrating" } else { "full" },
             "calibrating_day": outcome.calibrating_day,
@@ -249,7 +543,10 @@ impl ReadinessService {
             },
             "weights": weights,
             "anomalies": outcome.anomalies.iter().map(anomaly_label).collect::<Vec<_>>(),
+            "anomaly_details": anomaly_details(&outcome.anomalies),
             "highlight_scale_to_minutes": outcome.highlight_scale_to_minutes,
+            "sleep_hours": manual_sleep_hours,
+            "computed_at": computed_at.to_rfc3339(),
         })
         .to_string();
         let record = NewDailyReadiness {
@@ -258,6 +555,8 @@ impl ReadinessService {
             is_calibrating: outcome.is_calibrating,
             subjective_score: i16::from(subjective),
             breakdown,
+            sleep_hours: manual_sleep_hours,
+            computed_at,
         };
         self.readiness.save(user_id, &record).await?;
         self.events
@@ -285,6 +584,168 @@ impl ReadinessService {
         }
         Ok(outcome)
     }
+
+    /// Returns the user's local calendar today based on their IANA timezone.
+    pub async fn local_today(&self, user_id: Uuid) -> Result<NaiveDate, HealthError> {
+        let timezone = self.window.user_timezone(user_id).await?;
+        Ok(local_date_for(Utc::now(), &timezone))
+    }
+
+    /// Returns the persisted readiness view for `date`, or `None` when no
+    /// readiness row exists yet.
+    pub async fn readiness_for(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<ReadinessView>, HealthError> {
+        let row = self.readiness.find(user_id, date).await?;
+        Ok(row.as_ref().map(readiness_view_from_row))
+    }
+
+    /// Persists the Morning Subjective Energy Slider and recomputes readiness
+    /// for `date` in one atomic use case.
+    pub async fn set_subjective(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        subjective: u8,
+        sleep_hours: Option<f64>,
+    ) -> Result<ReadinessView, HealthError> {
+        self.compute_readiness(user_id, date, subjective, sleep_hours)
+            .await?;
+        let row = self
+            .readiness
+            .find(user_id, date)
+            .await?
+            .ok_or(HealthError::store("readiness row disappeared after save"))?;
+        Ok(readiness_view_from_row(&row))
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+fn readiness_view_from_row(row: &super::ports::StoredDailyReadiness) -> ReadinessView {
+    let parsed: serde_json::Value = row
+        .breakdown
+        .as_deref()
+        .and_then(|raw| serde_json::from_str(raw).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    let is_calibrating = row.is_calibrating;
+    let mode = parsed
+        .get("mode")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or(if is_calibrating {
+            "calibrating"
+        } else {
+            "full"
+        })
+        .to_owned();
+    let calibrating_day = parsed
+        .get("calibrating_day")
+        .and_then(serde_json::Value::as_u64)
+        .and_then(|value| u8::try_from(value).ok());
+    let components = [
+        "sleep_duration",
+        "sleep_architecture",
+        "hrv",
+        "rhr",
+        "subjective",
+    ]
+    .into_iter()
+    .map(|kind| {
+        let score = parsed
+            .get("components")
+            .and_then(|value| value.get(kind))
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|value| u8::try_from(value).ok())
+            .unwrap_or(0);
+        let weight_pct = parsed
+            .get("weights")
+            .and_then(|value| value.get(kind))
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|value| u32::try_from(value).ok())
+            .unwrap_or(0);
+        #[allow(clippy::cast_precision_loss)]
+        let contribution = f64::from(weight_pct) / 100.0 * f64::from(score);
+        ReadinessComponentView {
+            kind: kind.to_owned(),
+            weight_pct,
+            score,
+            contribution,
+        }
+    })
+    .collect();
+    let anomalies = parsed
+        .get("anomaly_details")
+        .and_then(serde_json::Value::as_array)
+        .map_or_else(
+            || {
+                parsed
+                    .get("anomalies")
+                    .and_then(serde_json::Value::as_array)
+                    .map(|labels| {
+                        labels
+                            .iter()
+                            .filter_map(serde_json::Value::as_str)
+                            .map(|code| ReadinessAnomalyView {
+                                code: code.to_owned(),
+                                params: serde_json::json!({}),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            },
+            |items| {
+                items
+                    .iter()
+                    .filter_map(|item| {
+                        let code = item.get("code").and_then(serde_json::Value::as_str)?;
+                        let params = item
+                            .get("params")
+                            .cloned()
+                            .unwrap_or(serde_json::Value::Null);
+                        Some(ReadinessAnomalyView {
+                            code: code.to_owned(),
+                            params,
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            },
+        );
+    let computed_at = parsed
+        .get("computed_at")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|raw| DateTime::parse_from_rfc3339(raw).ok())
+        .map_or(row.computed_at, |instant| instant.with_timezone(&Utc));
+    let sleep_hours = row.sleep_hours.or_else(|| {
+        parsed
+            .get("sleep_hours")
+            .and_then(serde_json::Value::as_f64)
+    });
+    ReadinessView {
+        date: row.date,
+        mode,
+        score: row.score.and_then(|value| u8::try_from(value).ok()),
+        is_calibrating,
+        calibrating_day,
+        components,
+        anomalies,
+        subjective_score: row
+            .subjective_score
+            .and_then(|value| u8::try_from(value).ok()),
+        sleep_hours,
+        computed_at,
+        highlight_scale_to_minutes: parsed
+            .get("highlight_scale_to_minutes")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|value| u16::try_from(value).ok()),
+    }
+}
+
+fn local_date_for(now: DateTime<Utc>, timezone: &str) -> NaiveDate {
+    timezone.parse::<chrono_tz::Tz>().map_or_else(
+        |_| now.date_naive(),
+        |tz| now.with_timezone(&tz).date_naive(),
+    )
 }
 
 /// Scheduler page size for the daily silent-miss scan.
@@ -307,6 +768,17 @@ pub struct NewHabitInput {
     pub target_action: String,
 }
 
+/// Today's logged state attached to a habit snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabitToday {
+    /// Local calendar day the snapshot is reporting on.
+    pub date: NaiveDate,
+    /// Latest status logged for that day, when any.
+    pub status: Option<HabitLogStatus>,
+    /// Last write instant of that day's log, when any.
+    pub logged_at: Option<DateTime<Utc>>,
+}
+
 /// One habit snapshot: stored row + pure evaluation + routing metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HabitSnapshot {
@@ -322,6 +794,8 @@ pub struct HabitSnapshot {
     pub progression: ProgressionState,
     /// Unlocking criteria when the habit waits in the incubator.
     pub unlock_criteria: Option<UnlockCriteria>,
+    /// Today's logged state (date/status/logged_at).
+    pub today: HabitToday,
 }
 
 /// Outcome of one habit-log write (`persisted = false` on idempotent replay).
@@ -408,7 +882,18 @@ impl HabitService {
             RoutingDecision::ActivateSeed => None,
         };
         let evaluated = evaluate_for_display(&created, &[], created.created_on, today);
-        Ok(snapshot_from(&created, evaluated, unlock))
+        Ok(snapshot_from(&created, evaluated, unlock, today))
+    }
+
+    /// Returns the user's IANA timezone (falls back to `UTC`).
+    pub async fn user_timezone(&self, user_id: Uuid) -> Result<String, HealthError> {
+        self.habits.user_timezone(user_id).await
+    }
+
+    /// Resolves today's local calendar day for the user.
+    pub async fn local_today(&self, user_id: Uuid) -> Result<NaiveDate, HealthError> {
+        let timezone = self.habits.user_timezone(user_id).await?;
+        Ok(local_date_for(Utc::now(), &timezone))
     }
 
     /// Lists every habit with fresh in-memory snapshots (no writes, no events).
@@ -418,8 +903,23 @@ impl HabitService {
         as_of: NaiveDate,
         today: NaiveDate,
     ) -> Result<Vec<HabitSnapshot>, HealthError> {
+        self.list_habits_with_archived(user_id, as_of, today, false)
+            .await
+    }
+
+    /// Lists habits, optionally including archived rows.
+    pub async fn list_habits_with_archived(
+        &self,
+        user_id: Uuid,
+        as_of: NaiveDate,
+        today: NaiveDate,
+        include_archived: bool,
+    ) -> Result<Vec<HabitSnapshot>, HealthError> {
         ensure_not_future(as_of, today)?;
-        let state = self.load_state(user_id, as_of).await?;
+        let state = self
+            .load_state_with(user_id, as_of, include_archived)
+            .await?;
+        let today_logs = self.today_log_map(user_id, &state.habits, today).await?;
         let incubator_unlock = match route_new_habit(&building_views(&state, as_of, today)) {
             RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
             RoutingDecision::ActivateSeed => None,
@@ -434,7 +934,9 @@ impl HabitService {
                 } else {
                     None
                 };
-                snapshot_from(habit, evaluated, unlock)
+                let mut snapshot = snapshot_from(habit, evaluated, unlock, today);
+                snapshot.today = today_state(today, today_logs.get(&habit.id));
+                snapshot
             })
             .collect())
     }
@@ -448,7 +950,7 @@ impl HabitService {
         today: NaiveDate,
     ) -> Result<HabitSnapshot, HealthError> {
         ensure_not_future(as_of, today)?;
-        let state = self.load_state(user_id, as_of).await?;
+        let state = self.load_state_with(user_id, as_of, true).await?;
         let habit = state
             .habits
             .iter()
@@ -463,7 +965,12 @@ impl HabitService {
         } else {
             None
         };
-        Ok(snapshot_from(habit, evaluated, unlock))
+        let mut snapshot = snapshot_from(habit, evaluated, unlock, today);
+        let today_logs = self
+            .today_log_map(user_id, std::slice::from_ref(&habit), today)
+            .await?;
+        snapshot.today = today_state(today, today_logs.get(&habit_id));
+        Ok(snapshot)
     }
 
     /// Records one habit day, replays momentum/progression, persists the
@@ -550,8 +1057,13 @@ impl HabitService {
                 }
             }
         }
+        let today_logs = self
+            .today_log_map(user_id, std::slice::from_ref(&habit), today)
+            .await?;
+        let mut snapshot = snapshot_from(&habit, evaluated, None, today);
+        snapshot.today = today_state(today, today_logs.get(&habit_id));
         Ok(HabitLogResult {
-            snapshot: snapshot_from(&habit, evaluated, None),
+            snapshot,
             persisted: outcome.persisted,
         })
     }
@@ -593,7 +1105,188 @@ impl HabitService {
             Some(RoutingDecision::RouteToIncubator(criteria)) => Some(criteria),
             Some(RoutingDecision::ActivateSeed) | None => None,
         };
-        Ok(snapshot_from(&outcome.habit, evaluated, unlock))
+        let mut snapshot = snapshot_from(&outcome.habit, evaluated, unlock, today);
+        let today_logs = self
+            .today_log_map(user_id, &[outcome.habit.clone()], today)
+            .await?;
+        snapshot.today = today_state(today, today_logs.get(&habit_id));
+        Ok(snapshot)
+    }
+
+    /// Applies a partial habit update (title, actions, category, archive flag).
+    pub async fn update_habit(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        changes: &UpdateHabit,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        ensure_not_future(as_of, today)?;
+        let mut cleaned = changes.clone();
+        for (field, value) in [
+            ("title", cleaned.title.as_mut()),
+            ("anchor_event", cleaned.anchor_event.as_mut()),
+            ("seed_action", cleaned.seed_action.as_mut()),
+            ("target_action", cleaned.target_action.as_mut()),
+        ] {
+            if let Some(text) = value {
+                *text = validated_text(field, text)?;
+            }
+        }
+        if let Some(Some(category_id)) = cleaned.primary_category_id {
+            if !self.habits.category_owned(user_id, category_id).await? {
+                return Err(HealthError::Validation(
+                    "primary_category_id does not belong to this user".to_owned(),
+                ));
+            }
+        }
+        let updated = self
+            .habits
+            .update_habit(user_id, habit_id, &cleaned)
+            .await?
+            .ok_or(HealthError::NotFound("habit"))?;
+        self.snapshot_for_habit(user_id, updated, as_of, today)
+            .await
+    }
+
+    /// Archives or restores one habit and returns its fresh snapshot.
+    pub async fn set_habit_archived(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        archived: bool,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        ensure_not_future(as_of, today)?;
+        let updated = self
+            .habits
+            .set_archived(user_id, habit_id, archived)
+            .await?
+            .ok_or(HealthError::NotFound("habit"))?;
+        self.snapshot_for_habit(user_id, updated, as_of, today)
+            .await
+    }
+
+    /// Deletes one habit (hard delete with cascading logs).
+    pub async fn delete_habit(&self, user_id: Uuid, habit_id: Uuid) -> Result<(), HealthError> {
+        if !self.habits.delete_habit(user_id, habit_id).await? {
+            return Err(HealthError::NotFound("habit"));
+        }
+        Ok(())
+    }
+
+    /// Deletes one habit log for a calendar day (undo) and returns the fresh
+    /// snapshot.
+    pub async fn delete_log(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        date: NaiveDate,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        ensure_not_future(as_of, today)?;
+        if date > today {
+            return Err(HealthError::Validation(
+                "date cannot be in the future".to_owned(),
+            ));
+        }
+        if self.habits.find(user_id, habit_id).await?.is_none() {
+            return Err(HealthError::NotFound("habit"));
+        }
+        if !self.logs.delete_for_date(user_id, habit_id, date).await? {
+            return Err(HealthError::NotFound("habit log"));
+        }
+        let habit = self
+            .habits
+            .find(user_id, habit_id)
+            .await?
+            .ok_or(HealthError::NotFound("habit"))?;
+        let history = self
+            .history_for(user_id, habit_id, horizon_floor(as_of))
+            .await?;
+        let evaluated = evaluate_for_display(&habit, &history, as_of, today);
+        if habit.archived_at.is_none() {
+            self.habits
+                .update_projection(user_id, habit_id, evaluated.stage, evaluated.momentum_score)
+                .await?;
+        }
+        self.snapshot_for_habit(user_id, habit, as_of, today).await
+    }
+
+    /// Returns a 14-day history window ending at `as_of` plus the snapshot.
+    pub async fn habit_history(
+        &self,
+        user_id: Uuid,
+        habit_id: Uuid,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<(HabitSnapshot, Vec<(NaiveDate, HabitLogStatus)>), HealthError> {
+        ensure_not_future(as_of, today)?;
+        let from = as_of - ChronoDuration::days(13);
+        let habit = self
+            .habits
+            .find(user_id, habit_id)
+            .await?
+            .ok_or(HealthError::NotFound("habit"))?;
+        let history = self.logs.histories(user_id, &[habit_id], from).await?;
+        let window_history = history_for_habit(history, habit_id);
+        let snapshot = self
+            .snapshot_for_habit(user_id, habit, as_of, today)
+            .await?;
+        Ok((snapshot, window_history))
+    }
+
+    async fn snapshot_for_habit(
+        &self,
+        user_id: Uuid,
+        habit: StoredHabit,
+        as_of: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<HabitSnapshot, HealthError> {
+        let state = self.load_state_with(user_id, as_of, true).await?;
+        let target = state
+            .habits
+            .iter()
+            .find(|candidate| candidate.id == habit.id)
+            .cloned()
+            .unwrap_or(habit);
+        let evaluated = evaluate_in_state(&state, &target, as_of, today);
+        let unlock = if evaluated.stage == HabitStage::Incubator {
+            match route_new_habit(&building_views(&state, as_of, today)) {
+                RoutingDecision::RouteToIncubator(criteria) => Some(criteria),
+                RoutingDecision::ActivateSeed => None,
+            }
+        } else {
+            None
+        };
+        let mut snapshot = snapshot_from(&target, evaluated, unlock, today);
+        let today_logs = self
+            .today_log_map(user_id, &[target.clone()], today)
+            .await?;
+        snapshot.today = today_state(today, today_logs.get(&target.id));
+        Ok(snapshot)
+    }
+
+    async fn today_log_map(
+        &self,
+        user_id: Uuid,
+        habits: &[StoredHabit],
+        date: NaiveDate,
+    ) -> Result<std::collections::HashMap<Uuid, super::ports::HabitDayLog>, HealthError> {
+        let ids: Vec<Uuid> = habits.iter().map(|habit| habit.id).collect();
+        if ids.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
+        Ok(self
+            .logs
+            .day_logs(user_id, &ids, date)
+            .await?
+            .into_iter()
+            .map(|log| (log.habit_id, log))
+            .collect())
     }
 
     /// Daily silent-miss scan (AC2): pages through every active habit,
@@ -685,12 +1378,17 @@ impl HabitService {
 
     /// Loads every habit plus its logged history in two tenanted queries,
     /// bounded by the replay horizon floor.
-    async fn load_state(
+    async fn load_state_with(
         &self,
         user_id: Uuid,
         as_of: NaiveDate,
+        include_archived: bool,
     ) -> Result<UserHabitState, HealthError> {
-        let habits = self.habits.list(user_id).await?;
+        let habits = if include_archived {
+            self.habits.list_with_archived(user_id).await?
+        } else {
+            self.habits.list(user_id).await?
+        };
         let ids: Vec<Uuid> = habits.iter().map(|habit| habit.id).collect();
         let histories = if ids.is_empty() {
             Vec::new()
@@ -819,6 +1517,7 @@ fn snapshot_from(
     habit: &StoredHabit,
     evaluated: EvaluatedHabit,
     unlock: Option<UnlockCriteria>,
+    today: NaiveDate,
 ) -> HabitSnapshot {
     HabitSnapshot {
         habit: habit.clone(),
@@ -827,6 +1526,19 @@ fn snapshot_from(
         consecutive_misses: evaluated.consecutive_misses,
         progression: evaluated.progression,
         unlock_criteria: unlock,
+        today: HabitToday {
+            date: today,
+            status: None,
+            logged_at: None,
+        },
+    }
+}
+
+fn today_state(date: NaiveDate, log: Option<&super::ports::HabitDayLog>) -> HabitToday {
+    HabitToday {
+        date,
+        status: log.map(|value| value.status),
+        logged_at: log.map(|value| value.logged_at),
     }
 }
 

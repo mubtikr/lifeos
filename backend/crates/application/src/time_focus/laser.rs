@@ -3,20 +3,71 @@
 //! `laser.state_changed` (Doc 07 §3.3), which the sync publisher fans out as
 //! a `laser.sync` WS envelope + APNs silent push (Doc 02 §2.2).
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use chrono::{DateTime, Duration, Utc};
 use lifeos_domain::time_focus::{next_action, HighlightStatus, LaserAction, LaserMode, PauseKind};
 use uuid::Uuid;
 
 use super::error::TimeFocusError;
 use super::event::TimeFocusEvent;
 use super::ports::{
-    DriftContext, LaserSessionRecord, LaserStore, LaserSyncStore, TimeFocusEventPublisher,
-    TimeFocusStore,
+    BypassEventOutcome, BypassEventRecord, BypassSummary, DriftContext, DriftEventOutcome,
+    DriftSettings, LaserSessionRecord, LaserStore, LaserSyncStore, NewBypassEvent, NewDriftEvent,
+    TimeFocusEventPublisher, TimeFocusStore,
 };
 
 /// Adhan auto-pause window (Doc 02 §6.2: "paused for up to 20 minutes").
 pub const PRAYER_AUTO_PAUSE_MAX_MINUTES: i64 = 20;
+
+/// Maximum accepted `client_event_id` length.
+const MAX_CLIENT_EVENT_ID_CHARS: usize = 128;
+/// Maximum accepted bypass channel length.
+const MAX_CHANNEL_CHARS: usize = 64;
+/// Maximum sanitized-domain length.
+const MAX_DOMAIN_CHARS: usize = 255;
+/// Maximum free-text statement / reason length.
+const MAX_TEXT_CHARS: usize = 500;
+/// Maximum span of a summary/list range.
+const MAX_RANGE_DAYS: i64 = 366;
+
+/// `POST /api/v1/laser/bypass-events` input, validated by the service.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BypassEventInput {
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// Bypass channel.
+    pub channel: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Short user statement.
+    pub statement: Option<String>,
+    /// Emergency reason.
+    pub emergency_reason: Option<String>,
+    /// When the bypass happened.
+    pub occurred_at: DateTime<Utc>,
+}
+
+/// `POST /api/v1/laser/drift-events` input, validated by the service.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DriftEventInput {
+    /// Producer-generated dedup key.
+    pub client_event_id: String,
+    /// `ack|dismiss|closed_tab|returned`.
+    pub event_type: String,
+    /// Sanitized destination domain.
+    pub domain: Option<String>,
+    /// Drift minutes reported with the event.
+    pub drift_minutes: Option<f64>,
+    /// When the event happened.
+    pub occurred_at: DateTime<Utc>,
+}
+
+/// Allowed drift-event types persisted by `laser_drift_events`.
+pub const DRIFT_EVENT_TYPES: [&str; 4] = ["ack", "dismiss", "closed_tab", "returned"];
+/// Allowed sensitivity levels persisted by `laser_drift_settings`.
+pub const DRIFT_SENSITIVITIES: [&str; 3] = ["low", "medium", "high"];
 
 /// The outcome of one Laser transition.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -229,6 +280,160 @@ impl LaserService {
         store.drift_context(user_id, today).await
     }
 
+    /// `POST /api/v1/laser/bypass-events`: persists one bypass event
+    /// idempotently on `(user_id, client_event_id)`, linking the active Laser
+    /// session when present. Replays return the stored row with
+    /// `persisted: false`.
+    pub async fn record_bypass_event(
+        &self,
+        user_id: Uuid,
+        input: BypassEventInput,
+    ) -> Result<BypassEventOutcome, TimeFocusError> {
+        let client_event_id = required_event_id(&input.client_event_id)?;
+        let channel = required_label(&input.channel, "channel", MAX_CHANNEL_CHARS)?;
+        let new = NewBypassEvent {
+            client_event_id,
+            channel,
+            domain: optional_text(input.domain.as_deref(), MAX_DOMAIN_CHARS, "domain")?,
+            statement: optional_text(input.statement.as_deref(), MAX_TEXT_CHARS, "statement")?,
+            emergency_reason: optional_text(
+                input.emergency_reason.as_deref(),
+                MAX_TEXT_CHARS,
+                "emergency_reason",
+            )?,
+            occurred_at: input.occurred_at,
+        };
+        let store = self.sync_store()?;
+        store.record_bypass_event(user_id, &new).await
+    }
+
+    /// `GET /api/v1/laser/bypass-events`: events in `[from, to]`, newest
+    /// first, bounded to 500 rows.
+    pub async fn list_bypass_events(
+        &self,
+        user_id: Uuid,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+    ) -> Result<Vec<BypassEventRecord>, TimeFocusError> {
+        let (from, to) = resolve_range(from, to)?;
+        let rows = self
+            .sync_store()?
+            .list_bypass_events(user_id, from, to)
+            .await?;
+        Ok(rows.into_iter().take(BYPASS_LIST_LIMIT).collect())
+    }
+
+    /// `GET /api/v1/laser/bypass-events/summary`: totals and per-channel /
+    /// per-domain counts for `[from, to]`.
+    pub async fn bypass_summary(
+        &self,
+        user_id: Uuid,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+    ) -> Result<BypassSummary, TimeFocusError> {
+        let (from, to) = resolve_range(from, to)?;
+        let rows = self
+            .sync_store()?
+            .list_bypass_events(user_id, from, to)
+            .await?;
+        let mut by_channel: BTreeMap<String, u32> = BTreeMap::new();
+        let mut by_domain: BTreeMap<String, u32> = BTreeMap::new();
+        for row in &rows {
+            *by_channel.entry(row.channel.clone()).or_insert(0) += 1;
+            if let Some(domain) = row.domain.as_ref().filter(|value| !value.is_empty()) {
+                *by_domain.entry(domain.clone()).or_insert(0) += 1;
+            }
+        }
+        let total = u32::try_from(rows.len()).unwrap_or(u32::MAX);
+        Ok(BypassSummary {
+            from,
+            to,
+            total,
+            by_channel,
+            by_domain,
+        })
+    }
+
+    /// `POST /api/v1/laser/drift-events`: persists one drift event
+    /// idempotently on `(user_id, client_event_id)`.
+    pub async fn record_drift_event(
+        &self,
+        user_id: Uuid,
+        input: DriftEventInput,
+    ) -> Result<DriftEventOutcome, TimeFocusError> {
+        let client_event_id = required_event_id(&input.client_event_id)?;
+        let event_type = input.event_type.trim().to_owned();
+        if !DRIFT_EVENT_TYPES.contains(&event_type.as_str()) {
+            return Err(TimeFocusError::Validation(format!(
+                "event_type must be one of {}",
+                DRIFT_EVENT_TYPES.join("|")
+            )));
+        }
+        if let Some(minutes) = input.drift_minutes {
+            if !minutes.is_finite() || minutes < 0.0 {
+                return Err(TimeFocusError::Validation(
+                    "drift_minutes must be a non-negative number".to_owned(),
+                ));
+            }
+        }
+        let new = NewDriftEvent {
+            client_event_id,
+            event_type,
+            domain: optional_text(input.domain.as_deref(), MAX_DOMAIN_CHARS, "domain")?,
+            drift_minutes: input.drift_minutes,
+            occurred_at: input.occurred_at,
+        };
+        let store = self.sync_store()?;
+        store.record_drift_event(user_id, &new).await
+    }
+
+    /// `GET /api/v1/laser/settings/drift`: stored Focus Shield settings
+    /// (defaults created on first read).
+    pub async fn drift_settings(&self, user_id: Uuid) -> Result<DriftSettings, TimeFocusError> {
+        self.sync_store()?.drift_settings(user_id).await
+    }
+
+    /// `PUT /api/v1/laser/settings/drift`: validates and upserts Focus Shield
+    /// settings.
+    pub async fn set_drift_settings(
+        &self,
+        user_id: Uuid,
+        enabled: bool,
+        sensitivity: &str,
+        grace_minutes: i32,
+    ) -> Result<DriftSettings, TimeFocusError> {
+        let sensitivity = sensitivity.trim().to_ascii_lowercase();
+        if !DRIFT_SENSITIVITIES.contains(&sensitivity.as_str()) {
+            return Err(TimeFocusError::Validation(format!(
+                "sensitivity must be one of {}",
+                DRIFT_SENSITIVITIES.join("|")
+            )));
+        }
+        if !(0..=120).contains(&grace_minutes) {
+            return Err(TimeFocusError::Validation(
+                "grace_minutes must be in [0, 120]".to_owned(),
+            ));
+        }
+        self.sync_store()?
+            .set_drift_settings(user_id, enabled, &sensitivity, grace_minutes)
+            .await
+    }
+
+    /// Whether the user consented to storing prayer location; `None` when
+    /// prayer settings were never saved. Used by the location consent contract.
+    pub async fn prayer_location_consent(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<bool>, TimeFocusError> {
+        self.sync_store()?.prayer_location_consent(user_id).await
+    }
+
+    fn sync_store(&self) -> Result<&Arc<dyn LaserSyncStore>, TimeFocusError> {
+        self.sync_store
+            .as_ref()
+            .ok_or(TimeFocusError::Unavailable("laser sync settings"))
+    }
+
     async fn replay(
         &self,
         user_id: Uuid,
@@ -323,6 +528,72 @@ fn required_key(raw: &str) -> Result<&str, TimeFocusError> {
     Ok(trimmed)
 }
 
+/// Rows returned by the bypass-event list endpoint.
+const BYPASS_LIST_LIMIT: usize = 500;
+
+fn required_event_id(raw: &str) -> Result<String, TimeFocusError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(TimeFocusError::Validation(
+            "client_event_id is required".to_owned(),
+        ));
+    }
+    if trimmed.chars().count() > MAX_CLIENT_EVENT_ID_CHARS {
+        return Err(TimeFocusError::Validation(format!(
+            "client_event_id must be at most {MAX_CLIENT_EVENT_ID_CHARS} characters"
+        )));
+    }
+    Ok(trimmed.to_owned())
+}
+
+fn required_label(raw: &str, field: &str, max_chars: usize) -> Result<String, TimeFocusError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(TimeFocusError::Validation(format!("{field} is required")));
+    }
+    if trimmed.chars().count() > max_chars {
+        return Err(TimeFocusError::Validation(format!(
+            "{field} must be at most {max_chars} characters"
+        )));
+    }
+    Ok(trimmed.to_owned())
+}
+
+fn optional_text(
+    raw: Option<&str>,
+    max_chars: usize,
+    field: &str,
+) -> Result<Option<String>, TimeFocusError> {
+    let Some(trimmed) = raw.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    if trimmed.chars().count() > max_chars {
+        return Err(TimeFocusError::Validation(format!(
+            "{field} must be at most {max_chars} characters"
+        )));
+    }
+    Ok(Some(trimmed.to_owned()))
+}
+
+fn resolve_range(
+    from: Option<DateTime<Utc>>,
+    to: Option<DateTime<Utc>>,
+) -> Result<(DateTime<Utc>, DateTime<Utc>), TimeFocusError> {
+    let to = to.unwrap_or_else(Utc::now);
+    let from = from.unwrap_or_else(|| to - Duration::days(30));
+    if from > to {
+        return Err(TimeFocusError::Validation(
+            "from must not be after to".to_owned(),
+        ));
+    }
+    if to - from > Duration::days(MAX_RANGE_DAYS) {
+        return Err(TimeFocusError::Validation(format!(
+            "range may span at most {MAX_RANGE_DAYS} days"
+        )));
+    }
+    Ok((from, to))
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -335,7 +606,9 @@ mod tests {
     use lifeos_domain::time_focus::{HighlightCategory, HighlightDraft};
 
     use super::*;
-    use crate::time_focus::ports::{HighlightRecord, HighlightUpdate, MemoryAnchorRecord};
+    use crate::time_focus::ports::{
+        DriftEventRecord, HighlightRecord, HighlightUpdate, MemoryAnchorRecord,
+    };
 
     #[derive(Default)]
     struct FakeLaserStore {
@@ -542,6 +815,48 @@ mod tests {
         ) -> Result<Vec<MemoryAnchorRecord>, TimeFocusError> {
             Ok(vec![])
         }
+
+        async fn highlights_in_range(
+            &self,
+            _user_id: Uuid,
+            _from: NaiveDate,
+            _to: NaiveDate,
+        ) -> Result<Vec<HighlightRecord>, TimeFocusError> {
+            Ok(vec![])
+        }
+
+        async fn find_anchor(
+            &self,
+            _user_id: Uuid,
+            _anchor_id: Uuid,
+        ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+            Ok(None)
+        }
+
+        async fn find_anchor_by_date(
+            &self,
+            _user_id: Uuid,
+            _date: NaiveDate,
+        ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+            Ok(None)
+        }
+
+        async fn update_anchor(
+            &self,
+            _user_id: Uuid,
+            _anchor_id: Uuid,
+            _draft: &lifeos_domain::time_focus::MemoryAnchorDraft,
+        ) -> Result<Option<MemoryAnchorRecord>, TimeFocusError> {
+            Ok(None)
+        }
+
+        async fn delete_anchor(
+            &self,
+            _user_id: Uuid,
+            _anchor_id: Uuid,
+        ) -> Result<bool, TimeFocusError> {
+            Ok(false)
+        }
     }
 
     #[derive(Default)]
@@ -549,6 +864,10 @@ mod tests {
         prayer_enabled: Mutex<bool>,
         tokens: Mutex<Vec<String>>,
         excerpt: Mutex<Option<String>>,
+        consent: Mutex<Option<bool>>,
+        drift: Mutex<Option<DriftSettings>>,
+        bypass: Mutex<Vec<BypassEventRecord>>,
+        drift_events: Mutex<Vec<DriftEventRecord>>,
     }
 
     #[async_trait]
@@ -575,6 +894,7 @@ mod tests {
                 highlight_title: Some("Ship the banner".to_owned()),
                 highlight_incomplete: true,
                 anti_vision_excerpt: self.excerpt.lock().unwrap().clone(),
+                ..DriftContext::default()
             })
         }
 
@@ -604,6 +924,121 @@ mod tests {
             &self,
         ) -> Result<Vec<super::super::ports::PrayerPauseCandidate>, TimeFocusError> {
             Ok(vec![])
+        }
+
+        async fn prayer_location_consent(
+            &self,
+            _user_id: Uuid,
+        ) -> Result<Option<bool>, TimeFocusError> {
+            Ok(*self.consent.lock().unwrap())
+        }
+
+        async fn drift_settings(&self, _user_id: Uuid) -> Result<DriftSettings, TimeFocusError> {
+            Ok(self.drift.lock().unwrap().clone().unwrap_or(DriftSettings {
+                enabled: true,
+                sensitivity: "medium".to_owned(),
+                grace_minutes: 5,
+                updated_at: Utc::now(),
+            }))
+        }
+
+        async fn set_drift_settings(
+            &self,
+            _user_id: Uuid,
+            enabled: bool,
+            sensitivity: &str,
+            grace_minutes: i32,
+        ) -> Result<DriftSettings, TimeFocusError> {
+            let stored = DriftSettings {
+                enabled,
+                sensitivity: sensitivity.to_owned(),
+                grace_minutes,
+                updated_at: Utc::now(),
+            };
+            *self.drift.lock().unwrap() = Some(stored.clone());
+            Ok(stored)
+        }
+
+        async fn record_bypass_event(
+            &self,
+            _user_id: Uuid,
+            new: &NewBypassEvent,
+        ) -> Result<BypassEventOutcome, TimeFocusError> {
+            let mut rows = self.bypass.lock().unwrap();
+            if let Some(existing) = rows
+                .iter()
+                .find(|row| row.client_event_id == new.client_event_id)
+            {
+                return Ok(BypassEventOutcome {
+                    event: existing.clone(),
+                    persisted: false,
+                });
+            }
+            let record = BypassEventRecord {
+                id: Uuid::new_v4(),
+                session_id: None,
+                client_event_id: new.client_event_id.clone(),
+                channel: new.channel.clone(),
+                domain: new.domain.clone(),
+                statement: new.statement.clone(),
+                emergency_reason: new.emergency_reason.clone(),
+                occurred_at: new.occurred_at,
+                created_at: Utc::now(),
+            };
+            rows.push(record.clone());
+            Ok(BypassEventOutcome {
+                event: record,
+                persisted: true,
+            })
+        }
+
+        async fn list_bypass_events(
+            &self,
+            _user_id: Uuid,
+            from: DateTime<Utc>,
+            to: DateTime<Utc>,
+        ) -> Result<Vec<BypassEventRecord>, TimeFocusError> {
+            let mut rows: Vec<BypassEventRecord> = self
+                .bypass
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|row| row.occurred_at >= from && row.occurred_at <= to)
+                .cloned()
+                .collect();
+            rows.sort_by(|left, right| right.occurred_at.cmp(&left.occurred_at));
+            Ok(rows)
+        }
+
+        async fn record_drift_event(
+            &self,
+            _user_id: Uuid,
+            new: &NewDriftEvent,
+        ) -> Result<DriftEventOutcome, TimeFocusError> {
+            let mut rows = self.drift_events.lock().unwrap();
+            if let Some(existing) = rows
+                .iter()
+                .find(|row| row.client_event_id == new.client_event_id)
+            {
+                return Ok(DriftEventOutcome {
+                    event: existing.clone(),
+                    persisted: false,
+                });
+            }
+            let record = DriftEventRecord {
+                id: Uuid::new_v4(),
+                client_event_id: new.client_event_id.clone(),
+                event_type: new.event_type.clone(),
+                domain: new.domain.clone(),
+                drift_minutes: new.drift_minutes,
+                occurred_at: new.occurred_at,
+                created_at: Utc::now(),
+            };
+            rows.push(record.clone());
+            Ok(DriftEventOutcome {
+                event: record,
+                persisted: true,
+            })
         }
     }
 

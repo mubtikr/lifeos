@@ -24,8 +24,9 @@ use lifeos_application::spiritual_relations::ports::{
 use lifeos_application::spiritual_relations::SpiritualRelationsService;
 use lifeos_infrastructure::auth::{Argon2Hasher, Ed25519Issuer, PgAuthStore};
 use lifeos_infrastructure::spiritual_relations::{
-    AesGcmNoteCipher, PgPrayerLogRepository, PgRelationshipInteractionRepository,
-    PgRelationshipRepository, PgSleepSampleRepository, PgZakatSourceRepository,
+    AesGcmNoteCipher, PgPrayerLogRepository, PgPrayerSettingsRepository,
+    PgRelationshipInteractionRepository, PgRelationshipRepository, PgSleepSampleRepository,
+    PgZakatProfileRepository, PgZakatSourceRepository,
 };
 use lifeos_interface::{router, AppState};
 use serde_json::{json, Value};
@@ -131,15 +132,19 @@ fn spiritual_service(
     pool: &PgPool,
     publisher: Arc<RecordingPublisher>,
 ) -> Arc<SpiritualRelationsService> {
-    Arc::new(SpiritualRelationsService::new(
-        Arc::new(PgPrayerLogRepository::new(pool.clone())),
-        Arc::new(PgRelationshipRepository::new(pool.clone())),
-        Arc::new(PgRelationshipInteractionRepository::new(pool.clone())),
-        Arc::new(AesGcmNoteCipher::new([3u8; 32])),
-        Arc::new(PgZakatSourceRepository::new(pool.clone())),
-        Arc::new(PgSleepSampleRepository::new(pool.clone())),
-        publisher,
-    ))
+    Arc::new(
+        SpiritualRelationsService::new(
+            Arc::new(PgPrayerLogRepository::new(pool.clone())),
+            Arc::new(PgRelationshipRepository::new(pool.clone())),
+            Arc::new(PgRelationshipInteractionRepository::new(pool.clone())),
+            Arc::new(AesGcmNoteCipher::new([3u8; 32])),
+            Arc::new(PgZakatSourceRepository::new(pool.clone())),
+            Arc::new(PgSleepSampleRepository::new(pool.clone())),
+            publisher,
+        )
+        .with_prayer_settings(Arc::new(PgPrayerSettingsRepository::new(pool.clone())))
+        .with_zakat_profile(Arc::new(PgZakatProfileRepository::new(pool.clone()))),
+    )
 }
 
 fn app(pool: &PgPool, publisher: &Arc<RecordingPublisher>) -> Router {
@@ -228,6 +233,16 @@ async fn register(app: &Router, email: &str) -> String {
 fn post_json(uri: &str, token: &str, body: Value) -> Request<Body> {
     Request::builder()
         .method(Method::POST)
+        .uri(uri)
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
+fn put_json(uri: &str, token: &str, body: Value) -> Request<Body> {
+    Request::builder()
+        .method(Method::PUT)
         .uri(uri)
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
@@ -819,6 +834,15 @@ fn openapi_contract_includes_all_new_spiritual_paths() {
         "/api/v1/spiritual/relationships/{relationship_id}",
         "/api/v1/spiritual/relationships/{relationship_id}/interactions",
         "/api/v1/spiritual/zakat/hawl",
+        "/api/v1/spiritual/prayer-logs/today",
+        "/api/v1/spiritual/prayer-logs/batch",
+        "/api/v1/spiritual/prayer-logs/summary",
+        "/api/v1/spiritual/prayer-logs/{date}/{prayer_name}",
+        "/api/v1/spiritual/cities",
+        "/api/v1/prayer/times",
+        "/api/v1/spiritual/prayer-settings",
+        "/api/v1/spiritual/zakat/profile",
+        "/api/v1/spiritual/floor-status",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
@@ -841,7 +865,437 @@ fn openapi_contract_includes_all_new_spiritual_paths() {
         "FloorCheckResponse",
         "ZakatableAssetsDto",
         "ZakatHawlResponse",
+        "PrayerDayResponse",
+        "PrayerBatchResponse",
+        "PrayerSummaryResponse",
+        "CityDto",
+        "PrayerTimesResponse",
+        "PrayerSettingsDto",
+        "ZakatProfileResponse",
+        "FloorStatusResponse",
     ] {
         assert!(schemas.contains_key(schema), "missing schema {schema}");
     }
+}
+
+#[tokio::test]
+async fn prayer_tz_zakat_profile_and_floor_expansion_suite() {
+    let (_container, url) = start_pg().await;
+    let pool = connect(&url).await;
+    apply_up_migrations(&pool).await;
+    let publisher = Arc::new(RecordingPublisher::default());
+    let app = app(&pool, &publisher);
+    let token = register(&app, "expansion-owner@example.com").await;
+
+    // --- Prayer day state + deterministic per-day upsert.
+    let (status, _, day) = send(
+        &app,
+        get(
+            "/api/v1/spiritual/prayer-logs/today?date=2026-12-16",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "day: {day}");
+    assert_eq!(day["prayers"].as_array().unwrap().len(), 5);
+    assert_eq!(day["pending"], 5);
+
+    let (status, _, first) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/prayer-logs/2026-12-16/fajr",
+            &token,
+            json!({"status": "congregation"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "upsert: {first}");
+    assert_eq!(first["status"], "congregation");
+    let first_id = first["id"].clone();
+    let (status, _, updated) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/prayer-logs/2026-12-16/fajr",
+            &token,
+            json!({"status": "missed"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "upsert 2: {updated}");
+    assert_eq!(updated["id"], first_id, "deterministic per-day row");
+    assert_eq!(updated["status"], "missed");
+
+    let (status, _, day) = send(
+        &app,
+        get(
+            "/api/v1/spiritual/prayer-logs/today?date=2026-12-16",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(day["missed"], 1);
+    assert_eq!(day["pending"], 4);
+    let slots = day["prayers"].as_array().unwrap();
+    let fajr_slot = slots
+        .iter()
+        .find(|slot| slot["prayer_name"] == "fajr")
+        .unwrap();
+    assert_eq!(fajr_slot["status"], "missed");
+    assert!(fajr_slot["log"].is_object());
+
+    // --- Batch outbox: replay by client_event_id + per-day upsert + failures.
+    let batch = json!({
+        "entries": [
+            {"date": "2026-12-16", "prayer_name": "dhuhr", "status": "ontime", "client_event_id": "batch-1"},
+            {"date": "2026-12-16", "prayer_name": "dhuhr", "status": "ontime", "client_event_id": "batch-1"},
+            {"date": "2026-12-16", "prayer_name": "asr", "status": "late"},
+            {"date": "2026-12-16", "prayer_name": "sleep", "status": "ontime"}
+        ]
+    });
+    let (status, _, batch_resp) = send(
+        &app,
+        post_json("/api/v1/spiritual/prayer-logs/batch", &token, batch),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "batch: {batch_resp}");
+    assert_eq!(batch_resp["persisted_count"], 2);
+    assert_eq!(batch_resp["duplicate_count"], 1);
+    assert_eq!(batch_resp["failed_count"], 1);
+    let results = batch_resp["results"].as_array().unwrap();
+    assert_eq!(results.len(), 4);
+    assert!(results[3]["error"].is_string());
+    assert_eq!(results[0]["log"]["id"], results[1]["log"]["id"]);
+
+    let (status, _, empty_batch) = send(
+        &app,
+        post_json(
+            "/api/v1/spiritual/prayer-logs/batch",
+            &token,
+            json!({"entries": []}),
+        ),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "empty batch: {empty_batch}"
+    );
+
+    // --- Prayer summary + range with tz/as_of support.
+    let (status, _, summary) = send(
+        &app,
+        get(
+            "/api/v1/spiritual/prayer-logs/summary?from=2026-12-16&to=2026-12-16",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "summary: {summary}");
+    assert_eq!(summary["days"].as_array().unwrap().len(), 1);
+    assert_eq!(summary["performed_total"], 2);
+    assert_eq!(summary["missed_total"], 1);
+    assert_eq!(summary["pending_total"], 2);
+    let (status, _, logs) = send(
+        &app,
+        get(
+            "/api/v1/spiritual/prayer-logs?from=2026-12-16&to=2026-12-16",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(logs.as_array().unwrap().len(), 3);
+    let (status, _, tz_logs) = send(
+        &app,
+        get(
+            "/api/v1/spiritual/prayer-logs?as_of=2026-12-16T23:30:00Z&tz_offset_minutes=120",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "tz logs: {tz_logs}");
+    assert_eq!(tz_logs.as_array().unwrap().len(), 3);
+    let (status, _, bad_tz) = send(
+        &app,
+        get("/api/v1/spiritual/prayer-logs/today?tz=Mars/Base", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(bad_tz["code"], "invalid_request");
+
+    // --- Cities catalog.
+    let (status, _, cities) = send(&app, get("/api/v1/spiritual/cities?q=cairo", &token)).await;
+    assert_eq!(status, StatusCode::OK, "cities: {cities}");
+    let cities = cities.as_array().unwrap();
+    assert_eq!(cities.len(), 1);
+    assert_eq!(cities[0]["timezone"], "Africa/Cairo");
+    assert_eq!(cities[0]["method"], "egyptian");
+    let (_, _, arabic) = send(
+        &app,
+        get(
+            "/api/v1/spiritual/cities?q=%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(arabic.as_array().unwrap().len(), 1);
+    assert_eq!(arabic[0]["name"], "Cairo");
+
+    // --- DST-correct prayer times (Cairo winter, London winter vs summer).
+    let (status, _, times) = send(
+        &app,
+        get(
+            "/api/v1/prayer/times?date=2026-12-16&lat=30.0444&lng=31.2357&method=egyptian&tz=Africa/Cairo",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "times: {times}");
+    assert_eq!(times["utc_offset_seconds"], 7200);
+    let fajr = times["fajr"].as_u64().unwrap();
+    let dhuhr = times["dhuhr"].as_u64().unwrap();
+    let maghrib = times["maghrib"].as_u64().unwrap();
+    let isha = times["isha"].as_u64().unwrap();
+    assert!(fajr < dhuhr && dhuhr < maghrib && maghrib < isha);
+    let fajr_at = times["fajr_at"].as_str().unwrap();
+    assert!(
+        chrono::DateTime::parse_from_rfc3339(fajr_at).is_ok(),
+        "fajr_at must be RFC 3339: {fajr_at}"
+    );
+    assert!(fajr_at.starts_with("2026-12-16T"), "Cairo date: {fajr_at}");
+    let (_, _, winter) = send(
+        &app,
+        get(
+            "/api/v1/prayer/times?date=2026-01-15&lat=51.5074&lng=-0.1278&method=mwl&tz=Europe/London",
+            &token,
+        ),
+    )
+    .await;
+    let (_, _, winter_cairo) = send(
+        &app,
+        get(
+            "/api/v1/prayer/times?date=2026-01-15&lat=30.0444&lng=31.2357&method=egyptian&tz=Africa/Cairo",
+            &token,
+        ),
+    )
+    .await;
+    let (status, _, summer_cairo) = send(
+        &app,
+        get(
+            "/api/v1/prayer/times?date=2026-07-15&lat=30.0444&lng=31.2357&method=egyptian&tz=Africa/Cairo",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "Cairo summer: {summer_cairo}");
+    assert_eq!(winter["utc_offset_seconds"], 0, "London winter: {winter}");
+    assert_eq!(
+        winter_cairo["utc_offset_seconds"], 7200,
+        "Cairo winter: {winter_cairo}"
+    );
+    assert_eq!(
+        summer_cairo["utc_offset_seconds"], 10800,
+        "Cairo summer DST: {summer_cairo}"
+    );
+    let (status, _, bad_times) = send(
+        &app,
+        get(
+            "/api/v1/prayer/times?date=2026-12-16&lat=30&lng=31&tz=Mars/Base",
+            &token,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(bad_times["code"], "invalid_request");
+    let (status, _, _missing_coords) = send(
+        &app,
+        get("/api/v1/prayer/times?date=2026-12-16&lat=30", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // --- Prayer settings persistence + validation.
+    let (status, _, defaults) = send(&app, get("/api/v1/spiritual/prayer-settings", &token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(defaults["saved"], false);
+    assert_eq!(defaults["timezone"], "Africa/Cairo");
+    let (status, _, saved) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/prayer-settings",
+            &token,
+            json!({
+                "city": "Cairo",
+                "country": "Egypt",
+                "latitude": 30.0444,
+                "longitude": 31.2357,
+                "timezone": "Africa/Cairo",
+                "method": "egyptian",
+                "location_consent": true
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "settings: {saved}");
+    assert_eq!(saved["saved"], true);
+    assert_eq!(saved["city"], "Cairo");
+    assert_eq!(saved["location_consent"], true);
+    let (status, _, fetched) = send(&app, get("/api/v1/spiritual/prayer-settings", &token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(fetched["city"], "Cairo");
+    let (status, _, bad_settings) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/prayer-settings",
+            &token,
+            json!({"timezone": "Mars/Base", "method": "egyptian"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "bad tz: {bad_settings}");
+    let (status, _, bad_method) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/prayer-settings",
+            &token,
+            json!({"timezone": "Africa/Cairo", "method": "unknown"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "bad method: {bad_method}");
+
+    // --- Zakat profile persistence, validation, and hawl fallback.
+    let (status, _, empty_profile) = send(
+        &app,
+        get("/api/v1/spiritual/zakat/profile?as_of=2026-12-16", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(empty_profile["saved"], false);
+    let (status, _, bad_nisab) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/zakat/profile",
+            &token,
+            json!({"anchor_date": "2026-01-01", "nisab_egp": "0"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "zero nisab: {bad_nisab}");
+    let (status, _, _bad_decimal) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/zakat/profile",
+            &token,
+            json!({"anchor_date": "2026-01-01", "nisab_egp": "abc"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _, profile) = send(
+        &app,
+        put_json(
+            "/api/v1/spiritual/zakat/profile",
+            &token,
+            json!({"anchor_date": "2026-01-01", "nisab_egp": "120000.0000"}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "profile: {profile}");
+    assert_eq!(profile["saved"], true);
+    assert_eq!(profile["nisab_egp"], "120000.0000");
+    assert_eq!(profile["completion_date"], "2026-12-21");
+    assert_eq!(profile["hawl_complete"], false);
+    let (status, _, profile) = send(
+        &app,
+        get("/api/v1/spiritual/zakat/profile?as_of=2026-12-16", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(profile["anchor_date"], "2026-01-01");
+    assert_eq!(profile["days_remaining"], 5);
+    // Hawl endpoint falls back to the saved profile.
+    let (status, _, hawl) = send(
+        &app,
+        get("/api/v1/spiritual/zakat/hawl?as_of=2026-12-16", &token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "hawl fallback: {hawl}");
+    assert_eq!(hawl["anchor_date"], "2026-01-01");
+    assert_eq!(hawl["nisab_egp"], "120000.0000");
+    assert_eq!(hawl["completion_date"], "2026-12-21");
+    // Ownership: another user sees no profile and cannot use the fallback.
+    let other = register(&app, "expansion-other@example.com").await;
+    let (status, _, other_profile) =
+        send(&app, get("/api/v1/spiritual/zakat/profile", &other)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(other_profile["saved"], false);
+    let (status, _, other_hawl) = send(
+        &app,
+        get("/api/v1/spiritual/zakat/hawl?as_of=2026-12-16", &other),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "no fallback: {other_hawl}");
+
+    // --- Interaction client_event_id idempotency.
+    let relationship = create_relationship(
+        &app,
+        &token,
+        json!({"name": "Aunt Huda", "ring": "close_kin", "cadence_days": 14}),
+    )
+    .await;
+    let relationship_id = relationship["id"].as_str().unwrap().to_owned();
+    let interaction_body = json!({
+        "interaction_type": "call",
+        "occurred_at": "2026-12-16T10:00:00Z",
+        "summary": "quick check-in",
+        "client_event_id": "int-evt-1"
+    });
+    let uri = format!("/api/v1/spiritual/relationships/{relationship_id}/interactions");
+    let (status, _, first_interaction) =
+        send(&app, post_json(&uri, &token, interaction_body.clone())).await;
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "interaction: {first_interaction}"
+    );
+    let (status, _, replay_interaction) =
+        send(&app, post_json(&uri, &token, interaction_body)).await;
+    assert_eq!(status, StatusCode::OK, "replay: {replay_interaction}");
+    assert_eq!(replay_interaction["id"], first_interaction["id"]);
+    let (status, _, history) = send(&app, get(&uri, &token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(history.as_array().unwrap().len(), 1);
+
+    // --- Floor status snapshot (read-only).
+    let guarded = create_relationship(
+        &app,
+        &token,
+        json!({"name": "Mama", "ring": "household", "cadence_days": 7}),
+    )
+    .await;
+    let guarded_id = guarded["id"].as_str().unwrap().to_owned();
+    sqlx::query(
+        "UPDATE relationships SET last_contact_at = NOW() - INTERVAL '20 days' WHERE id = $1::uuid",
+    )
+    .bind(Uuid::parse_str(&guarded_id).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (status, _, floor) = send(&app, get("/api/v1/spiritual/floor-status", &token)).await;
+    assert_eq!(status, StatusCode::OK, "floor: {floor}");
+    assert_eq!(floor["guarded_count"], 2);
+    let breached = floor["breached"].as_array().unwrap();
+    assert_eq!(floor["breached_count"], breached.len());
+    let guarded_breach = breached
+        .iter()
+        .find(|entry| entry["relationship_id"] == guarded_id)
+        .unwrap_or_else(|| panic!("household tie must be breached: {floor}"));
+    assert!(guarded_breach["days_overdue"].as_i64().unwrap() >= 13);
+    assert!(floor["generated_at"].is_string());
+    assert!(
+        publisher.events.lock().unwrap().is_empty(),
+        "read-only floor status emits no events"
+    );
 }

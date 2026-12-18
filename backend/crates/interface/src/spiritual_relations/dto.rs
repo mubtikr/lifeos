@@ -8,8 +8,10 @@
 #![allow(clippy::option_option)]
 
 use chrono::{DateTime, NaiveDate, Utc};
+use lifeos_application::spiritual_relations::ports::PrayerSettings;
 use lifeos_application::spiritual_relations::{
-    CadenceEntry, FloorBreach, FloorCheckOutcome, PrayerAnalytics, ZakatHawlReport,
+    CadenceEntry, FloorBreach, FloorCheckOutcome, FloorStatusReport, PrayerAnalytics,
+    PrayerDayState, PrayerSummary, ZakatHawlReport, ZakatProfile,
 };
 use lifeos_domain::spiritual_relations::{
     BedtimeFajrCorrelation, DayPrayerCounts, PrayerLog, Relationship, RelationshipInteraction,
@@ -77,8 +79,14 @@ pub struct LogPrayerResponse {
 pub struct PrayerRangeQuery {
     /// Inclusive start date `YYYY-MM-DD`; defaults to 30 days before `to`.
     pub from: Option<String>,
-    /// Inclusive end date `YYYY-MM-DD`; defaults to today (UTC).
+    /// Inclusive end date `YYYY-MM-DD`; defaults to today in the local tz.
     pub to: Option<String>,
+    /// Reference instant/date for the default `to` (`YYYY-MM-DD` or RFC 3339).
+    pub as_of: Option<String>,
+    /// IANA timezone used to resolve local `today` (e.g. `Africa/Cairo`).
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes used to resolve local `today` when `tz` is absent.
+    pub tz_offset_minutes: Option<i32>,
 }
 
 /// Query for `GET /api/v1/spiritual/prayer-analytics`.
@@ -87,6 +95,10 @@ pub struct PrayerRangeQuery {
 pub struct PrayerAnalyticsQuery {
     /// Look-back window in days (1–90); defaults to 7.
     pub days: Option<u32>,
+    /// IANA timezone used to resolve the local end day.
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes used when `tz` is absent.
+    pub tz_offset_minutes: Option<i32>,
 }
 
 /// One heat-strip day.
@@ -315,6 +327,8 @@ pub struct LogInteractionRequest {
     pub occurred_at: String,
     /// Optional one-line context.
     pub summary: Option<String>,
+    /// Optional producer-generated dedup key for offline replay.
+    pub client_event_id: Option<String>,
 }
 
 /// One logged interaction.
@@ -405,10 +419,16 @@ impl From<&FloorCheckOutcome> for FloorCheckResponse {
 #[derive(Debug, Deserialize, Default, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct ZakatHawlQuery {
-    /// Hawl anchor date `YYYY-MM-DD` (date the lunar year started).
-    pub anchor_date: String,
-    /// User-supplied nisab threshold in EGP, exact decimal string.
-    pub nisab_egp: String,
+    /// Hawl anchor date `YYYY-MM-DD`; falls back to the saved profile.
+    pub anchor_date: Option<String>,
+    /// Nisab threshold in EGP, exact decimal string; falls back to the profile.
+    pub nisab_egp: Option<String>,
+    /// Evaluation day `YYYY-MM-DD`; defaults to local today.
+    pub as_of: Option<String>,
+    /// IANA timezone used to resolve local today.
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes used when `tz` is absent.
+    pub tz_offset_minutes: Option<i32>,
 }
 
 /// Exact zakatable asset breakdown.
@@ -474,3 +494,460 @@ impl From<&ZakatHawlReport> for ZakatHawlResponse {
 /// Fixed 2.5% rate constant surfaced for OpenAPI clients (kept as Decimal in
 /// the domain; referenced so `Decimal` remains part of this module's surface).
 pub const ZAKAT_RATE_DOC_SAMPLE: Decimal = Decimal::from_parts(25, 0, 0, false, 3);
+
+// -------------------------------------------------- T-API-04 prayer expansion
+
+/// Query for `GET /api/v1/spiritual/prayer-logs/today`.
+#[derive(Debug, Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PrayerDayQuery {
+    /// Local day `YYYY-MM-DD`; defaults to today in `tz`/offset/UTC.
+    pub date: Option<String>,
+    /// IANA timezone (e.g. `Africa/Cairo`).
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes used when `tz` is absent (-840..=840).
+    pub tz_offset_minutes: Option<i32>,
+}
+
+/// Query for `GET /api/v1/spiritual/prayer-logs/summary`.
+#[derive(Debug, Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PrayerSummaryQuery {
+    /// Inclusive start day `YYYY-MM-DD`; defaults to 29 days before `to`.
+    pub from: Option<String>,
+    /// Inclusive end day `YYYY-MM-DD`; defaults to local today.
+    pub to: Option<String>,
+    /// IANA timezone used to resolve local today.
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes used when `tz` is absent.
+    pub tz_offset_minutes: Option<i32>,
+}
+
+/// `PUT /api/v1/spiritual/prayer-logs/{date}/{prayer_name}` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpsertPrayerRequest {
+    /// congregation | ontime | late | missed.
+    pub status: String,
+}
+
+/// One prayer slot in the day state.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerSlotDto {
+    /// fajr | dhuhr | asr | maghrib | isha.
+    pub prayer_name: String,
+    /// Logged status, when logged.
+    pub status: Option<String>,
+    /// Log creation instant, when logged.
+    pub logged_at: Option<DateTime<Utc>>,
+    /// Full stored row, when logged.
+    pub log: Option<PrayerLogDto>,
+}
+
+impl From<&lifeos_application::spiritual_relations::PrayerDayEntry> for PrayerSlotDto {
+    fn from(entry: &lifeos_application::spiritual_relations::PrayerDayEntry) -> Self {
+        Self {
+            prayer_name: entry.prayer_name.as_str().to_owned(),
+            status: entry.log.as_ref().map(|log| log.status.as_str().to_owned()),
+            logged_at: entry.log.as_ref().map(|log| log.created_at),
+            log: entry.log.as_ref().map(PrayerLogDto::from),
+        }
+    }
+}
+
+/// `GET /api/v1/spiritual/prayer-logs/today` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerDayResponse {
+    /// The local calendar day.
+    pub date: NaiveDate,
+    /// All five prayers in canonical order.
+    pub prayers: Vec<PrayerSlotDto>,
+    /// Logged prayers that were performed.
+    pub performed: u8,
+    /// Logged prayers that were missed.
+    pub missed: u8,
+    /// Prayers not logged yet.
+    pub pending: u8,
+}
+
+impl From<&PrayerDayState> for PrayerDayResponse {
+    fn from(state: &PrayerDayState) -> Self {
+        Self {
+            date: state.date,
+            prayers: state.prayers.iter().map(PrayerSlotDto::from).collect(),
+            performed: state.performed,
+            missed: state.missed,
+            pending: state.pending,
+        }
+    }
+}
+
+/// One entry of a prayer batch outbox request.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PrayerBatchEntryRequest {
+    /// Calendar day `YYYY-MM-DD`.
+    pub date: String,
+    /// fajr | dhuhr | asr | maghrib | isha.
+    pub prayer_name: String,
+    /// congregation | ontime | late | missed.
+    pub status: String,
+    /// Optional producer-generated dedup key; when omitted the entry is a
+    /// deterministic per-day upsert.
+    pub client_event_id: Option<String>,
+}
+
+/// `POST /api/v1/spiritual/prayer-logs/batch` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PrayerBatchRequest {
+    /// Outbox entries applied in order.
+    pub entries: Vec<PrayerBatchEntryRequest>,
+}
+
+/// Per-entry batch result.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerBatchItemDto {
+    /// Index into the request `entries`.
+    pub index: usize,
+    /// True when the entry was applied (new or updated).
+    pub persisted: bool,
+    /// The stored row, when the entry succeeded.
+    pub log: Option<PrayerLogDto>,
+    /// Validation error message, when the entry failed.
+    pub error: Option<String>,
+}
+
+/// `POST /api/v1/spiritual/prayer-logs/batch` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerBatchResponse {
+    /// Per-entry results in request order.
+    pub results: Vec<PrayerBatchItemDto>,
+    /// Entries that inserted a new row or updated one.
+    pub persisted_count: u32,
+    /// Entries that replayed an existing `client_event_id`.
+    pub duplicate_count: u32,
+    /// Entries rejected by validation.
+    pub failed_count: u32,
+}
+
+/// `GET /api/v1/spiritual/prayer-logs/summary` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerSummaryResponse {
+    /// First local day.
+    pub from: NaiveDate,
+    /// Last local day (inclusive).
+    pub to: NaiveDate,
+    /// Per-day states, oldest first.
+    pub days: Vec<PrayerDayResponse>,
+    /// Total performed logs.
+    pub performed_total: u32,
+    /// Total missed logs.
+    pub missed_total: u32,
+    /// Total unlogged slots.
+    pub pending_total: u32,
+}
+
+impl From<&PrayerSummary> for PrayerSummaryResponse {
+    fn from(summary: &PrayerSummary) -> Self {
+        Self {
+            from: summary.from,
+            to: summary.to,
+            days: summary.days.iter().map(PrayerDayResponse::from).collect(),
+            performed_total: summary.performed_total,
+            missed_total: summary.missed_total,
+            pending_total: summary.pending_total,
+        }
+    }
+}
+
+/// One curated city in `GET /api/v1/spiritual/cities`.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CityDto {
+    /// English display name.
+    pub name: String,
+    /// Arabic display name.
+    pub name_ar: String,
+    /// Country name.
+    pub country: String,
+    /// ISO 3166-1 alpha-2 country code.
+    pub country_code: String,
+    /// Latitude in decimal degrees.
+    pub latitude: f64,
+    /// Longitude in decimal degrees.
+    pub longitude: f64,
+    /// IANA timezone name.
+    pub timezone: String,
+    /// Default calculation method key.
+    pub method: String,
+}
+
+impl From<&crate::spiritual_relations::cities::CitySeed> for CityDto {
+    fn from(seed: &crate::spiritual_relations::cities::CitySeed) -> Self {
+        Self {
+            name: seed.name.to_owned(),
+            name_ar: seed.name_ar.to_owned(),
+            country: seed.country.to_owned(),
+            country_code: seed.country_code.to_owned(),
+            latitude: seed.latitude,
+            longitude: seed.longitude,
+            timezone: seed.timezone.to_owned(),
+            method: seed.method.to_owned(),
+        }
+    }
+}
+
+/// Query for `GET /api/v1/spiritual/cities`.
+#[derive(Debug, Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct CitiesQuery {
+    /// Case-insensitive search over English/Arabic name, country, or code.
+    pub q: Option<String>,
+}
+
+/// Query for `GET /api/v1/prayer/times`.
+#[derive(Debug, Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PrayerTimesQuery {
+    /// Day `YYYY-MM-DD`; defaults to today in the resolved timezone.
+    pub date: Option<String>,
+    /// Latitude in decimal degrees (`lat` alias accepted).
+    #[serde(alias = "lat")]
+    pub latitude: Option<f64>,
+    /// Longitude in decimal degrees (`lng` alias accepted).
+    #[serde(alias = "lng")]
+    pub longitude: Option<f64>,
+    /// egyptian | isna | mwl | umm_al_qura (aliases accepted); defaults egyptian.
+    pub method: Option<String>,
+    /// IANA timezone used for the DST-correct civil offset at `date`.
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes when `tz` is absent.
+    pub tz_offset_minutes: Option<i32>,
+    /// Direct UTC offset in seconds when neither `tz` nor minutes is given.
+    pub utc_offset_seconds: Option<i64>,
+}
+
+/// `GET /api/v1/prayer/times` response (minutes from local midnight plus
+/// RFC 3339 instants).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerTimesResponse {
+    /// Requested local day.
+    pub date: NaiveDate,
+    /// Applied calculation method slug.
+    pub method: String,
+    /// IANA timezone, when supplied.
+    pub timezone: Option<String>,
+    /// Applied UTC offset in seconds for that local day.
+    pub utc_offset_seconds: i32,
+    /// Fajr minutes from local midnight.
+    pub fajr: u16,
+    /// Sunrise minutes from local midnight.
+    pub sunrise: u16,
+    /// Dhuhr minutes from local midnight.
+    pub dhuhr: u16,
+    /// Asr minutes from local midnight.
+    pub asr: u16,
+    /// Maghrib minutes from local midnight.
+    pub maghrib: u16,
+    /// Isha minutes from local midnight.
+    pub isha: u16,
+    /// Fajr instant (RFC 3339 UTC).
+    pub fajr_at: String,
+    /// Sunrise instant (RFC 3339 UTC).
+    pub sunrise_at: String,
+    /// Dhuhr instant (RFC 3339 UTC).
+    pub dhuhr_at: String,
+    /// Asr instant (RFC 3339 UTC).
+    pub asr_at: String,
+    /// Maghrib instant (RFC 3339 UTC).
+    pub maghrib_at: String,
+    /// Isha instant (RFC 3339 UTC).
+    pub isha_at: String,
+    /// True when the day is a Friday (Jumu'ah).
+    pub is_jumuah: bool,
+    /// True when the tabular Hijri month is Ramadan.
+    pub is_ramadan: bool,
+}
+
+/// `GET /api/v1/spiritual/prayer-settings` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PrayerSettingsDto {
+    /// City display name.
+    pub city: Option<String>,
+    /// Country display name.
+    pub country: Option<String>,
+    /// Prayer latitude in decimal degrees.
+    pub latitude: Option<f64>,
+    /// Prayer longitude in decimal degrees.
+    pub longitude: Option<f64>,
+    /// IANA timezone.
+    pub timezone: String,
+    /// Calculation method key.
+    pub method: String,
+    /// Whether the user consented to storing location.
+    pub location_consent: bool,
+    /// Last write instant (RFC 3339), when saved.
+    pub updated_at: Option<String>,
+    /// False when the defaults are returned because nothing is saved yet.
+    pub saved: bool,
+}
+
+impl PrayerSettingsDto {
+    /// Defaults returned when no row is stored.
+    #[must_use]
+    pub fn defaults() -> Self {
+        Self {
+            city: None,
+            country: None,
+            latitude: None,
+            longitude: None,
+            timezone: "Africa/Cairo".to_owned(),
+            method: "egyptian".to_owned(),
+            location_consent: false,
+            updated_at: None,
+            saved: false,
+        }
+    }
+}
+
+impl From<&PrayerSettings> for PrayerSettingsDto {
+    fn from(settings: &PrayerSettings) -> Self {
+        Self {
+            city: settings.city.clone(),
+            country: settings.country.clone(),
+            latitude: settings.latitude,
+            longitude: settings.longitude,
+            timezone: settings.timezone.clone(),
+            method: settings.method.clone(),
+            location_consent: settings.location_consent,
+            updated_at: Some(settings.updated_at.to_rfc3339()),
+            saved: true,
+        }
+    }
+}
+
+/// `PUT /api/v1/spiritual/prayer-settings` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PrayerSettingsUpdateRequest {
+    /// City display name.
+    pub city: Option<String>,
+    /// Country display name.
+    pub country: Option<String>,
+    /// Prayer latitude in decimal degrees.
+    pub latitude: Option<f64>,
+    /// Prayer longitude in decimal degrees.
+    pub longitude: Option<f64>,
+    /// IANA timezone; defaults to `Africa/Cairo`.
+    pub timezone: Option<String>,
+    /// Calculation method; defaults to `egyptian`.
+    pub method: Option<String>,
+    /// Location consent; defaults to false.
+    pub location_consent: Option<bool>,
+}
+
+/// `PUT /api/v1/spiritual/zakat/profile` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ZakatProfileRequest {
+    /// Hawl anchor day `YYYY-MM-DD`.
+    pub anchor_date: String,
+    /// Positive nisab threshold in EGP, exact decimal string.
+    pub nisab_egp: String,
+}
+
+/// `GET/PUT /api/v1/spiritual/zakat/profile` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ZakatProfileResponse {
+    /// True when a profile is saved.
+    pub saved: bool,
+    /// Saved anchor day.
+    pub anchor_date: Option<NaiveDate>,
+    /// Saved nisab threshold (decimal string).
+    pub nisab_egp: Option<String>,
+    /// Last write instant (RFC 3339).
+    pub updated_at: Option<String>,
+    /// Evaluation day used for the derived Hawl fields.
+    pub as_of: NaiveDate,
+    /// `anchor_date + 354 days`.
+    pub completion_date: Option<NaiveDate>,
+    /// True when the Hawl has completed as of `as_of`.
+    pub hawl_complete: Option<bool>,
+    /// Days remaining until completion (`0` once complete).
+    pub days_remaining: Option<i64>,
+}
+
+impl ZakatProfileResponse {
+    /// Builds the response (with derived Hawl fields) from a stored profile.
+    #[must_use]
+    pub fn from_profile(profile: &ZakatProfile, as_of: NaiveDate) -> Self {
+        let state = lifeos_domain::spiritual_relations::hawl_state(profile.anchor_date, as_of);
+        Self {
+            saved: true,
+            anchor_date: Some(profile.anchor_date),
+            nisab_egp: Some(profile.nisab_egp.to_string()),
+            updated_at: Some(profile.updated_at.to_rfc3339()),
+            as_of,
+            completion_date: Some(state.completion_date),
+            hawl_complete: Some(state.complete),
+            days_remaining: Some(state.days_remaining),
+        }
+    }
+
+    /// Empty response when no profile is saved.
+    #[must_use]
+    pub fn empty(as_of: NaiveDate) -> Self {
+        Self {
+            saved: false,
+            anchor_date: None,
+            nisab_egp: None,
+            updated_at: None,
+            as_of,
+            completion_date: None,
+            hawl_complete: None,
+            days_remaining: None,
+        }
+    }
+}
+
+/// `GET /api/v1/spiritual/floor-status` response.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FloorStatusResponse {
+    /// Evaluation instant (RFC 3339).
+    pub generated_at: String,
+    /// Floor-guarded ties evaluated.
+    pub guarded_count: usize,
+    /// Guarded ties currently breached.
+    pub breached_count: usize,
+    /// Guarded ties approaching cadence.
+    pub due_soon_count: usize,
+    /// Guarded ties on ok cadence.
+    pub ok_count: usize,
+    /// Breached ties, most overdue first.
+    pub breached: Vec<FloorBreachDto>,
+    /// Ties due soon.
+    pub due_soon: Vec<FloorBreachDto>,
+}
+
+impl From<&FloorStatusReport> for FloorStatusResponse {
+    fn from(report: &FloorStatusReport) -> Self {
+        Self {
+            generated_at: report.generated_at.to_rfc3339(),
+            guarded_count: report.guarded_count,
+            breached_count: report.breached_count,
+            due_soon_count: report.due_soon_count,
+            ok_count: report.ok_count,
+            breached: report.breached.iter().map(FloorBreachDto::from).collect(),
+            due_soon: report.due_soon.iter().map(FloorBreachDto::from).collect(),
+        }
+    }
+}
+
+// --------------------------------------------------- T-API-04 zakat profile
+
+/// Query for `GET /api/v1/spiritual/zakat/profile`.
+#[derive(Debug, Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ZakatProfileQuery {
+    /// Evaluation day `YYYY-MM-DD`; defaults to local today.
+    pub as_of: Option<String>,
+    /// IANA timezone used to resolve local today.
+    pub tz: Option<String>,
+    /// Fixed UTC offset in minutes used when `tz` is absent.
+    pub tz_offset_minutes: Option<i32>,
+}

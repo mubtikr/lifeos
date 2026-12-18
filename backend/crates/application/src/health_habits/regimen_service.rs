@@ -194,6 +194,26 @@ impl RegimenService {
         }
     }
 
+    /// Returns the user's IANA timezone (falls back to `UTC`).
+    pub async fn user_timezone(&self, user_id: Uuid) -> Result<String, HealthError> {
+        self.regimens.user_timezone(user_id).await
+    }
+
+    /// Number of active regimens whose remaining stock is at or below their
+    /// refill threshold (defaults to 7 days).
+    pub async fn stock_due_count(&self, user_id: Uuid) -> Result<usize, HealthError> {
+        let active = self.regimens.list(user_id, true).await?;
+        let default_threshold = DEFAULT_REFILL_THRESHOLD_DAYS;
+        Ok(active
+            .iter()
+            .filter(|regimen| {
+                regimen.pills_remaining.is_some_and(|pills| {
+                    pills <= regimen.refill_threshold_days.unwrap_or(default_threshold)
+                })
+            })
+            .count())
+    }
+
     /// Creates one regimen and runs the deterministic interaction guard
     /// against this user's active regimens (Doc 03 §3.4-10; fixture #34).
     pub async fn create_regimen(

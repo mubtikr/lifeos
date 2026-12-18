@@ -14,10 +14,11 @@ use std::str::FromStr;
 use uuid::Uuid;
 
 use super::ports::{
-    NewInteraction, NewPrayerLog, NewRelationshipRecord, NoteCipher, PrayerLogInsertOutcome,
-    PrayerLogRepository, RelationshipInteraction, RelationshipInteractionRepository,
-    RelationshipRecord, RelationshipRepository, SleepSamplePort, SpiritualRelationsEvent,
-    SpiritualRelationsEventPublisher, UpdateRelationshipRecord, ZakatSourcePort,
+    InteractionInsertOutcome, NewInteraction, NewPrayerLog, NewRelationshipRecord, NoteCipher,
+    PrayerLogInsertOutcome, PrayerLogRepository, RelationshipInteraction,
+    RelationshipInteractionRepository, RelationshipRecord, RelationshipRepository, SleepSamplePort,
+    SpiritualRelationsEvent, SpiritualRelationsEventPublisher, UpdateRelationshipRecord,
+    ZakatSourcePort,
 };
 use super::service::{NewRelationshipInput, SpiritualRelationsService, UpdateRelationshipInput};
 use super::SpiritualError;
@@ -92,6 +93,35 @@ impl PrayerLogRepository for FakePrayerLogs {
             .collect();
         out.sort_by(|left, right| left.date.cmp(&right.date));
         Ok(out)
+    }
+
+    async fn upsert_for_date(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        prayer_name: PrayerName,
+        status: PrayerLogStatus,
+    ) -> Result<PrayerLog, SpiritualError> {
+        let mut rows = self.rows.lock().unwrap();
+        if let Some((_, _, log)) = rows.iter_mut().find(|(owner, _, log)| {
+            *owner == user_id && log.date == date && log.prayer_name == prayer_name
+        }) {
+            log.status = status;
+            return Ok(log.clone());
+        }
+        let log = PrayerLog {
+            id: Uuid::new_v4(),
+            date,
+            prayer_name,
+            status,
+            created_at: instant(2026, 12, 16, 12, 0),
+        };
+        rows.push((
+            user_id,
+            format!("upsert-{date}-{}", prayer_name.as_str()),
+            log.clone(),
+        ));
+        Ok(log)
     }
 }
 
@@ -217,7 +247,7 @@ impl RelationshipRepository for FakeRelationships {
 
 struct FakeInteractions {
     relationships: Arc<FakeRelationships>,
-    rows: Mutex<Vec<(Uuid, RelationshipInteraction)>>,
+    rows: Mutex<Vec<(Uuid, Option<String>, RelationshipInteraction)>>,
 }
 
 #[async_trait]
@@ -226,7 +256,7 @@ impl RelationshipInteractionRepository for FakeInteractions {
         &self,
         user_id: Uuid,
         new: &NewInteraction,
-    ) -> Result<Option<RelationshipInteraction>, SpiritualError> {
+    ) -> Result<Option<InteractionInsertOutcome>, SpiritualError> {
         {
             let rows = self.relationships.rows.lock().unwrap();
             let owned = rows
@@ -234,6 +264,18 @@ impl RelationshipInteractionRepository for FakeInteractions {
                 .any(|(owner, record)| *owner == user_id && record.id == new.relationship_id);
             if !owned {
                 return Ok(None);
+            }
+        }
+        if let Some(key) = new.client_event_id.as_deref() {
+            let rows = self.rows.lock().unwrap();
+            if let Some((_, _, existing)) = rows
+                .iter()
+                .find(|(owner, event, _)| *owner == user_id && event.as_deref() == Some(key))
+            {
+                return Ok(Some(InteractionInsertOutcome {
+                    interaction: existing.clone(),
+                    persisted: false,
+                }));
             }
         }
         let now = instant(2026, 12, 16, 12, 0);
@@ -248,7 +290,7 @@ impl RelationshipInteractionRepository for FakeInteractions {
         self.rows
             .lock()
             .unwrap()
-            .push((user_id, interaction.clone()));
+            .push((user_id, new.client_event_id.clone(), interaction.clone()));
         {
             let mut rows = self.relationships.rows.lock().unwrap();
             if let Some((_, record)) = rows
@@ -261,7 +303,10 @@ impl RelationshipInteractionRepository for FakeInteractions {
                 });
             }
         }
-        Ok(Some(interaction))
+        Ok(Some(InteractionInsertOutcome {
+            interaction,
+            persisted: true,
+        }))
     }
 
     async fn list_for(
@@ -272,10 +317,10 @@ impl RelationshipInteractionRepository for FakeInteractions {
         let rows = self.rows.lock().unwrap();
         Ok(rows
             .iter()
-            .filter(|(owner, interaction)| {
+            .filter(|(owner, _, interaction)| {
                 *owner == user_id && interaction.relationship_id == relationship_id
             })
-            .map(|(_, interaction)| interaction.clone())
+            .map(|(_, _, interaction)| interaction.clone())
             .collect())
     }
 }
@@ -381,7 +426,7 @@ impl RelationshipInteractionRepository for RecordingInteractions {
         &self,
         user_id: Uuid,
         new: &NewInteraction,
-    ) -> Result<Option<RelationshipInteraction>, SpiritualError> {
+    ) -> Result<Option<InteractionInsertOutcome>, SpiritualError> {
         self.0.insert_and_touch(user_id, new).await
     }
 
@@ -477,11 +522,16 @@ async fn log_interaction_bumps_last_contact_at_and_returns_log() {
                 interaction_type: InteractionType::Call,
                 occurred_at: occurred,
                 summary: Some("asked about her knee".to_owned()),
+                client_event_id: None,
             },
         )
         .await
         .unwrap();
-    assert_eq!(interaction.interaction_type, InteractionType::Call);
+    assert!(interaction.persisted);
+    assert_eq!(
+        interaction.interaction.interaction_type,
+        InteractionType::Call
+    );
     let refreshed = h.service.get_relationship(USER, created.id).await.unwrap();
     assert_eq!(refreshed.last_contact_at, Some(occurred));
     let history = h.service.list_interactions(USER, created.id).await.unwrap();
@@ -540,6 +590,7 @@ async fn daily_floor_check_emits_relationship_floor_dipped_once_per_transition()
                 interaction_type: InteractionType::Visit,
                 occurred_at: now,
                 summary: None,
+                client_event_id: None,
             },
         )
         .await
@@ -826,6 +877,7 @@ async fn relationships_are_tenant_isolated() {
                     interaction_type: InteractionType::Message,
                     occurred_at: instant(2026, 12, 16, 12, 0),
                     summary: None,
+                    client_event_id: None,
                 },
             )
             .await,
@@ -918,6 +970,7 @@ async fn cadence_board_orders_breached_first_and_validates_inputs() {
                 interaction_type: InteractionType::Visit,
                 occurred_at: now,
                 summary: None,
+                client_event_id: None,
             },
         )
         .await
