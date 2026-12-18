@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/finance/data/finance_gateway.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
-import 'package:lifeos_app/features/finance/domain/sandbox_idempotency_key.dart';
 import 'package:lifeos_app/features/finance/domain/triage_status.dart';
 
 import 'finance_test_support.dart';
@@ -72,16 +71,21 @@ void main() {
     expect(tx.note, 'rent');
   });
 
-  test('testParseSms uses the deterministic sandbox key', () async {
+  test('testParseSms dry-runs the sandbox without writing', () async {
     final repo = buildRepository(gateway: gateway, cache: cache, host: host);
     const raw = 'تم تحويل مبلغ 350 جنيه لرقم 01012345678 بنجاح';
-    await repo.testParseSms(raw);
-    await repo.testParseSms(raw);
-    expect(gateway.capturedTexts, [raw, raw]);
-    expect(gateway.capturedKeys, [
-      sandboxIdempotencyKey(raw),
-      sandboxIdempotencyKey(raw),
+    final first = await repo.testParseSms(raw);
+    final second = await repo.testParseSms(raw);
+    expect(gateway.dryRunCalls, [
+      (sourceKind: 'sms', text: raw),
+      (sourceKind: 'sms', text: raw),
     ]);
+    expect(gateway.capturedTexts, isEmpty);
+    expect(gateway.capturedKeys, isEmpty);
+    expect(first.replayed, isFalse);
+    expect(first.transaction.id, 'dry-run');
+    expect(first.transaction.displayParty, 'Vodafone Cash');
+    expect(second.transaction.id, 'dry-run');
   });
 
   test('quickAdd uses a fresh unique key per submission', () async {

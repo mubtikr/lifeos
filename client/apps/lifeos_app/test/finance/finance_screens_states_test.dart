@@ -165,6 +165,7 @@ void main() {
             () => FixedFinanceDashboardController(populatedState()),
           ),
         ],
+        surface: const Size(390, 2600),
       );
       expect(find.text('Vodafone Cash'), findsWidgets);
       expect(find.text('CIB Current'), findsWidgets);
@@ -235,6 +236,7 @@ void main() {
             ),
           ),
         ],
+        surface: const Size(390, 2600),
       );
       expect(find.text('No matching transactions'), findsOneWidget);
     });
