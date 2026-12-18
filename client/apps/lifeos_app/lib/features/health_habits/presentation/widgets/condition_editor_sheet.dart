@@ -18,20 +18,31 @@ import 'package:material_ui/material_ui.dart';
 Future<void> showConditionEditorSheet(
   BuildContext context, {
   ConditionCard? condition,
+  ConditionSchema? schema,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
-  builder: (context) => ConditionEditorSheet(condition: condition),
+  builder: (context) => ConditionEditorSheet(
+    condition: condition,
+    schema: schema ?? const ConditionSchema.fallback(),
+  ),
 );
 
 /// The condition editor sheet body.
 class ConditionEditorSheet extends ConsumerStatefulWidget {
   /// Creates the condition editor sheet.
-  const ConditionEditorSheet({this.condition, super.key});
+  const ConditionEditorSheet({
+    this.condition,
+    this.schema = const ConditionSchema.fallback(),
+    super.key,
+  });
 
   /// Existing condition when editing; null when creating.
   final ConditionCard? condition;
+
+  /// Structured options from `GET /health/conditions/schema`.
+  final ConditionSchema schema;
 
   @override
   ConsumerState<ConditionEditorSheet> createState() =>
@@ -39,19 +50,20 @@ class ConditionEditorSheet extends ConsumerStatefulWidget {
 }
 
 class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
-  static const _categories = ['chronic', 'temporary', 'latent'];
-
   late final TextEditingController _name = TextEditingController(
     text: widget.condition?.conditionName ?? '',
   );
-  late final TextEditingController _severity = TextEditingController(
-    text: widget.condition?.severity ?? '',
-  );
+  late String? _severity = _initialSeverity();
   final TextEditingController _customRule = TextEditingController();
   // Preserve whatever category the backend stored, including non-preset
   // values such as `musculoskeletal` or `transient`; only an explicit user
   // clear sends an empty string.
   late String? _category = widget.condition?.category;
+
+  String? _initialSeverity() {
+    final value = widget.condition?.severity?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
   late bool _active = widget.condition?.active ?? true;
   late final Set<String> _selectedRules = {
     ...?widget.condition?.safetyConstraints,
@@ -63,7 +75,6 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
   @override
   void dispose() {
     _name.dispose();
-    _severity.dispose();
     _customRule.dispose();
     super.dispose();
   }
@@ -85,14 +96,14 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
       ..._selectedRules,
       if (customKey.isNotEmpty) customKey,
     }.toList();
-    final severity = _severity.text.trim();
+    final severity = _severity?.trim();
     final ok = await ref
         .read(conditionsControllerProvider.notifier)
         .save(
           conditionId: widget.condition?.id,
           conditionName: name,
           category: _category,
-          severity: severity.isEmpty ? null : severity,
+          severity: severity == null || severity.isEmpty ? null : severity,
           safetyConstraints: rules,
           active: _active,
         );
@@ -169,7 +180,7 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
                 runSpacing: LifeOSTokens.spaceXs,
                 children: [
                   for (final category in {
-                    ..._categories,
+                    for (final option in widget.schema.categories) option.wire,
                     if (_category != null && _category!.isNotEmpty) _category!,
                   })
                     _SelectablePill(
@@ -183,12 +194,28 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
                 ],
               ),
               const SizedBox(height: LifeOSTokens.spaceSm),
-              TextField(
-                controller: _severity,
-                decoration: InputDecoration(
-                  labelText: strings.severityLabel,
-                ),
-                textInputAction: TextInputAction.next,
+              Text(
+                strings.severityLabel,
+                style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              Wrap(
+                spacing: LifeOSTokens.spaceXs,
+                runSpacing: LifeOSTokens.spaceXs,
+                children: [
+                  for (final severity in {
+                    for (final option in widget.schema.severities) option.wire,
+                    if (_severity != null && _severity!.isNotEmpty) _severity!,
+                  })
+                    _SelectablePill(
+                      label: strings.severityOptionLabel(severity),
+                      selected: _severity == severity,
+                      onTap: () => setState(
+                        () =>
+                            _severity = _severity == severity ? null : severity,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: LifeOSTokens.spaceSm),
               Text(
@@ -201,6 +228,7 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
                 runSpacing: LifeOSTokens.spaceXs,
                 children: [
                   for (final key in {
+                    for (final option in widget.schema.constraints) option.wire,
                     ...knownSafetyConstraintKeys,
                     ..._selectedRules,
                   })

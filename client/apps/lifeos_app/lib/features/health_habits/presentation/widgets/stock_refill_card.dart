@@ -19,6 +19,9 @@ class StockRefillCard extends StatelessWidget {
     required this.actionInFlight,
     required this.onRestock,
     required this.onEdit,
+    required this.onPause,
+    required this.onResume,
+    required this.onDelete,
     required this.onAdd,
     required this.onRetry,
     super.key,
@@ -41,6 +44,15 @@ class StockRefillCard extends StatelessWidget {
 
   /// Opens the edit sheet for a regimen.
   final ValueChanged<RegimenView> onEdit;
+
+  /// Pauses an active regimen.
+  final ValueChanged<RegimenView> onPause;
+
+  /// Resumes a paused regimen.
+  final ValueChanged<RegimenView> onResume;
+
+  /// Deletes a regimen after confirmation.
+  final ValueChanged<RegimenView> onDelete;
 
   /// Opens the Add regimen sheet.
   final VoidCallback onAdd;
@@ -100,9 +112,19 @@ class StockRefillCard extends StatelessWidget {
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final muted = LifeOsTheme.mutedText(theme.brightness);
+    final dueCount = items.where((item) => item.refillDue).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (dueCount > 0) ...[
+          Text(
+            strings.stockWarningsDue(dueCount),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: LifeOSTokens.statusWarning,
+            ),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+        ],
         for (var i = 0; i < items.length; i++) ...[
           _StockRow(
             item: items[i],
@@ -110,6 +132,9 @@ class StockRefillCard extends StatelessWidget {
             actionInFlight: actionInFlight,
             onRestock: onRestock,
             onEdit: onEdit,
+            onPause: onPause,
+            onResume: onResume,
+            onDelete: onDelete,
             strings: strings,
             theme: theme,
             secondary: secondary,
@@ -137,6 +162,9 @@ class _StockRow extends StatelessWidget {
     required this.actionInFlight,
     required this.onRestock,
     required this.onEdit,
+    required this.onPause,
+    required this.onResume,
+    required this.onDelete,
     required this.strings,
     required this.theme,
     required this.secondary,
@@ -148,6 +176,9 @@ class _StockRow extends StatelessWidget {
   final bool actionInFlight;
   final void Function(StockItemView item, int pillsAdded) onRestock;
   final ValueChanged<RegimenView> onEdit;
+  final ValueChanged<RegimenView> onPause;
+  final ValueChanged<RegimenView> onResume;
+  final ValueChanged<RegimenView> onDelete;
   final HealthStrings strings;
   final ThemeData theme;
   final Color secondary;
@@ -215,11 +246,28 @@ class _StockRow extends StatelessWidget {
                         ? null
                         : () => onRestock(item, pillsAdded),
                   ),
-                if (regimen != null)
+                if (regimen != null) ...[
                   LifeOsTextButton(
                     label: strings.editCta,
                     onPressed: () => onEdit(regimen!),
                   ),
+                  LifeOsTextButton(
+                    label: regimen!.active
+                        ? strings.pauseRegimenCta
+                        : strings.resumeRegimenCta,
+                    onPressed: actionInFlight
+                        ? null
+                        : () => regimen!.active
+                        ? onPause(regimen!)
+                        : onResume(regimen!),
+                  ),
+                  LifeOsTextButton(
+                    label: strings.deleteRegimenCta,
+                    onPressed: actionInFlight
+                        ? null
+                        : () => onDelete(regimen!),
+                  ),
+                ],
               ],
             ),
           ],

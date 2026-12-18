@@ -13,6 +13,7 @@ import 'package:lifeos_app/features/health_habits/domain/habit_capacity.dart';
 import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
 import 'package:lifeos_app/features/health_habits/domain/habit_stage.dart';
 import 'package:lifeos_app/features/health_habits/domain/health_decimal.dart';
+import 'package:lifeos_app/features/health_habits/domain/health_today.dart';
 import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
 import 'package:lifeos_app/features/health_habits/domain/trend_models.dart';
 
@@ -137,6 +138,18 @@ class FakeHealthGateway implements HealthHabitsGateway {
   final List<String> loggedDates = [];
   final List<String> loggedStatuses = [];
   final List<String> activatedIds = [];
+  final List<String> deletedLogIds = [];
+  final List<String> deletedHabitIds = [];
+  final List<({String habitId, bool? active, String? title})> updateCalls = [];
+  final List<({String date, int subjective, double? sleepHours})>
+  saveSubjectiveCalls = [];
+  ReadinessState? readiness;
+  HealthTodayAggregate? todaySnapshot;
+  ConditionSchema? schema;
+  WearableStatusView? wearable;
+  WearableIngestToken? ingestToken = const WearableIngestToken(
+    token: 'tok-created',
+  );
   int listCalls = 0;
 
   void _maybeFail() {
@@ -237,6 +250,119 @@ class FakeHealthGateway implements HealthHabitsGateway {
         if (h.id == habitId) activated else h,
     ];
     return activated;
+  }
+
+  @override
+  Future<HabitCard> deleteHabitLog({
+    required String habitId,
+    required String date,
+    String? asOf,
+  }) async {
+    _maybeFail();
+    deletedLogIds.add('$habitId@$date');
+    final existing = habits.firstWhere((habit) => habit.id == habitId);
+    return existing.copyWith(clearTodayStatus: true);
+  }
+
+  @override
+  Future<HabitCard> updateHabit(
+    String habitId, {
+    String? title,
+    String? anchorEvent,
+    String? seedAction,
+    String? targetAction,
+    bool? active,
+    String? asOf,
+  }) async {
+    _maybeFail();
+    updateCalls.add((habitId: habitId, active: active, title: title));
+    final existing = habits.firstWhere((habit) => habit.id == habitId);
+    final updated = existing.copyWith(
+      title: title,
+      anchorEvent: anchorEvent,
+      seedAction: seedAction,
+      targetAction: targetAction,
+      active: active,
+    );
+    habits = [
+      for (final habit in habits)
+        if (habit.id == habitId) updated else habit,
+    ];
+    return updated;
+  }
+
+  @override
+  Future<void> deleteHabit(String habitId) async {
+    _maybeFail();
+    deletedHabitIds.add(habitId);
+    habits = [
+      for (final habit in habits)
+        if (habit.id != habitId) habit,
+    ];
+  }
+
+  @override
+  Future<ReadinessState?> fetchReadiness({required String date}) async {
+    _maybeFail();
+    return readiness;
+  }
+
+  @override
+  Future<ManualReadiness?> saveSubjectiveRemote({
+    required String date,
+    required int subjective,
+    double? sleepHours,
+  }) async {
+    _maybeFail();
+    saveSubjectiveCalls.add((
+      date: date,
+      subjective: subjective,
+      sleepHours: sleepHours,
+    ));
+    final saved = ManualReadiness(
+      subjective: subjective,
+      manualSleepHours: sleepHours,
+    );
+    readiness = saved;
+    return saved;
+  }
+
+  @override
+  Future<ConditionSchema?> conditionsSchema() async {
+    _maybeFail();
+    return schema;
+  }
+
+  @override
+  Future<WearableStatusView?> wearableStatus() async {
+    _maybeFail();
+    return wearable;
+  }
+
+  @override
+  Future<WearableIngestToken?> createIngestToken() async {
+    _maybeFail();
+    return ingestToken;
+  }
+
+  @override
+  Future<void> revokeIngestToken() async {
+    _maybeFail();
+  }
+
+  @override
+  Future<HealthTodayAggregate?> todayAggregate({required String date}) async {
+    _maybeFail();
+    return todaySnapshot;
+  }
+
+  @override
+  Future<HealthTrends?> biometricsSeries({
+    required String from,
+    required String to,
+  }) async {
+    _maybeFail();
+    return null;
   }
 
   @override

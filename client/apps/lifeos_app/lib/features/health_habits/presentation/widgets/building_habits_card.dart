@@ -22,6 +22,12 @@ class BuildingHabitsCard extends StatelessWidget {
     required this.onCheckIn,
     required this.onAddHabit,
     required this.onRetry,
+    this.todayIso,
+    this.onUndo,
+    this.onEdit,
+    this.onPause,
+    this.onResume,
+    this.onDelete,
     super.key,
   });
 
@@ -45,6 +51,24 @@ class BuildingHabitsCard extends StatelessWidget {
 
   /// Retry handler for the error face.
   final VoidCallback onRetry;
+
+  /// Local civil date (`YYYY-MM-DD`) used for today's status/history.
+  final String? todayIso;
+
+  /// Undoes today's check-in for a habit.
+  final ValueChanged<HabitCard>? onUndo;
+
+  /// Opens the edit sheet for a habit.
+  final ValueChanged<HabitCard>? onEdit;
+
+  /// Pauses a habit.
+  final ValueChanged<HabitCard>? onPause;
+
+  /// Resumes a paused habit.
+  final ValueChanged<HabitCard>? onResume;
+
+  /// Deletes a habit (after confirmation).
+  final ValueChanged<HabitCard>? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +144,16 @@ class BuildingHabitsCard extends StatelessWidget {
           const SizedBox(height: LifeOSTokens.spaceSm),
         ],
         for (var i = 0; i < building.length; i++) ...[
-          HabitRow(habit: building[i], onCheckIn: onCheckIn),
+          HabitRow(
+            habit: building[i],
+            onCheckIn: onCheckIn,
+            todayIso: todayIso,
+            onUndo: onUndo == null ? null : () => onUndo!(building[i]),
+            onEdit: onEdit == null ? null : () => onEdit!(building[i]),
+            onPause: onPause == null ? null : () => onPause!(building[i]),
+            onResume: onResume == null ? null : () => onResume!(building[i]),
+            onDelete: onDelete == null ? null : () => onDelete!(building[i]),
+          ),
           if (i < building.length - 1)
             const SizedBox(height: LifeOSTokens.spaceSm),
         ],
@@ -136,6 +169,18 @@ class BuildingHabitsCard extends StatelessWidget {
               habit: maintenance[i],
               onCheckIn: onCheckIn,
               dimmed: true,
+              todayIso: todayIso,
+              onUndo: onUndo == null
+                  ? null
+                  : () => onUndo!(maintenance[i]),
+              onEdit: onEdit == null ? null : () => onEdit!(maintenance[i]),
+              onPause: onPause == null ? null : () => onPause!(maintenance[i]),
+              onResume: onResume == null
+                  ? null
+                  : () => onResume!(maintenance[i]),
+              onDelete: onDelete == null
+                  ? null
+                  : () => onDelete!(maintenance[i]),
             ),
             if (i < maintenance.length - 1)
               const SizedBox(height: LifeOSTokens.spaceSm),

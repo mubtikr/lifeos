@@ -12,6 +12,9 @@ import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/features/health_habits/domain/condition_models.dart';
 import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
+import 'package:lifeos_app/features/health_habits/domain/health_today.dart';
+import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
+import 'package:lifeos_app/features/health_habits/domain/trend_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'health_habits_gateway.g.dart';
@@ -87,6 +90,58 @@ abstract interface class HealthHabitsGateway {
   /// incubator snapshot when no slot is free).
   Future<HabitCard> activateHabit(String habitId, {String? asOf});
 
+  /// `DELETE /api/v1/habits/{habit_id}/logs/{date}` — undo a check-in.
+  Future<HabitCard> deleteHabitLog({
+    required String habitId,
+    required String date,
+    String? asOf,
+  });
+
+  /// `PATCH /api/v1/habits/{habit_id}` — partial edit / pause / resume.
+  Future<HabitCard> updateHabit(
+    String habitId, {
+    String? title,
+    String? anchorEvent,
+    String? seedAction,
+    String? targetAction,
+    bool? active,
+    String? asOf,
+  });
+
+  /// `DELETE /api/v1/habits/{habit_id}`.
+  Future<void> deleteHabit(String habitId);
+
+  /// `GET /api/v1/health/readiness?date=` — tolerant structured readiness.
+  Future<ReadinessState?> fetchReadiness({required String date});
+
+  /// `PUT /api/v1/health/readiness/subjective` — save manual rating + sleep.
+  Future<ManualReadiness?> saveSubjectiveRemote({
+    required String date,
+    required int subjective,
+    double? sleepHours,
+  });
+
+  /// `GET /api/v1/health/conditions/schema` — tolerant; null when absent.
+  Future<ConditionSchema?> conditionsSchema();
+
+  /// `GET /api/v1/health/wearables/status` — tolerant; null when absent.
+  Future<WearableStatusView?> wearableStatus();
+
+  /// `POST /api/v1/health/wearables/ingest-token` — tolerant; null absent.
+  Future<WearableIngestToken?> createIngestToken();
+
+  /// `DELETE /api/v1/health/wearables/ingest-token` — tolerant.
+  Future<void> revokeIngestToken();
+
+  /// `GET /api/v1/health/today?date=` — compact today aggregate.
+  Future<HealthTodayAggregate?> todayAggregate({required String date});
+
+  /// `GET /api/v1/health/biometrics/series` — server-side trend fallback.
+  Future<HealthTrends?> biometricsSeries({
+    required String from,
+    required String to,
+  });
+
   /// `GET /api/v1/health/conditions`.
   Future<List<ConditionCard>> listConditions();
 
@@ -134,6 +189,19 @@ class DioHealthHabitsGateway implements HealthHabitsGateway {
         queryParameters: asOf == null ? null : {'as_of': asOf},
       ),
     );
+    final data = response.data;
+    final rawList = switch (data) {
+      final List<Object?> list => list,
+      final Map<Object?, Object?> map when map['habits'] is List =>
+        (map['habits']! as List).cast<Object?>(),
+      _ => null,
+    };
+    if (rawList != null) {
+      return [
+        for (final item in rawList)
+          if (item is Map) _parseHabitRaw(item.cast<String, Object?>()),
+      ];
+    }
     return [
       for (final dto in HabitDto.listFromJson(response.data))
         HabitCard.fromDto(dto),
@@ -165,11 +233,10 @@ class DioHealthHabitsGateway implements HealthHabitsGateway {
         queryParameters: asOf == null ? null : {'as_of': asOf},
       ),
     );
-    final parsed = HabitDto.fromJson(_asMap(response.data));
-    if (parsed == null) {
+    if (_asMap(response.data).isEmpty) {
       throw const HealthFailure('habit create returned no body');
     }
-    return HabitCard.fromDto(parsed);
+    return _parseHabitRaw(_asMap(response.data) as Map<String, Object?>);
   }
 
   @override
@@ -192,11 +259,10 @@ class DioHealthHabitsGateway implements HealthHabitsGateway {
         queryParameters: asOf == null ? null : {'as_of': asOf},
       ),
     );
-    final parsed = HabitDto.fromJson(_asMap(response.data));
-    if (parsed == null) {
+    if (_asMap(response.data).isEmpty) {
       throw const HealthFailure('habit log returned no body');
     }
-    return HabitCard.fromDto(parsed);
+    return _parseHabitRaw(_asMap(response.data) as Map<String, Object?>);
   }
 
   @override
@@ -207,11 +273,230 @@ class DioHealthHabitsGateway implements HealthHabitsGateway {
         queryParameters: asOf == null ? null : {'as_of': asOf},
       ),
     );
-    final parsed = HabitDto.fromJson(_asMap(response.data));
-    if (parsed == null) {
+    if (_asMap(response.data).isEmpty) {
       throw const HealthFailure('habit activate returned no body');
     }
-    return HabitCard.fromDto(parsed);
+    return _parseHabitRaw(_asMap(response.data) as Map<String, Object?>);
+  }
+
+  @override
+  Future<HabitCard> deleteHabitLog({
+    required String habitId,
+    required String date,
+    String? asOf,
+  }) async {
+    final response = await _guard(
+      () => _dio.delete<Object>(
+        '/api/v1/habits/$habitId/logs/$date',
+        queryParameters: asOf == null ? null : {'as_of': asOf},
+      ),
+    );
+    final map = _asMap(response.data);
+    if (map.isEmpty) {
+      throw const HealthFailure('habit log delete returned no body');
+    }
+    return _parseHabitRaw(map.cast<String, Object?>());
+  }
+
+  @override
+  Future<HabitCard> updateHabit(
+    String habitId, {
+    String? title,
+    String? anchorEvent,
+    String? seedAction,
+    String? targetAction,
+    bool? active,
+    String? asOf,
+  }) async {
+    final body = <String, Object?>{
+      if (title != null) 'title': title,
+      if (anchorEvent != null) 'anchor_event': anchorEvent,
+      if (seedAction != null) 'seed_action': seedAction,
+      if (targetAction != null) 'target_action': targetAction,
+      if (active != null) 'active': active,
+    };
+    final response = await _guard(
+      () => _dio.patch<Object>(
+        '/api/v1/habits/$habitId',
+        data: body,
+        queryParameters: asOf == null ? null : {'as_of': asOf},
+      ),
+    );
+    final map = _asMap(response.data);
+    if (map.isEmpty) {
+      throw const HealthFailure('habit update returned no body');
+    }
+    return _parseHabitRaw(map.cast<String, Object?>());
+  }
+
+  @override
+  Future<void> deleteHabit(String habitId) async {
+    await _guard(
+      () => _dio.delete<Object>('/api/v1/habits/$habitId'),
+    );
+  }
+
+  @override
+  Future<ReadinessState?> fetchReadiness({required String date}) async {
+    final response = await _optional(
+      () => _dio.get<Object>(
+        '/api/v1/health/readiness',
+        queryParameters: {'date': date},
+      ),
+    );
+    if (response == null) return null;
+    final data = response.data;
+    if (data is! Map) return null;
+    return parseReadinessApi(data.cast<String, Object?>());
+  }
+
+  @override
+  Future<ManualReadiness?> saveSubjectiveRemote({
+    required String date,
+    required int subjective,
+    double? sleepHours,
+  }) async {
+    final response = await _guard(
+      () => _dio.put<Object>(
+        '/api/v1/health/readiness/subjective',
+        data: {
+          'date': date,
+          'subjective': subjective,
+          if (sleepHours != null) 'sleep_hours': sleepHours,
+        },
+      ),
+    );
+    final data = response.data;
+    if (data is Map) {
+      final parsed = parseReadinessApi(data.cast<String, Object?>());
+      if (parsed is ManualReadiness) {
+        return ManualReadiness(
+          subjective: parsed.subjective,
+          manualSleepHours: parsed.manualSleepHours ?? sleepHours,
+          date: parsed.date ?? date,
+        );
+      }
+    }
+    return ManualReadiness(
+      subjective: subjective.clamp(1, 5),
+      manualSleepHours: sleepHours,
+      date: date,
+    );
+  }
+
+  @override
+  Future<ConditionSchema?> conditionsSchema() async {
+    final response = await _optional(
+      () => _dio.get<Object>('/api/v1/health/conditions/schema'),
+    );
+    if (response == null) return null;
+    return ConditionSchema.tryParse(response.data);
+  }
+
+  @override
+  Future<WearableStatusView?> wearableStatus() async {
+    final response = await _optional(
+      () => _dio.get<Object>('/api/v1/health/wearables/status'),
+    );
+    if (response == null) return null;
+    return WearableStatusView.tryParse(response.data);
+  }
+
+  @override
+  Future<WearableIngestToken?> createIngestToken() async {
+    final response = await _optional(
+      () => _dio.post<Object>('/api/v1/health/wearables/ingest-token'),
+    );
+    if (response == null) return null;
+    return WearableIngestToken.tryParse(response.data);
+  }
+
+  @override
+  Future<void> revokeIngestToken() async {
+    await _optional(
+      () => _dio.delete<Object>('/api/v1/health/wearables/ingest-token'),
+    );
+  }
+
+  @override
+  Future<HealthTodayAggregate?> todayAggregate({required String date}) async {
+    final response = await _optional(
+      () => _dio.get<Object>(
+        '/api/v1/health/today',
+        queryParameters: {'date': date},
+      ),
+    );
+    if (response == null) return null;
+    return HealthTodayAggregate.tryParse(response.data, date: date);
+  }
+
+  @override
+  Future<HealthTrends?> biometricsSeries({
+    required String from,
+    required String to,
+  }) async {
+    Future<TrendSeries> fetch(String metric) async {
+      final response = await _optional(
+        () => _dio.get<Object>(
+          '/api/v1/health/biometrics/series',
+          queryParameters: {
+            'metric': metric,
+            'from': from,
+            'to': to,
+            'bucket': 'day',
+          },
+        ),
+      );
+      if (response == null) return const TrendSeries(points: []);
+      return _parseSeries(response.data);
+    }
+
+    final sleep = await fetch('sleep');
+    final hrv = await fetch('hrv');
+    if (sleep.points.isEmpty && hrv.points.isEmpty) return null;
+    return HealthTrends(
+      sleepHours: sleep,
+      hrvMs: hrv,
+      observedSource: 'server_biometrics',
+    );
+  }
+
+  TrendSeries _parseSeries(Object? data) {
+    final points = <TrendPoint>[];
+    List<Object?>? list;
+    if (data is List) {
+      list = data;
+    } else if (data is Map) {
+      final map = data.cast<String, Object?>();
+      for (final key in const ['points', 'series', 'buckets', 'data']) {
+        final candidate = map[key];
+        if (candidate is List) {
+          list = candidate;
+          break;
+        }
+      }
+    }
+    if (list == null) return const TrendSeries(points: []);
+    for (final item in list) {
+      if (item is! Map) continue;
+      final map = item.cast<String, Object?>();
+      final at = DateTime.tryParse(
+        (map['at'] ??
+                map['bucket'] ??
+                map['date'] ??
+                map['timestamp'] ??
+                '')
+            .toString(),
+      );
+      final rawValue = map['value'] ?? map['avg'] ?? map['average'];
+      final value = rawValue is num
+          ? rawValue.toDouble()
+          : double.tryParse(rawValue?.toString() ?? '');
+      if (at == null || value == null) continue;
+      points.add(TrendPoint(at: at.toUtc(), value: value));
+    }
+    points.sort((a, b) => a.at.compareTo(b.at));
+    return TrendSeries(points: List.unmodifiable(points));
   }
 
   @override
@@ -337,6 +622,52 @@ class DioHealthHabitsGateway implements HealthHabitsGateway {
         '${error.type.name}: ${error.message ?? ''}',
         kind: kind,
       );
+    } on Object catch (error) {
+      throw HealthFailure(
+        'unexpected: $error',
+        kind: HealthFailureKind.unexpected,
+      );
+    }
+  }
+
+  HabitCard _parseHabitRaw(Map<String, Object?> map) {
+    final extended = HabitCard.fromApiJson(map);
+    if (extended != null) return extended;
+    final dto = HabitDto.fromJson(map);
+    if (dto == null) {
+      throw const HealthFailure('habit body could not be decoded');
+    }
+    return HabitCard.fromDto(dto);
+  }
+
+  /// GET/POST/DELETE that treats 404/405/501 (endpoint not deployed yet)
+  /// as "unavailable" instead of an error, so T-API-03 routes can be called
+  /// tolerantly from an older backend.
+  Future<Response<Object>?> _optional(
+    Future<Response<Object>> Function() call,
+  ) async {
+    try {
+      return await call();
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (status == 404 || status == 405 || status == 501) return null;
+      final kind = switch (error.type) {
+        DioExceptionType.connectionError ||
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout => HealthFailureKind.offline,
+        DioExceptionType.badResponse ||
+        DioExceptionType.badCertificate ||
+        DioExceptionType.cancel ||
+        DioExceptionType.transformTimeout => HealthFailureKind.server,
+        DioExceptionType.unknown => HealthFailureKind.offline,
+      };
+      throw HealthFailure(
+        '${error.type.name}: ${error.message ?? ''}',
+        kind: kind,
+      );
+    } on HealthFailure {
+      rethrow;
     } on Object catch (error) {
       throw HealthFailure(
         'unexpected: $error',

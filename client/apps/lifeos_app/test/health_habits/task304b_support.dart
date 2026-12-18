@@ -376,6 +376,11 @@ class FakeRegimenGateway implements RegimenGateway {
   final List<Map<String, Object?>> createRegimenCalls = [];
   final List<({String regimenId, Map<String, Object?> body})> updateCalls = [];
   final List<Map<String, Object?>> createLabCalls = [];
+  final List<({String regimenId, String logId})> deleteDoseCalls = [];
+  final List<String> deleteRegimenCalls = [];
+  final List<({String labId, Map<String, Object?> body})> updateLabCalls = [];
+  final List<String> deleteLabCalls = [];
+  final List<String> summaryLanguages = [];
   int stackCalls = 0;
   int labsCalls = 0;
   int summaryCalls = 0;
@@ -481,6 +486,61 @@ class FakeRegimenGateway implements RegimenGateway {
               fastedBufferMin: slot?.fastedBufferMin,
             )
           : null,
+    );
+  }
+
+  @override
+  Future<void> deleteDoseLog({
+    required String regimenId,
+    required String logId,
+  }) async {
+    _maybeFail(failure);
+    deleteDoseCalls.add((regimenId: regimenId, logId: logId));
+    stack = DayStackView(
+      date: stack.date,
+      disclaimer: stack.disclaimer,
+      slots: [
+        for (final slot in stack.slots)
+          if (slot.regimenId == regimenId)
+            slot.copyWith(status: DoseStatus.pending, clearTakenAt: true)
+          else
+            slot,
+      ],
+      conflicts: stack.conflicts,
+      proposals: stack.proposals,
+      rippleShifts: stack.rippleShifts,
+    );
+  }
+
+  @override
+  Future<void> deleteRegimen(String regimenId) async {
+    _maybeFail(failure);
+    deleteRegimenCalls.add(regimenId);
+    regimens = [
+      for (final regimen in regimens)
+        if (regimen.id != regimenId) regimen,
+    ];
+    stack = DayStackView(
+      date: stack.date,
+      disclaimer: stack.disclaimer,
+      slots: [
+        for (final slot in stack.slots)
+          if (slot.regimenId != regimenId) slot,
+      ],
+      conflicts: [
+        for (final conflict in stack.conflicts)
+          if (conflict.fastedRegimenId != regimenId &&
+              conflict.conflictingRegimenId != regimenId)
+            conflict,
+      ],
+      proposals: [
+        for (final proposal in stack.proposals)
+          if (proposal.regimenId != regimenId) proposal,
+      ],
+      rippleShifts: [
+        for (final ripple in stack.rippleShifts)
+          if (ripple.regimenId != regimenId) ripple,
+      ],
     );
   }
 
@@ -668,10 +728,68 @@ class FakeRegimenGateway implements RegimenGateway {
   }
 
   @override
-  Future<LabSummaryView> labSummary() async {
+  Future<LabResultView> updateLabResult(
+    String labId, {
+    String? biomarkerKey,
+    String? panelName,
+    String? value,
+    String? unit,
+    String? refLow,
+    String? refHigh,
+    String? testedAt,
+    String? nextDueDate,
+    String? notes,
+  }) async {
+    _maybeFail(labsFailure ?? failure);
+    updateLabCalls.add((
+      labId: labId,
+      body: {
+        if (biomarkerKey != null) 'biomarker_key': biomarkerKey,
+        if (panelName != null) 'panel_name': panelName,
+        if (value != null) 'value': value,
+        if (unit != null) 'unit': unit,
+        if (refLow != null) 'ref_low': refLow,
+        if (refHigh != null) 'ref_high': refHigh,
+        if (testedAt != null) 'tested_at': testedAt,
+        if (nextDueDate != null) 'next_due_date': nextDueDate,
+        if (notes != null) 'notes': notes,
+      },
+    ));
+    final existing = labs.firstWhere((lab) => lab.id == labId);
+    final updated = existing.copyWith(
+      biomarkerKey: biomarkerKey,
+      panelName: panelName,
+      value: LabNumber.tryParse(value) ?? existing.value,
+      unit: unit,
+      refLow: LabNumber.tryParse(refLow) ?? existing.refLow,
+      refHigh: LabNumber.tryParse(refHigh) ?? existing.refHigh,
+      testedAt: DateTime.tryParse(testedAt ?? '') ?? existing.testedAt,
+      nextDueDate: DateTime.tryParse(nextDueDate ?? ''),
+      notes: notes,
+    );
+    labs = [
+      for (final lab in labs)
+        if (lab.id == labId) updated else lab,
+    ];
+    return updated;
+  }
+
+  @override
+  Future<void> deleteLabResult(String labId) async {
+    _maybeFail(labsFailure ?? failure);
+    deleteLabCalls.add(labId);
+    labs = [
+      for (final lab in labs)
+        if (lab.id != labId) lab,
+    ];
+  }
+
+  @override
+  Future<LabSummaryView> labSummary({String language = 'en'}) async {
     if (summaryFails) throw StateError('summary unavailable');
     _maybeFail(failure);
     summaryCalls += 1;
+    summaryLanguages.add(language);
     return summary;
   }
 }

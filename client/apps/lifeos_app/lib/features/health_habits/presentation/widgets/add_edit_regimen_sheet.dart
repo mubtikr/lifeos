@@ -319,14 +319,26 @@ class _RegimenEditorSheetState extends ConsumerState<RegimenEditorSheet> {
               ),
               const SizedBox(height: LifeOSTokens.spaceSm),
               Text(
-                strings.timingAnchorFieldLabel,
+                strings.regimenScheduleLabel,
                 style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              Text(
+                strings.timingAnchorFieldLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
               ),
               const SizedBox(height: LifeOSTokens.spaceXs),
               Wrap(
                 spacing: LifeOSTokens.spaceXs,
                 runSpacing: LifeOSTokens.spaceXs,
                 children: [
+                  SelectablePill(
+                    label: strings.clearScheduleCta,
+                    selected: _anchor == null,
+                    onTap: () => setState(() => _anchor = null),
+                  ),
                   for (final wire in _anchors)
                     SelectablePill(
                       label: strings.timingAnchorOptionLabel(wire),

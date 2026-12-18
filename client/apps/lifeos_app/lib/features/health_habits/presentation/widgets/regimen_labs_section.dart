@@ -1,17 +1,21 @@
-/// The Regimen & Labs sub-tab section (TASK-304B plan §4.4–§4.9, AC2–AC7).
+/// The Regimen & Labs sub-tab section (TASK-304B plan §4.4–§4.9, AC2–AC7;
+/// T-W3-02 truthful dose actions, refill, labs and structured summary).
 ///
-/// Composes the stack card, 24-hour safe spacing timeline, conflict alerts
-/// with 1-tap Auto-Space Safely, stock/refill counter, lab trend cards +
-/// Doctor Summary entry, and the mandatory non-diagnostic disclaimer footer.
-/// All five mandatory states are explicit (Doc 01 §8-9): loading skeleton,
-/// empty with a single primary CTA, populated, offline (cached banner) and
-/// calm retryable error; the disclaimer renders in every state (AC7).
+/// Composes the stack card with Take / Skip / Undo and Log all, the 24-hour
+/// spacing timeline, absorption conflict alerts with 1-tap Auto-Space Safely,
+/// stock/refill rows, lab trend cards with edit/delete, the Doctor Summary
+/// entry and the mandatory non-diagnostic disclaimer footer. All five
+/// mandatory states are explicit (Doc 01 §8-9); the disclaimer renders in
+/// every state (AC7). Two columns on wide screens, single column on phones.
 library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
+import 'package:lifeos_app/features/health_habits/domain/lab_trend_models.dart';
+import 'package:lifeos_app/features/health_habits/domain/regimen_format.dart';
+import 'package:lifeos_app/features/health_habits/domain/regimen_models.dart';
 import 'package:lifeos_app/features/health_habits/l10n/health_strings.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/add_edit_regimen_sheet.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/add_lab_result_sheet.dart';
@@ -44,14 +48,179 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
     }
   }
 
-  Future<void> _runAction(Future<bool> Function() action) async {
-    if (_busy) return;
+  void _snack(String message, {SnackBarAction? action}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), action: action));
+  }
+
+  Future<bool> _runAction(Future<bool> Function() action) async {
+    if (_busy) return false;
     setState(() => _busy = true);
     try {
-      await action();
+      return await action();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _take(RegimenSlotView slot, bool skip) async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final controller = ref.read(regimenStackControllerProvider.notifier);
+    final ok = skip
+        ? await controller.skip(slot)
+        : await controller.take(slot);
+    if (!mounted) return;
+    if (!ok) {
+      _snack(strings.doseErrorSnack);
+      return;
+    }
+    if (controller.lastDoseQueuedOffline) {
+      _snack(strings.doseOfflineQueuedSnack);
+      return;
+    }
+    _snack(skip ? strings.doseSkippedSnack : strings.doseTakenSnack);
+  }
+
+  Future<void> _undoDose(RegimenSlotView slot) async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final ok = await ref
+        .read(regimenStackControllerProvider.notifier)
+        .undoDose(slot);
+    if (!mounted) return;
+    _snack(ok ? strings.doseUndoneSnack : strings.doseErrorSnack);
+  }
+
+  Future<void> _takeAll(SlotGroupView group) async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final ok = await ref
+        .read(regimenStackControllerProvider.notifier)
+        .takeAll(group);
+    if (!mounted) return;
+    _snack(ok ? strings.doseTakenSnack : strings.doseErrorSnack);
+  }
+
+  Future<void> _autoSpace() async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final ok = await _runAction(
+      () => ref.read(regimenStackControllerProvider.notifier).autoSpaceSafely(),
+    );
+    if (!mounted) return;
+    _snack(ok ? strings.scheduleResavedSnack : strings.doseErrorSnack);
+  }
+
+  Future<void> _restock(StockItemView item, int pillsAdded) async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final ok = await _runAction(
+      () => ref
+          .read(regimenStackControllerProvider.notifier)
+          .restock(regimenId: item.regimenId, pillsAdded: pillsAdded),
+    );
+    if (!mounted) return;
+    _snack(ok ? strings.regimenSavedSnack : strings.doseErrorSnack);
+  }
+
+  Future<void> _pause(RegimenView regimen) async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final ok = await _runAction(
+      () => ref
+          .read(regimenStackControllerProvider.notifier)
+          .pauseRegimen(regimen.id),
+    );
+    if (!mounted) return;
+    _snack(ok ? strings.regimenPausedSnack : strings.regimenSaveError);
+  }
+
+  Future<void> _resume(RegimenView regimen) async {
+    _haptic();
+    final strings = HealthStrings.of(context);
+    final ok = await _runAction(
+      () => ref
+          .read(regimenStackControllerProvider.notifier)
+          .resumeRegimen(regimen.id),
+    );
+    if (!mounted) return;
+    _snack(ok ? strings.regimenResumedSnack : strings.regimenSaveError);
+  }
+
+  Future<void> _deleteRegimen(RegimenView regimen) async {
+    final strings = HealthStrings.of(context);
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: dark
+            ? LifeOSTokens.surfacesElevatedDark
+            : LifeOSTokens.surfacesElevatedLight,
+        title: Text(strings.deleteRegimenConfirmTitle),
+        content: Text(
+          '${regimen.name}\n${strings.deleteRegimenConfirmBody}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(strings.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(strings.deleteCta),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    _haptic();
+    final ok = await _runAction(
+      () => ref
+          .read(regimenStackControllerProvider.notifier)
+          .deleteRegimen(regimen.id),
+    );
+    if (!mounted) return;
+    _snack(ok ? strings.regimenDeletedSnack : strings.regimenSaveError);
+  }
+
+  Future<void> _deleteLab(LabResultView lab) async {
+    final strings = HealthStrings.of(context);
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: dark
+            ? LifeOSTokens.surfacesElevatedDark
+            : LifeOSTokens.surfacesElevatedLight,
+        title: Text(strings.labDeleteConfirmTitle),
+        content: Text(
+          '${biomarkerLabel(lab.biomarkerKey)}\n'
+          '${strings.labDeleteConfirmBody}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(strings.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(strings.deleteCta),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    _haptic();
+    final ok = await ref
+        .read(regimenStackControllerProvider.notifier)
+        .deleteLabResult(lab.id);
+    if (!mounted) return;
+    _snack(ok ? strings.labDeletedSnack : strings.labSaveError);
   }
 
   @override
@@ -133,26 +302,19 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
         ? HealthCardFace.error
         : face;
     void retry() => ref.invalidate(regimenStackControllerProvider);
-    return Column(
+
+    final stackColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (offline) ...[
-          OfflineBanner(message: strings.offlineBanner),
-          const SizedBox(height: LifeOSTokens.spaceSm),
-        ],
         RegimenStackCard(
           face: face,
           stack: data.stack,
           pendingGroupKeys: data.pendingGroupKeys,
           pendingRegimenIds: data.pendingRegimenIds,
-          onTake: (slot) {
-            _haptic();
-            ref.read(regimenStackControllerProvider.notifier).take(slot);
-          },
-          onTakeAll: (group) {
-            _haptic();
-            ref.read(regimenStackControllerProvider.notifier).takeAll(group);
-          },
+          onTake: (slot) => _take(slot, false),
+          onSkip: (slot) => _take(slot, true),
+          onUndo: _undoDose,
+          onTakeAll: _takeAll,
           onAdd: () => showRegimenEditorSheet(context),
           onRetry: retry,
         ),
@@ -167,35 +329,25 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
           face: face,
           stack: data.stack,
           actionInFlight: _busy,
-          onAutoSpace: () {
-            _haptic();
-            _runAction(
-              () => ref
-                  .read(regimenStackControllerProvider.notifier)
-                  .autoSpaceSafely(),
-            );
-          },
+          onAutoSpace: _autoSpace,
           onRetry: retry,
         ),
-        const SizedBox(height: LifeOSTokens.spaceSm),
+      ],
+    );
+    final rightColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         StockRefillCard(
           face: face,
           items: data.stockItems,
           regimens: data.regimens,
           actionInFlight: _busy,
-          onRestock: (item, pillsAdded) {
-            _haptic();
-            _runAction(
-              () => ref
-                  .read(regimenStackControllerProvider.notifier)
-                  .restock(
-                    regimenId: item.regimenId,
-                    pillsAdded: pillsAdded,
-                  ),
-            );
-          },
+          onRestock: _restock,
           onEdit: (regimen) =>
               showRegimenEditorSheet(context, regimen: regimen),
+          onPause: _pause,
+          onResume: _resume,
+          onDelete: _deleteRegimen,
           onAdd: () => showRegimenEditorSheet(context),
           onRetry: retry,
         ),
@@ -203,9 +355,44 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
         LabTrendsCard(
           face: labFace,
           series: data.labSeries,
+          labs: data.labs,
           onAdd: () => showAddLabResultSheet(context),
+          onEditLab: (lab) => showAddLabResultSheet(context, existing: lab),
+          onDeleteLab: _deleteLab,
           onSummary: () => showDoctorSummarySheet(context),
           onRetry: retry,
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (offline) ...[
+          OfflineBanner(message: strings.offlineBanner),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+        ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 760) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  stackColumn,
+                  const SizedBox(height: LifeOSTokens.spaceSm),
+                  rightColumn,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: stackColumn),
+                const SizedBox(width: LifeOSTokens.spaceMd),
+                Expanded(child: rightColumn),
+              ],
+            );
+          },
         ),
       ],
     );

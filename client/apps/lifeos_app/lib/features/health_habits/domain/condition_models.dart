@@ -121,3 +121,173 @@ class ContraindicationCard {
     severity: severity,
   ).toJson();
 }
+
+/// One selectable option from `GET /api/v1/health/conditions/schema`.
+class ConditionSchemaOption {
+  /// Creates a schema option.
+  const ConditionSchemaOption({
+    required this.wire,
+    this.labelEn,
+    this.labelAr,
+    this.unit,
+  });
+
+  /// Wire value stored on the condition / lab row.
+  final String wire;
+
+  /// Optional English label supplied by the backend.
+  final String? labelEn;
+
+  /// Optional Arabic label supplied by the backend.
+  final String? labelAr;
+
+  /// Optional unit (biomarkers only).
+  final String? unit;
+
+  /// Localized label preferring the backend labels and falling back to
+  /// [fallback].
+  String label({required bool isArabic, required String fallback}) {
+    final preferred = isArabic ? labelAr : labelEn;
+    final other = isArabic ? labelEn : labelAr;
+    if (preferred != null && preferred.trim().isNotEmpty) {
+      return preferred.trim();
+    }
+    if (other != null && other.trim().isNotEmpty) {
+      return other.trim();
+    }
+    return fallback;
+  }
+
+  /// Tolerant parse of a string or map option.
+  static ConditionSchemaOption? tryParse(Object? raw) {
+    if (raw is String && raw.trim().isNotEmpty) {
+      return ConditionSchemaOption(wire: raw.trim());
+    }
+    if (raw is Map) {
+      final map = raw.cast<String, Object?>();
+      final wire =
+          (map['key'] ??
+                  map['value'] ??
+                  map['wire'] ??
+                  map['code'] ??
+                  map['biomarker_key'])
+              ?.toString();
+      if (wire == null || wire.trim().isEmpty) return null;
+      return ConditionSchemaOption(
+        wire: wire.trim(),
+        labelEn:
+            (map['label_en'] ?? map['name_en'] ?? map['label'])?.toString(),
+        labelAr: (map['label_ar'] ?? map['name_ar'])?.toString(),
+        unit: map['unit']?.toString(),
+      );
+    }
+    return null;
+  }
+
+  /// Cache JSON.
+  Map<String, Object?> toJson() => {
+    'wire': wire,
+    if (labelEn != null) 'label_en': labelEn,
+    if (labelAr != null) 'label_ar': labelAr,
+    if (unit != null) 'unit': unit,
+  };
+}
+
+/// Structured picks for the condition editor and lab biomarkers.
+class ConditionSchema {
+  /// Creates a schema.
+  const ConditionSchema({
+    required this.categories,
+    required this.severities,
+    required this.constraints,
+    required this.biomarkers,
+  });
+
+  /// Offline fallback schema matching the verified backend keys.
+  const ConditionSchema.fallback()
+    : categories = const [
+        ConditionSchemaOption(wire: 'chronic'),
+        ConditionSchemaOption(wire: 'temporary'),
+        ConditionSchemaOption(wire: 'latent'),
+      ],
+      severities = const [
+        ConditionSchemaOption(wire: 'active'),
+        ConditionSchemaOption(wire: 'recovering'),
+        ConditionSchemaOption(wire: 'mild'),
+        ConditionSchemaOption(wire: 'moderate'),
+        ConditionSchemaOption(wire: 'severe'),
+      ],
+      constraints = const [
+        ConditionSchemaOption(wire: 'no_high_impact_running'),
+      ],
+      biomarkers = const [
+        ConditionSchemaOption(wire: 'tsh', unit: 'mIU/L'),
+        ConditionSchemaOption(wire: 'free_t4', unit: 'ng/dL'),
+        ConditionSchemaOption(wire: 'vitamin_d', unit: 'ng/mL'),
+        ConditionSchemaOption(wire: 'ferritin', unit: 'ng/mL'),
+        ConditionSchemaOption(wire: 'b12', unit: 'pg/mL'),
+        ConditionSchemaOption(wire: 'hba1c', unit: '%'),
+        ConditionSchemaOption(wire: 'ldl', unit: 'mg/dL'),
+        ConditionSchemaOption(wire: 'hdl', unit: 'mg/dL'),
+        ConditionSchemaOption(wire: 'triglycerides', unit: 'mg/dL'),
+        ConditionSchemaOption(wire: 'cholesterol', unit: 'mg/dL'),
+      ];
+
+  static List<ConditionSchemaOption>? _parseList(Object? raw) {
+    if (raw is! List) return null;
+    final result = <ConditionSchemaOption>[];
+    for (final item in raw) {
+      final parsed = ConditionSchemaOption.tryParse(item);
+      if (parsed != null) result.add(parsed);
+    }
+    return result.isEmpty ? null : List.unmodifiable(result);
+  }
+
+  /// Tolerant parse of `GET /api/v1/health/conditions/schema`.
+  static ConditionSchema? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final map = raw.cast<String, Object?>();
+    final categories =
+        _parseList(map['categories'] ?? map['condition_categories']) ??
+        const ConditionSchema.fallback().categories;
+    final severities =
+        _parseList(map['severities'] ?? map['severity_options']) ??
+        const ConditionSchema.fallback().severities;
+    final constraints =
+        _parseList(
+          map['constraints'] ??
+              map['safety_constraints'] ??
+              map['safety_constraint_keys'],
+        ) ??
+        const ConditionSchema.fallback().constraints;
+    final biomarkers =
+        _parseList(map['biomarkers'] ?? map['lab_biomarkers']) ??
+        const ConditionSchema.fallback().biomarkers;
+    return ConditionSchema(
+      categories: categories,
+      severities: severities,
+      constraints: constraints,
+      biomarkers: biomarkers,
+    );
+  }
+
+  /// Condition categories (`chronic`, `temporary`, `latent`, …).
+  final List<ConditionSchemaOption> categories;
+
+  /// Severity options (`active`, `recovering`, …).
+  final List<ConditionSchemaOption> severities;
+
+  /// Structured clinical rule keys.
+  final List<ConditionSchemaOption> constraints;
+
+  /// Known lab biomarkers with optional units.
+  final List<ConditionSchemaOption> biomarkers;
+
+  /// Cache JSON.
+  Map<String, Object?> toJson() => {
+    'categories': [for (final option in categories) option.toJson()],
+    'severities': [for (final option in severities) option.toJson()],
+    'constraints': [for (final option in constraints) option.toJson()],
+    'biomarkers': [for (final option in biomarkers) option.toJson()],
+  };
+}

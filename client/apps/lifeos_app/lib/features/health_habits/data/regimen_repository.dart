@@ -7,6 +7,7 @@ library;
 import 'dart:convert';
 
 import 'package:lifeos_app/features/health_habits/data/health_cache_store.dart';
+import 'package:lifeos_app/features/health_habits/data/health_habits_gateway.dart';
 import 'package:lifeos_app/features/health_habits/data/regimen_gateway.dart';
 import 'package:lifeos_app/features/health_habits/domain/lab_trend_models.dart';
 import 'package:lifeos_app/features/health_habits/domain/regimen_idempotency.dart';
@@ -56,11 +57,20 @@ abstract interface class RegimenRepository {
   Future<RegimenStackSnapshot> loadStack({String? date});
 
   /// Logs one dose with a deterministic idempotency key derived from
-  /// `(regimenId, scheduledFor)` (plan D4).
+  /// `(regimenId, scheduledFor)` (plan D4). With [skipped] the log is sent as
+  /// an explicit `skipped` action instead of `taken`. Offline failures are
+  /// queued and flushed on the next successful [loadStack].
   Future<RegimenLogOutcome> logDose(
     RegimenSlotView slot, {
     required DateTime takenAt,
+    bool skipped = false,
   });
+
+  /// Undoes a logged/skipped dose by deleting its log row.
+  Future<void> undoDose({required String regimenId, required String logId});
+
+  /// Deletes (soft-deletes) a regimen.
+  Future<void> deleteRegimen(String regimenId);
 
   /// "Take All in Slot": fans out one idempotent dose log per pending slot in
   /// [group], returning every per-dose outcome (refill flags, ripple shifts,
@@ -131,8 +141,26 @@ abstract interface class RegimenRepository {
     String? notes,
   });
 
-  /// Loads the server Doctor Summary export (online, cached fallback).
-  Future<LabSummaryView> loadSummary();
+  /// Updates a lab result row (partial PATCH; empty strings clear fields).
+  Future<LabResultView> updateLabResult(
+    String labId, {
+    String? biomarkerKey,
+    String? panelName,
+    String? value,
+    String? unit,
+    String? refLow,
+    String? refHigh,
+    String? testedAt,
+    String? nextDueDate,
+    String? notes,
+  });
+
+  /// Deletes a lab result row.
+  Future<void> deleteLabResult(String labId);
+
+  /// Loads the server Doctor Summary export (online, cached fallback) in the
+  /// requested language (`en` / `ar`).
+  Future<LabSummaryView> loadSummary({String language = 'en'});
 }
 
 /// Default repository implementation.
@@ -150,9 +178,13 @@ class CachedRegimenRepository implements RegimenRepository {
   static const _regimensKey = 'regimens.list';
   static const _labsKey = 'regimens.labs';
   static const _summaryKey = 'regimens.summary';
+  static const _queueKey = 'regimens.queue';
+
+  String _summaryKeyFor(String language) => '$_summaryKey.$language';
 
   @override
   Future<RegimenStackSnapshot> loadStack({String? date}) async {
+    await _flushQueue();
     try {
       final results = await Future.wait<Object>([
         gateway.dayStack(date: date),
@@ -192,7 +224,8 @@ class CachedRegimenRepository implements RegimenRepository {
   Future<RegimenLogOutcome> logDose(
     RegimenSlotView slot, {
     required DateTime takenAt,
-  }) {
+    bool skipped = false,
+  }) async {
     // Anchor-less slots (`fixed_time`/unscheduled) come back with
     // `scheduled_for: null`; seeding from the tap instant would change the
     // idempotency key on every tap and allow double-logging. Use a stable
@@ -204,13 +237,110 @@ class CachedRegimenRepository implements RegimenRepository {
       regimenId: slot.regimenId,
       scheduledForIso: scheduledFor,
     );
-    return gateway.logDose(
-      regimenId: slot.regimenId,
-      clientEventId: clientEventId,
-      action: 'taken',
-      scheduledFor: scheduledFor,
-      takenAt: takenAt.toUtc().toIso8601String(),
-    );
+    final action = skipped ? 'skipped' : 'taken';
+    final takenAtIso = skipped ? null : takenAt.toUtc().toIso8601String();
+    try {
+      return await gateway.logDose(
+        regimenId: slot.regimenId,
+        clientEventId: clientEventId,
+        action: action,
+        scheduledFor: scheduledFor,
+        takenAt: takenAtIso,
+      );
+    } on HealthFailure catch (failure) {
+      if (failure.kind != HealthFailureKind.offline) rethrow;
+      await _enqueue({
+        'kind': 'log',
+        'regimenId': slot.regimenId,
+        'clientEventId': clientEventId,
+        'action': action,
+        'scheduledFor': scheduledFor,
+        'takenAt': takenAtIso,
+        'fasted': !skipped && slot.isFasted,
+        'fasted_buffer_min': slot.fastedBufferMin,
+      });
+      return RegimenLogOutcome(
+        regimenId: slot.regimenId,
+        persisted: false,
+        status: skipped ? DoseStatus.skipped : DoseStatus.taken,
+        refillDue: false,
+        refillThresholdDays: 0,
+        takenAt: skipped ? null : takenAt,
+        safeCoffeeMealAt: !skipped && slot.isFasted
+            ? takenAt.add(Duration(minutes: slot.fastedBufferMin ?? 30))
+            : null,
+        offlineQueued: true,
+      );
+    }
+  }
+
+  @override
+  Future<void> undoDose({
+    required String regimenId,
+    required String logId,
+  }) async {
+    try {
+      await gateway.deleteDoseLog(regimenId: regimenId, logId: logId);
+    } on HealthFailure catch (failure) {
+      if (failure.kind != HealthFailureKind.offline) rethrow;
+      await _enqueue({
+        'kind': 'undo',
+        'regimenId': regimenId,
+        'logId': logId,
+      });
+    }
+  }
+
+  @override
+  Future<void> deleteRegimen(String regimenId) =>
+      gateway.deleteRegimen(regimenId);
+
+  Future<List<Map<String, Object?>>> _readQueue() async {
+    final raw = await cache.read(_queueKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [
+        for (final item in decoded)
+          if (item is Map) item.cast<String, Object?>(),
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  Future<void> _enqueue(Map<String, Object?> entry) async {
+    final queue = [...await _readQueue(), entry];
+    await cache.write(_queueKey, jsonEncode(queue));
+  }
+
+  Future<void> _flushQueue() async {
+    final queue = await _readQueue();
+    if (queue.isEmpty) return;
+    final remaining = <Map<String, Object?>>[];
+    for (final entry in queue) {
+      try {
+        final kind = entry['kind'] as String?;
+        if (kind == 'log') {
+          await gateway.logDose(
+            regimenId: entry['regimenId']! as String,
+            clientEventId: entry['clientEventId']! as String,
+            action: entry['action'] as String? ?? 'taken',
+            scheduledFor: entry['scheduledFor']! as String,
+            takenAt: entry['takenAt'] as String?,
+          );
+        } else if (kind == 'undo') {
+          await gateway.deleteDoseLog(
+            regimenId: entry['regimenId']! as String,
+            logId: entry['logId']! as String,
+          );
+        }
+      } on Object {
+        remaining.add(entry);
+      }
+    }
+    await cache.write(_queueKey, jsonEncode(remaining));
   }
 
   @override
@@ -341,26 +471,93 @@ class CachedRegimenRepository implements RegimenRepository {
     String? testedAt,
     String? nextDueDate,
     String? notes,
-  }) => gateway.createLabResult(
-    biomarkerKey: biomarkerKey,
-    panelName: panelName,
-    value: value,
-    unit: unit,
-    refLow: refLow,
-    refHigh: refHigh,
-    testedAt: testedAt,
-    nextDueDate: nextDueDate,
-    notes: notes,
-  );
+  }) async {
+    final created = await gateway.createLabResult(
+      biomarkerKey: biomarkerKey,
+      panelName: panelName,
+      value: value,
+      unit: unit,
+      refLow: refLow,
+      refHigh: refHigh,
+      testedAt: testedAt,
+      nextDueDate: nextDueDate,
+      notes: notes,
+    );
+    await _invalidateSummaryCache();
+    return created;
+  }
 
   @override
-  Future<LabSummaryView> loadSummary() async {
+  Future<LabResultView> updateLabResult(
+    String labId, {
+    String? biomarkerKey,
+    String? panelName,
+    String? value,
+    String? unit,
+    String? refLow,
+    String? refHigh,
+    String? testedAt,
+    String? nextDueDate,
+    String? notes,
+  }) async {
+    final updated = await gateway.updateLabResult(
+      labId,
+      biomarkerKey: biomarkerKey,
+      panelName: panelName,
+      value: value,
+      unit: unit,
+      refLow: refLow,
+      refHigh: refHigh,
+      testedAt: testedAt,
+      nextDueDate: nextDueDate,
+      notes: notes,
+    );
+    final cached = await _readCachedLabs();
+    if (cached != null) {
+      await cache.write(
+        _labsKey,
+        jsonEncode([
+          for (final row in cached)
+            if (row.id == updated.id) updated else row,
+        ]),
+      );
+    }
+    await _invalidateSummaryCache();
+    return updated;
+  }
+
+  @override
+  Future<void> deleteLabResult(String labId) async {
+    await gateway.deleteLabResult(labId);
+    final cached = await _readCachedLabs();
+    if (cached != null) {
+      await cache.write(
+        _labsKey,
+        jsonEncode([
+          for (final row in cached)
+            if (row.id != labId) row,
+        ]),
+      );
+    }
+    await _invalidateSummaryCache();
+  }
+
+  Future<void> _invalidateSummaryCache() async {
+    await cache.write(_summaryKey, '');
+    await cache.write(_summaryKeyFor('en'), '');
+    await cache.write(_summaryKeyFor('ar'), '');
+  }
+
+  @override
+  Future<LabSummaryView> loadSummary({String language = 'en'}) async {
+    final lang = language == 'ar' ? 'ar' : 'en';
     try {
-      final summary = await gateway.labSummary();
-      await cache.write(_summaryKey, jsonEncode(summary.toJson()));
+      final summary = await gateway.labSummary(language: lang);
+      await cache.write(_summaryKeyFor(lang), jsonEncode(summary.toJson()));
       return summary;
     } on Object {
-      final raw = await cache.read(_summaryKey);
+      final raw =
+          await cache.read(_summaryKeyFor(lang)) ?? await cache.read(_summaryKey);
       if (raw != null && raw.isNotEmpty) {
         try {
           final decoded = jsonDecode(raw);

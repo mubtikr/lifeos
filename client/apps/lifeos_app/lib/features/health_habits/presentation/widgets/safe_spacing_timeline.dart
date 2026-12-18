@@ -17,7 +17,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The card wrapping the 24-hour spacing timeline.
-class SafeSpacingTimelineCard extends StatelessWidget {
+class SafeSpacingTimelineCard extends StatefulWidget {
   /// Creates the card.
   const SafeSpacingTimelineCard({
     required this.face,
@@ -36,16 +36,37 @@ class SafeSpacingTimelineCard extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
+  State<SafeSpacingTimelineCard> createState() => _SafeSpacingTimelineCardState();
+}
+
+class _SafeSpacingTimelineCardState extends State<SafeSpacingTimelineCard> {
+  bool _expanded = true;
+
+  @override
   Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
+    final face = widget.face;
+    final canCollapse =
+        face == HealthCardFace.populated || face == HealthCardFace.offline;
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            strings.spacingTimelineTitle,
-            style: theme.textTheme.titleMedium,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.spacingTimelineTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              if (canCollapse)
+                LifeOsTextButton(
+                  label: _expanded ? strings.timelineHide : strings.timelineShow,
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                ),
+            ],
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           switch (face) {
@@ -56,7 +77,7 @@ class SafeSpacingTimelineCard extends StatelessWidget {
               title: strings.conflictErrorTitle,
               message: strings.regimenErrorMessage,
               retryLabel: strings.retry,
-              onRetry: onRetry,
+              onRetry: widget.onRetry,
             ),
             HealthCardFace.empty => Text(
               strings.noConflictsTitle,
@@ -65,7 +86,9 @@ class SafeSpacingTimelineCard extends StatelessWidget {
               ),
             ),
             HealthCardFace.populated ||
-            HealthCardFace.offline => SafeSpacingTimeline(stack: stack),
+            HealthCardFace.offline => _expanded
+                ? SafeSpacingTimeline(stack: widget.stack)
+                : const SizedBox.shrink(),
           },
         ],
       ),

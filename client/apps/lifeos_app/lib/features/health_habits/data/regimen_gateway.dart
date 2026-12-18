@@ -88,6 +88,16 @@ abstract interface class RegimenGateway {
     required int pillsAdded,
   });
 
+  /// `DELETE /api/v1/health/regimens/{regimen_id}/logs/{log_id}` — undo one
+  /// logged (or skipped) dose.
+  Future<void> deleteDoseLog({
+    required String regimenId,
+    required String logId,
+  });
+
+  /// `DELETE /api/v1/health/regimens/{regimen_id}`.
+  Future<void> deleteRegimen(String regimenId);
+
   /// `GET /api/v1/health/labs/results` (optional biomarker/panel filters).
   Future<List<LabResultView>> listLabs({String? biomarker, String? panel});
 
@@ -104,8 +114,27 @@ abstract interface class RegimenGateway {
     String? notes,
   });
 
-  /// `GET /api/v1/health/labs/summary` — clinician-ready Markdown summary.
-  Future<LabSummaryView> labSummary();
+  /// `PATCH /api/v1/health/labs/results/{lab_id}` — partial update. An empty
+  /// string clears an optional field server-side.
+  Future<LabResultView> updateLabResult(
+    String labId, {
+    String? biomarkerKey,
+    String? panelName,
+    String? value,
+    String? unit,
+    String? refLow,
+    String? refHigh,
+    String? testedAt,
+    String? nextDueDate,
+    String? notes,
+  });
+
+  /// `DELETE /api/v1/health/labs/results/{lab_id}`.
+  Future<void> deleteLabResult(String labId);
+
+  /// `GET /api/v1/health/labs/summary?format=json&lang=` — structured,
+  /// localized clinician summary (falls back to legacy Markdown tolerantly).
+  Future<LabSummaryView> labSummary({String language = 'en'});
 }
 
 /// Dio-backed implementation of [RegimenGateway].
@@ -294,6 +323,25 @@ class DioRegimenGateway implements RegimenGateway {
   }
 
   @override
+  Future<void> deleteDoseLog({
+    required String regimenId,
+    required String logId,
+  }) async {
+    await _guard(
+      () => _dio.delete<Object>(
+        '/api/v1/health/regimens/$regimenId/logs/$logId',
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteRegimen(String regimenId) async {
+    await _guard(
+      () => _dio.delete<Object>('/api/v1/health/regimens/$regimenId'),
+    );
+  }
+
+  @override
   Future<RegimenView> restock({
     required String regimenId,
     required int pillsAdded,
@@ -372,10 +420,70 @@ class DioRegimenGateway implements RegimenGateway {
   }
 
   @override
-  Future<LabSummaryView> labSummary() async {
+  Future<LabResultView> updateLabResult(
+    String labId, {
+    String? biomarkerKey,
+    String? panelName,
+    String? value,
+    String? unit,
+    String? refLow,
+    String? refHigh,
+    String? testedAt,
+    String? nextDueDate,
+    String? notes,
+  }) async {
+    // Partial PATCH (UpdateLabResultRequest is all-optional); an explicit
+    // empty string clears the field server-side.
+    final body = <String, Object?>{
+      if (biomarkerKey != null) 'biomarker_key': biomarkerKey,
+      if (panelName != null) 'panel_name': panelName,
+      if (value != null) 'value': value,
+      if (unit != null) 'unit': unit,
+      if (refLow != null) 'ref_low': refLow,
+      if (refHigh != null) 'ref_high': refHigh,
+      if (testedAt != null) 'tested_at': testedAt,
+      if (nextDueDate != null) 'next_due_date': nextDueDate,
+      if (notes != null) 'notes': notes,
+    };
     final response = await _guard(
-      () => _dio.get<Object>('/api/v1/health/labs/summary'),
+      () => _dio.patch<Object>(
+        '/api/v1/health/labs/results/$labId',
+        data: body,
+      ),
     );
+    final data = response.data;
+    if (data is Map) {
+      final map = data.cast<String, Object?>();
+      try {
+        return LabResultView.fromJson(map);
+      } on Object {
+        final dto = LabResultDto.fromJson(map);
+        if (dto != null) return LabResultView.fromDto(dto);
+      }
+    }
+    throw const HealthFailure('lab result update returned no body');
+  }
+
+  @override
+  Future<void> deleteLabResult(String labId) async {
+    await _guard(
+      () => _dio.delete<Object>('/api/v1/health/labs/results/$labId'),
+    );
+  }
+
+  @override
+  Future<LabSummaryView> labSummary({String language = 'en'}) async {
+    final response = await _guard(
+      () => _dio.get<Object>(
+        '/api/v1/health/labs/summary',
+        queryParameters: {'format': 'json', 'lang': language},
+      ),
+    );
+    final structured = LabSummaryView.tryParseApi(
+      response.data,
+      language: language,
+    );
+    if (structured != null) return structured;
     final parsed = LabSummaryResponse.fromJson(response.data);
     if (parsed == null) {
       throw const HealthFailure('lab summary returned no body');

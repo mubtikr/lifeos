@@ -16,7 +16,10 @@ class LabTrendsCard extends StatelessWidget {
   const LabTrendsCard({
     required this.face,
     required this.series,
+    required this.labs,
     required this.onAdd,
+    required this.onEditLab,
+    required this.onDeleteLab,
     required this.onSummary,
     required this.onRetry,
     super.key,
@@ -28,8 +31,17 @@ class LabTrendsCard extends StatelessWidget {
   /// Ordered series per biomarker.
   final List<LabSeries> series;
 
+  /// Flat lab rows ordered newest first (used for edit/delete actions).
+  final List<LabResultView> labs;
+
   /// Opens the Add lab result sheet.
   final VoidCallback onAdd;
+
+  /// Opens the edit sheet for an existing lab result.
+  final ValueChanged<LabResultView> onEditLab;
+
+  /// Deletes an existing lab result after confirmation.
+  final ValueChanged<LabResultView> onDeleteLab;
 
   /// Opens the Doctor Summary export sheet.
   final VoidCallback onSummary;
@@ -96,23 +108,46 @@ class LabTrendsCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < series.length; i++) ...[
-          _SeriesBlock(series: series[i], strings: strings, theme: theme),
+          _SeriesBlock(
+            series: series[i],
+            latestLab: _latestLabFor(series[i].biomarkerKey),
+            previousValue: series[i].previous?.value,
+            onEditLab: onEditLab,
+            onDeleteLab: onDeleteLab,
+            strings: strings,
+            theme: theme,
+          ),
           if (i < series.length - 1)
             const SizedBox(height: LifeOSTokens.spaceSm),
         ],
       ],
     );
   }
+
+  LabResultView? _latestLabFor(String biomarkerKey) {
+    for (final lab in labs) {
+      if (lab.biomarkerKey == biomarkerKey) return lab;
+    }
+    return null;
+  }
 }
 
 class _SeriesBlock extends StatelessWidget {
   const _SeriesBlock({
     required this.series,
+    required this.latestLab,
+    required this.previousValue,
+    required this.onEditLab,
+    required this.onDeleteLab,
     required this.strings,
     required this.theme,
   });
 
   final LabSeries series;
+  final LabResultView? latestLab;
+  final LabNumber? previousValue;
+  final ValueChanged<LabResultView> onEditLab;
+  final ValueChanged<LabResultView> onDeleteLab;
   final HealthStrings strings;
   final ThemeData theme;
 
@@ -202,9 +237,50 @@ class _SeriesBlock extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
             ],
+            if (latestLab?.testedAt != null) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs / 2),
+              LifeOsTabularText(
+                strings.labTestedLabel(
+                  formatShortDate(latestLab!.testedAt!),
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+            if (previousValue != null) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs / 2),
+              LifeOsTabularText(
+                '${strings.labPreviousLabel}: '
+                '${previousValue!.formatTrimmed()}$unitSuffix',
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+            if (latestLab?.notes?.trim().isNotEmpty ?? false) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs / 2),
+              Text(
+                '${strings.labNotesLabel}: ${latestLab!.notes!.trim()}',
+                style: theme.textTheme.bodySmall?.copyWith(color: secondary),
+              ),
+            ],
             if (series.points.isNotEmpty) ...[
               const SizedBox(height: LifeOSTokens.spaceXs),
               LabTrendChart(series: series, semanticsLabel: semantics),
+            ],
+            if (latestLab != null) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              Wrap(
+                spacing: LifeOSTokens.spaceXs,
+                runSpacing: LifeOSTokens.spaceXs,
+                children: [
+                  LifeOsTextButton(
+                    label: strings.editCta,
+                    onPressed: () => onEditLab(latestLab!),
+                  ),
+                  LifeOsTextButton(
+                    label: strings.deleteCta,
+                    onPressed: () => onDeleteLab(latestLab!),
+                  ),
+                ],
+              ),
             ],
           ],
         ),

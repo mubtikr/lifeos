@@ -213,7 +213,10 @@ void main() {
               child: ReadinessRingCard(
                 face: HealthCardFace.populated,
                 readiness: null,
-                onSubjectiveCommitted: (value) async => committed.add(value),
+                onSubjectiveCommitted: (value, _) async {
+                  committed.add(value);
+                  return true;
+                },
                 onRetry: () {},
               ),
             ),

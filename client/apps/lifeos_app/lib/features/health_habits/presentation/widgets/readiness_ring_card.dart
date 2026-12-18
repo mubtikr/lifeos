@@ -1,4 +1,5 @@
-/// Daily Energy Readiness Ring card (Doc 01 §5-34, Doc 03 §3.2, plan D3/D20).
+/// Daily Energy Readiness Ring card (Doc 01 §5-34, Doc 03 §3.2, plan D3/D20;
+/// T-W3-01 truthful dates, real component scores and optional sleep hours).
 library;
 
 import 'package:lifeos_app/features/health_habits/domain/readiness_models.dart';
@@ -13,13 +14,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// The readiness card: ring plus manual slider, calibrating badge or computed
 /// breakdown depending on [readiness] and [face].
-class ReadinessRingCard extends StatelessWidget {
+class ReadinessRingCard extends StatefulWidget {
   /// Creates the readiness ring card.
   const ReadinessRingCard({
     required this.face,
     required this.readiness,
     required this.onSubjectiveCommitted,
     required this.onRetry,
+    this.dateLabel,
     super.key,
   });
 
@@ -29,40 +31,123 @@ class ReadinessRingCard extends StatelessWidget {
   /// Readiness state (null before the first rating).
   final ReadinessState? readiness;
 
-  /// Persists a manual subjective rating (1–5).
-  final Future<void> Function(int subjective) onSubjectiveCommitted;
+  /// Persists a manual subjective rating (1–5) and optional sleep hours.
+  /// Returns true when the save succeeded.
+  final Future<bool> Function(int subjective, double? sleepHours)
+  onSubjectiveCommitted;
 
   /// Retry handler for the error face.
   final VoidCallback onRetry;
+
+  /// Localized date the reading belongs to (today).
+  final String? dateLabel;
+
+  @override
+  State<ReadinessRingCard> createState() => _ReadinessRingCardState();
+}
+
+class _ReadinessRingCardState extends State<ReadinessRingCard> {
+  late int _subjective = _initialSubjective();
+  late final TextEditingController _sleepField = TextEditingController(
+    text: _initialSleepText(),
+  );
+  bool _sleepError = false;
+  bool _saving = false;
+
+  int _initialSubjective() {
+    final state = widget.readiness;
+    return state is ManualReadiness ? state.clampedSubjective : 3;
+  }
+
+  String _initialSleepText() {
+    final state = widget.readiness;
+    if (state is ManualReadiness && state.manualSleepHours != null) {
+      return _formatHours(state.manualSleepHours!);
+    }
+    return '';
+  }
+
+  static String _formatHours(double value) {
+    final rounded = (value * 10).round() / 10;
+    return rounded == rounded.roundToDouble()
+        ? rounded.toInt().toString()
+        : rounded.toStringAsFixed(1);
+  }
+
+  @override
+  void didUpdateWidget(covariant ReadinessRingCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.readiness != widget.readiness &&
+        widget.readiness is ManualReadiness) {
+      final manual = widget.readiness! as ManualReadiness;
+      _subjective = manual.clampedSubjective;
+      _sleepField.text = manual.manualSleepHours == null
+          ? ''
+          : _formatHours(manual.manualSleepHours!);
+    }
+  }
+
+  @override
+  void dispose() {
+    _sleepField.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final raw = _sleepField.text.trim().replaceAll(',', '.');
+    double? hours;
+    if (raw.isNotEmpty) {
+      hours = double.tryParse(raw);
+      if (hours == null || hours < 0 || hours > 24) {
+        setState(() => _sleepError = true);
+        return;
+      }
+    }
+    setState(() {
+      _sleepError = false;
+      _saving = true;
+    });
+    await widget.onSubjectiveCommitted(_subjective, hours);
+    if (!mounted) return;
+    setState(() => _saving = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
+    final muted = LifeOsTheme.secondaryText(theme.brightness);
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: LifeOSTokens.spaceXs,
+            runSpacing: LifeOSTokens.spaceXs / 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  strings.readinessTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
+              Text(
+                strings.readinessTitle,
+                style: theme.textTheme.titleMedium,
               ),
+              if (widget.dateLabel != null)
+                LifeOsTabularText(
+                  widget.dateLabel!,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
             ],
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
-          switch (face) {
+          switch (widget.face) {
             HealthCardFace.loading => const _ReadinessLoading(),
             HealthCardFace.error => ErrorStateView(
               title: strings.readinessErrorTitle,
               message: strings.screenErrorMessage,
               retryLabel: strings.retry,
-              onRetry: onRetry,
+              onRetry: widget.onRetry,
             ),
-            HealthCardFace.empty => _readinessEmpty(context),
+            HealthCardFace.empty => _manualEditor(context, empty: true),
             HealthCardFace.populated ||
             HealthCardFace.offline => _content(context),
           },
@@ -71,84 +156,15 @@ class ReadinessRingCard extends StatelessWidget {
     );
   }
 
-  Widget _readinessEmpty(BuildContext context) {
-    final strings = HealthStrings.of(context);
-    final theme = Theme.of(context);
-    final muted = LifeOsTheme.secondaryText(theme.brightness);
-    // Empty face: guidance plus the interactive 1–5 manual slider, seeded at
-    // the neutral midpoint. Nothing is persisted until the user releases the
-    // slider thumb (the card never fabricates a rating on the user's behalf).
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          strings.readinessEmptyTitle,
-          style: theme.textTheme.titleSmall,
-        ),
-        const SizedBox(height: LifeOSTokens.spaceXs),
-        Text(
-          strings.readinessEmptyMessage,
-          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-        ),
-        const SizedBox(height: LifeOSTokens.spaceSm),
-        SubjectiveEnergySlider(
-          value: 3,
-          onChanged: onSubjectiveCommitted,
-        ),
-        const SizedBox(height: LifeOSTokens.spaceXs),
-        Text(
-          strings.readinessManualHint,
-          style: theme.textTheme.bodySmall?.copyWith(color: muted),
-        ),
-      ],
-    );
-  }
-
   Widget _content(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
     final muted = LifeOsTheme.secondaryText(theme.brightness);
-    final state = readiness;
-    if (state == null) return _readinessEmpty(context);
+    final state = widget.readiness;
+    if (state == null) return _manualEditor(context, empty: true);
 
     return switch (state) {
-      ManualReadiness(:final clampedSubjective, :final manualSleepHours) =>
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: ReadinessRing(
-                value: state.ringValue,
-                centerLabel: '${clampedSubjective * 20}%',
-                semanticLabel: strings.readinessSemantics(
-                  clampedSubjective * 20,
-                ),
-              ),
-            ),
-            const SizedBox(height: LifeOSTokens.spaceSm),
-            Text(
-              strings.readinessManualCaption(clampedSubjective),
-              style: theme.textTheme.titleSmall,
-            ),
-            if (manualSleepHours != null) ...[
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              LifeOsTabularText(
-                strings.manualSleepCaption(manualSleepHours),
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
-            ],
-            const SizedBox(height: LifeOSTokens.spaceSm),
-            SubjectiveEnergySlider(
-              value: clampedSubjective,
-              onChanged: onSubjectiveCommitted,
-            ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Text(
-              strings.readinessManualHint,
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-          ],
-        ),
+      ManualReadiness() => _manualEditor(context, empty: false),
       CalibratingReadiness(:final clampedDay) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -185,6 +201,7 @@ class ReadinessRingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ReadinessRing(
                   value: state.ringValue,
@@ -210,19 +227,23 @@ class ReadinessRingCard extends StatelessWidget {
                           padding: const EdgeInsetsDirectional.only(
                             bottom: LifeOSTokens.spaceXs / 2,
                           ),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  strings.componentLabel(component.kind),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: muted,
-                                  ),
+                              Text(
+                                strings.componentScoreLine(
+                                  component.kind,
+                                  component.score ?? 0,
                                 ),
+                                style: theme.textTheme.bodySmall,
                               ),
-                              const SizedBox(width: LifeOSTokens.spaceXs),
+                              const SizedBox(
+                                height: LifeOSTokens.spaceXs / 4,
+                              ),
                               HealthNumerals(
-                                '${component.weightPct}%',
+                                strings.componentContribution(
+                                  component.contribution ?? 0,
+                                ),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: muted,
                                 ),
@@ -249,6 +270,84 @@ class ReadinessRingCard extends StatelessWidget {
           ],
         ),
     };
+  }
+
+  Widget _manualEditor(BuildContext context, {required bool empty}) {
+    final strings = HealthStrings.of(context);
+    final theme = Theme.of(context);
+    final muted = LifeOsTheme.secondaryText(theme.brightness);
+    final manual = widget.readiness is ManualReadiness
+        ? widget.readiness! as ManualReadiness
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (empty) ...[
+          Text(
+            strings.readinessEmptyTitle,
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Text(
+            strings.readinessEmptyMessage,
+            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+        ] else ...[
+          Center(
+            child: ReadinessRing(
+              value: manual?.ringValue,
+              centerLabel: '${_subjective * 20}%',
+              semanticLabel: strings.readinessSemantics(_subjective * 20),
+            ),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+          Text(
+            strings.readinessManualCaption(_subjective),
+            style: theme.textTheme.titleSmall,
+          ),
+          if (manual?.manualSleepHours != null) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            LifeOsTabularText(
+              strings.manualSleepCaption(manual!.manualSleepHours!),
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ],
+          const SizedBox(height: LifeOSTokens.spaceSm),
+        ],
+        SubjectiveEnergySlider(
+          value: _subjective,
+          onChanged: (value) {
+            if (value == _subjective) return;
+            setState(() => _subjective = value);
+          },
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        TextField(
+          controller: _sleepField,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_sleepError) setState(() => _sleepError = false);
+          },
+          decoration: InputDecoration(
+            labelText: strings.sleepHoursFieldLabel,
+            hintText: strings.sleepHoursHint,
+            errorText: _sleepError ? strings.sleepHoursError : null,
+          ),
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        LifeOsButton(
+          label: strings.saveEnergyCta,
+          onPressed: _saving ? null : _save,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceXs),
+        Text(
+          strings.readinessManualHint,
+          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        ),
+      ],
+    );
   }
 }
 

@@ -9,33 +9,46 @@ import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/health_habits/application/health_habits_controller.dart';
 import 'package:lifeos_app/features/health_habits/data/health_habits_gateway.dart';
 import 'package:lifeos_app/features/health_habits/data/health_habits_repository.dart';
+import 'package:lifeos_app/features/health_habits/domain/habit_models.dart';
 import 'package:lifeos_app/features/health_habits/l10n/health_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens the Add Habit sheet.
-Future<void> showAddHabitSheet(BuildContext context) =>
+/// Opens the Add Habit sheet, or the edit sheet when [habit] is provided.
+Future<void> showAddHabitSheet(BuildContext context, {HabitCard? habit}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => const AddHabitSheet(),
+      builder: (context) => AddHabitSheet(habit: habit),
     );
 
 /// The Add Habit sheet body.
 class AddHabitSheet extends ConsumerStatefulWidget {
   /// Creates the Add Habit sheet.
-  const AddHabitSheet({super.key});
+  const AddHabitSheet({this.habit, super.key});
+
+  /// Existing habit when editing; null when creating.
+  final HabitCard? habit;
 
   @override
   ConsumerState<AddHabitSheet> createState() => _AddHabitSheetState();
 }
 
 class _AddHabitSheetState extends ConsumerState<AddHabitSheet> {
-  final TextEditingController _title = TextEditingController();
-  final TextEditingController _anchor = TextEditingController();
-  final TextEditingController _seed = TextEditingController();
-  final TextEditingController _target = TextEditingController();
+  late final TextEditingController _title = TextEditingController(
+    text: widget.habit?.title ?? '',
+  );
+  late final TextEditingController _anchor = TextEditingController(
+    text: widget.habit?.anchorEvent ?? '',
+  );
+  late final TextEditingController _seed = TextEditingController(
+    text: widget.habit?.seedAction ?? '',
+  );
+  late final TextEditingController _target = TextEditingController(
+    text: widget.habit?.targetAction ?? '',
+  );
+  bool get _editing => widget.habit != null;
   List<PillarOption> _pillars = const [];
   String? _pillarId;
   bool _pillarsLoading = true;
@@ -50,7 +63,11 @@ class _AddHabitSheetState extends ConsumerState<AddHabitSheet> {
   @override
   void initState() {
     super.initState();
-    _loadPillars();
+    if (_editing) {
+      _pillarsLoading = false;
+    } else {
+      _loadPillars();
+    }
   }
 
   @override
@@ -95,7 +112,7 @@ class _AddHabitSheetState extends ConsumerState<AddHabitSheet> {
         anchor.isEmpty ||
         seed.isEmpty ||
         target.isEmpty ||
-        pillarId == null) {
+        (!_editing && pillarId == null)) {
       setState(() {
         _titleError = title.isEmpty;
         _anchorError = anchor.isEmpty;
@@ -109,15 +126,22 @@ class _AddHabitSheetState extends ConsumerState<AddHabitSheet> {
       _busy = true;
       _failed = false;
     });
-    final ok = await ref
-        .read(healthHabitsControllerProvider.notifier)
-        .addHabit(
-          title: title,
-          pillarId: pillarId,
-          anchorEvent: anchor,
-          seedAction: seed,
-          targetAction: target,
-        );
+    final controller = ref.read(healthHabitsControllerProvider.notifier);
+    final ok = _editing
+        ? await controller.updateHabit(
+            widget.habit!.id,
+            title: title,
+            anchorEvent: anchor,
+            seedAction: seed,
+            targetAction: target,
+          )
+        : await controller.addHabit(
+            title: title,
+            pillarId: pillarId!,
+            anchorEvent: anchor,
+            seedAction: seed,
+            targetAction: target,
+          );
     if (!mounted) return;
     if (ok) {
       if (ref.read(platformCapabilitiesProvider).canUseTouchHaptics) {
@@ -168,12 +192,17 @@ class _AddHabitSheetState extends ConsumerState<AddHabitSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.addHabitTitle, style: theme.textTheme.titleLarge),
-              const SizedBox(height: LifeOSTokens.spaceXs),
               Text(
-                strings.incubatorNotice,
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                _editing ? strings.editHabitTitle : strings.addHabitTitle,
+                style: theme.textTheme.titleLarge,
               ),
+              if (!_editing) ...[
+                const SizedBox(height: LifeOSTokens.spaceXs),
+                Text(
+                  strings.incubatorNotice,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ],
               const SizedBox(height: LifeOSTokens.spaceSm),
               TextField(
                 controller: _title,
@@ -211,31 +240,33 @@ class _AddHabitSheetState extends ConsumerState<AddHabitSheet> {
                 ),
                 textInputAction: TextInputAction.done,
               ),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-              Text(strings.pillarLabel, style: theme.textTheme.labelMedium),
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              if (_pillarsLoading)
-                const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
-              else if (_pillarsFailed)
-                Text(
-                  strings.pillarUnavailable,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: LifeOSTokens.statusUrgent,
+              if (!_editing) ...[
+                const SizedBox(height: LifeOSTokens.spaceSm),
+                Text(strings.pillarLabel, style: theme.textTheme.labelMedium),
+                const SizedBox(height: LifeOSTokens.spaceXs),
+                if (_pillarsLoading)
+                  const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
+                else if (_pillarsFailed)
+                  Text(
+                    strings.pillarUnavailable,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: LifeOSTokens.statusUrgent,
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: LifeOSTokens.spaceXs,
+                    runSpacing: LifeOSTokens.spaceXs,
+                    children: [
+                      for (final pillar in _pillars)
+                        _PillarPill(
+                          label: strings.pillarOptionLabel(pillar.pillarKey),
+                          selected: _pillarId == pillar.id,
+                          onTap: () => setState(() => _pillarId = pillar.id),
+                        ),
+                    ],
                   ),
-                )
-              else
-                Wrap(
-                  spacing: LifeOSTokens.spaceXs,
-                  runSpacing: LifeOSTokens.spaceXs,
-                  children: [
-                    for (final pillar in _pillars)
-                      _PillarPill(
-                        label: strings.pillarOptionLabel(pillar.pillarKey),
-                        selected: _pillarId == pillar.id,
-                        onTap: () => setState(() => _pillarId = pillar.id),
-                      ),
-                  ],
-                ),
+              ],
               if (_failed) ...[
                 const SizedBox(height: LifeOSTokens.spaceXs),
                 Text(
