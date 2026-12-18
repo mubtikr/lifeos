@@ -1,5 +1,5 @@
 /// Knowledge Library repository: online snapshot with encrypted offline cache
-/// fallback and mutation pass-throughs (TASK-402B plan D6).
+/// fallback and mutation pass-throughs (TASK-402B plan D6; T-P3-02).
 library;
 
 import 'dart:convert';
@@ -48,12 +48,45 @@ abstract interface class KnowledgeRepository {
   /// Runs the live 4-Tier acquisition waterfall for [queryTopic].
   Future<AcquisitionRoiView> acquireResearch(String queryTopic);
 
-  /// Creates one owned resource.
+  /// Reads the last saved "Before you buy" query draft, or null.
+  Future<String?> readLastQuery();
+
+  /// Saves the last "Before you buy" query draft (best-effort).
+  Future<void> writeLastQuery(String query);
+
+  /// Creates one owned resource (K5).
   Future<KnowledgeItemView> createItem({
     required String title,
     required KnowledgeItemType itemType,
     List<String>? topics,
+    String? progressPct,
+    String? isbn,
+    String? url,
+    String? author,
+    int? totalPages,
+    String? estimatedHours,
   });
+
+  /// Updates one owned resource (K7).
+  Future<KnowledgeItemView> updateItem(
+    String itemId, {
+    String? title,
+    List<String>? topics,
+    String? progressPct,
+    String? primaryCategoryId,
+    bool clearPrimaryCategory = false,
+    String? author,
+    String? url,
+  });
+
+  /// Deletes one owned resource (K7).
+  Future<void> deleteItem(String itemId);
+
+  /// Lists indexed notes/chunks for [itemId] (K8).
+  Future<List<KnowledgeChunkView>> listChunks(String itemId);
+
+  /// Adds one note/chunk to [itemId] (K8).
+  Future<KnowledgeChunkView> addChunk(String itemId, String content);
 
   /// Converts one owned resource into an experiment/habit/ClickUp task.
   Future<ConversionResultView> convertExperiment({
@@ -72,6 +105,21 @@ abstract interface class KnowledgeRepository {
     String? nextRenewalDate,
   });
 
+  /// Edits or cancels one subscription (K9).
+  Future<KnowledgeSubscriptionView> updateSubscription(
+    String subscriptionId, {
+    String? providerName,
+    String? cost,
+    String? currency,
+    BillingCycle? billingCycle,
+    String? nextRenewalDate,
+    bool clearNextRenewalDate = false,
+    bool? active,
+  });
+
+  /// Pulls recurring subscriptions from Finance into Knowledge (K1).
+  Future<SubscriptionSyncResult> syncSubscriptions();
+
   /// Lists the indexed included courses for [subscriptionId].
   Future<List<CatalogCourseView>> subscriptionCatalog(String subscriptionId);
 }
@@ -88,6 +136,7 @@ class CachedKnowledgeRepository implements KnowledgeRepository {
   final KnowledgeCache cache;
 
   static const _snapshotKey = 'snapshot';
+  static const _lastQueryKey = 'last_query';
 
   @override
   Future<KnowledgeSnapshot> loadSnapshot() async {
@@ -174,15 +223,77 @@ class CachedKnowledgeRepository implements KnowledgeRepository {
       gateway.acquireResearch(queryTopic);
 
   @override
+  Future<String?> readLastQuery() async {
+    try {
+      return await cache.read(_lastQueryKey);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> writeLastQuery(String query) async {
+    try {
+      await cache.write(_lastQueryKey, query);
+    } on Object {
+      // Draft persistence is best-effort; a cache failure never blocks search.
+    }
+  }
+
+  @override
   Future<KnowledgeItemView> createItem({
     required String title,
     required KnowledgeItemType itemType,
     List<String>? topics,
+    String? progressPct,
+    String? isbn,
+    String? url,
+    String? author,
+    int? totalPages,
+    String? estimatedHours,
   }) => gateway.createItem(
     title: title,
     itemType: itemType,
     topics: topics ?? const [],
+    progressPct: progressPct,
+    isbn: isbn,
+    url: url,
+    author: author,
+    totalPages: totalPages,
+    estimatedHours: estimatedHours,
   );
+
+  @override
+  Future<KnowledgeItemView> updateItem(
+    String itemId, {
+    String? title,
+    List<String>? topics,
+    String? progressPct,
+    String? primaryCategoryId,
+    bool clearPrimaryCategory = false,
+    String? author,
+    String? url,
+  }) => gateway.updateItem(
+    itemId,
+    title: title,
+    topics: topics,
+    progressPct: progressPct,
+    primaryCategoryId: primaryCategoryId,
+    clearPrimaryCategory: clearPrimaryCategory,
+    author: author,
+    url: url,
+  );
+
+  @override
+  Future<void> deleteItem(String itemId) => gateway.deleteItem(itemId);
+
+  @override
+  Future<List<KnowledgeChunkView>> listChunks(String itemId) =>
+      gateway.listChunks(itemId);
+
+  @override
+  Future<KnowledgeChunkView> addChunk(String itemId, String content) =>
+      gateway.addChunk(itemId, content);
 
   @override
   Future<ConversionResultView> convertExperiment({
@@ -211,6 +322,31 @@ class CachedKnowledgeRepository implements KnowledgeRepository {
     currency: currency,
     nextRenewalDate: nextRenewalDate,
   );
+
+  @override
+  Future<KnowledgeSubscriptionView> updateSubscription(
+    String subscriptionId, {
+    String? providerName,
+    String? cost,
+    String? currency,
+    BillingCycle? billingCycle,
+    String? nextRenewalDate,
+    bool clearNextRenewalDate = false,
+    bool? active,
+  }) => gateway.updateSubscription(
+    subscriptionId,
+    providerName: providerName,
+    cost: cost,
+    currency: currency,
+    billingCycle: billingCycle,
+    nextRenewalDate: nextRenewalDate,
+    clearNextRenewalDate: clearNextRenewalDate,
+    active: active,
+  );
+
+  @override
+  Future<SubscriptionSyncResult> syncSubscriptions() =>
+      gateway.syncSubscriptions();
 
   @override
   Future<List<CatalogCourseView>> subscriptionCatalog(String subscriptionId) =>

@@ -228,9 +228,18 @@ class FakeKnowledgeRepository implements KnowledgeRepository {
     this.researchFailure,
     this.catalogFailure,
     this.createFailure,
+    this.updateFailure,
+    this.deleteFailure,
+    this.chunksFailure,
+    this.addChunkFailure,
     this.convertFailure,
     this.registerFailure,
+    this.updateSubscriptionFailure,
+    this.syncFailure,
     this.catalog = const [],
+    this.chunks = const [],
+    this.lastQuery,
+    this.syncResult = const SubscriptionSyncResult(detected: 2, created: 1),
   }) : items = items ?? sampleItems(),
        subscriptions = subscriptions ?? sampleSubscriptions(),
        experiments = experiments ?? sampleExperiments();
@@ -274,6 +283,33 @@ class FakeKnowledgeRepository implements KnowledgeRepository {
   /// When set, [createItem] throws it.
   KnowledgeFailure? createFailure;
 
+  /// Recorded [updateItem] calls.
+  final List<Map<String, Object?>> updateCalls = [];
+
+  /// When set, [updateItem] throws it.
+  KnowledgeFailure? updateFailure;
+
+  /// Recorded [deleteItem] ids.
+  final List<String> deleteCalls = [];
+
+  /// When set, [deleteItem] throws it.
+  KnowledgeFailure? deleteFailure;
+
+  /// Chunks returned by [listChunks].
+  List<KnowledgeChunkView> chunks = const [];
+
+  /// Number of [listChunks] calls.
+  int listChunksCount = 0;
+
+  /// When set, [listChunks] throws it.
+  KnowledgeFailure? chunksFailure;
+
+  /// Recorded [addChunk] calls.
+  final List<Map<String, Object?>> addChunkCalls = [];
+
+  /// When set, [addChunk] throws it.
+  KnowledgeFailure? addChunkFailure;
+
   /// Recorded [convertExperiment] calls.
   final List<Map<String, Object?>> convertCalls = [];
 
@@ -285,6 +321,27 @@ class FakeKnowledgeRepository implements KnowledgeRepository {
 
   /// When set, [registerSubscription] throws it.
   KnowledgeFailure? registerFailure;
+
+  /// Recorded [updateSubscription] calls.
+  final List<Map<String, Object?>> updateSubscriptionCalls = [];
+
+  /// When set, [updateSubscription] throws it.
+  KnowledgeFailure? updateSubscriptionFailure;
+
+  /// Number of [syncSubscriptions] calls.
+  int syncCount = 0;
+
+  /// Value returned by [syncSubscriptions].
+  SubscriptionSyncResult syncResult;
+
+  /// When set, [syncSubscriptions] throws it.
+  KnowledgeFailure? syncFailure;
+
+  /// Value returned by [readLastQuery].
+  String? lastQuery;
+
+  /// Recorded [writeLastQuery] values.
+  final List<String> lastQueryWrites = [];
 
   @override
   Future<KnowledgeSnapshot> loadSnapshot() async {
@@ -308,15 +365,36 @@ class FakeKnowledgeRepository implements KnowledgeRepository {
   }
 
   @override
+  Future<String?> readLastQuery() async => lastQuery;
+
+  @override
+  Future<void> writeLastQuery(String query) async {
+    lastQueryWrites.add(query);
+    lastQuery = query;
+  }
+
+  @override
   Future<KnowledgeItemView> createItem({
     required String title,
     required KnowledgeItemType itemType,
     List<String>? topics,
+    String? progressPct,
+    String? isbn,
+    String? url,
+    String? author,
+    int? totalPages,
+    String? estimatedHours,
   }) async {
     createCalls.add({
       'title': title,
       'item_type': itemType.wireValue,
       'topics': topics ?? const <String>[],
+      'progress_pct': progressPct,
+      'isbn': isbn,
+      'url': url,
+      'author': author,
+      'total_pages': totalPages,
+      'estimated_hours': estimatedHours,
     });
     final failure = createFailure;
     if (failure != null) throw failure;
@@ -325,14 +403,91 @@ class FakeKnowledgeRepository implements KnowledgeRepository {
       title: title,
       itemType: itemType,
       topics: topics ?? const [],
-      progressPct: '0',
+      progressPct: progressPct ?? '0',
       goalRelevanceScore: '0.1000',
       primaryCategoryId: null,
       createdAt: '2026-12-16T10:00:00Z',
       updatedAt: '2026-12-16T10:00:00Z',
+      author: author,
+      isbn: isbn,
+      url: url,
+      totalPages: totalPages,
+      estimatedHours: estimatedHours,
     );
     items = [...items, created];
     return created;
+  }
+
+  @override
+  Future<KnowledgeItemView> updateItem(
+    String itemId, {
+    String? title,
+    List<String>? topics,
+    String? progressPct,
+    String? primaryCategoryId,
+    bool clearPrimaryCategory = false,
+    String? author,
+    String? url,
+  }) async {
+    updateCalls.add({
+      'item_id': itemId,
+      'title': title,
+      'topics': topics,
+      'progress_pct': progressPct,
+      'primary_category_id': primaryCategoryId,
+      'clear_primary_category': clearPrimaryCategory,
+      'author': author,
+      'url': url,
+    });
+    final failure = updateFailure;
+    if (failure != null) throw failure;
+    final index = items.indexWhere((item) => item.id == itemId);
+    if (index < 0) throw StateError('unknown item $itemId');
+    final updated = items[index].copyWith(
+      title: title,
+      topics: topics,
+      progressPct: progressPct,
+      primaryCategoryId: primaryCategoryId,
+      clearPrimaryCategory: clearPrimaryCategory,
+      author: author,
+      url: url,
+      updatedAt: '2026-12-16T10:00:00Z',
+    );
+    items = [...items]..[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteItem(String itemId) async {
+    deleteCalls.add(itemId);
+    final failure = deleteFailure;
+    if (failure != null) throw failure;
+    items = [
+      for (final item in items)
+        if (item.id != itemId) item,
+    ];
+  }
+
+  @override
+  Future<List<KnowledgeChunkView>> listChunks(String itemId) async {
+    listChunksCount += 1;
+    final failure = chunksFailure;
+    if (failure != null) throw failure;
+    return chunks;
+  }
+
+  @override
+  Future<KnowledgeChunkView> addChunk(String itemId, String content) async {
+    addChunkCalls.add({'item_id': itemId, 'content': content});
+    final failure = addChunkFailure;
+    if (failure != null) throw failure;
+    final chunk = KnowledgeChunkView(
+      id: 'chunk-new-${addChunkCalls.length}',
+      content: content,
+      createdAt: '2026-12-16T10:00:00Z',
+    );
+    chunks = [...chunks, chunk];
+    return chunk;
   }
 
   @override
@@ -397,6 +552,52 @@ class FakeKnowledgeRepository implements KnowledgeRepository {
   }
 
   @override
+  Future<KnowledgeSubscriptionView> updateSubscription(
+    String subscriptionId, {
+    String? providerName,
+    String? cost,
+    String? currency,
+    BillingCycle? billingCycle,
+    String? nextRenewalDate,
+    bool clearNextRenewalDate = false,
+    bool? active,
+  }) async {
+    updateSubscriptionCalls.add({
+      'subscription_id': subscriptionId,
+      'provider_name': providerName,
+      'cost': cost,
+      'currency': currency,
+      'billing_cycle': billingCycle?.wireValue,
+      'next_renewal_date': nextRenewalDate,
+      'clear_next_renewal_date': clearNextRenewalDate,
+      'active': active,
+    });
+    final failure = updateSubscriptionFailure;
+    if (failure != null) throw failure;
+    final index = subscriptions.indexWhere((sub) => sub.id == subscriptionId);
+    if (index < 0) throw StateError('unknown subscription $subscriptionId');
+    final updated = subscriptions[index].copyWith(
+      providerName: providerName,
+      cost: cost,
+      currency: currency,
+      billingCycle: billingCycle,
+      nextRenewalDate: nextRenewalDate,
+      clearNextRenewalDate: clearNextRenewalDate,
+      active: active,
+    );
+    subscriptions = [...subscriptions]..[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<SubscriptionSyncResult> syncSubscriptions() async {
+    syncCount += 1;
+    final failure = syncFailure;
+    if (failure != null) throw failure;
+    return syncResult;
+  }
+
+  @override
   Future<List<CatalogCourseView>> subscriptionCatalog(
     String subscriptionId,
   ) async {
@@ -426,11 +627,32 @@ class FakeKnowledgeGateway implements KnowledgeGateway {
   /// Experiments returned by [listExperiments].
   List<KnowledgeExperimentView> experiments;
 
+  /// Catalog returned by [subscriptionCatalog].
+  List<CatalogCourseView> catalog = const [];
+
+  /// Chunks returned by [listChunks].
+  List<KnowledgeChunkView> chunks = const [];
+
+  /// Result returned by [syncSubscriptions].
+  SubscriptionSyncResult syncResult = const SubscriptionSyncResult(
+    detected: 2,
+    created: 1,
+  );
+
   /// When set, every read throws it.
   KnowledgeFailure? readFailure;
 
   /// Recorded calls.
   final List<String> calls = [];
+
+  /// Last recorded [createItem] arguments.
+  Map<String, Object?>? lastCreateArgs;
+
+  /// Last recorded [updateItem] arguments.
+  Map<String, Object?>? lastUpdateArgs;
+
+  /// Last recorded [updateSubscription] arguments.
+  Map<String, Object?>? lastUpdateSubscriptionArgs;
 
   void _maybeFail() {
     final failure = readFailure;
@@ -440,10 +662,24 @@ class FakeKnowledgeGateway implements KnowledgeGateway {
   @override
   Future<List<KnowledgeItemView>> listItems({
     KnowledgeItemType? itemType,
+    String? query,
+    String? primaryCategoryId,
+    KnowledgeSort? sort,
+    int? limit,
   }) async {
     calls.add('list_items:${itemType?.wireValue ?? ''}');
     _maybeFail();
     return items;
+  }
+
+  @override
+  Future<KnowledgeItemView> getItem(String itemId) async {
+    calls.add('get_item:$itemId');
+    _maybeFail();
+    return items.firstWhere(
+      (item) => item.id == itemId,
+      orElse: () => items.first,
+    );
   }
 
   @override
@@ -459,7 +695,7 @@ class FakeKnowledgeGateway implements KnowledgeGateway {
   ) async {
     calls.add('catalog:$subscriptionId');
     _maybeFail();
-    return const [];
+    return catalog;
   }
 
   @override
@@ -483,10 +719,84 @@ class FakeKnowledgeGateway implements KnowledgeGateway {
     List<String>? topics,
     String? primaryCategoryId,
     String? progressPct,
+    String? isbn,
+    String? url,
+    String? author,
+    int? totalPages,
+    String? estimatedHours,
+    String? coverUrl,
   }) async {
     calls.add('create_item:$title:${itemType.wireValue}');
+    lastCreateArgs = {
+      'title': title,
+      'item_type': itemType.wireValue,
+      'topics': topics,
+      'primary_category_id': primaryCategoryId,
+      'progress_pct': progressPct,
+      'isbn': isbn,
+      'url': url,
+      'author': author,
+      'total_pages': totalPages,
+      'estimated_hours': estimatedHours,
+      'cover_url': coverUrl,
+    };
     _maybeFail();
     return sampleItems().first;
+  }
+
+  @override
+  Future<KnowledgeItemView> updateItem(
+    String itemId, {
+    String? title,
+    List<String>? topics,
+    String? progressPct,
+    String? primaryCategoryId,
+    bool clearPrimaryCategory = false,
+    String? author,
+    String? isbn,
+    String? url,
+    int? totalPages,
+    String? estimatedHours,
+  }) async {
+    calls.add('update_item:$itemId');
+    lastUpdateArgs = {
+      'title': title,
+      'topics': topics,
+      'progress_pct': progressPct,
+      'primary_category_id': primaryCategoryId,
+      'clear_primary_category': clearPrimaryCategory,
+      'author': author,
+      'isbn': isbn,
+      'url': url,
+      'total_pages': totalPages,
+      'estimated_hours': estimatedHours,
+    };
+    _maybeFail();
+    return sampleItems().first;
+  }
+
+  @override
+  Future<void> deleteItem(String itemId) async {
+    calls.add('delete_item:$itemId');
+    _maybeFail();
+  }
+
+  @override
+  Future<List<KnowledgeChunkView>> listChunks(String itemId) async {
+    calls.add('list_chunks:$itemId');
+    _maybeFail();
+    return chunks;
+  }
+
+  @override
+  Future<KnowledgeChunkView> addChunk(String itemId, String content) async {
+    calls.add('add_chunk:$itemId');
+    _maybeFail();
+    return KnowledgeChunkView(
+      id: 'chunk-new',
+      content: content,
+      createdAt: '2026-12-16T10:00:00Z',
+    );
   }
 
   @override
@@ -520,5 +830,37 @@ class FakeKnowledgeGateway implements KnowledgeGateway {
     calls.add('register:$providerName:${billingCycle.wireValue}:$cost');
     _maybeFail();
     return sampleSubscriptions().first;
+  }
+
+  @override
+  Future<KnowledgeSubscriptionView> updateSubscription(
+    String subscriptionId, {
+    String? providerName,
+    String? cost,
+    String? currency,
+    BillingCycle? billingCycle,
+    String? nextRenewalDate,
+    bool clearNextRenewalDate = false,
+    bool? active,
+  }) async {
+    calls.add('update_subscription:$subscriptionId');
+    lastUpdateSubscriptionArgs = {
+      'provider_name': providerName,
+      'cost': cost,
+      'currency': currency,
+      'billing_cycle': billingCycle?.wireValue,
+      'next_renewal_date': nextRenewalDate,
+      'clear_next_renewal_date': clearNextRenewalDate,
+      'active': active,
+    };
+    _maybeFail();
+    return sampleSubscriptions().first;
+  }
+
+  @override
+  Future<SubscriptionSyncResult> syncSubscriptions() async {
+    calls.add('sync_subscriptions');
+    _maybeFail();
+    return syncResult;
   }
 }

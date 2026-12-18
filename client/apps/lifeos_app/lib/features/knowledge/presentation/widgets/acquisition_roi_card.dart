@@ -1,7 +1,8 @@
-/// 4-Tier Acquisition ROI Card (TASK-402B; Doc 07 §6.3-46, Doc 03 §5.2-10
-/// to 13): renders the Value-First Acquisition Waterfall response tier by
-/// tier, emphasizing the resolved tier and showing the Module 4 remaining
-/// budget indicator when Tier 4 ran.
+/// 4-Tier Acquisition ROI Card (TASK-402B; T-P3-02; Doc 07 §6.3-46,
+/// Doc 03 §5.2-10 to 13): renders the Value-First Acquisition Waterfall
+/// response tier by tier, emphasizing the resolved tier, surfacing every
+/// free/paid candidate with link/add actions, the degraded-web notice and the
+/// Module 4 remaining budget indicator when Tier 4 ran.
 library;
 
 import 'package:lifeos_app/features/knowledge/domain/knowledge_decimal.dart';
@@ -16,6 +17,9 @@ class AcquisitionRoiCard extends StatelessWidget {
   const AcquisitionRoiCard({
     required this.roi,
     required this.strings,
+    this.onCopyLink,
+    this.onAddFreeOption,
+    this.onAddPaidOption,
     super.key,
   });
 
@@ -25,6 +29,15 @@ class AcquisitionRoiCard extends StatelessWidget {
   /// Localized copy.
   final KnowledgeStrings strings;
 
+  /// Copies a candidate link to the clipboard.
+  final ValueChanged<String>? onCopyLink;
+
+  /// Adds one free web candidate to the owned shelf.
+  final ValueChanged<FreeOptionView>? onAddFreeOption;
+
+  /// Adds one paid candidate to the owned shelf.
+  final ValueChanged<PaidOptionView>? onAddPaidOption;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -32,6 +45,9 @@ class AcquisitionRoiCard extends StatelessWidget {
     final tier = roi.resolvedTier;
     final budgetRemaining = roi.budgetRemaining;
     final budgetCurrency = roi.budgetCurrency;
+    final freeOptions = roi.allFreeOptions;
+    final paidOptions = roi.allPaidOptions;
+    final reason = roi.resolutionReason?.trim() ?? '';
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,6 +60,17 @@ class AcquisitionRoiCard extends StatelessWidget {
               color: LifeOSTokens.pillarKnowledge,
             ),
           ),
+          if (reason.isNotEmpty) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            Text(
+              reason,
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ],
+          if (roi.searchDegraded) ...[
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            _DegradedNotice(message: strings.searchDegradedNotice),
+          ],
           if (roi.ownedHits.isNotEmpty) ...[
             const SizedBox(height: LifeOSTokens.spaceSm),
             _TierSection(
@@ -61,46 +88,47 @@ class AcquisitionRoiCard extends StatelessWidget {
               title: strings.tier2Title,
               highlighted: tier == KnowledgeTier.tier2ActiveSubscription,
               children: [
-                for (final hit in roi.subscriptionHits)
-                  _ResultRow(
-                    title: hit.courseTitle,
-                    meta: strings.tier2HitLine(
-                      hit.providerName,
-                      KnowledgeAmount.tryParse(hit.cost)?.format() ?? hit.cost,
-                      hit.currency,
-                    ),
-                    detail: hit.url,
+                for (var i = 0; i < roi.subscriptionHits.length; i++)
+                  _CatalogHitRow(
+                    hit: roi.subscriptionHits[i],
+                    index: i,
+                    strings: strings,
+                    onCopyLink: onCopyLink,
                   ),
               ],
             ),
           ],
-          if (roi.freeOption != null) ...[
+          if (freeOptions.isNotEmpty) ...[
             const SizedBox(height: LifeOSTokens.spaceSm),
             _TierSection(
               title: strings.tier3Title,
               highlighted: tier == KnowledgeTier.tier3FreeAlternatives,
               children: [
-                _ResultRow(
-                  title: roi.freeOption!.title,
-                  meta: roi.freeOption!.url,
-                  detail: roi.freeOption!.snippet,
-                ),
+                for (var i = 0; i < freeOptions.length; i++)
+                  _FreeOptionRow(
+                    option: freeOptions[i],
+                    index: i,
+                    strings: strings,
+                    onCopyLink: onCopyLink,
+                    onAdd: onAddFreeOption,
+                  ),
               ],
             ),
           ],
-          if (roi.paidOption != null) ...[
+          if (paidOptions.isNotEmpty) ...[
             const SizedBox(height: LifeOSTokens.spaceSm),
             _TierSection(
               title: strings.tier4Title,
               highlighted: tier == KnowledgeTier.tier4CheapestPaid,
               children: [
-                _ResultRow(
-                  title: roi.paidOption!.title,
-                  meta: roi.paidOption!.price == null
-                      ? roi.paidOption!.url
-                      : strings.paidPriceLine(roi.paidOption!.price!),
-                  detail: roi.paidOption!.snippet,
-                ),
+                for (var i = 0; i < paidOptions.length; i++)
+                  _PaidOptionRow(
+                    option: paidOptions[i],
+                    index: i,
+                    strings: strings,
+                    onCopyLink: onCopyLink,
+                    onAdd: onAddPaidOption,
+                  ),
               ],
             ),
           ],
@@ -112,7 +140,7 @@ class AcquisitionRoiCard extends StatelessWidget {
               budgetOk: roi.budgetOk ?? true,
               strings: strings,
             ),
-          ] else if (roi.paidOption == null &&
+          ] else if (paidOptions.isEmpty &&
               (tier == KnowledgeTier.tier1Owned ||
                   tier == KnowledgeTier.tier2ActiveSubscription)) ...[
             // Only Tiers 1–2 mean the need is already owned or subscribed;
@@ -125,6 +153,49 @@ class AcquisitionRoiCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _DegradedNotice extends StatelessWidget {
+  const _DegradedNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      key: const ValueKey<String>('roi-degraded-notice'),
+      decoration: BoxDecoration(
+        color: LifeOSTokens.statusWarning.withValues(
+          alpha: LifeOSTokens.pillarTintAlpha,
+        ),
+        borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
+        border: Border.all(color: LifeOSTokens.statusWarning),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.info_outline,
+              size: LifeOSTokens.spaceMd,
+              color: LifeOSTokens.statusWarning,
+            ),
+            const SizedBox(width: LifeOSTokens.spaceXs),
+            Expanded(
+              child: Text(
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -184,11 +255,19 @@ class _TierSection extends StatelessWidget {
 }
 
 class _ResultRow extends StatelessWidget {
-  const _ResultRow({required this.title, this.meta, this.detail});
+  const _ResultRow({
+    required this.title,
+    this.meta,
+    this.detail,
+    this.actions = const [],
+    this.footnote,
+  });
 
   final String title;
   final String? meta;
   final String? detail;
+  final List<Widget> actions;
+  final String? footnote;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +301,137 @@ class _ResultRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ],
+        if (footnote != null && footnote!.isNotEmpty) ...[
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Text(
+            footnote!,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+        ],
+        if (actions.isNotEmpty) ...[
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Wrap(
+            spacing: LifeOSTokens.spaceXs,
+            runSpacing: LifeOSTokens.spaceXs,
+            children: actions,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CatalogHitRow extends StatelessWidget {
+  const _CatalogHitRow({
+    required this.hit,
+    required this.index,
+    required this.strings,
+    this.onCopyLink,
+  });
+
+  final CatalogHitView hit;
+  final int index;
+  final KnowledgeStrings strings;
+  final ValueChanged<String>? onCopyLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final cost = KnowledgeAmount.tryParse(hit.cost)?.format() ?? hit.cost;
+    final url = hit.url?.trim() ?? '';
+    return _ResultRow(
+      title: hit.courseTitle,
+      meta: strings.tier2HitLine(hit.providerName, cost, hit.currency),
+      detail: url.isEmpty ? hit.topics.join(' · ') : url,
+      actions: [
+        if (url.isNotEmpty && onCopyLink != null)
+          LifeOsTextButton(
+            key: ValueKey<String>('roi-sub-copy-$index'),
+            label: strings.copyLink,
+            onPressed: () => onCopyLink!(url),
+          ),
+      ],
+    );
+  }
+}
+
+class _FreeOptionRow extends StatelessWidget {
+  const _FreeOptionRow({
+    required this.option,
+    required this.index,
+    required this.strings,
+    this.onCopyLink,
+    this.onAdd,
+  });
+
+  final FreeOptionView option;
+  final int index;
+  final KnowledgeStrings strings;
+  final ValueChanged<String>? onCopyLink;
+  final ValueChanged<FreeOptionView>? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = option.url.trim();
+    return _ResultRow(
+      title: option.title,
+      meta: url.isEmpty ? null : url,
+      detail: option.snippet,
+      footnote: url.isEmpty ? strings.noLinkAvailable : null,
+      actions: [
+        if (url.isNotEmpty && onCopyLink != null)
+          LifeOsTextButton(
+            key: ValueKey<String>('roi-free-copy-$index'),
+            label: strings.copyLink,
+            onPressed: () => onCopyLink!(url),
+          ),
+        if (onAdd != null)
+          LifeOsTextButton(
+            key: ValueKey<String>('roi-free-add-$index'),
+            label: strings.addToLibrary,
+            onPressed: () => onAdd!(option),
+          ),
+      ],
+    );
+  }
+}
+
+class _PaidOptionRow extends StatelessWidget {
+  const _PaidOptionRow({
+    required this.option,
+    required this.index,
+    required this.strings,
+    this.onCopyLink,
+    this.onAdd,
+  });
+
+  final PaidOptionView option;
+  final int index;
+  final KnowledgeStrings strings;
+  final ValueChanged<String>? onCopyLink;
+  final ValueChanged<PaidOptionView>? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = option.url.trim();
+    final price = option.price?.trim() ?? '';
+    final meta = price.isEmpty ? url : strings.paidPriceLine(price);
+    return _ResultRow(
+      title: option.title,
+      meta: meta.isEmpty ? null : meta,
+      detail: option.snippet,
+      actions: [
+        if (url.isNotEmpty && onCopyLink != null)
+          LifeOsTextButton(
+            key: ValueKey<String>('roi-paid-copy-$index'),
+            label: strings.copyLink,
+            onPressed: () => onCopyLink!(url),
+          ),
+        if (onAdd != null)
+          LifeOsTextButton(
+            key: ValueKey<String>('roi-paid-add-$index'),
+            label: strings.addToLibrary,
+            onPressed: () => onAdd!(option),
+          ),
       ],
     );
   }

@@ -10,6 +10,7 @@ import 'package:lifeos_app/features/knowledge/domain/knowledge_audit.dart';
 import 'package:lifeos_app/features/knowledge/domain/knowledge_decimal.dart';
 import 'package:lifeos_app/features/knowledge/domain/knowledge_models.dart';
 import 'package:lifeos_app/features/knowledge/l10n/knowledge_strings.dart';
+import 'package:lifeos_app/features/knowledge/presentation/widgets/knowledge_sheet_frame.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,47 +24,32 @@ Future<void> showCancelGuidanceSheet(
 }) {
   final strings = KnowledgeStrings.of(context);
   final theme = Theme.of(context);
-  final dark = theme.brightness == Brightness.dark;
-  final surface = dark
-      ? LifeOSTokens.surfacesSurfaceDark
-      : LifeOSTokens.surfacesSurfaceLight;
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) => Material(
-      color: surface,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadiusDirectional.vertical(
-        top: Radius.circular(LifeOSTokens.radiusSheet),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                strings.cancelSheetTitle(providerName),
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-              Text(
-                strings.cancelSheetBody(providerName, annual, currency),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: LifeOsTheme.secondaryText(theme.brightness),
-                ),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-              LifeOsTextButton(
-                label: strings.close,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
+  return showKnowledgeSheet<void>(
+    context,
+    builder: (sheetContext) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          strings.cancelSheetTitle(providerName),
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        Text(
+          strings.cancelSheetBody(providerName, annual, currency),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: LifeOsTheme.secondaryText(theme.brightness),
           ),
         ),
-      ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: LifeOsTextButton(
+            label: strings.close,
+            onPressed: () => Navigator.of(sheetContext).pop(),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -160,9 +146,33 @@ class _RenewalAuditCardState extends State<RenewalAuditCard> {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: LifeOSTokens.spaceXs),
-          LifeOsTextButton(
-            label: strings.queueIncludedCourse,
-            onPressed: _busy ? null : _queue,
+          Text(
+            strings.savingsLine(annual, subscription.currency),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: LifeOsTheme.secondaryText(theme.brightness),
+            ),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Wrap(
+            spacing: LifeOSTokens.spaceXs,
+            runSpacing: LifeOSTokens.spaceXs,
+            children: [
+              LifeOsTextButton(
+                key: const ValueKey<String>('audit-queue-course'),
+                label: strings.queueIncludedCourse,
+                onPressed: _busy || _queued ? null : _queue,
+              ),
+              LifeOsTextButton(
+                key: const ValueKey<String>('audit-how-to-cancel'),
+                label: strings.howToCancel,
+                onPressed: () => showCancelGuidanceSheet(
+                  context,
+                  providerName: subscription.providerName,
+                  annual: annual,
+                  currency: subscription.currency,
+                ),
+              ),
+            ],
           ),
           if (_queued) ...[
             const SizedBox(height: LifeOSTokens.spaceXs),
@@ -173,17 +183,6 @@ class _RenewalAuditCardState extends State<RenewalAuditCard> {
               ),
             ),
           ],
-          LifeOsTextButton(
-            label: strings.cancelAndSave(annual, subscription.currency),
-            onPressed: _busy
-                ? null
-                : () => showCancelGuidanceSheet(
-                    context,
-                    providerName: subscription.providerName,
-                    annual: annual,
-                    currency: subscription.currency,
-                  ),
-          ),
           if (_failed) ...[
             const SizedBox(height: LifeOSTokens.spaceXs),
             Text(

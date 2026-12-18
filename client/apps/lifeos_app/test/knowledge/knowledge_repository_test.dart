@@ -99,6 +99,22 @@ void main() {
     expect(snapshot.items.first.title, 'The Lean Startup');
   });
 
+  test('last query draft round-trips through the cache', () async {
+    expect(await repository.readLastQuery(), isNull);
+    await repository.writeLastQuery('pricing');
+    expect(cache.values['last_query'], 'pricing');
+    expect(await repository.readLastQuery(), 'pricing');
+  });
+
+  test('last query draft failures are swallowed as best-effort', () async {
+    final offlineable = CachedKnowledgeRepository(
+      gateway: gateway,
+      cache: ThrowingKnowledgeCache(),
+    );
+    expect(await offlineable.readLastQuery(), isNull);
+    await expectLater(offlineable.writeLastQuery('pricing'), completes);
+  });
+
   test('acquireResearch and mutations pass through to the gateway', () async {
     final roi = await repository.acquireResearch('persuasion');
     expect(roi.queryTopic, 'persuasion and pricing');
@@ -127,5 +143,101 @@ void main() {
     );
     expect(gateway.calls.last, 'register:Coursera:yearly:399.0000');
     expect(registered.providerName, 'almentor.net');
+  });
+
+  test(
+    'createItem forwards P3-01 fields and defaults topics to empty',
+    () async {
+      await repository.createItem(
+        title: 'Rich Book',
+        itemType: KnowledgeItemType.book,
+        progressPct: '10.00',
+        isbn: '9781591840610',
+        url: 'https://example.com/rich',
+        author: 'Eric Ries',
+        totalPages: 280,
+        estimatedHours: '4.50',
+      );
+      expect(gateway.lastCreateArgs, {
+        'title': 'Rich Book',
+        'item_type': 'book',
+        'topics': const <String>[],
+        'primary_category_id': null,
+        'progress_pct': '10.00',
+        'isbn': '9781591840610',
+        'url': 'https://example.com/rich',
+        'author': 'Eric Ries',
+        'total_pages': 280,
+        'estimated_hours': '4.50',
+        'cover_url': null,
+      });
+    },
+  );
+
+  test('updateItem and deleteItem pass through to the gateway', () async {
+    await repository.updateItem(
+      'item-lean',
+      title: 'Lean Updated',
+      topics: const ['habits'],
+      progressPct: '50',
+      primaryCategoryId: 'cat-1',
+      clearPrimaryCategory: true,
+      author: 'Eric Ries',
+      url: 'https://example.com/lean',
+    );
+    expect(gateway.calls.last, 'update_item:item-lean');
+    expect(gateway.lastUpdateArgs, {
+      'title': 'Lean Updated',
+      'topics': const ['habits'],
+      'progress_pct': '50',
+      'primary_category_id': 'cat-1',
+      'clear_primary_category': true,
+      'author': 'Eric Ries',
+      'isbn': null,
+      'url': 'https://example.com/lean',
+      'total_pages': null,
+      'estimated_hours': null,
+    });
+
+    await repository.deleteItem('item-lean');
+    expect(gateway.calls.last, 'delete_item:item-lean');
+  });
+
+  test('chunk, subscription and catalog calls pass through', () async {
+    expect(await repository.listChunks('item-lean'), isEmpty);
+    expect(gateway.calls.last, 'list_chunks:item-lean');
+
+    final chunk = await repository.addChunk('item-lean', 'Fresh note');
+    expect(gateway.calls.last, 'add_chunk:item-lean');
+    expect(chunk.content, 'Fresh note');
+
+    await repository.updateSubscription(
+      'sub-almentor',
+      providerName: 'almentor.net',
+      cost: '19.9900',
+      currency: 'USD',
+      billingCycle: BillingCycle.yearly,
+      nextRenewalDate: '2027-01-15',
+      clearNextRenewalDate: true,
+      active: false,
+    );
+    expect(gateway.calls.last, 'update_subscription:sub-almentor');
+    expect(gateway.lastUpdateSubscriptionArgs, {
+      'provider_name': 'almentor.net',
+      'cost': '19.9900',
+      'currency': 'USD',
+      'billing_cycle': 'yearly',
+      'next_renewal_date': '2027-01-15',
+      'clear_next_renewal_date': true,
+      'active': false,
+    });
+
+    final sync = await repository.syncSubscriptions();
+    expect(gateway.calls.last, 'sync_subscriptions');
+    expect(sync.detected, 2);
+    expect(sync.created, 1);
+
+    expect(await repository.subscriptionCatalog('sub-almentor'), isEmpty);
+    expect(gateway.calls.last, 'catalog:sub-almentor');
   });
 }

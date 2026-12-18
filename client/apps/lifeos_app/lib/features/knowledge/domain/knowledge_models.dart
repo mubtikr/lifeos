@@ -1,9 +1,12 @@
 /// Domain views, enums and pure helpers for the Knowledge Library feature
-/// (TASK-402B; Doc 03 Module 5, Doc 07 §6.3).
+/// (TASK-402B; T-P3-02; Doc 03 Module 5, Doc 07 §6.3).
 ///
 /// Views keep the encrypted cache JSON round-trip in one place (same pattern
 /// as the Deen & Relations models, TASK-401); DTO mapping lives in the
 /// gateway so the domain never imports the generated `api_client`.
+///
+/// New P3-01 fields are optional with safe defaults so the client keeps
+/// working against both the legacy and the extended wire contract.
 library;
 
 import 'package:lifeos_app/features/knowledge/domain/knowledge_decimal.dart';
@@ -128,6 +131,60 @@ enum KnowledgeTier {
   }
 }
 
+/// Outcome status of `POST /knowledge/acquire-research` (T-P3-01 K3).
+enum AcquisitionStatus {
+  /// At least one tier produced a usable option.
+  resolved('resolved'),
+
+  /// The waterfall ran to completion and found nothing (HTTP 200).
+  noResults('no_results');
+
+  const AcquisitionStatus(this.wireValue);
+
+  /// Wire string of the structured `status` field.
+  final String wireValue;
+
+  /// Parses the wire string, defaulting to [resolved] for legacy bodies.
+  static AcquisitionStatus parse(String? raw) {
+    if (raw == null) return AcquisitionStatus.resolved;
+    final normalized = raw.trim().toLowerCase();
+    for (final value in values) {
+      if (value.wireValue == normalized) return value;
+    }
+    return AcquisitionStatus.resolved;
+  }
+}
+
+/// Lifecycle of a subscription's included-course catalog indexing (K2).
+enum CatalogIndexStatus {
+  /// Async research has not finished yet.
+  pending('pending'),
+
+  /// Included courses are indexed and browsable.
+  indexed('indexed'),
+
+  /// Research attempt failed; the user can refresh later.
+  failed('failed'),
+
+  /// Research finished but found no included courses.
+  empty('empty');
+
+  const CatalogIndexStatus(this.wireValue);
+
+  /// Wire string of `catalog_status`.
+  final String wireValue;
+
+  /// Parses the wire string, or null when absent/unknown.
+  static CatalogIndexStatus? tryParse(String? raw) {
+    if (raw == null) return null;
+    final normalized = raw.trim().toLowerCase();
+    for (final value in values) {
+      if (value.wireValue == normalized) return value;
+    }
+    return null;
+  }
+}
+
 /// The three clean sub-tabs of the Knowledge Library (Doc 07 §6.3-43).
 enum KnowledgeTab {
   /// Owned books, courses and skills ranked by Goal Relevance Score.
@@ -136,8 +193,28 @@ enum KnowledgeTab {
   /// Active subscriptions synced from Finance with usage and renewal audit.
   activeSubscriptions,
 
-  /// Interactive 4-Tier Acquisition ROI search.
+  /// Interactive 4-Tier Acquisition ROI search ("Before you buy").
   valueSearch,
+}
+
+/// Client-side (and server-side) ordering options for the owned shelf (K6).
+enum KnowledgeSort {
+  /// Goal Relevance Score descending, unscored last.
+  relevance('relevance'),
+
+  /// Completion percentage descending.
+  progress('progress'),
+
+  /// Most recently updated first.
+  updated('updated'),
+
+  /// Title A→Z.
+  title('title');
+
+  const KnowledgeSort(this.wireValue);
+
+  /// Wire value accepted by `GET /knowledge/items?sort=`.
+  final String wireValue;
 }
 
 /// Display-only reference minutes for the 30-day usage meter (a fully
@@ -169,6 +246,15 @@ class KnowledgeItemView {
     required this.primaryCategoryId,
     required this.createdAt,
     required this.updatedAt,
+    this.author,
+    this.isbn,
+    this.url,
+    this.coverUrl,
+    this.categoryName,
+    this.totalPages,
+    this.estimatedHours,
+    this.chunksCount = 0,
+    this.experimentsCount = 0,
   });
 
   /// Restores a cached view.
@@ -188,6 +274,15 @@ class KnowledgeItemView {
         primaryCategoryId: json['primary_category_id'] as String?,
         createdAt: (json['created_at'] as String?) ?? '',
         updatedAt: (json['updated_at'] as String?) ?? '',
+        author: json['author'] as String?,
+        isbn: json['isbn'] as String?,
+        url: json['url'] as String?,
+        coverUrl: json['cover_url'] as String?,
+        categoryName: json['category_name'] as String?,
+        totalPages: (json['total_pages'] as num?)?.toInt(),
+        estimatedHours: json['estimated_hours'] as String?,
+        chunksCount: (json['chunks_count'] as int?) ?? 0,
+        experimentsCount: (json['experiments_count'] as int?) ?? 0,
       );
 
   /// Primary key.
@@ -217,6 +312,82 @@ class KnowledgeItemView {
   /// RFC 3339 update instant.
   final String updatedAt;
 
+  /// Author name when known (K5).
+  final String? author;
+
+  /// ISBN-10/13 when known (K5).
+  final String? isbn;
+
+  /// Source URL when known (K5).
+  final String? url;
+
+  /// Cover image URL when known (K5).
+  final String? coverUrl;
+
+  /// Human-readable category name when the backend resolves it (K5).
+  final String? categoryName;
+
+  /// Page count for books when known (K5).
+  final int? totalPages;
+
+  /// Estimated study hours decimal string when known (K5).
+  final String? estimatedHours;
+
+  /// Indexed chunk/note count when reported (K5).
+  final int chunksCount;
+
+  /// Extracted experiment count when reported (K5).
+  final int experimentsCount;
+
+  /// Whole-number progress percentage (0–100) for the progress bar.
+  int get progressWhole {
+    final parsed = KnowledgeAmount.tryParse(progressPct);
+    if (parsed == null) return 0;
+    final rounded = (parsed.scaled.toDouble() / 10000).round();
+    if (rounded < 0) return 0;
+    if (rounded > 100) return 100;
+    return rounded;
+  }
+
+  /// Returns a copy with the given fields replaced.
+  KnowledgeItemView copyWith({
+    String? title,
+    KnowledgeItemType? itemType,
+    List<String>? topics,
+    String? progressPct,
+    String? goalRelevanceScore,
+    String? primaryCategoryId,
+    bool clearPrimaryCategory = false,
+    String? author,
+    String? isbn,
+    String? url,
+    String? categoryName,
+    int? chunksCount,
+    int? experimentsCount,
+    String? updatedAt,
+  }) => KnowledgeItemView(
+    id: id,
+    title: title ?? this.title,
+    itemType: itemType ?? this.itemType,
+    topics: topics ?? this.topics,
+    progressPct: progressPct ?? this.progressPct,
+    goalRelevanceScore: goalRelevanceScore ?? this.goalRelevanceScore,
+    primaryCategoryId: clearPrimaryCategory
+        ? null
+        : primaryCategoryId ?? this.primaryCategoryId,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    author: author ?? this.author,
+    isbn: isbn ?? this.isbn,
+    url: url ?? this.url,
+    coverUrl: coverUrl,
+    categoryName: categoryName ?? this.categoryName,
+    totalPages: totalPages,
+    estimatedHours: estimatedHours,
+    chunksCount: chunksCount ?? this.chunksCount,
+    experimentsCount: experimentsCount ?? this.experimentsCount,
+  );
+
   /// Serializes for the encrypted cache.
   Map<String, Object?> toJson() => {
     'id': id,
@@ -228,6 +399,15 @@ class KnowledgeItemView {
     if (primaryCategoryId != null) 'primary_category_id': primaryCategoryId,
     'created_at': createdAt,
     'updated_at': updatedAt,
+    if (author != null) 'author': author,
+    if (isbn != null) 'isbn': isbn,
+    if (url != null) 'url': url,
+    if (coverUrl != null) 'cover_url': coverUrl,
+    if (categoryName != null) 'category_name': categoryName,
+    if (totalPages != null) 'total_pages': totalPages,
+    if (estimatedHours != null) 'estimated_hours': estimatedHours,
+    'chunks_count': chunksCount,
+    'experiments_count': experimentsCount,
   };
 }
 
@@ -245,6 +425,10 @@ class KnowledgeSubscriptionView {
     required this.last30dUsageMin,
     required this.nextRenewalDate,
     required this.catalogItemCount,
+    this.lastSyncedAt,
+    this.catalogStatus,
+    this.catalogIndexedAt,
+    this.usageSource,
   });
 
   /// Restores a cached view.
@@ -261,6 +445,12 @@ class KnowledgeSubscriptionView {
         last30dUsageMin: json['last_30d_usage_min'] as String?,
         nextRenewalDate: json['next_renewal_date'] as String?,
         catalogItemCount: (json['catalog_items'] as int?) ?? 0,
+        lastSyncedAt: json['last_synced_at'] as String?,
+        catalogStatus: CatalogIndexStatus.tryParse(
+          json['catalog_status'] as String?,
+        ),
+        catalogIndexedAt: json['catalog_indexed_at'] as String?,
+        usageSource: json['usage_source'] as String?,
       );
 
   /// Primary key.
@@ -290,6 +480,56 @@ class KnowledgeSubscriptionView {
   /// Count of indexed included courses for this subscription.
   final int catalogItemCount;
 
+  /// RFC 3339 timestamp of the last Finance sync (K2).
+  final String? lastSyncedAt;
+
+  /// Catalog indexing lifecycle reported by the backend (K2).
+  final CatalogIndexStatus? catalogStatus;
+
+  /// RFC 3339 timestamp of the last catalog index (K2).
+  final String? catalogIndexedAt;
+
+  /// Where usage minutes came from (e.g. `finance`, `telemetry`) (K2).
+  final String? usageSource;
+
+  /// Best-known catalog status: the explicit wire value when present, else
+  /// derived from [catalogItemCount] for legacy payloads.
+  CatalogIndexStatus? get effectiveCatalogStatus =>
+      catalogStatus ??
+      (catalogItemCount > 0 ? CatalogIndexStatus.indexed : null);
+
+  /// Returns a copy with the given fields replaced.
+  KnowledgeSubscriptionView copyWith({
+    String? providerName,
+    BillingCycle? billingCycle,
+    String? cost,
+    String? currency,
+    bool? active,
+    String? nextRenewalDate,
+    bool clearNextRenewalDate = false,
+    int? catalogItemCount,
+    CatalogIndexStatus? catalogStatus,
+    String? lastSyncedAt,
+    String? catalogIndexedAt,
+    String? usageSource,
+  }) => KnowledgeSubscriptionView(
+    id: id,
+    providerName: providerName ?? this.providerName,
+    billingCycle: billingCycle ?? this.billingCycle,
+    cost: cost ?? this.cost,
+    currency: currency ?? this.currency,
+    active: active ?? this.active,
+    last30dUsageMin: last30dUsageMin,
+    nextRenewalDate: clearNextRenewalDate
+        ? null
+        : nextRenewalDate ?? this.nextRenewalDate,
+    catalogItemCount: catalogItemCount ?? this.catalogItemCount,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+    catalogStatus: catalogStatus ?? this.catalogStatus,
+    catalogIndexedAt: catalogIndexedAt ?? this.catalogIndexedAt,
+    usageSource: usageSource ?? this.usageSource,
+  );
+
   /// Serializes for the encrypted cache.
   Map<String, Object?> toJson() => {
     'id': id,
@@ -301,6 +541,45 @@ class KnowledgeSubscriptionView {
     if (last30dUsageMin != null) 'last_30d_usage_min': last30dUsageMin,
     if (nextRenewalDate != null) 'next_renewal_date': nextRenewalDate,
     'catalog_items': catalogItemCount,
+    if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+    if (catalogStatus != null) 'catalog_status': catalogStatus!.wireValue,
+    if (catalogIndexedAt != null) 'catalog_indexed_at': catalogIndexedAt,
+    if (usageSource != null) 'usage_source': usageSource,
+  };
+}
+
+/// One indexed chunk/note attached to an owned resource (K8).
+@immutable
+class KnowledgeChunkView {
+  /// Creates a chunk view.
+  const KnowledgeChunkView({
+    required this.id,
+    required this.content,
+    required this.createdAt,
+  });
+
+  /// Restores a cached/chunk view.
+  factory KnowledgeChunkView.fromJson(Map<String, Object?> json) =>
+      KnowledgeChunkView(
+        id: (json['id'] as String?) ?? '',
+        content: (json['content'] as String?) ?? '',
+        createdAt: (json['created_at'] as String?) ?? '',
+      );
+
+  /// Primary key.
+  final String id;
+
+  /// Chunk body (chapter text or saved note).
+  final String content;
+
+  /// RFC 3339 creation instant.
+  final String createdAt;
+
+  /// Serializes for local caches/tests.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'content': content,
+    'created_at': createdAt,
   };
 }
 
@@ -363,6 +642,11 @@ class CatalogCourseView {
     required this.courseTitle,
     required this.topics,
     required this.url,
+    this.goalRelevanceScore,
+    this.durationMin,
+    this.indexedAt,
+    this.providerUrl,
+    this.isStale = false,
   });
 
   /// Primary key.
@@ -376,6 +660,24 @@ class CatalogCourseView {
 
   /// Course URL when indexed.
   final String? url;
+
+  /// Goal Relevance Score decimal string when scored (K11).
+  final String? goalRelevanceScore;
+
+  /// Course duration in minutes when indexed (K11).
+  final int? durationMin;
+
+  /// RFC 3339 timestamp of the last catalog index for this row (K11).
+  final String? indexedAt;
+
+  /// Provider landing page URL when indexed (K11).
+  final String? providerUrl;
+
+  /// True when the catalog row is stale and being re-researched (K11).
+  final bool isStale;
+
+  /// Best link for the course: the course URL, falling back to the provider.
+  String? get bestUrl => url ?? providerUrl;
 }
 
 /// One Tier-1 owned hit from the acquisition waterfall.
@@ -482,12 +784,38 @@ class AcquisitionRoiView {
     required this.budgetRemaining,
     required this.budgetCurrency,
     required this.budgetOk,
+    this.status = AcquisitionStatus.resolved,
+    this.searchDegraded = false,
+    this.skippedTiers = const [],
+    this.freeCandidates = const [],
+    this.paidCandidates = const [],
+    this.resolutionReason,
   });
+
+  /// Builds the structured empty outcome (HTTP 200 `no_results`).
+  factory AcquisitionRoiView.noResults(
+    String queryTopic, {
+    String recommendationId = '',
+    bool searchDegraded = false,
+  }) => AcquisitionRoiView(
+    queryTopic: queryTopic,
+    recommendationId: recommendationId,
+    tierResolved: '',
+    ownedHits: const [],
+    subscriptionHits: const [],
+    freeOption: null,
+    paidOption: null,
+    budgetRemaining: null,
+    budgetCurrency: null,
+    budgetOk: null,
+    status: AcquisitionStatus.noResults,
+    searchDegraded: searchDegraded,
+  );
 
   /// Query topic as asked.
   final String queryTopic;
 
-  /// Persisted recommendation id.
+  /// Persisted recommendation id (may be empty on legacy/empty payloads).
   final String recommendationId;
 
   /// Resolved tier wire string.
@@ -514,8 +842,60 @@ class AcquisitionRoiView {
   /// Budget verdict when Tier 4 ran.
   final bool? budgetOk;
 
-  /// Parsed resolved tier, or null when unknown.
+  /// Structured outcome status (`resolved` or `no_results`).
+  final AcquisitionStatus status;
+
+  /// True when one or more web providers were degraded during research.
+  final bool searchDegraded;
+
+  /// Tiers the waterfall skipped, with reasons (e.g. `tier_3 — budget`).
+  final List<String> skippedTiers;
+
+  /// Additional Tier-3 candidates beyond [freeOption] (top-N, K3).
+  final List<FreeOptionView> freeCandidates;
+
+  /// Additional Tier-4 candidates beyond [paidOption] (top-N, K3).
+  final List<PaidOptionView> paidCandidates;
+
+  /// Backend explanation for the chosen tier when provided.
+  final String? resolutionReason;
+
+  /// Parsed resolved tier, or null when unknown/empty.
   KnowledgeTier? get resolvedTier => KnowledgeTier.tryParse(tierResolved);
+
+  /// True when the waterfall completed with no option.
+  bool get isNoResults => status == AcquisitionStatus.noResults;
+
+  /// Every free alternative, primary first, de-duplicated by URL/title.
+  List<FreeOptionView> get allFreeOptions {
+    final seen = <String>{};
+    return [
+      for (final option in [?freeOption, ...freeCandidates])
+        if (seen.add('${option.url}|${option.title}')) option,
+    ];
+  }
+
+  /// Every paid option, primary first, de-duplicated by URL/title.
+  List<PaidOptionView> get allPaidOptions {
+    final seen = <String>{};
+    return [
+      for (final option in [?paidOption, ...paidCandidates])
+        if (seen.add('${option.url}|${option.title}')) option,
+    ];
+  }
+}
+
+/// Outcome of `POST /knowledge/subscriptions/sync` (K1).
+@immutable
+class SubscriptionSyncResult {
+  /// Creates a sync result.
+  const SubscriptionSyncResult({required this.detected, required this.created});
+
+  /// Recurring merchant groups detected in Finance.
+  final int detected;
+
+  /// Newly created subscription rows.
+  final int created;
 }
 
 /// The result of `POST /knowledge/experiments`.
@@ -550,6 +930,40 @@ List<KnowledgeItemView> sortByGoalRelevance(
       final byUpdated = b.updatedAt.compareTo(a.updatedAt);
       if (byUpdated != 0) return byUpdated;
       final byTitle = a.title.compareTo(b.title);
+      if (byTitle != 0) return byTitle;
+      return a.id.compareTo(b.id);
+    });
+  return List.unmodifiable(sorted);
+}
+
+/// Orders [items] by the chosen [sort] (K6 in-library sorting).
+List<KnowledgeItemView> sortKnowledgeItems(
+  Iterable<KnowledgeItemView> items,
+  KnowledgeSort sort,
+) {
+  if (sort == KnowledgeSort.relevance) return sortByGoalRelevance(items);
+  final sorted = [...items]
+    ..sort((a, b) {
+      switch (sort) {
+        case KnowledgeSort.progress:
+          final progressA =
+              KnowledgeAmount.tryParse(a.progressPct) ?? KnowledgeAmount.zero;
+          final progressB =
+              KnowledgeAmount.tryParse(b.progressPct) ?? KnowledgeAmount.zero;
+          final byProgress = progressB.compareTo(progressA);
+          if (byProgress != 0) return byProgress;
+        case KnowledgeSort.updated:
+          final byUpdated = b.updatedAt.compareTo(a.updatedAt);
+          if (byUpdated != 0) return byUpdated;
+        case KnowledgeSort.title:
+          final byTitle = a.title.toLowerCase().compareTo(
+            b.title.toLowerCase(),
+          );
+          if (byTitle != 0) return byTitle;
+        case KnowledgeSort.relevance:
+          break;
+      }
+      final byTitle = a.title.toLowerCase().compareTo(b.title.toLowerCase());
       if (byTitle != 0) return byTitle;
       return a.id.compareTo(b.id);
     });
