@@ -155,7 +155,7 @@ class FocusShieldStrings {
   String get channelThermalBody => _t(
     'A calm timer — when it ends, choose: return to your Highlight or '
         'another way.',
-    'مؤقّت هادئ — بعد انتهائه اختر: العودة إلى مهمتك أو طريقة أخرى.',
+    'مؤقّت هادئ — بعد انتهائه اختر: العودة إلى إنجاز اليوم أو طريقة أخرى.',
   );
 
   /// Channel B title (Doc 02 §2.3).
@@ -200,7 +200,7 @@ class FocusShieldStrings {
   /// Thermal completion guidance.
   String get thermalDoneBody => _t(
     'How do you feel now? Return to your Highlight, or pick another way.',
-    'كيف تشعر الآن؟ عُد إلى مهمتك، أو اختر طريقة أخرى.',
+    'كيف تشعر الآن؟ عُد إلى إنجاز اليوم، أو اختر طريقة أخرى.',
   );
 
   /// Secondary action on the thermal-complete step.
