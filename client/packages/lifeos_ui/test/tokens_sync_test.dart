@@ -203,7 +203,7 @@ void main() {
   Map<String, String> dartConstants(String source) {
     final pattern = RegExp(r'^  static const (?:\w+ )?(\w+) = (.+);$');
     final result = <String, String>{};
-    for (final line in source.split('\n')) {
+    for (final line in source.split(RegExp(r'\r?\n'))) {
       final m = pattern.firstMatch(line);
       if (m != null) result[m.group(1)!] = m.group(2)!;
     }
@@ -215,7 +215,7 @@ void main() {
       r'^ {4}static let (\w+)(?:: [\w]+)? = (.+)$',
     );
     final result = <String, String>{};
-    for (final line in source.split('\n')) {
+    for (final line in source.split(RegExp(r'\r?\n'))) {
       final m = pattern.firstMatch(line);
       if (m != null) result[m.group(1)!] = m.group(2)!;
     }

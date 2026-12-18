@@ -1438,11 +1438,14 @@ bool _hasUnapprovedEnglish(String value) {
 }
 
 String _relative(Directory root, File file) {
-  final rootPath = root.path.endsWith('/')
-      ? root.path.substring(0, root.path.length - 1)
-      : root.path;
-  final path = file.path;
-  return path.startsWith('$rootPath/')
-      ? path.substring(rootPath.length + 1)
+  String normalize(String value) => value.replaceAll(r'\', '/');
+  final rootPath = normalize(root.absolute.path);
+  final rootTrimmed = rootPath.endsWith('/')
+      ? rootPath.substring(0, rootPath.length - 1)
+      : rootPath;
+  final path = normalize(file.absolute.path);
+  if (path == rootTrimmed) return '';
+  return path.startsWith('$rootTrimmed/')
+      ? path.substring(rootTrimmed.length + 1)
       : path;
 }
