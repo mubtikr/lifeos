@@ -137,14 +137,14 @@ impl HabitLogRepository for PgHabitLogRepository {
         habit_ids: &[Uuid],
         date: NaiveDate,
     ) -> Result<Vec<HabitDayLog>, HealthError> {
-        if habit_ids.is_empty() {
-            return Ok(Vec::new());
-        }
         #[derive(sqlx::FromRow)]
         struct DayRow {
             habit_id: Uuid,
             status: String,
             updated_at: DateTime<Utc>,
+        }
+        if habit_ids.is_empty() {
+            return Ok(Vec::new());
         }
         let rows: Vec<DayRow> = sqlx::query_as(
             "SELECT DISTINCT ON (habit_id) habit_id, status, updated_at \

@@ -967,7 +967,7 @@ impl HabitService {
         };
         let mut snapshot = snapshot_from(habit, evaluated, unlock, today);
         let today_logs = self
-            .today_log_map(user_id, std::slice::from_ref(&habit), today)
+            .today_log_map(user_id, std::slice::from_ref(habit), today)
             .await?;
         snapshot.today = today_state(today, today_logs.get(&habit_id));
         Ok(snapshot)
@@ -1107,7 +1107,7 @@ impl HabitService {
         };
         let mut snapshot = snapshot_from(&outcome.habit, evaluated, unlock, today);
         let today_logs = self
-            .today_log_map(user_id, &[outcome.habit.clone()], today)
+            .today_log_map(user_id, std::slice::from_ref(&outcome.habit), today)
             .await?;
         snapshot.today = today_state(today, today_logs.get(&habit_id));
         Ok(snapshot)
@@ -1264,7 +1264,7 @@ impl HabitService {
         };
         let mut snapshot = snapshot_from(&target, evaluated, unlock, today);
         let today_logs = self
-            .today_log_map(user_id, &[target.clone()], today)
+            .today_log_map(user_id, std::slice::from_ref(&target), today)
             .await?;
         snapshot.today = today_state(today, today_logs.get(&target.id));
         Ok(snapshot)

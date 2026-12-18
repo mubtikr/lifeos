@@ -764,7 +764,7 @@ pub async fn lab_summary(
     let Some(service) = state.regimens() else {
         return health_unavailable(instance);
     };
-    let format = match query.format.as_deref().map(str::trim).unwrap_or("markdown") {
+    let format = match query.format.as_deref().map_or("markdown", str::trim) {
         "" | "markdown" | "md" => "markdown",
         "json" => "json",
         other => {
@@ -815,6 +815,7 @@ fn summary_biomarker(result: &lifeos_domain::health_habits::LabResult) -> LabSum
     }
 }
 
+#[allow(clippy::too_many_lines)]
 fn render_lab_summary(
     user_id: Uuid,
     results: &[lifeos_domain::health_habits::LabResult],

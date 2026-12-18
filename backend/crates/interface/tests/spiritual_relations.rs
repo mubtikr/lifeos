@@ -879,6 +879,7 @@ fn openapi_contract_includes_all_new_spiritual_paths() {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)]
 async fn prayer_tz_zakat_profile_and_floor_expansion_suite() {
     let (_container, url) = start_pg().await;
     let pool = connect(&url).await;

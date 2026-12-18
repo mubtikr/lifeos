@@ -168,31 +168,25 @@ pub async fn highlight_range(
         )
         .into_response();
     };
-    let from = match from.parse::<NaiveDate>() {
-        Ok(date) => date,
-        Err(_) => {
-            return ProblemDetails::new(
-                StatusCode::BAD_REQUEST,
-                "Bad Request",
-                "from must be YYYY-MM-DD",
-                instance,
-                "invalid_request",
-            )
-            .into_response();
-        }
+    let Ok(from) = from.parse::<NaiveDate>() else {
+        return ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "from must be YYYY-MM-DD",
+            instance,
+            "invalid_request",
+        )
+        .into_response();
     };
-    let to = match to.parse::<NaiveDate>() {
-        Ok(date) => date,
-        Err(_) => {
-            return ProblemDetails::new(
-                StatusCode::BAD_REQUEST,
-                "Bad Request",
-                "to must be YYYY-MM-DD",
-                instance,
-                "invalid_request",
-            )
-            .into_response();
-        }
+    let Ok(to) = to.parse::<NaiveDate>() else {
+        return ProblemDetails::new(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "to must be YYYY-MM-DD",
+            instance,
+            "invalid_request",
+        )
+        .into_response();
     };
     match time_focus.highlights_in_range(user.user_id, from, to).await {
         Ok(highlights) => Json(HighlightRangeResponse {

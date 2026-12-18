@@ -986,7 +986,7 @@ pub async fn log_prayer_batch(
     let mut duplicate_count = 0_u32;
     let mut failed_count = 0_u32;
     for (index, entry) in body.entries.into_iter().enumerate() {
-        match apply_batch_entry(&service, user.user_id, index, entry).await {
+        match apply_batch_entry(service, user.user_id, index, entry).await {
             Ok((persisted, duplicate, log)) => {
                 if persisted {
                     persisted_count += 1;
@@ -1158,6 +1158,7 @@ fn prayer_instant(
         (status = 401, body = crate::problem::ProblemDetails)
     )
 )]
+#[allow(clippy::too_many_lines)]
 pub async fn prayer_times(
     OriginalUri(uri): OriginalUri,
     _user: AuthUser,
@@ -1202,7 +1203,7 @@ pub async fn prayer_times(
         .as_deref()
         .map(str::trim)
         .filter(|raw| !raw.is_empty());
-    let zone = match tz_raw.map(|raw| raw.parse::<Tz>()) {
+    let zone = match tz_raw.map(str::parse::<Tz>) {
         Some(Ok(zone)) => Some(zone),
         Some(Err(_)) => {
             return spiritual_problem(
@@ -1215,17 +1216,15 @@ pub async fn prayer_times(
         }
         None => None,
     };
-    let date = match query.date.as_deref() {
-        Some(raw) => match parse_date(raw, "date") {
+    let date = if let Some(raw) = query.date.as_deref() {
+        match parse_date(raw, "date") {
             Ok(date) => date,
             Err(error) => return spiritual_problem(&error, instance),
-        },
-        None => {
-            let today = match resolve_local_today(tz_raw, query.tz_offset_minutes, None) {
-                Ok(date) => date,
-                Err(error) => return spiritual_problem(&error, instance),
-            };
-            today
+        }
+    } else {
+        match resolve_local_today(tz_raw, query.tz_offset_minutes, None) {
+            Ok(date) => date,
+            Err(error) => return spiritual_problem(&error, instance),
         }
     };
     let offset_seconds: i32 = if let Some(zone) = zone {

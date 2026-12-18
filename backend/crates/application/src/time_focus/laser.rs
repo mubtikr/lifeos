@@ -1006,7 +1006,7 @@ mod tests {
                 .filter(|row| row.occurred_at >= from && row.occurred_at <= to)
                 .cloned()
                 .collect();
-            rows.sort_by(|left, right| right.occurred_at.cmp(&left.occurred_at));
+            rows.sort_by_key(|row| std::cmp::Reverse(row.occurred_at));
             Ok(rows)
         }
 

@@ -91,7 +91,7 @@ impl PrayerLogRepository for FakePrayerLogs {
             .filter(|(owner, _, log)| *owner == user_id && log.date >= from && log.date <= to)
             .map(|(_, _, log)| log.clone())
             .collect();
-        out.sort_by(|left, right| left.date.cmp(&right.date));
+        out.sort_by_key(|log| log.date);
         Ok(out)
     }
 

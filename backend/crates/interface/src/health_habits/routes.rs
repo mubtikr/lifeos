@@ -1008,7 +1008,7 @@ pub async fn biometric_series(
             );
         }
     };
-    let bucket = query.bucket.as_deref().map(str::trim).unwrap_or("day");
+    let bucket = query.bucket.as_deref().map_or("day", str::trim);
     if bucket != "day" && !bucket.is_empty() {
         return health_problem(
             &HealthError::Validation(format!("unknown bucket: {bucket} (accepted: day)")),
@@ -1185,6 +1185,7 @@ pub async fn conditions_schema() -> Response {
         (status = 401, body = crate::problem::ProblemDetails)
     )
 )]
+#[allow(clippy::too_many_lines)]
 pub async fn health_today(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
@@ -1412,15 +1413,9 @@ pub async fn update_habit(
         primary_category_id: body.primary_category_id,
         archived: body.archived,
     };
-    let updated = if changes.archived.is_some() {
-        service
-            .update_habit(user.user_id, habit_id, &changes, as_of, today)
-            .await
-    } else {
-        service
-            .update_habit(user.user_id, habit_id, &changes, as_of, today)
-            .await
-    };
+    let updated = service
+        .update_habit(user.user_id, habit_id, &changes, as_of, today)
+        .await;
     match updated {
         Ok(snapshot) => Json(HabitDto::localized(&snapshot, lang)).into_response(),
         Err(error) => health_problem(&error, instance),
@@ -1548,14 +1543,11 @@ pub async fn delete_habit_log(
         Ok(habit_id) => habit_id,
         Err(error) => return health_problem(&error, instance),
     };
-    let date = match NaiveDate::parse_from_str(date.trim(), "%Y-%m-%d") {
-        Ok(date) => date,
-        Err(_) => {
-            return health_problem(
-                &HealthError::Validation("date must be an ISO date (YYYY-MM-DD)".to_owned()),
-                instance,
-            );
-        }
+    let Ok(date) = NaiveDate::parse_from_str(date.trim(), "%Y-%m-%d") else {
+        return health_problem(
+            &HealthError::Validation("date must be an ISO date (YYYY-MM-DD)".to_owned()),
+            instance,
+        );
     };
     let today = match habit_local_today(service, user.user_id).await {
         Ok(today) => today,

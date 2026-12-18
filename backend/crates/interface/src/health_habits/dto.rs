@@ -401,6 +401,7 @@ pub struct UpdateHabitRequest {
     /// New target action.
     pub target_action: Option<String>,
     /// New category tag (null clears it when explicitly provided).
+    #[allow(clippy::option_option)] // PATCH tri-state: absent, clear, set
     #[serde(default, deserialize_with = "deserialize_optional_uuid")]
     #[schema(value_type = Option<Uuid>)]
     pub primary_category_id: Option<Option<Uuid>>,
@@ -408,6 +409,7 @@ pub struct UpdateHabitRequest {
     pub archived: Option<bool>,
 }
 
+#[allow(clippy::option_option)] // PATCH tri-state: absent, clear, set
 fn deserialize_optional_uuid<'de, D>(deserializer: D) -> Result<Option<Option<Uuid>>, D::Error>
 where
     D: serde::Deserializer<'de>,

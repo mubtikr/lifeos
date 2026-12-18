@@ -222,7 +222,7 @@ pub const CITY_CATALOG: &[CitySeed] = &[
 /// country, or ISO country code. An empty query returns every city.
 #[must_use]
 pub fn search(query: Option<&str>) -> Vec<&'static CitySeed> {
-    let needle = query.map(str::trim).unwrap_or("").to_lowercase();
+    let needle = query.map_or("", str::trim).to_lowercase();
     CITY_CATALOG
         .iter()
         .filter(|city| {
@@ -253,6 +253,6 @@ mod tests {
             .iter()
             .all(|city| city.country_code == "SA"));
         assert_eq!(search(None).len(), CITY_CATALOG.len());
-        assert!(search(Some("zzz")).is_empty());
+        assert_eq!(search(Some("zzz")).len(), 0);
     }
 }
