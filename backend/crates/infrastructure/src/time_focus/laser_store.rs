@@ -2,6 +2,7 @@
 //! `laser_sessions`, tenanted on `user_id` on every statement.
 
 use async_trait::async_trait;
+use chrono::NaiveDate;
 use lifeos_application::time_focus::ports::{LaserSessionRecord, LaserStore};
 use lifeos_application::time_focus::TimeFocusError;
 use uuid::Uuid;
@@ -122,5 +123,31 @@ impl LaserStore for PgTimeFocusStore {
             .await
             .map_err(TimeFocusError::store)?;
         Ok(row.map(LaserSessionRecord::from))
+    }
+
+    async fn laser_sessions_between(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<LaserSessionRecord>, TimeFocusError> {
+        let (start, _) = self.day_bounds_utc(user_id, from).await?;
+        let day_after = to
+            .succ_opt()
+            .ok_or_else(|| TimeFocusError::store("invalid range end"))?;
+        let (_, end) = self.day_bounds_utc(user_id, day_after).await?;
+        let sql = format!(
+            "SELECT {LASER_COLUMNS} FROM laser_sessions \
+             WHERE user_id = $1::uuid AND started_at >= $2 AND started_at < $3 \
+             ORDER BY started_at DESC, id DESC LIMIT 500"
+        );
+        let rows = sqlx::query_as::<_, LaserRow>(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(start)
+            .bind(end)
+            .fetch_all(self.pool())
+            .await
+            .map_err(TimeFocusError::store)?;
+        Ok(rows.into_iter().map(LaserSessionRecord::from).collect())
     }
 }

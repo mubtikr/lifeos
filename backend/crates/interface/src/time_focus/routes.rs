@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use axum::extract::{OriginalUri, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::Json;
 use chrono::NaiveDate;
 use lifeos_domain::time_focus::FilmstripRange;
@@ -15,8 +15,9 @@ use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::problem::ProblemDetails;
 use crate::time_focus::dto::{
-    AnchorResponse, FilmstripResponse, HighlightResponse, LockHighlightRequest, PhotoUploadRequest,
-    PhotoUploadResponse, UpdateHighlightRequest, UpsertAnchorRequest,
+    AnchorResponse, FilmstripResponse, HighlightDto, HighlightRangeResponse, HighlightResponse,
+    LockHighlightRequest, PhotoUploadRequest, PhotoUploadResponse, TodayHighlightResponse,
+    UpdateHighlightRequest, UpsertAnchorRequest,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
 use crate::AppState;
@@ -26,8 +27,11 @@ pub fn time_focus_routes() -> axum::Router<AppState> {
     axum::Router::new()
         .route(
             "/highlights/today",
-            post(lock_highlight).patch(update_highlight),
+            get(get_highlight)
+                .post(lock_highlight)
+                .patch(update_highlight),
         )
+        .route("/highlights/range", get(highlight_range))
         .route("/memory-anchors", post(upsert_anchor).get(list_anchors))
         .route("/memory-anchors/photo-upload", post(photo_upload))
 }
@@ -70,6 +74,119 @@ pub(crate) fn idempotency_key(headers: &HeaderMap, instance: &str) -> Result<Str
             )
             .into_response()
         })
+}
+
+/// `GET /api/v1/highlights/today?date=YYYY-MM-DD`: the day's Highlight, when
+/// one has been locked. Defaults to today in the user's timezone.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "highlights_get_today",
+    path = "/api/v1/highlights/today",
+    security(("bearer" = [])),
+    params(
+        ("date" = Option<String>, Query, description = "Calendar day (YYYY-MM-DD); defaults to today in the user's timezone")
+    ),
+    responses(
+        (status = 200, body = TodayHighlightResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn get_highlight(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let date = match parse_optional_date(&params, &instance) {
+        Ok(date) => date,
+        Err(response) => return response,
+    };
+    match time_focus.highlight(user.user_id, date).await {
+        Ok(highlight) => Json(TodayHighlightResponse {
+            highlight: highlight.map(HighlightDto::from),
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/highlights/range?from=YYYY-MM-DD&to=YYYY-MM-DD`: Highlights in
+/// an inclusive date range (at most 366 days).
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "highlights_range",
+    path = "/api/v1/highlights/range",
+    security(("bearer" = [])),
+    params(
+        ("from" = String, Query, description = "Inclusive start day (YYYY-MM-DD)"),
+        ("to" = String, Query, description = "Inclusive end day (YYYY-MM-DD)")
+    ),
+    responses(
+        (status = 200, body = HighlightRangeResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn highlight_range(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(time_focus) = state.time_focus() else {
+        return time_focus_unavailable(instance);
+    };
+    let from = match params.get("from").map(|raw| raw.parse::<NaiveDate>()) {
+        Some(Ok(date)) => date,
+        _ => return invalid_query(&instance, "from must be a YYYY-MM-DD date"),
+    };
+    let to = match params.get("to").map(|raw| raw.parse::<NaiveDate>()) {
+        Some(Ok(date)) => date,
+        _ => return invalid_query(&instance, "to must be a YYYY-MM-DD date"),
+    };
+    match time_focus.highlight_range(user.user_id, from, to).await {
+        Ok(highlights) => Json(HighlightRangeResponse {
+            from,
+            to,
+            highlights: highlights.into_iter().map(HighlightDto::from).collect(),
+        })
+        .into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+fn invalid_query(instance: &str, detail: &str) -> Response {
+    ProblemDetails::new(
+        StatusCode::BAD_REQUEST,
+        "Bad Request",
+        detail,
+        instance.to_owned(),
+        "invalid_request",
+    )
+    .into_response()
+}
+
+fn parse_optional_date(
+    params: &BTreeMap<String, String>,
+    instance: &str,
+) -> Result<Option<NaiveDate>, Response> {
+    match params.get("date") {
+        Some(raw) => raw
+            .parse::<NaiveDate>()
+            .map(Some)
+            .map_err(|_| invalid_query(instance, "date must be YYYY-MM-DD")),
+        None => Ok(None),
+    }
 }
 
 /// `POST /api/v1/highlights/today`: locks (or re-locks) the day's single

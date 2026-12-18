@@ -254,6 +254,10 @@ pub trait TransactionRepository: Send + Sync {
     async fn link_pair(&self, user_id: Uuid, first: Uuid, second: Uuid)
         -> Result<(), FinanceError>;
 
+    /// Counts this user's transactions awaiting 1-tap triage
+    /// (`triage_status = 'pending_review'`).
+    async fn count_pending_triage(&self, user_id: Uuid) -> Result<u64, FinanceError>;
+
     /// Counts earlier same-merchant same-amount captures since `since`,
     /// excluding `exclude` (deterministic subscription recurrence signal,
     /// Doc 07 §4.1-21).

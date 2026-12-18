@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use lifeos_domain::connectors::{
     Ack, ExternalTaskDelta, ExternalTaskStatus, Mutation, MutationList, SyncCursor,
     WebhookEndpoint, WorkspaceTag,
@@ -15,10 +15,12 @@ use uuid::Uuid;
 
 use super::error::ConnectorServiceError;
 use super::ports::{
+    ClickUpDiscovery, ClickUpDiscoveryPort, ClickUpOAuthPort, ClickUpOAuthToken,
     ConnectorAdapterFactory, ConnectorClock, ConnectorCredentials, ConnectorEvent,
     ConnectorEventPublisher, ConnectorRegistrationRepository, ConnectorWebhookCodec,
-    ExternalTaskRecord, ExternalTaskRepository, NewExternalTask, SyncCursorStore, TokenVault,
-    UpsertOutcome,
+    ExternalTaskFilter, ExternalTaskPage, ExternalTaskRecord, ExternalTaskRepository,
+    NewExternalTask, RegistrationMetadata, SyncCursorStore, TaskStatusFilter, TokenVault,
+    UpsertOutcome, MAX_TASK_PAGE_LIMIT,
 };
 
 /// All ports the connector service depends on (Doc 06 §2.2).
@@ -39,6 +41,10 @@ pub struct ConnectorPorts {
     pub webhooks: Arc<dyn ConnectorWebhookCodec>,
     /// Injected clock.
     pub clock: Arc<dyn ConnectorClock>,
+    /// Optional guided ClickUp token discovery (API token -> teams/lists).
+    pub discovery: Option<Arc<dyn ClickUpDiscoveryPort>>,
+    /// Optional ClickUp OAuth2 authorization-code client.
+    pub oauth: Option<Arc<dyn ClickUpOAuthPort>>,
 }
 
 /// Request to register one independent workspace (e.g. Work vs Private).
@@ -67,6 +73,36 @@ pub struct RegisterWorkspace {
     pub oauth_client_secret: Option<String>,
 }
 
+/// Selection made after ClickUp OAuth consent to finish workspace setup.
+#[derive(Debug, Clone)]
+pub struct ClickUpConnectSelection {
+    /// Isolated workspace tag.
+    pub workspace_tag: WorkspaceTag,
+    /// Pillar key stamped on every ingested task.
+    pub pillar_key: PillarKey,
+    /// Selected ClickUp team/workspace id.
+    pub team_id: String,
+    /// Selected ClickUp list ids.
+    pub list_ids: Vec<String>,
+    /// Public callback base URL for webhook registration.
+    pub webhook_base_url: String,
+    /// Optional human-readable workspace label.
+    pub display_name: Option<String>,
+    /// Optional ClickUp team name.
+    pub team_name: Option<String>,
+}
+
+/// OAuth authorization URL plus CSRF state returned to the client.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClickUpOAuthStart {
+    /// ClickUp consent URL.
+    pub url: String,
+    /// Opaque state that must be returned on callback.
+    pub state: String,
+    /// State expiry instant (10 minutes from issue).
+    pub expires_at: DateTime<Utc>,
+}
+
 /// Redacted summary of one registered workspace (never carries secrets).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceSummary {
@@ -76,6 +112,18 @@ pub struct WorkspaceSummary {
     pub workspace_tag: String,
     /// Pillar key stamped on its tasks.
     pub pillar_key: String,
+    /// Human-readable workspace display name (A9).
+    pub display_name: Option<String>,
+    /// ClickUp team name (A9).
+    pub team_name: Option<String>,
+    /// Sync state: `idle|syncing|ok|error` (A9).
+    pub sync_state: String,
+    /// Last sync error message, when the last run failed (A9).
+    pub last_error: Option<String>,
+    /// Last successful sync instant (A9).
+    pub last_synced_at: Option<DateTime<Utc>>,
+    /// Number of synced tasks in this workspace (A9).
+    pub task_count: u64,
 }
 
 /// Outcome counts of one ingest run.
@@ -140,10 +188,26 @@ impl ConnectorService {
             self.rollback_registration(user_id, connector_id).await;
             return Err(error);
         }
+        let tag = request.workspace_tag.as_str().to_owned();
+        if let Err(error) = self
+            .ports
+            .registrations
+            .update_profile(user_id, connector_id, Some(&tag), None)
+            .await
+        {
+            self.rollback_registration(user_id, connector_id).await;
+            return Err(error);
+        }
         Ok(WorkspaceSummary {
             connector_id,
-            workspace_tag: request.workspace_tag.as_str().to_owned(),
+            workspace_tag: tag.clone(),
             pillar_key: request.pillar_key.as_str().to_owned(),
+            display_name: Some(tag),
+            team_name: None,
+            sync_state: "idle".to_owned(),
+            last_error: None,
+            last_synced_at: None,
+            task_count: 0,
         })
     }
 
@@ -208,15 +272,35 @@ impl ConnectorService {
         user_id: Uuid,
     ) -> Result<Vec<WorkspaceSummary>, ConnectorServiceError> {
         let ids = self.ports.registrations.list_ids(user_id).await?;
+        let metadata: std::collections::HashMap<Uuid, RegistrationMetadata> = self
+            .ports
+            .registrations
+            .metadata_for_user(user_id)
+            .await?
+            .into_iter()
+            .map(|item| (item.connector_id, item))
+            .collect();
         let mut summaries = Vec::with_capacity(ids.len());
         for connector_id in ids {
             let Some(credentials) = self.ports.vault.load(user_id, connector_id).await? else {
                 continue;
             };
+            let meta = metadata.get(&connector_id).cloned().unwrap_or_default();
+            let sync_state = if meta.sync_state.trim().is_empty() {
+                "idle".to_owned()
+            } else {
+                meta.sync_state
+            };
             summaries.push(WorkspaceSummary {
                 connector_id,
                 workspace_tag: credentials.workspace_tag,
                 pillar_key: credentials.pillar_key,
+                display_name: meta.display_name,
+                team_name: meta.team_name,
+                sync_state,
+                last_error: meta.last_error,
+                last_synced_at: meta.last_synced_at,
+                task_count: meta.task_count,
             });
         }
         Ok(summaries)
@@ -258,6 +342,44 @@ impl ConnectorService {
                 "connector registration {connector_id} not found"
             )));
         }
+        let _ = self
+            .ports
+            .registrations
+            .record_sync_state(user_id, connector_id, "syncing", None)
+            .await;
+        let result = self.sync_workspace_inner(user_id, connector_id).await;
+        match &result {
+            Ok(_) => {
+                if let Err(error) = self
+                    .ports
+                    .registrations
+                    .record_sync_state(user_id, connector_id, "ok", None)
+                    .await
+                {
+                    tracing::warn!(%error, %connector_id, "failed to record connector sync ok state");
+                }
+            }
+            Err(error) => {
+                tracing::warn!(%error, %connector_id, "connector sync failed");
+                let detail = error.to_string();
+                if let Err(record_error) = self
+                    .ports
+                    .registrations
+                    .record_sync_state(user_id, connector_id, "error", Some(&detail))
+                    .await
+                {
+                    tracing::warn!(%record_error, %connector_id, "failed to record connector sync error state");
+                }
+            }
+        }
+        result
+    }
+
+    async fn sync_workspace_inner(
+        &self,
+        user_id: Uuid,
+        connector_id: Uuid,
+    ) -> Result<SyncSummary, ConnectorServiceError> {
         let credentials = self
             .ports
             .vault
@@ -390,6 +512,13 @@ impl ConnectorService {
                 title: delta.title.clone(),
                 due_at: delta.due_at,
                 status: delta.status.as_str().to_owned(),
+                priority: delta.priority_hint.map(|hint| hint.as_str().to_owned()),
+                list_name: delta.list_name.clone(),
+                url: delta.url.clone(),
+                description: delta.description.clone(),
+                assignee_name: delta.assignee_name.clone(),
+                completed_at: delta.completed_at,
+                parent_id: delta.parent_id.clone(),
             };
             let outcome = self.ports.tasks.upsert(user_id, &new_task).await?;
             match outcome {
@@ -423,7 +552,44 @@ impl ConnectorService {
         user_id: Uuid,
         task_id: Uuid,
     ) -> Result<ExternalTaskRecord, ConnectorServiceError> {
+        self.push_status(user_id, task_id, ExternalTaskStatus::Complete)
+            .await
+    }
+
+    /// Reopens a completed task (A10): pushes `open` back to the source
+    /// workspace and refreshes the local row.
+    pub async fn reopen_task(
+        &self,
+        user_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<ExternalTaskRecord, ConnectorServiceError> {
+        self.push_status(user_id, task_id, ExternalTaskStatus::Open)
+            .await
+    }
+
+    /// Sets (or, with `None`, reads) an external task status (A10).
+    pub async fn set_task_status(
+        &self,
+        user_id: Uuid,
+        task_id: Uuid,
+        status: Option<ExternalTaskStatus>,
+    ) -> Result<ExternalTaskRecord, ConnectorServiceError> {
+        match status {
+            Some(status) => self.push_status(user_id, task_id, status).await,
+            None => self.load_owned_task(user_id, task_id).await,
+        }
+    }
+
+    async fn push_status(
+        &self,
+        user_id: Uuid,
+        task_id: Uuid,
+        status: ExternalTaskStatus,
+    ) -> Result<ExternalTaskRecord, ConnectorServiceError> {
         let task = self.load_owned_task(user_id, task_id).await?;
+        if task.status == status.as_str() {
+            return Ok(task);
+        }
         let adapter = self
             .ports
             .adapters
@@ -432,7 +598,7 @@ impl ConnectorService {
         let _session = adapter.authenticate().await?;
         let mutation = Mutation::SetStatus {
             external_id: task.external_id.clone(),
-            status: ExternalTaskStatus::Complete,
+            status,
         };
         let ack = adapter
             .push_mutations(MutationList::single(mutation))
@@ -441,11 +607,11 @@ impl ConnectorService {
         let updated = self
             .ports
             .tasks
-            .update_status(user_id, task_id, ExternalTaskStatus::Complete.as_str())
+            .update_status(user_id, task_id, status.as_str())
             .await?;
         if !updated {
             return Err(ConnectorServiceError::NotFound(
-                "external task disappeared during completion".to_owned(),
+                "external task disappeared during status update".to_owned(),
             ));
         }
         let refreshed = self.load_owned_task(user_id, task_id).await?;
@@ -463,6 +629,115 @@ impl ConnectorService {
             )
             .await;
         Ok(refreshed)
+    }
+
+    /// Runs guided ClickUp discovery with a user-supplied personal token.
+    pub async fn discover_clickup(
+        &self,
+        api_token: &str,
+    ) -> Result<ClickUpDiscovery, ConnectorServiceError> {
+        let token = api_token.trim();
+        if token.is_empty() {
+            return Err(ConnectorServiceError::Validation(
+                "api_token must not be empty".to_owned(),
+            ));
+        }
+        let discovery = self.ports.discovery.as_ref().ok_or_else(|| {
+            ConnectorServiceError::Unavailable(
+                "clickup discovery is not configured on this instance".to_owned(),
+            )
+        })?;
+        discovery.discover(token).await
+    }
+
+    /// Starts ClickUp OAuth consent for this user (A5/A9).
+    pub async fn start_clickup_oauth(
+        &self,
+        user_id: Uuid,
+        redirect_uri: &str,
+    ) -> Result<ClickUpOAuthStart, ConnectorServiceError> {
+        let redirect = redirect_uri.trim();
+        if redirect.is_empty() {
+            return Err(ConnectorServiceError::Validation(
+                "redirect_uri must not be empty".to_owned(),
+            ));
+        }
+        let oauth = self.ports.oauth.as_ref().ok_or_else(|| {
+            ConnectorServiceError::Unavailable(
+                "clickup oauth is not configured on this instance".to_owned(),
+            )
+        })?;
+        let state = format!("{user_id}:{}", Uuid::new_v4().simple());
+        let url = oauth.authorization_url(&state, redirect)?;
+        let expires_at = self.ports.clock.now() + Duration::minutes(10);
+        Ok(ClickUpOAuthStart {
+            url,
+            state,
+            expires_at,
+        })
+    }
+
+    /// Finishes ClickUp OAuth: validates state ownership, exchanges the code,
+    /// and registers the selected workspace through the standard pipeline.
+    pub async fn complete_clickup_oauth(
+        &self,
+        user_id: Uuid,
+        selection: ClickUpConnectSelection,
+        code: &str,
+        state: &str,
+    ) -> Result<WorkspaceSummary, ConnectorServiceError> {
+        validate_oauth_state(user_id, state)?;
+        let code = code.trim();
+        if code.is_empty() {
+            return Err(ConnectorServiceError::Validation(
+                "code must not be empty".to_owned(),
+            ));
+        }
+        let oauth = self.ports.oauth.as_ref().ok_or_else(|| {
+            ConnectorServiceError::Unavailable(
+                "clickup oauth is not configured on this instance".to_owned(),
+            )
+        })?;
+        let token: ClickUpOAuthToken = oauth.exchange_code(code).await?;
+        let request = RegisterWorkspace {
+            workspace_tag: selection.workspace_tag,
+            pillar_key: selection.pillar_key,
+            api_token: token.access_token,
+            refresh_token: None,
+            expires_at: None,
+            team_id: selection.team_id,
+            list_ids: selection.list_ids,
+            webhook_base_url: selection.webhook_base_url,
+            oauth_client_id: None,
+            oauth_client_secret: None,
+        };
+        let mut summary = self.register_workspace(user_id, request).await?;
+        let display = selection
+            .display_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let team = selection
+            .team_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        self.ports
+            .registrations
+            .update_profile(
+                user_id,
+                summary.connector_id,
+                display.or(Some(summary.workspace_tag.as_str())),
+                team,
+            )
+            .await?;
+        if let Some(value) = display {
+            summary.display_name = Some(value.to_owned());
+        }
+        if let Some(value) = team {
+            summary.team_name = Some(value.to_owned());
+        }
+        Ok(summary)
     }
 
     /// Pushes a LifeOS focus interval to the exact source workspace as a
@@ -517,6 +792,79 @@ impl ConnectorService {
             .await
     }
 
+    /// Lists external tasks with A8 filters, totals, and cursor pagination.
+    pub async fn list_tasks_filtered(
+        &self,
+        user_id: Uuid,
+        filter: ExternalTaskFilter,
+    ) -> Result<ExternalTaskPage, ConnectorServiceError> {
+        if filter.limit == 0 || filter.limit > MAX_TASK_PAGE_LIMIT {
+            return Err(ConnectorServiceError::Validation(format!(
+                "limit must be between 1 and {MAX_TASK_PAGE_LIMIT}"
+            )));
+        }
+        let tag = match filter.workspace_tag.as_deref().map(str::trim) {
+            Some(raw) if !raw.is_empty() => Some(
+                WorkspaceTag::parse(raw)
+                    .map_err(|error| ConnectorServiceError::Validation(error.to_string()))?,
+            ),
+            _ => None,
+        };
+        let offset = match filter.cursor.as_deref() {
+            Some(raw) => decode_task_cursor(raw)?,
+            None => 0,
+        };
+        let rows = self
+            .ports
+            .tasks
+            .list_for_user(user_id, tag.as_ref().map(WorkspaceTag::as_str))
+            .await?;
+        let mut total_open = 0u64;
+        let mut total_done = 0u64;
+        for row in &rows {
+            if is_done_status(&row.status) {
+                total_done += 1;
+            } else {
+                total_open += 1;
+            }
+        }
+        let mut filtered: Vec<ExternalTaskRecord> = rows
+            .into_iter()
+            .filter(|row| match filter.status {
+                TaskStatusFilter::Open => !is_done_status(&row.status),
+                TaskStatusFilter::Done => is_done_status(&row.status),
+                TaskStatusFilter::All => true,
+            })
+            .filter(|row| {
+                filter
+                    .due_before
+                    .is_none_or(|cutoff| row.due_at.is_some_and(|due_at| due_at < cutoff))
+            })
+            .collect();
+        filtered.sort_by(|left, right| {
+            compare_due(left.due_at, right.due_at)
+                .then_with(|| left.external_id.cmp(&right.external_id))
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        let total_filtered = filtered.len();
+        let start = offset.min(total_filtered);
+        let end = start
+            .saturating_add(filter.limit as usize)
+            .min(total_filtered);
+        let tasks = filtered[start..end].to_vec();
+        let next_cursor = if end < total_filtered {
+            Some(format!("v1:{end}"))
+        } else {
+            None
+        };
+        Ok(ExternalTaskPage {
+            tasks,
+            total_open,
+            total_done,
+            next_cursor,
+        })
+    }
+
     async fn load_owned_task(
         &self,
         user_id: Uuid,
@@ -548,6 +896,47 @@ impl ConnectorService {
         }
         Ok(())
     }
+}
+
+fn is_done_status(status: &str) -> bool {
+    matches!(
+        ExternalTaskStatus::parse(status),
+        Some(ExternalTaskStatus::Complete | ExternalTaskStatus::Cancelled)
+    )
+}
+
+fn compare_due(left: Option<DateTime<Utc>>, right: Option<DateTime<Utc>>) -> std::cmp::Ordering {
+    match (left, right) {
+        (Some(a), Some(b)) => a.cmp(&b),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    }
+}
+
+fn decode_task_cursor(raw: &str) -> Result<usize, ConnectorServiceError> {
+    let trimmed = raw.trim();
+    let offset = trimmed
+        .strip_prefix("v1:")
+        .ok_or_else(|| ConnectorServiceError::Validation("invalid cursor".to_owned()))?
+        .parse::<usize>()
+        .map_err(|_| ConnectorServiceError::Validation("invalid cursor".to_owned()))?;
+    Ok(offset)
+}
+
+fn validate_oauth_state(user_id: Uuid, state: &str) -> Result<(), ConnectorServiceError> {
+    let prefix = format!("{user_id}:");
+    let Some(rest) = state.trim().strip_prefix(&prefix) else {
+        return Err(ConnectorServiceError::Validation(
+            "oauth state does not belong to this user".to_owned(),
+        ));
+    };
+    if rest.trim().is_empty() {
+        return Err(ConnectorServiceError::Validation(
+            "oauth state is invalid".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 fn ensure_accepted(ack: &Ack, external_id: &str) -> Result<(), ConnectorServiceError> {
@@ -767,7 +1156,16 @@ mod tests {
                     && row.external_id == task.external_id
             });
             if let Some((_, row)) = existing {
-                if row.title == task.title && row.status == task.status && row.due_at == task.due_at
+                if row.title == task.title
+                    && row.status == task.status
+                    && row.due_at == task.due_at
+                    && row.priority == task.priority
+                    && row.list_name == task.list_name
+                    && row.url == task.url
+                    && row.description == task.description
+                    && row.assignee_name == task.assignee_name
+                    && row.completed_at == task.completed_at
+                    && row.parent_id == task.parent_id
                 {
                     return Ok(UpsertOutcome::Unchanged(row.id));
                 }
@@ -775,6 +1173,13 @@ mod tests {
                 row.status.clone_from(&task.status);
                 row.due_at = task.due_at;
                 row.pillar_key.clone_from(&task.pillar_key);
+                row.priority.clone_from(&task.priority);
+                row.list_name.clone_from(&task.list_name);
+                row.url.clone_from(&task.url);
+                row.description.clone_from(&task.description);
+                row.assignee_name.clone_from(&task.assignee_name);
+                row.completed_at = task.completed_at;
+                row.parent_id.clone_from(&task.parent_id);
                 row.updated_at = Utc::now();
                 return Ok(UpsertOutcome::Updated(row.id));
             }
@@ -791,6 +1196,14 @@ mod tests {
                     due_at: task.due_at,
                     status: task.status.clone(),
                     updated_at: Utc::now(),
+                    priority: task.priority.clone(),
+                    list_name: task.list_name.clone(),
+                    url: task.url.clone(),
+                    description: task.description.clone(),
+                    assignee_name: task.assignee_name.clone(),
+                    completed_at: task.completed_at,
+                    parent_id: task.parent_id.clone(),
+                    sync_state: "synced".to_owned(),
                 },
             ));
             Ok(UpsertOutcome::Inserted(id))
@@ -1021,6 +1434,8 @@ mod tests {
             cursors: cursors.clone(),
             webhooks: webhooks.clone(),
             clock: Arc::new(FixedClock),
+            discovery: None,
+            oauth: None,
         });
         Fixture {
             service,
@@ -1107,6 +1522,12 @@ mod tests {
             priority_hint: None,
             updated_at: None,
             list_id: None,
+            list_name: None,
+            url: None,
+            description: None,
+            assignee_name: None,
+            completed_at: None,
+            parent_id: None,
         }
     }
 
@@ -1199,6 +1620,8 @@ mod tests {
             cursors: Arc::new(FakeCursors::default()),
             webhooks: Arc::new(FakeWebhookCodec::default()),
             clock: Arc::new(FixedClock),
+            discovery: None,
+            oauth: None,
         });
         let result = service
             .register_workspace(

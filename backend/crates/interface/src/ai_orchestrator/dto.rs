@@ -1,6 +1,6 @@
 //! Wire DTOs for the System 2 coach surface (TASK-404; utoipa `ToSchema`).
 
-use lifeos_application::ai_orchestrator::briefing::WeeklyReviewRecord;
+use lifeos_application::ai_orchestrator::briefing::{BriefingRecord, WeeklyReviewRecord};
 use lifeos_domain::ai_orchestrator::cards::{CoachCard, PillarMomentum};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -198,4 +198,45 @@ pub struct WeeklyReviewRunDto {
     /// The generated review when `status` is `completed`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<WeeklyReviewDto>,
+    /// Why the run was deferred (present when `status` is `deferred`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// 5-hour rolling quota usage percentage at deferral time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quota_used_pct: Option<f64>,
+    /// Seconds until capacity is expected to free up.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_after_seconds: Option<i64>,
+    /// RFC 3339 instant when the rolling window frees capacity.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<String>,
+}
+
+/// Cached daily Morning Briefing payload.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BriefingDto {
+    /// Calendar day the briefing belongs to (`YYYY-MM-DD`).
+    pub date: String,
+    /// Fast-tier briefing prose.
+    pub message: String,
+    /// Structured inline cards.
+    pub cards: Vec<CoachCardDto>,
+    /// True when served from the daily cache without an LLM call.
+    pub cached: bool,
+    /// RFC 3339 time the cached row was last generated/refreshed.
+    pub generated_at: String,
+}
+
+impl BriefingDto {
+    /// Maps a stored briefing record plus its cache-hit flag.
+    #[must_use]
+    pub fn new(record: &BriefingRecord, cached: bool) -> Self {
+        Self {
+            date: record.date.to_string(),
+            message: record.message.clone(),
+            cards: record.cards.iter().map(CoachCardDto::from_card).collect(),
+            cached,
+            generated_at: record.updated_at.to_rfc3339(),
+        }
+    }
 }

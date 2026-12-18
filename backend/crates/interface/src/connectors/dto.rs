@@ -53,6 +53,18 @@ pub struct WorkspaceDto {
     pub workspace_tag: String,
     /// Pillar key stamped on its tasks.
     pub pillar_key: String,
+    /// Human-readable workspace display name.
+    pub display_name: Option<String>,
+    /// ClickUp team name, when known.
+    pub team_name: Option<String>,
+    /// Last successful sync instant.
+    pub last_synced_at: Option<DateTime<Utc>>,
+    /// Sync state: `idle|syncing|ok|error`.
+    pub sync_state: String,
+    /// Last sync error message, when the last run failed.
+    pub last_error: Option<String>,
+    /// Number of synced tasks in this workspace.
+    pub task_count: u64,
 }
 
 impl From<WorkspaceSummary> for WorkspaceDto {
@@ -61,6 +73,12 @@ impl From<WorkspaceSummary> for WorkspaceDto {
             connector_id: summary.connector_id,
             workspace_tag: summary.workspace_tag,
             pillar_key: summary.pillar_key,
+            display_name: summary.display_name,
+            team_name: summary.team_name,
+            last_synced_at: summary.last_synced_at,
+            sync_state: summary.sync_state,
+            last_error: summary.last_error,
+            task_count: summary.task_count,
         }
     }
 }
@@ -121,6 +139,22 @@ pub struct ExternalTaskDto {
     pub status: String,
     /// Last update instant.
     pub updated_at: DateTime<Utc>,
+    /// Platform list name, when known.
+    pub list_name: Option<String>,
+    /// Priority wire label (`urgent|high|normal|low`), when known.
+    pub priority: Option<String>,
+    /// Deep link on the source platform.
+    pub url: Option<String>,
+    /// Task description/notes.
+    pub description: Option<String>,
+    /// Assignee display name.
+    pub assignee_name: Option<String>,
+    /// Completion instant reported by the platform.
+    pub completed_at: Option<DateTime<Utc>>,
+    /// Parent task id for subtasks.
+    pub parent_id: Option<String>,
+    /// Sync state of this task row (`synced|pending|error`).
+    pub sync_state: String,
 }
 
 impl From<ExternalTaskRecord> for ExternalTaskDto {
@@ -135,22 +169,164 @@ impl From<ExternalTaskRecord> for ExternalTaskDto {
             due_at: record.due_at,
             status: record.status,
             updated_at: record.updated_at,
+            list_name: record.list_name,
+            priority: record.priority,
+            url: record.url,
+            description: record.description,
+            assignee_name: record.assignee_name,
+            completed_at: record.completed_at,
+            parent_id: record.parent_id,
+            sync_state: record.sync_state,
         }
     }
 }
 
-/// List of synced external tasks.
+/// Workspace-wide task totals shown alongside a page.
 #[derive(Debug, Serialize, ToSchema)]
-pub struct ExternalTaskListResponse {
-    /// Synced tasks.
-    pub tasks: Vec<ExternalTaskDto>,
+pub struct ExternalTaskMetaDto {
+    /// Open / in-progress tasks.
+    pub total_open: u64,
+    /// Completed / cancelled tasks.
+    pub total_done: u64,
 }
 
-/// Optional filter for the external-task list.
+/// List of synced external tasks plus workspace totals.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ExternalTaskListResponse {
+    /// Synced tasks in the requested page.
+    pub tasks: Vec<ExternalTaskDto>,
+    /// Workspace-wide open/done totals (ignores status/due filters).
+    pub meta: ExternalTaskMetaDto,
+    /// Opaque cursor for the next page, when more rows remain.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+}
+
+/// Filter/pagination query for the external-task list (A8).
 #[derive(Debug, Deserialize)]
 pub struct ListTasksQuery {
     /// Only return tasks carrying this workspace tag.
     pub workspace_tag: Option<String>,
+    /// Status bucket: `open|done|all` (default `all`).
+    pub status: Option<String>,
+    /// Only return tasks due strictly before this RFC 3339 instant.
+    pub due_before: Option<String>,
+    /// Page size (1..=200, default 50).
+    pub limit: Option<String>,
+    /// Opaque pagination cursor from a previous page.
+    pub cursor: Option<String>,
+}
+
+/// Request body for `PATCH /connectors/external-tasks/{task_id}` (A10).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateExternalTaskRequest {
+    /// Target lifecycle status (`open|in_progress|complete|cancelled`).
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+/// Guided ClickUp token discovery request (A9).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DiscoverClickUpRequest {
+    /// ClickUp personal API token (never persisted or returned).
+    pub api_token: String,
+}
+
+/// One selectable ClickUp team.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ClickUpTeamDto {
+    /// Team id.
+    pub id: String,
+    /// Team name.
+    pub name: String,
+}
+
+/// One selectable ClickUp list.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ClickUpListDto {
+    /// List id.
+    pub id: String,
+    /// List name.
+    pub name: String,
+    /// Owning team id.
+    pub team_id: String,
+    /// Owning space name, when known.
+    pub space_name: Option<String>,
+}
+
+/// Result of guided ClickUp discovery.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ClickUpDiscoveryDto {
+    /// Teams visible to the token.
+    pub teams: Vec<ClickUpTeamDto>,
+    /// Lists visible to the token.
+    pub lists: Vec<ClickUpListDto>,
+}
+
+/// Request to begin ClickUp OAuth consent.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ClickUpOAuthStartRequest {
+    /// Redirect URI registered with the ClickUp OAuth app.
+    pub redirect_uri: String,
+}
+
+/// OAuth consent URL plus CSRF state.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ClickUpOAuthStartDto {
+    /// Consent URL to open.
+    pub url: String,
+    /// Opaque state that must be echoed to the callback.
+    pub state: String,
+    /// State expiry instant.
+    pub expires_at: DateTime<Utc>,
+}
+
+/// POST body for finishing ClickUp OAuth and registering a workspace.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ClickUpOAuthCallbackRequest {
+    /// Authorization code from ClickUp.
+    pub code: String,
+    /// State returned by `/oauth/start`.
+    pub state: String,
+    /// Isolated workspace tag.
+    pub workspace_tag: String,
+    /// Pillar key stamped on tasks.
+    pub pillar_key: String,
+    /// Selected ClickUp team id.
+    pub team_id: String,
+    /// Selected ClickUp list ids.
+    pub list_ids: Vec<String>,
+    /// Public API base URL for webhook callbacks.
+    pub webhook_base_url: String,
+    /// Optional workspace display name.
+    #[serde(default)]
+    pub display_name: Option<String>,
+    /// Optional ClickUp team name.
+    #[serde(default)]
+    pub team_name: Option<String>,
+}
+
+/// GET query for the ClickUp OAuth callback (browser redirect).
+#[derive(Debug, Deserialize)]
+pub struct ClickUpOAuthCallbackQuery {
+    /// Authorization code from ClickUp.
+    pub code: String,
+    /// State returned by `/oauth/start`.
+    pub state: String,
+    /// Isolated workspace tag.
+    pub workspace_tag: String,
+    /// Pillar key stamped on tasks.
+    pub pillar_key: String,
+    /// Selected ClickUp team id.
+    pub team_id: String,
+    /// Comma-separated selected ClickUp list ids.
+    pub list_ids: String,
+    /// Public API base URL for webhook callbacks.
+    pub webhook_base_url: String,
+    /// Optional workspace display name.
+    pub display_name: Option<String>,
+    /// Optional ClickUp team name.
+    pub team_name: Option<String>,
 }
 
 /// Focus-time interval to push back to the source workspace.

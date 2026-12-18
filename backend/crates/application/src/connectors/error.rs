@@ -29,6 +29,9 @@ pub enum ConnectorServiceError {
     /// Persistence failure in a connector repository or cursor store.
     #[error("connector store failure: {0}")]
     Store(String),
+    /// The requested connector capability is not configured on this instance.
+    #[error("{0}")]
+    Unavailable(String),
 }
 
 impl ConnectorServiceError {

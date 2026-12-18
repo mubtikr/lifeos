@@ -6,6 +6,8 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 
 /// Default ClickUp API v2 base URL.
 pub const DEFAULT_CLICKUP_BASE_URL: &str = "https://api.clickup.com/api/v2";
+/// Default ClickUp OAuth consent URL.
+pub const DEFAULT_CLICKUP_OAUTH_AUTHORIZE_URL: &str = "https://app.clickup.com/api";
 /// Default background delta-sync cadence in seconds.
 pub const DEFAULT_SYNC_INTERVAL_SECS: u64 = 300;
 /// Default per-connector request budget per minute (ClickUp allows ~100/min).
@@ -33,6 +35,12 @@ pub struct ConnectorSettings {
     pub retry_attempts: usize,
     /// ClickUp API base URL (overridable for tests/stubs).
     pub clickup_base_url: String,
+    /// ClickUp OAuth2 client id (optional; enables OAuth connect).
+    pub clickup_client_id: Option<String>,
+    /// ClickUp OAuth2 client secret (optional).
+    pub clickup_client_secret: Option<String>,
+    /// ClickUp consent page URL.
+    pub clickup_oauth_authorize_url: String,
 }
 
 /// Invalid connector configuration.
@@ -56,6 +64,9 @@ impl ConnectorSettings {
             rate_limit_per_min,
             retry_attempts,
             clickup_base_url: clickup_base_url.into(),
+            clickup_client_id: None,
+            clickup_client_secret: None,
+            clickup_oauth_authorize_url: DEFAULT_CLICKUP_OAUTH_AUTHORIZE_URL.to_owned(),
         }
     }
 
@@ -92,6 +103,10 @@ impl ConnectorSettings {
             rate_limit_per_min,
             retry_attempts,
             clickup_base_url,
+            clickup_client_id: non_empty_env("CLICKUP_CLIENT_ID"),
+            clickup_client_secret: non_empty_env("CLICKUP_CLIENT_SECRET"),
+            clickup_oauth_authorize_url: non_empty_env("CLICKUP_OAUTH_AUTHORIZE_URL")
+                .unwrap_or_else(|| DEFAULT_CLICKUP_OAUTH_AUTHORIZE_URL.to_owned()),
         })
     }
 }

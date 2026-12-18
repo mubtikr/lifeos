@@ -4,8 +4,8 @@
 //! Rust laws). Rolling windows are resolved with static SQL interval literals.
 
 use async_trait::async_trait;
-use chrono::NaiveDate;
-use lifeos_application::ai_orchestrator::briefing::WeeklyReviewRecord;
+use chrono::{DateTime, NaiveDate, Utc};
+use lifeos_application::ai_orchestrator::briefing::{BriefingRecord, WeeklyReviewRecord};
 use lifeos_application::ai_orchestrator::ports::QuotaLedger;
 use lifeos_domain::ai_orchestrator::cards::CoachCard;
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
@@ -24,6 +24,19 @@ struct WeeklyReviewPayload {
 struct ReviewRow {
     week_start: NaiveDate,
     payload: serde_json::Value,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct BriefingPayload {
+    message: String,
+    cards: Vec<CoachCard>,
+}
+
+#[derive(sqlx::FromRow)]
+struct BriefingRow {
+    date: NaiveDate,
+    payload: serde_json::Value,
+    updated_at: DateTime<Utc>,
 }
 
 /// PostgreSQL-backed quota ledger over `ai_quota_usage` / `ai_weekly_reviews`.
@@ -170,5 +183,83 @@ impl QuotaLedger for PgQuotaLedger {
             message: payload.message,
             cards: payload.cards,
         }))
+    }
+
+    async fn cached_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Option<BriefingRecord>, AiOrchestratorError> {
+        let row = sqlx::query_as::<_, BriefingRow>(
+            "SELECT date, payload, updated_at FROM ai_briefings \
+             WHERE user_id = $1 AND date = $2",
+        )
+        .bind(user_id)
+        .bind(date)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(store_error)?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let payload: BriefingPayload = serde_json::from_value(row.payload).map_err(store_error)?;
+        Ok(Some(BriefingRecord {
+            date: row.date,
+            message: payload.message,
+            cards: payload.cards,
+            updated_at: row.updated_at,
+        }))
+    }
+
+    async fn save_briefing(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+        message: &str,
+        cards: &[CoachCard],
+    ) -> Result<DateTime<Utc>, AiOrchestratorError> {
+        let payload = serde_json::to_value(BriefingPayload {
+            message: message.to_owned(),
+            cards: cards.to_vec(),
+        })
+        .map_err(store_error)?;
+        let updated_at: DateTime<Utc> = sqlx::query_scalar(
+            "INSERT INTO ai_briefings (id, user_id, date, payload, created_at, updated_at) \
+             VALUES ($1, $2, $3, $4, NOW(), NOW()) \
+             ON CONFLICT (user_id, date) DO UPDATE SET \
+               payload = EXCLUDED.payload, updated_at = NOW() \
+             RETURNING updated_at",
+        )
+        .bind(Uuid::new_v4())
+        .bind(user_id)
+        .bind(date)
+        .bind(payload)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(store_error)?;
+        Ok(updated_at)
+    }
+
+    async fn retry_after_seconds(
+        &self,
+        user_id: Uuid,
+        window: QuotaWindow,
+    ) -> Result<Option<i64>, AiOrchestratorError> {
+        if window != QuotaWindow::FiveHour {
+            return Ok(None);
+        }
+        // The oldest usage row exits the rolling 5-hour window first; waiting
+        // for it guarantees capacity starts to free up.
+        let seconds: Option<i64> = sqlx::query_scalar(
+            "SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM \
+               (MIN(created_at) + INTERVAL '5 hours' - now()))))::BIGINT \
+             FROM ai_quota_usage \
+             WHERE user_id = $1 AND created_at > now() - INTERVAL '5 hours'",
+        )
+        .bind(user_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(store_error)?;
+        Ok(seconds)
     }
 }

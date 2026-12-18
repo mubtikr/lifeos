@@ -18,7 +18,7 @@ use axum::{
     extract::{Path, Query, State},
     http::{header, HeaderMap, Method, Request, StatusCode},
     response::IntoResponse,
-    routing::{get, post, put},
+    routing::{get, post},
     Json, Router,
 };
 use lifeos_application::auth::{
@@ -447,6 +447,8 @@ async fn setup() -> Harness {
         cursors: Arc::new(MemoryCursors::new()),
         webhooks: Arc::new(ClickUpWebhookCodec),
         clock: Arc::new(SystemClock),
+        discovery: None,
+        oauth: None,
     }));
     let app = router(AppState::default().with_auth(auth).with_connectors(service));
     let token = register_user(&app, "connectors@example.com").await;

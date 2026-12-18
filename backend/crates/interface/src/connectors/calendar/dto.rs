@@ -2,7 +2,8 @@
 
 use chrono::{DateTime, Utc};
 use lifeos_application::connectors::calendar::{
-    AuthorizationUrl, CalendarWindow, GoogleCalendarStatus, ScheduledEvent,
+    AuthorizationUrl, CalendarTimeline, CalendarWindow, GoogleCalendarStatus, ScheduledEvent,
+    TimelineEntry, TimelineProviderStatus,
 };
 use lifeos_domain::connectors::calendar::{BusyInterval, CalendarEvent, CalendarEventKind};
 use serde::{Deserialize, Serialize};
@@ -196,4 +197,113 @@ pub struct CleanupSummaryResponse {
 pub struct DeleteEventResponse {
     /// Always true on a successful delete.
     pub deleted: bool,
+}
+
+/// One deduped timeline entry (A6).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TimelineEntryDto {
+    /// Stable entry id (owned: `lifeos:<uuid>`, busy/proposal prefixed).
+    pub id: String,
+    /// Kind: `owned|external|busy|proposal`.
+    pub kind: String,
+    /// Display title (never empty).
+    pub title: String,
+    /// Start instant.
+    pub start: DateTime<Utc>,
+    /// End instant.
+    pub end: DateTime<Utc>,
+    /// Calendar id, when known.
+    pub calendar_id: Option<String>,
+    /// All-day flag.
+    pub all_day: bool,
+    /// Optional location.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub location: Option<String>,
+    /// Optional notes/rationale.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    /// Whether this is a LifeOS-owned editable event.
+    pub editable: bool,
+    /// Optional color key hint.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_key: Option<String>,
+}
+
+impl From<TimelineEntry> for TimelineEntryDto {
+    fn from(entry: TimelineEntry) -> Self {
+        Self {
+            id: entry.id,
+            kind: entry.kind.as_str().to_owned(),
+            title: entry.title,
+            start: entry.start,
+            end: entry.end,
+            calendar_id: entry.calendar_id,
+            all_day: entry.all_day,
+            location: entry.location,
+            notes: entry.notes,
+            editable: entry.editable,
+            color_key: entry.color_key,
+        }
+    }
+}
+
+/// Provider availability snapshot attached to the timeline (A6).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TimelineProviderStatusDto {
+    /// Google Calendar connection state.
+    pub google: GoogleCalendarStatusResponse,
+    /// Apple Calendar availability (native client bridge).
+    pub apple: AppleCalendarStatusDto,
+}
+
+/// Apple Calendar availability flag.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AppleCalendarStatusDto {
+    /// Whether the client is allowed to read/write EventKit calendars.
+    pub allowed: bool,
+}
+
+impl From<TimelineProviderStatus> for TimelineProviderStatusDto {
+    fn from(status: TimelineProviderStatus) -> Self {
+        Self {
+            google: GoogleCalendarStatusResponse {
+                connected: status.google_connected,
+            },
+            apple: AppleCalendarStatusDto {
+                allowed: status.apple_allowed,
+            },
+        }
+    }
+}
+
+/// Deduped calendar timeline response (A6).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalendarTimelineResponse {
+    /// Generation instant.
+    pub generated_at: DateTime<Utc>,
+    /// Provider availability.
+    pub provider_status: TimelineProviderStatusDto,
+    /// All-day entries (also present in `entries` with `all_day = true`).
+    pub all_day_events: Vec<TimelineEntryDto>,
+    /// Deduped entries ordered by start.
+    pub entries: Vec<TimelineEntryDto>,
+}
+
+impl From<CalendarTimeline> for CalendarTimelineResponse {
+    fn from(timeline: CalendarTimeline) -> Self {
+        Self {
+            generated_at: timeline.generated_at,
+            provider_status: TimelineProviderStatusDto::from(timeline.provider_status),
+            all_day_events: timeline
+                .all_day_events
+                .into_iter()
+                .map(TimelineEntryDto::from)
+                .collect(),
+            entries: timeline
+                .entries
+                .into_iter()
+                .map(TimelineEntryDto::from)
+                .collect(),
+        }
+    }
 }

@@ -9,8 +9,9 @@ use std::sync::Arc;
 use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
 use lifeos_domain::spiritual_relations::{
     bedtime_night, correlate_bedtime_with_fajr, evaluate_cadence, hawl_state, pair_observations,
-    zakat_due, zakat_rate, BedtimeFajrCorrelation, DayPrayerCounts, FloorStatus, Relationship,
-    RelationshipInteraction, Ring, TinyHabitPreset, ZakatableAssets, TINY_HABIT_PRESETS,
+    zakat_due, zakat_rate, BedtimeFajrCorrelation, DayPrayerCounts, FloorStatus, PrayerLogStatus,
+    PrayerName, Relationship, RelationshipInteraction, Ring, TinyHabitPreset, ZakatableAssets,
+    TINY_HABIT_PRESETS,
 };
 use rust_decimal::Decimal;
 use tokio::sync::Mutex;
@@ -78,6 +79,38 @@ pub struct CadenceEntry {
     pub days_since_contact: Option<i64>,
     /// Days past cadence (`0` when not overdue).
     pub days_overdue: i64,
+}
+
+/// Per-prayer aggregate inside a prayer-log range summary.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrayerSummaryEntry {
+    /// Which of the five prayers.
+    pub prayer_name: PrayerName,
+    /// Distinct days logged as performed (`congregation|ontime|late`).
+    pub performed: usize,
+    /// Distinct days logged as missed.
+    pub missed: usize,
+    /// The most recent state logged for this prayer, when any.
+    pub latest_status: Option<PrayerLogStatus>,
+    /// The most recent day with a log for this prayer, when any.
+    pub last_logged_date: Option<NaiveDate>,
+}
+
+/// Range summary over `prayer_logs` (Horizon/War Room aggregate).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrayerSummary {
+    /// First day of the window.
+    pub from: NaiveDate,
+    /// Last day of the window (inclusive).
+    pub to: NaiveDate,
+    /// Raw log rows returned in the range.
+    pub total_logs: usize,
+    /// Distinct performed `(day, prayer)` states (latest log per day wins).
+    pub performed: usize,
+    /// Distinct missed `(day, prayer)` states (latest log per day wins).
+    pub missed: usize,
+    /// Canonical-order per-prayer breakdown (all five prayers always present).
+    pub prayers: Vec<PrayerSummaryEntry>,
 }
 
 /// Non-judgmental prayer analytics payload: heat-strip counts + correlation.
@@ -231,6 +264,69 @@ impl SpiritualRelationsService {
             ));
         }
         self.prayer_logs.range(user_id, from, to).await
+    }
+
+    /// Prayer-log range summary: latest state per `(date, prayer)` folded
+    /// into performed/missed counts per prayer plus totals. Validation shares
+    /// [`Self::prayer_range`] bounds (order + ≤366 days).
+    pub async fn prayer_summary(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<PrayerSummary, SpiritualError> {
+        let logs = self.prayer_range(user_id, from, to).await?;
+        let total_logs = logs.len();
+        // Latest log per (date, prayer) wins; the repository orders by
+        // created_at so later inserts overwrite earlier corrections.
+        let mut latest_by_day: BTreeMap<(NaiveDate, PrayerName), PrayerLogStatus> = BTreeMap::new();
+        for log in &logs {
+            latest_by_day.insert((log.date, log.prayer_name), log.status);
+        }
+        let mut performed_by_prayer: BTreeMap<PrayerName, usize> = BTreeMap::new();
+        let mut missed_by_prayer: BTreeMap<PrayerName, usize> = BTreeMap::new();
+        let mut latest_status: BTreeMap<PrayerName, (NaiveDate, PrayerLogStatus)> = BTreeMap::new();
+        for ((date, prayer_name), status) in latest_by_day {
+            if status.is_performed() {
+                *performed_by_prayer.entry(prayer_name).or_insert(0) += 1;
+            } else {
+                *missed_by_prayer.entry(prayer_name).or_insert(0) += 1;
+            }
+            latest_status
+                .entry(prayer_name)
+                .and_modify(|(latest_date, latest)| {
+                    if date >= *latest_date {
+                        *latest_date = date;
+                        *latest = status;
+                    }
+                })
+                .or_insert((date, status));
+        }
+        let prayers: Vec<PrayerSummaryEntry> = PrayerName::ALL
+            .into_iter()
+            .map(|prayer_name| {
+                let performed = performed_by_prayer.get(&prayer_name).copied().unwrap_or(0);
+                let missed = missed_by_prayer.get(&prayer_name).copied().unwrap_or(0);
+                let latest = latest_status.get(&prayer_name);
+                PrayerSummaryEntry {
+                    prayer_name,
+                    performed,
+                    missed,
+                    latest_status: latest.map(|(_, status)| *status),
+                    last_logged_date: latest.map(|(date, _)| *date),
+                }
+            })
+            .collect();
+        let performed = prayers.iter().map(|entry| entry.performed).sum();
+        let missed = prayers.iter().map(|entry| entry.missed).sum();
+        Ok(PrayerSummary {
+            from,
+            to,
+            total_logs,
+            performed,
+            missed,
+            prayers,
+        })
     }
 
     /// Non-judgmental prayer analytics (Doc 02 §6.2-4): weekly consistency

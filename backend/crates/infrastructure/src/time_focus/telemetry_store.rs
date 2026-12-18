@@ -170,11 +170,58 @@ impl TelemetryStore for PgTimeFocusStore {
             .map_err(TimeFocusError::store)?;
         Ok(row.map(LaserSessionRecord::from))
     }
+
+    async fn list_telemetry_blocks(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Vec<TelemetryBlockRecord>, TimeFocusError> {
+        let (start, end) = self.day_bounds_utc(user_id, date).await?;
+        let rows: Vec<TelemetryBlockRow> = sqlx::query_as(
+            "SELECT client_event_id, started_at, duration_sec, device_id, app_bundle_id, \
+                    sanitized_domain, focus_class \
+             FROM activity_sessions \
+             WHERE user_id = $1::uuid AND started_at >= $2 AND started_at < $3 \
+             ORDER BY started_at ASC, client_event_id ASC LIMIT 5000",
+        )
+        .bind(user_id)
+        .bind(start)
+        .bind(end)
+        .fetch_all(self.pool())
+        .await
+        .map_err(TimeFocusError::store)?;
+        Ok(rows.into_iter().map(TelemetryBlockRecord::from).collect())
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct TelemetryBlockRow {
+    client_event_id: String,
+    started_at: chrono::DateTime<Utc>,
+    duration_sec: i32,
+    device_id: Option<Uuid>,
+    app_bundle_id: Option<String>,
+    sanitized_domain: Option<String>,
+    focus_class: Option<String>,
+}
+
+impl From<TelemetryBlockRow> for TelemetryBlockRecord {
+    fn from(row: TelemetryBlockRow) -> Self {
+        Self {
+            client_event_id: row.client_event_id,
+            started_at: row.started_at,
+            duration_sec: row.duration_sec,
+            device_id: row.device_id,
+            app_bundle_id: row.app_bundle_id,
+            sanitized_domain: row.sanitized_domain,
+            focus_class: row.focus_class.unwrap_or_else(|| "other".to_owned()),
+        }
+    }
 }
 
 impl PgTimeFocusStore {
     /// The UTC `[start, end)` bounds of one calendar day in the user's zone.
-    async fn day_bounds_utc(
+    pub(super) async fn day_bounds_utc(
         &self,
         user_id: Uuid,
         date: NaiveDate,

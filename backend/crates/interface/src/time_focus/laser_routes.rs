@@ -2,16 +2,20 @@
 //! explicit start/complete/prayer-pause verbs, Prayer Auto-Pause settings and
 //! the macOS Drift Interceptor context.
 
-use axum::extract::{OriginalUri, State};
+use std::collections::BTreeMap;
+
+use axum::extract::{OriginalUri, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::Json;
+use chrono::NaiveDate;
 
 use crate::auth::AuthUser;
+use crate::problem::ProblemDetails;
 use crate::time_focus::dto::{
-    DriftContextDto, LaserSessionDto, LaserStartRequest, LaserToggleResponse,
-    PrayerAutoPauseSettingsDto, PrayerLocationRequest, PrayerLocationResponse,
+    DriftContextDto, LaserSessionDto, LaserSessionsResponse, LaserStartRequest,
+    LaserToggleResponse, PrayerAutoPauseSettingsDto, PrayerLocationRequest, PrayerLocationResponse,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
 use crate::time_focus::routes::idempotency_key;
@@ -20,6 +24,7 @@ use crate::AppState;
 /// Builds the `/api/v1/laser` sub-router.
 pub fn laser_routes() -> axum::Router<AppState> {
     axum::Router::new()
+        .route("/laser/sessions", get(list_laser_sessions))
         .route("/laser/sessions/toggle", post(toggle_laser))
         .route("/laser/start", post(start_laser))
         .route("/laser/complete", post(complete_laser))
@@ -45,6 +50,73 @@ fn toggle_response(view: lifeos_application::time_focus::LaserToggleView) -> Res
         }),
     )
         .into_response()
+}
+
+/// `GET /api/v1/laser/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD`: session
+/// history in the user-local date range plus the live active session.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "laser_sessions_list",
+    path = "/api/v1/laser/sessions",
+    security(("bearer" = [])),
+    params(
+        ("from" = Option<String>, Query, description = "Inclusive start day (YYYY-MM-DD); defaults to six days before `to`"),
+        ("to" = Option<String>, Query, description = "Inclusive end day (YYYY-MM-DD); defaults to today in the user's timezone")
+    ),
+    responses(
+        (status = 200, body = LaserSessionsResponse),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn list_laser_sessions(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(laser) = state.laser() else {
+        return time_focus_unavailable(instance);
+    };
+    let from = match parse_optional_day(&params, "from") {
+        Ok(day) => day,
+        Err(detail) => return invalid_query(instance, detail),
+    };
+    let to = match parse_optional_day(&params, "to") {
+        Ok(day) => day,
+        Err(detail) => return invalid_query(instance, detail),
+    };
+    match laser.sessions(user.user_id, from, to).await {
+        Ok(view) => (StatusCode::OK, Json(LaserSessionsResponse::from(view))).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+fn parse_optional_day(
+    params: &BTreeMap<String, String>,
+    field: &str,
+) -> Result<Option<NaiveDate>, String> {
+    match params.get(field) {
+        Some(raw) => raw
+            .parse::<NaiveDate>()
+            .map(Some)
+            .map_err(|_| format!("{field} must be YYYY-MM-DD")),
+        None => Ok(None),
+    }
+}
+
+fn invalid_query(instance: String, detail: String) -> Response {
+    ProblemDetails::new(
+        StatusCode::BAD_REQUEST,
+        "Bad Request",
+        detail,
+        instance,
+        "invalid_request",
+    )
+    .into_response()
 }
 
 /// `POST /api/v1/laser/sessions/toggle`: starts a Laser session for today's

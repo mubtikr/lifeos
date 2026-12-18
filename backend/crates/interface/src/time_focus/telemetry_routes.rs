@@ -14,6 +14,7 @@ use crate::auth::AuthUser;
 use crate::problem::ProblemDetails;
 use crate::time_focus::dto::{
     TelemetryBatchRequest, TelemetryBatchResponse, TelemetrySummaryResponse,
+    TelemetryTimelineResponse,
 };
 use crate::time_focus::error::{time_focus_problem, time_focus_unavailable};
 use crate::time_focus::routes::device_id;
@@ -25,6 +26,7 @@ pub fn telemetry_routes() -> axum::Router<AppState> {
     axum::Router::new()
         .route("/telemetry/sessions/batch", post(ingest_telemetry_batch))
         .route("/telemetry/sessions/summary", get(telemetry_summary))
+        .route("/telemetry/sessions/timeline", get(telemetry_timeline))
 }
 
 /// `POST /api/v1/telemetry/sessions/batch`: flushes buffered 1-minute
@@ -121,6 +123,56 @@ pub async fn telemetry_summary(
     };
     match telemetry.summary(user.user_id, date).await {
         Ok(view) => Json(TelemetrySummaryResponse::from(view)).into_response(),
+        Err(error) => time_focus_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/telemetry/sessions/timeline?date=YYYY-MM-DD`: block-level
+/// activity stored for the day, ordered by start.
+#[utoipa::path(
+    get,
+    tag = "Time & Focus",
+    operation_id = "telemetry_sessions_timeline",
+    path = "/api/v1/telemetry/sessions/timeline",
+    security(("bearer" = [])),
+    params(
+        ("date" = Option<String>, Query, description = "Calendar day (YYYY-MM-DD); defaults to today in the user's timezone")
+    ),
+    responses(
+        (status = 200, body = TelemetryTimelineResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 503, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn telemetry_timeline(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(telemetry) = state.telemetry() else {
+        return time_focus_unavailable(instance);
+    };
+    let date = match params.get("date") {
+        Some(raw) => match raw.parse::<NaiveDate>() {
+            Ok(date) => Some(date),
+            Err(_) => {
+                return ProblemDetails::new(
+                    StatusCode::BAD_REQUEST,
+                    "Bad Request",
+                    "date must be YYYY-MM-DD",
+                    instance,
+                    "invalid_request",
+                )
+                .into_response();
+            }
+        },
+        None => None,
+    };
+    match telemetry.timeline(user.user_id, date).await {
+        Ok(view) => Json(TelemetryTimelineResponse::from(view)).into_response(),
         Err(error) => time_focus_problem(&error, instance),
     }
 }

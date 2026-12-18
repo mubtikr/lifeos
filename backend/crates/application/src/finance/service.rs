@@ -170,6 +170,11 @@ impl FinanceService {
         self.transactions.list(user_id, limit.clamp(1, 500)).await
     }
 
+    /// Counts this user's transactions waiting in the 1-tap triage queue.
+    pub async fn pending_triage_count(&self, user_id: Uuid) -> Result<u64, FinanceError> {
+        self.transactions.count_pending_triage(user_id).await
+    }
+
     /// Captures one transaction from SMS, quick-add or structured input.
     pub async fn capture(
         &self,
@@ -898,6 +903,17 @@ mod tests {
             Ok(())
         }
 
+        async fn count_pending_triage(&self, _user_id: Uuid) -> Result<u64, FinanceError> {
+            let count = self
+                .transactions
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|transaction| transaction.triage_status == TriageStatus::PendingReview)
+                .count();
+            Ok(u64::try_from(count).unwrap_or(u64::MAX))
+        }
+
         async fn count_similar(
             &self,
             _user_id: Uuid,
@@ -1277,5 +1293,40 @@ mod tests {
             none_due.is_empty(),
             "nothing is due in ten days: {none_due:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn pending_triage_count_counts_only_pending_review_rows() {
+        let fake = Arc::new(Fake::default());
+        let svc = service(&fake);
+        let uid = user();
+        assert_eq!(svc.pending_triage_count(uid).await.unwrap(), 0);
+        for (index, triage) in [
+            TriageStatus::PendingReview,
+            TriageStatus::Auto,
+            TriageStatus::PendingReview,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            fake.transactions.lock().unwrap().push(Transaction {
+                id: Uuid::new_v4(),
+                account_id: Uuid::new_v4(),
+                account_type: "bank".to_owned(),
+                direction: Direction::Debit,
+                amount: decimal("10.00"),
+                currency: Currency::Egp,
+                egp_equivalent: None,
+                intent_bucket: None,
+                merchant: Some(format!("m{index}")),
+                counterparty: None,
+                raw_source: None,
+                triage_status: triage,
+                impulse_flag: false,
+                transfer_pair_id: None,
+                created_at: now(),
+            });
+        }
+        assert_eq!(svc.pending_triage_count(uid).await.unwrap(), 2);
     }
 }

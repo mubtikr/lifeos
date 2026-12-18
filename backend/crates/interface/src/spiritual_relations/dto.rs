@@ -9,7 +9,7 @@
 
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::spiritual_relations::{
-    CadenceEntry, FloorBreach, FloorCheckOutcome, PrayerAnalytics, ZakatHawlReport,
+    CadenceEntry, FloorBreach, FloorCheckOutcome, PrayerAnalytics, PrayerSummary, ZakatHawlReport,
 };
 use lifeos_domain::spiritual_relations::{
     BedtimeFajrCorrelation, DayPrayerCounts, PrayerLog, Relationship, RelationshipInteraction,
@@ -79,6 +79,63 @@ pub struct PrayerRangeQuery {
     pub from: Option<String>,
     /// Inclusive end date `YYYY-MM-DD`; defaults to today (UTC).
     pub to: Option<String>,
+}
+
+/// One prayer's aggregate inside a range summary.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct PrayerSummaryEntryDto {
+    /// fajr | dhuhr | asr | maghrib | isha.
+    pub prayer_name: String,
+    /// Distinct days logged as performed.
+    pub performed: usize,
+    /// Distinct days logged as missed.
+    pub missed: usize,
+    /// Latest state logged for this prayer, when any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub latest_status: Option<String>,
+    /// Most recent day with a log for this prayer, when any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_logged_date: Option<NaiveDate>,
+}
+
+/// `GET /api/v1/spiritual/prayer-logs/summary` response.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct PrayerSummaryResponse {
+    /// First day of the window.
+    pub from: NaiveDate,
+    /// Last day of the window (inclusive).
+    pub to: NaiveDate,
+    /// Raw prayer log rows in the window.
+    pub total_logs: usize,
+    /// Per-day prayer states logged as performed (latest log per day wins).
+    pub performed: usize,
+    /// Per-day prayer states logged as missed (latest log per day wins).
+    pub missed: usize,
+    /// Canonical-order per-prayer breakdown (all five prayers).
+    pub prayers: Vec<PrayerSummaryEntryDto>,
+}
+
+impl From<&PrayerSummary> for PrayerSummaryResponse {
+    fn from(summary: &PrayerSummary) -> Self {
+        Self {
+            from: summary.from,
+            to: summary.to,
+            total_logs: summary.total_logs,
+            performed: summary.performed,
+            missed: summary.missed,
+            prayers: summary
+                .prayers
+                .iter()
+                .map(|entry| PrayerSummaryEntryDto {
+                    prayer_name: entry.prayer_name.as_str().to_owned(),
+                    performed: entry.performed,
+                    missed: entry.missed,
+                    latest_status: entry.latest_status.map(|status| status.as_str().to_owned()),
+                    last_logged_date: entry.last_logged_date,
+                })
+                .collect(),
+        }
+    }
 }
 
 /// Query for `GET /api/v1/spiritual/prayer-analytics`.

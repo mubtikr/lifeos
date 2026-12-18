@@ -81,6 +81,13 @@ pub fn connector_problem(error: &ConnectorServiceError, instance: String) -> Res
         }
         ConnectorServiceError::Auth(auth_error) => auth_problem(auth_error, instance),
         ConnectorServiceError::Net(net_error) => net_problem(net_error, instance),
+        ConnectorServiceError::Unavailable(detail) => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Service Unavailable",
+            detail.clone(),
+            instance,
+            "connector_unavailable",
+        ),
     }
 }
 

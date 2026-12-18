@@ -72,6 +72,18 @@ pub struct ExternalTaskDelta {
     pub updated_at: Option<DateTime<Utc>>,
     /// Platform list the task belongs to, when the payload provides one.
     pub list_id: Option<String>,
+    /// Human-readable platform list name, when provided.
+    pub list_name: Option<String>,
+    /// Deep link to the task on the source platform, when provided.
+    pub url: Option<String>,
+    /// Task description/notes, when provided.
+    pub description: Option<String>,
+    /// Assignee display name, when provided.
+    pub assignee_name: Option<String>,
+    /// Completion instant reported by the platform, when completed.
+    pub completed_at: Option<DateTime<Utc>>,
+    /// Parent task id for subtasks, when provided.
+    pub parent_id: Option<String>,
 }
 
 /// The result of one `pull_deltas` page.

@@ -16,6 +16,6 @@ pub use ports::{
 };
 pub use service::{
     CadenceEntry, FloorBreach, FloorCheckOutcome, NewRelationshipInput, PrayerAnalytics,
-    SpiritualRelationsService, UpdateRelationshipInput, ZakatHawlReport, FLOOR_SCAN_PAGE_SIZE,
-    MAX_ANALYTICS_DAYS, MAX_NAME_CHARS, MAX_NOTE_CHARS,
+    PrayerSummary, PrayerSummaryEntry, SpiritualRelationsService, UpdateRelationshipInput,
+    ZakatHawlReport, FLOOR_SCAN_PAGE_SIZE, MAX_ANALYTICS_DAYS, MAX_NAME_CHARS, MAX_NOTE_CHARS,
 };

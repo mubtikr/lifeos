@@ -8,6 +8,7 @@ pub mod api_json;
 pub mod auth;
 pub mod calendar_supervisor;
 pub mod connectors;
+pub mod dashboard;
 pub mod device;
 pub mod finance;
 pub mod health_habits;
@@ -364,6 +365,7 @@ pub fn router(state: AppState) -> Router {
         .merge(account::routes())
         .merge(connectors::connectors_routes())
         .merge(connectors::calendar::calendar_routes())
+        .merge(dashboard::dashboard_routes())
         .merge(device::routes())
         .merge(finance::finance_routes())
         .merge(health_habits::health_habits_routes())

@@ -6,4 +6,8 @@ pub mod service;
 #[cfg(test)]
 mod tests;
 
-pub use service::{ChatCommand, OrchestratorPorts, OrchestratorService, WeeklyReviewScheduler};
+pub use briefing::{BriefingRecord, DeferredWeeklyReview};
+pub use service::{
+    BriefingView, ChatCommand, OrchestratorPorts, OrchestratorService, WeeklyReviewScheduler,
+    DEFAULT_DEFERRED_RETRY_SECONDS,
+};

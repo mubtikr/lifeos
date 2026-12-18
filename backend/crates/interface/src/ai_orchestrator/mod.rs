@@ -6,5 +6,6 @@ pub mod error;
 pub mod routes;
 
 pub use routes::{
-    ai_routes, coach_chat, latest_weekly_review, morning_briefing, run_weekly_review,
+    ai_routes, coach_chat, latest_weekly_review, morning_briefing, refresh_briefing,
+    run_weekly_review,
 };

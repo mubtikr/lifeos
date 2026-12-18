@@ -267,6 +267,18 @@ impl TransactionRepository for PgTransactionRepository {
         db.commit().await.map_err(FinanceError::store)
     }
 
+    async fn count_pending_triage(&self, user_id: Uuid) -> Result<u64, FinanceError> {
+        let count = sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM transactions \
+             WHERE user_id = $1::uuid AND triage_status = 'pending_review'",
+        )
+        .bind(user_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(FinanceError::store)?;
+        Ok(u64::try_from(count).unwrap_or_default())
+    }
+
     async fn count_similar(
         &self,
         user_id: Uuid,

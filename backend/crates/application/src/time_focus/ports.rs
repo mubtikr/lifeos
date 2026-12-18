@@ -140,6 +140,14 @@ pub trait TimeFocusStore: Send + Sync {
         from: NaiveDate,
         to: NaiveDate,
     ) -> Result<Vec<MemoryAnchorRecord>, TimeFocusError>;
+
+    /// The user's Highlights within `from..=to`, ordered by date.
+    async fn list_highlights(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<HighlightRecord>, TimeFocusError>;
 }
 
 /// Domain-event port for Module 2 time/focus.
@@ -254,6 +262,14 @@ pub trait TelemetryStore: Send + Sync {
         &self,
         user_id: Uuid,
     ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+
+    /// Block-level telemetry stored for `date` in the user's timezone,
+    /// ordered by block start.
+    async fn list_telemetry_blocks(
+        &self,
+        user_id: Uuid,
+        date: NaiveDate,
+    ) -> Result<Vec<TelemetryBlockRecord>, TimeFocusError>;
 }
 
 /// Tenanted persistence port for Laser Mode sessions (TASK-106).
@@ -299,6 +315,15 @@ pub trait LaserStore: Send + Sync {
         session_id: Uuid,
         client_event_id: &str,
     ) -> Result<Option<LaserSessionRecord>, TimeFocusError>;
+
+    /// Sessions whose `started_at` falls inside the user-local day range
+    /// `[from, to]`, newest first.
+    async fn laser_sessions_between(
+        &self,
+        user_id: Uuid,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<LaserSessionRecord>, TimeFocusError>;
 }
 
 /// Fan-out port for `laser.sync` envelopes to paired user devices (TASK-107).

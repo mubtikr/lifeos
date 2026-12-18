@@ -17,10 +17,10 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use lifeos_domain::calendar_supervisor::{
-    clamp_buffer, evaluate_auto_block, local_minute_to_utc, needs_rebalance, tag_lifeos_title,
-    AutoBlockPlan, CognitiveProfile, HourlyFocusCurve, OptimalSlotScorer, ScorableAction,
-    ScoredSlot, ScorerInputs, SleepWindow, COLD_START_MIN_DAYS, DEFAULT_PRAYER_BUFFER_MINUTES,
-    DEFAULT_TOP_SLOTS, SCAN_HORIZON_DAYS,
+    clamp_buffer, evaluate_auto_block, is_protective_rule, local_minute_to_utc, needs_rebalance,
+    tag_lifeos_title, AutoBlockPlan, AutoRule, CognitiveProfile, HourlyFocusCurve,
+    OptimalSlotScorer, ScorableAction, ScoredSlot, ScorerInputs, SleepWindow, COLD_START_MIN_DAYS,
+    DEFAULT_PRAYER_BUFFER_MINUTES, DEFAULT_TOP_SLOTS, PROTECTIVE_RULE_TYPES, SCAN_HORIZON_DAYS,
 };
 use lifeos_domain::connectors::calendar::BusyInterval;
 use lifeos_domain::health_habits::SleepNight;
@@ -69,6 +69,8 @@ pub const DEFAULT_GOAL_IMPACT: Decimal = Decimal::from_parts(5, 0, 0, false, 1);
 pub const MAX_TITLE_CHARS: usize = 120;
 /// Default duration when the caller omits it.
 pub const DEFAULT_DURATION_MINUTES: u16 = 60;
+/// Maximum accepted protective auto-rule buffer (one day).
+pub const MAX_AUTO_RULE_BUFFER_MINUTES: u16 = 1_440;
 /// Fallback Cairo position used until `put_prayer_location` stores one
 /// (Doc 02 §6.2: Egypt → Egyptian General Authority of Survey).
 pub const FALLBACK_LATITUDE: f64 = 30.0444;
@@ -179,10 +181,13 @@ struct SupervisorContext {
 struct PendingDraft {
     source_module: String,
     title: String,
+    source_title: Option<String>,
     profile: CognitiveProfile,
     start: DateTime<Utc>,
     end: DateTime<Utc>,
     rationale: String,
+    candidates: Vec<ScoredSlot>,
+    conflict: Option<serde_json::Value>,
 }
 
 /// Calendar Supervisor use-case service.
@@ -257,10 +262,13 @@ impl CalendarSupervisorService {
                 PendingDraft {
                     source_module: source_module.to_owned(),
                     title,
+                    source_title: Some(raw_title.to_owned()),
                     profile: command.profile,
                     start: top.start,
                     end: top.end,
                     rationale,
+                    candidates: candidates.clone(),
+                    conflict: None,
                 },
             )
             .await?;
@@ -294,6 +302,93 @@ impl CalendarSupervisorService {
             }
         }
         self.ports.proposals.list_by_status(user_id, status).await
+    }
+
+    /// Lists proposals with A16 `status`, `from`, and `to` filters.
+    pub async fn list_filtered(
+        &self,
+        user_id: Uuid,
+        status: Option<&str>,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+    ) -> Result<Vec<StoredProposal>, SupervisorServiceError> {
+        let status = status.map(str::trim).filter(|value| !value.is_empty());
+        if let Some(status) = status {
+            if !PROPOSAL_STATUSES.contains(&status) {
+                return Err(SupervisorServiceError::Validation(format!(
+                    "unknown proposal status '{status}'"
+                )));
+            }
+        }
+        if let (Some(from), Some(to)) = (from, to) {
+            if to <= from {
+                return Err(SupervisorServiceError::Validation(
+                    "to must be after from".to_owned(),
+                ));
+            }
+        }
+        self.ports
+            .proposals
+            .list_filtered(user_id, status, from, to)
+            .await
+    }
+
+    /// Lists the user's opt-in protective auto rules (A17).
+    pub async fn list_auto_rules(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Vec<AutoRule>, SupervisorServiceError> {
+        let rules = self.ports.rules.auto_rules(user_id).await?;
+        Ok(rules
+            .into_iter()
+            .filter(|rule| is_protective_rule(&rule.rule_type))
+            .collect())
+    }
+
+    /// Upserts one opt-in protective auto rule (A17). Only the three
+    /// whitelisted protective categories are accepted.
+    pub async fn upsert_auto_rule(
+        &self,
+        user_id: Uuid,
+        rule_type: &str,
+        enabled: bool,
+        buffer_minutes: Option<u16>,
+    ) -> Result<AutoRule, SupervisorServiceError> {
+        let rule_type = rule_type.trim();
+        if !is_protective_rule(rule_type) {
+            return Err(SupervisorServiceError::Validation(format!(
+                "rule_type must be one of {} (got '{rule_type}')",
+                PROTECTIVE_RULE_TYPES.join(", ")
+            )));
+        }
+        let buffer_minutes = buffer_minutes.unwrap_or(0);
+        if buffer_minutes > MAX_AUTO_RULE_BUFFER_MINUTES {
+            return Err(SupervisorServiceError::Validation(format!(
+                "buffer_minutes must be at most {MAX_AUTO_RULE_BUFFER_MINUTES}"
+            )));
+        }
+        let rule = AutoRule {
+            rule_type: rule_type.to_owned(),
+            enabled,
+            buffer_minutes,
+        };
+        self.ports.rules.upsert_rule(user_id, &rule).await
+    }
+
+    /// Deletes one opt-in protective auto rule (A17).
+    pub async fn delete_auto_rule(
+        &self,
+        user_id: Uuid,
+        rule_type: &str,
+    ) -> Result<bool, SupervisorServiceError> {
+        let rule_type = rule_type.trim();
+        if !is_protective_rule(rule_type) {
+            return Err(SupervisorServiceError::Validation(format!(
+                "rule_type must be one of {} (got '{rule_type}')",
+                PROTECTIVE_RULE_TYPES.join(", ")
+            )));
+        }
+        self.ports.rules.delete_rule(user_id, rule_type).await
     }
 
     /// Approves a proposal: `pending → approved`, then the idempotent
@@ -445,11 +540,14 @@ impl CalendarSupervisorService {
                 user_id,
                 PendingDraft {
                     source_module: proposal.source_module,
+                    source_title: proposal.source_title,
                     title: proposal.title,
                     profile: action.profile,
                     start: top.start,
                     end: top.end,
                     rationale,
+                    candidates: candidates.clone(),
+                    conflict: None,
                 },
             )
             .await?;
@@ -603,11 +701,15 @@ impl CalendarSupervisorService {
                     user_id,
                     PendingDraft {
                         source_module: proposal.source_module,
+                        source_title: proposal.source_title,
                         title: proposal.title,
                         profile: action.profile,
                         start: top.start,
                         end: top.end,
                         rationale,
+                        candidates: candidates.clone(),
+                        conflict: collision
+                            .then(|| serde_json::json!({ "reason": reason.clone() })),
                     },
                 )
                 .await?;
@@ -672,6 +774,9 @@ impl CalendarSupervisorService {
             proposed_end: draft.end,
             rationale: draft.rationale,
             status: PROPOSAL_PENDING.to_owned(),
+            source_title: draft.source_title,
+            candidates: draft.candidates,
+            conflict: draft.conflict,
         };
         let proposal = self.ports.proposals.create(user_id, &record).await?;
         self.ports
@@ -994,6 +1099,10 @@ mod tests {
                 status: record.status.clone(),
                 external_event_id: None,
                 lifeos_event_id: None,
+                source_title: record.source_title.clone(),
+                candidates: record.candidates.clone(),
+                conflict: record.conflict.clone(),
+                created_at: Utc::now(),
             };
             self.proposals.lock().unwrap().push(proposal.clone());
             Ok(proposal)
@@ -1819,6 +1928,10 @@ mod tests {
             status: PROPOSAL_PENDING.to_owned(),
             external_event_id: None,
             lifeos_event_id: None,
+            source_title: None,
+            candidates: Vec::new(),
+            conflict: None,
+            created_at: Utc::now(),
         });
         let error = fixture.service.shift(USER, id).await.unwrap_err();
         assert!(matches!(error, SupervisorServiceError::Validation(_)));
@@ -1940,6 +2053,10 @@ mod tests {
             status: PROPOSAL_APPROVED.to_owned(),
             external_event_id: None,
             lifeos_event_id: None,
+            source_title: None,
+            candidates: Vec::new(),
+            conflict: None,
+            created_at: Utc::now(),
         });
         let outcome = fixture.service.rebalance(USER, None).await.unwrap();
         assert!(outcome.triggered);

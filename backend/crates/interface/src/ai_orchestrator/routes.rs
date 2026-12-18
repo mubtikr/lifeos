@@ -1,17 +1,20 @@
 //! `/api/v1/ai/*` handlers: Future Self coach chat, Morning Briefing and the
 //! off-peak Weekly Life Review (TASK-404; Doc 04 §3, Doc 07 §6.4).
 
-use axum::extract::{OriginalUri, State};
+use std::collections::BTreeMap;
+
+use axum::extract::{OriginalUri, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use chrono::NaiveDate;
 
 use lifeos_application::ai_orchestrator::briefing::WeeklyReviewOutcome;
 use lifeos_application::ai_orchestrator::service::ChatCommand;
 
 use crate::ai_orchestrator::dto::{
-    CoachChatRequest, CoachMessageDto, WeeklyReviewDto, WeeklyReviewRunDto,
+    BriefingDto, CoachChatRequest, CoachMessageDto, WeeklyReviewDto, WeeklyReviewRunDto,
 };
 use crate::ai_orchestrator::error::{ai_problem, ai_unavailable};
 use crate::api_json::ApiJson;
@@ -24,6 +27,7 @@ pub fn ai_routes() -> Router<AppState> {
     Router::new()
         .route("/ai/coach/messages", post(coach_chat))
         .route("/ai/briefing", get(morning_briefing))
+        .route("/ai/briefing/refresh", post(refresh_briefing))
         .route("/ai/weekly-review/run", post(run_weekly_review))
         .route("/ai/weekly-review/latest", get(latest_weekly_review))
 }
@@ -70,15 +74,20 @@ pub async fn coach_chat(
     }
 }
 
-/// `GET /api/v1/ai/briefing`: fast-tier Morning Briefing generator.
+/// `GET /api/v1/ai/briefing`: cached daily Morning Briefing (fast tier).
+/// Pass `?date=YYYY-MM-DD` to target a specific day; defaults to today (UTC).
 #[utoipa::path(
     get,
     tag = "AI",
     operation_id = "ai_morning_briefing",
     path = "/api/v1/ai/briefing",
     security(("bearer" = [])),
+    params(
+        ("date" = Option<String>, Query, description = "Calendar day in YYYY-MM-DD form; defaults to today (UTC)")
+    ),
     responses(
-        (status = 200, body = CoachMessageDto),
+        (status = 200, body = BriefingDto),
+        (status = 400, body = ProblemDetails),
         (status = 401, body = ProblemDetails),
         (status = 429, body = ProblemDetails),
         (status = 502, body = ProblemDetails),
@@ -89,18 +98,95 @@ pub async fn morning_briefing(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
     user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
 ) -> Response {
     let instance = uri.path().to_owned();
+    let date = match parse_briefing_date(&params, &instance) {
+        Ok(date) => date,
+        Err(response) => return response,
+    };
     let Some(service) = state.ai_orchestrator() else {
         return ai_unavailable(instance);
     };
-    match service.morning_briefing(user.user_id, None).await {
-        Ok(message) => (
+    match service
+        .daily_briefing(user.user_id, date, None, chrono::Utc::now())
+        .await
+    {
+        Ok(view) => (
             StatusCode::OK,
-            Json(CoachMessageDto::new(message.text, &message.cards)),
+            Json(BriefingDto::new(&view.record, view.cached)),
         )
             .into_response(),
         Err(error) => ai_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/ai/briefing/refresh`: force-regenerates and overwrites the
+/// cached Morning Briefing for the requested (or current UTC) day.
+#[utoipa::path(
+    post,
+    tag = "AI",
+    operation_id = "ai_refresh_briefing",
+    path = "/api/v1/ai/briefing/refresh",
+    security(("bearer" = [])),
+    params(
+        ("date" = Option<String>, Query, description = "Calendar day in YYYY-MM-DD form; defaults to today (UTC)")
+    ),
+    responses(
+        (status = 200, body = BriefingDto),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 429, body = ProblemDetails),
+        (status = 502, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn refresh_briefing(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Query(params): Query<BTreeMap<String, String>>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let date = match parse_briefing_date(&params, &instance) {
+        Ok(date) => date,
+        Err(response) => return response,
+    };
+    let Some(service) = state.ai_orchestrator() else {
+        return ai_unavailable(instance);
+    };
+    match service
+        .refresh_briefing(user.user_id, date, None, chrono::Utc::now())
+        .await
+    {
+        Ok(view) => (
+            StatusCode::OK,
+            Json(BriefingDto::new(&view.record, view.cached)),
+        )
+            .into_response(),
+        Err(error) => ai_problem(&error, instance),
+    }
+}
+
+/// Parses an optional `date` query parameter (`YYYY-MM-DD`).
+fn parse_briefing_date(
+    params: &BTreeMap<String, String>,
+    instance: &str,
+) -> Result<Option<NaiveDate>, Response> {
+    match params.get("date").map(String::as_str).map(str::trim) {
+        None | Some("") => Ok(None),
+        Some(raw) => NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+            .map(Some)
+            .map_err(|_| {
+                ProblemDetails::new(
+                    StatusCode::BAD_REQUEST,
+                    "Bad Request",
+                    "date must be a valid YYYY-MM-DD date".to_owned(),
+                    instance.to_owned(),
+                    "invalid_date",
+                )
+                .into_response()
+            }),
     }
 }
 
@@ -139,14 +225,22 @@ pub async fn run_weekly_review(
             Json(WeeklyReviewRunDto {
                 status: "completed".to_owned(),
                 review: Some(WeeklyReviewDto::from_record(&record)),
+                reason: None,
+                quota_used_pct: None,
+                retry_after_seconds: None,
+                resets_at: None,
             }),
         )
             .into_response(),
-        Ok(WeeklyReviewOutcome::Deferred) => (
+        Ok(WeeklyReviewOutcome::Deferred(info)) => (
             StatusCode::ACCEPTED,
             Json(WeeklyReviewRunDto {
                 status: "deferred".to_owned(),
                 review: None,
+                reason: Some(info.reason),
+                quota_used_pct: Some(info.quota_used_pct),
+                retry_after_seconds: Some(info.retry_after_seconds),
+                resets_at: info.resets_at.map(|instant| instant.to_rfc3339()),
             }),
         )
             .into_response(),

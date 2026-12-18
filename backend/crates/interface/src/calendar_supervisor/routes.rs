@@ -6,7 +6,7 @@ use std::str::FromStr;
 use axum::extract::{OriginalUri, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{delete, get, post};
 use axum::Json;
 use chrono::NaiveDate;
 use lifeos_application::calendar_supervisor::{ProposeCommand, DEFAULT_DURATION_MINUTES};
@@ -19,9 +19,10 @@ use uuid::Uuid;
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::calendar_supervisor::dto::{
-    ApproveProposalResponse, ProposalCreatedResponse, ProposalDto, ProposalListQuery,
-    ProposalListResponse, ProposeProposalRequest, RebalanceRequest, RebalanceResponse,
-    ShiftProposalResponse,
+    ApproveProposalResponse, AutoRuleDto, AutoRuleListResponse, DeleteAutoRuleResponse,
+    ProposalCreatedResponse, ProposalDto, ProposalListQuery, ProposalListResponse,
+    ProposeProposalRequest, RebalanceRequest, RebalanceResponse, ShiftProposalResponse,
+    UpsertAutoRuleRequest,
 };
 use crate::calendar_supervisor::error::{
     invalid_request, supervisor_problem, supervisor_unavailable,
@@ -50,6 +51,11 @@ pub fn supervisor_routes() -> axum::Router<AppState> {
             post(shift_proposal),
         )
         .route("/calendar/rebalance", post(rebalance_day))
+        .route(
+            "/calendar/auto-rules",
+            get(list_auto_rules).put(upsert_auto_rule),
+        )
+        .route("/calendar/auto-rules/{rule_type}", delete(delete_auto_rule))
 }
 
 /// Publishes a `proposal.new` envelope to the user's WebSocket room
@@ -159,7 +165,29 @@ pub async fn list_proposals(
     let Some(supervisor) = state.calendar_supervisor() else {
         return supervisor_unavailable(instance);
     };
-    match supervisor.list(user.user_id, query.status.as_deref()).await {
+    let from = match query
+        .from
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        Some(raw) => match parse_proposal_bound(raw, false) {
+            Ok(value) => Some(value),
+            Err(detail) => return invalid_request(instance, detail),
+        },
+        None => None,
+    };
+    let to = match query.to.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+        Some(raw) => match parse_proposal_bound(raw, true) {
+            Ok(value) => Some(value),
+            Err(detail) => return invalid_request(instance, detail),
+        },
+        None => None,
+    };
+    match supervisor
+        .list_filtered(user.user_id, query.status.as_deref(), from, to)
+        .await
+    {
         Ok(proposals) => Json(ProposalListResponse {
             proposals: proposals.into_iter().map(ProposalDto::from).collect(),
         })
@@ -330,6 +358,140 @@ pub async fn rebalance_day(
             }
             Json(response).into_response()
         }
+        Err(error) => supervisor_problem(&error, instance),
+    }
+}
+
+fn parse_proposal_bound(
+    raw: &str,
+    end_of_day: bool,
+) -> Result<chrono::DateTime<chrono::Utc>, String> {
+    if let Ok(parsed) = chrono::DateTime::parse_from_rfc3339(raw) {
+        return Ok(parsed.with_timezone(&chrono::Utc));
+    }
+    if let Ok(date) = NaiveDate::parse_from_str(raw, "%Y-%m-%d") {
+        let target = if end_of_day {
+            date.succ_opt()
+                .ok_or_else(|| "date is out of range".to_owned())?
+        } else {
+            date
+        };
+        return target
+            .and_hms_opt(0, 0, 0)
+            .map(|naive| naive.and_utc())
+            .ok_or_else(|| "date is out of range".to_owned());
+    }
+    Err("from/to must be RFC 3339 timestamps or YYYY-MM-DD dates".to_owned())
+}
+
+/// `GET /api/v1/calendar/auto-rules` (A17): list opt-in protective rules.
+#[utoipa::path(
+    get,
+    tag = "Calendar",
+    operation_id = "list_calendar_auto_rules",
+    path = "/api/v1/calendar/auto-rules",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = AutoRuleListResponse),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn list_auto_rules(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(supervisor) = state.calendar_supervisor() else {
+        return supervisor_unavailable(instance);
+    };
+    match supervisor.list_auto_rules(user.user_id).await {
+        Ok(rules) => Json(AutoRuleListResponse {
+            rules: rules.into_iter().map(AutoRuleDto::from).collect(),
+        })
+        .into_response(),
+        Err(error) => supervisor_problem(&error, instance),
+    }
+}
+
+/// `PUT /api/v1/calendar/auto-rules` (A17): upsert one opt-in protective
+/// auto rule. Only whitelisted protective categories are accepted.
+#[utoipa::path(
+    put,
+    tag = "Calendar",
+    operation_id = "upsert_calendar_auto_rule",
+    path = "/api/v1/calendar/auto-rules",
+    security(("bearer" = [])),
+    request_body = UpsertAutoRuleRequest,
+    responses(
+        (status = 200, body = AutoRuleDto),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn upsert_auto_rule(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    ApiJson(body): ApiJson<UpsertAutoRuleRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(supervisor) = state.calendar_supervisor() else {
+        return supervisor_unavailable(instance);
+    };
+    match supervisor
+        .upsert_auto_rule(
+            user.user_id,
+            &body.rule_type,
+            body.enabled,
+            body.buffer_minutes,
+        )
+        .await
+    {
+        Ok(rule) => Json(AutoRuleDto::from(rule)).into_response(),
+        Err(error) => supervisor_problem(&error, instance),
+    }
+}
+
+/// `DELETE /api/v1/calendar/auto-rules/{rule_type}` (A17): remove one opt-in
+/// protective auto rule.
+#[utoipa::path(
+    delete,
+    tag = "Calendar",
+    operation_id = "delete_calendar_auto_rule",
+    path = "/api/v1/calendar/auto-rules/{rule_type}",
+    security(("bearer" = [])),
+    params(("rule_type" = String, Path, description = "Protective rule category")),
+    responses(
+        (status = 200, body = DeleteAutoRuleResponse),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 404, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn delete_auto_rule(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    Path(rule_type): Path<String>,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(supervisor) = state.calendar_supervisor() else {
+        return supervisor_unavailable(instance);
+    };
+    match supervisor.delete_auto_rule(user.user_id, &rule_type).await {
+        Ok(true) => Json(DeleteAutoRuleResponse { deleted: true }).into_response(),
+        Ok(false) => ProblemDetails::new(
+            StatusCode::NOT_FOUND,
+            "Not Found",
+            "calendar auto rule not found",
+            instance,
+            "not_found",
+        )
+        .into_response(),
         Err(error) => supervisor_problem(&error, instance),
     }
 }

@@ -89,6 +89,43 @@ pub fn parse_task(value: &Value) -> Result<ExternalTaskDelta, NetError> {
         .and_then(Value::as_str)
         .ok_or_else(|| NetError::InvalidResponse("ClickUp task name is missing".to_owned()))?;
     let status = status_name(value).map_or(ExternalTaskStatus::Open, status_from_clickup);
+    let list = value.get("list");
+    let list_id = list
+        .and_then(|list| list.get("id"))
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let list_name = list
+        .and_then(|list| list.get("name"))
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let assignee_name = value
+        .get("assignees")
+        .and_then(Value::as_array)
+        .and_then(|assignees| assignees.first())
+        .and_then(|assignee| {
+            assignee
+                .get("username")
+                .and_then(Value::as_str)
+                .or_else(|| assignee.get("email").and_then(Value::as_str))
+        })
+        .map(str::to_owned)
+        .or_else(|| {
+            value
+                .get("assignee")
+                .and_then(|assignee| {
+                    assignee
+                        .get("username")
+                        .and_then(Value::as_str)
+                        .or_else(|| assignee.get("email").and_then(Value::as_str))
+                })
+                .map(str::to_owned)
+        });
+    let parent_id = value.get("parent").and_then(|parent| {
+        parent
+            .as_str()
+            .map(str::to_owned)
+            .or_else(|| parent.get("id").and_then(Value::as_str).map(str::to_owned))
+    });
     Ok(ExternalTaskDelta {
         external_id: external_id.to_owned(),
         title: title.to_owned(),
@@ -96,11 +133,20 @@ pub fn parse_task(value: &Value) -> Result<ExternalTaskDelta, NetError> {
         status,
         priority_hint: priority_from_clickup(value.get("priority")),
         updated_at: value.get("date_updated").and_then(parse_millis),
-        list_id: value
-            .get("list")
-            .and_then(|list| list.get("id"))
+        list_id,
+        list_name,
+        url: value.get("url").and_then(Value::as_str).map(str::to_owned),
+        description: value
+            .get("description")
             .and_then(Value::as_str)
+            .filter(|text| !text.trim().is_empty())
             .map(str::to_owned),
+        assignee_name,
+        completed_at: value
+            .get("date_closed")
+            .and_then(parse_millis)
+            .or_else(|| value.get("date_done").and_then(parse_millis)),
+        parent_id,
     })
 }
 

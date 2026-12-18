@@ -16,7 +16,10 @@ use chrono::{DateTime, Utc};
 use lifeos_application::connectors::ConnectorClock;
 
 pub use apalis_jobs::{spawn_connector_sync_runtime, ConnectorRuntimeHandles, ConnectorSyncJob};
-pub use clickup::{ClickUpAdapterFactory, ClickUpConfig, ClickUpConnector, ClickUpWebhookCodec};
+pub use clickup::{
+    ClickUpAdapterFactory, ClickUpConfig, ClickUpConnector, ClickUpWebhookCodec,
+    HttpClickUpDiscovery, HttpClickUpOAuth,
+};
 pub use config::{ConnectorConfigError, ConnectorSettings};
 pub use cursor_store::ValkeySyncCursorStore;
 pub use event_publisher::TracingConnectorEventPublisher;

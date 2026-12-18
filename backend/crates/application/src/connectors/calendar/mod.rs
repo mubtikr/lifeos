@@ -10,6 +10,7 @@ pub use ports::{
     CalendarRegistrationRepository, OAuthTokenSet,
 };
 pub use service::{
-    AuthorizationUrl, CalendarPorts, CalendarService, CalendarWindow, CleanupSummary,
-    GoogleCalendarStatus, ScheduledEvent, CLEANUP_LOOKBACK_DAYS,
+    AuthorizationUrl, CalendarPorts, CalendarService, CalendarTimeline, CalendarWindow,
+    CleanupSummary, GoogleCalendarStatus, ScheduledEvent, TimelineEntry, TimelineKind,
+    TimelineProviderStatus, CLEANUP_LOOKBACK_DAYS,
 };
