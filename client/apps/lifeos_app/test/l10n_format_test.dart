@@ -118,7 +118,7 @@ void main() {
     final en = LifeOsFormats(const Locale('en'));
     final ar = LifeOsFormats(const Locale('ar', 'EG'));
 
-    expect(ar.duration(const Duration(minutes: 0)), '0 دقيقة');
+    expect(ar.duration(Duration.zero), '0 دقيقة');
     expect(ar.duration(const Duration(minutes: 1)), 'دقيقة واحدة');
     expect(ar.duration(const Duration(minutes: 2)), 'دقيقتان');
     expect(ar.duration(const Duration(minutes: 3)), '3 دقائق');
@@ -143,7 +143,7 @@ void main() {
       '5 ساعات و3 دقائق',
     );
 
-    expect(en.duration(const Duration(minutes: 0)), '0 minutes');
+    expect(en.duration(Duration.zero), '0 minutes');
     expect(en.duration(const Duration(minutes: 1)), '1 minute');
     expect(en.duration(const Duration(minutes: 3)), '3 minutes');
     expect(en.duration(const Duration(hours: 1)), '1 hour');

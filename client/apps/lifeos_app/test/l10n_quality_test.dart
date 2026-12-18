@@ -89,16 +89,16 @@ void main() {
         'broken': 'مرحباً {name',
         'arabicOnly': 'مفتاح إضافي',
       }),
-      'lib/features/demo/l10n/demo_strings.dart': '''
+      'lib/features/demo/l10n/demo_strings.dart': r'''
 String title() => _t('Hello there', 'مرحباً');
 String empty() => _t('Empty state', '   ');
-String mismatch() => _t('Saved \$count', 'حفظنا \$n');
+String mismatch() => _t('Saved $count', 'حفظنا $n');
 String same() => _t('Open settings', 'Open settings');
 String passive() => _t('Saved', 'تم حفظ البيانات');
 ''',
-      'lib/features/demo/presentation/demo_screen.dart': '''
+      'lib/features/demo/presentation/demo_screen.dart': r'''
 Widget buildTitle() => const Text('Hardcoded English title');
-Widget buildCount(int n) => Text('\$n');
+Widget buildCount(int n) => Text('$n');
 ''',
       'lib/features/demo/data/demo_gateway.dart': '''
 String errorBody() => 'Expected a JSON object body';
