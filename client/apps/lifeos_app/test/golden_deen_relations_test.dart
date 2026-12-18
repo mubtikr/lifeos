@@ -2,11 +2,13 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual_relations/application/deen_relations_controller.dart';
 import 'package:lifeos_app/features/spiritual_relations/presentation/deen_relations_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
+import 'sensory/sensory_support.dart';
 import 'spiritual_relations/task401_support.dart';
 
 void main() {
@@ -33,6 +35,9 @@ void main() {
         home: const DeenRelationsScreen(),
         variant: variant,
         overrides: [
+          sensoryGatewayProvider.overrideWithValue(
+            FakeSensoryGateway.empty(),
+          ),
           deenRelationsControllerProvider.overrideWith(
             () => FixedDeenRelationsController(state),
           ),

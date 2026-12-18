@@ -263,9 +263,13 @@ class LifeOsTag extends StatelessWidget {
               Icon(icon, size: 12, color: foreground),
               const SizedBox(width: LifeOSTokens.space3xs),
             ],
-            Text(
-              label,
-              style: theme.textTheme.labelSm?.copyWith(color: foreground),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSm?.copyWith(color: foreground),
+              ),
             ),
           ],
         ),

@@ -351,6 +351,7 @@ const Map<String, int> _featurePairBudget = <String, int>{
   'health_strings.dart': 258,
   'spiritual_relations_strings.dart': 68,
   'mcp_hub_strings.dart': 94,
+  'sensory_strings.dart': 75,
 };
 
 /// Legacy banned-pattern counts tolerated per feature file and rule.
@@ -401,6 +402,7 @@ const Map<String, String> _featureFileOwner = <String, String>{
   'health_strings.dart': 'T-P6-06',
   'spiritual_relations_strings.dart': 'T-P6-07',
   'mcp_hub_strings.dart': 'TASK-504B',
+  'sensory_strings.dart': 'TASK-505B',
 };
 
 /// Legacy Latin tokens tolerated per feature file (owner = file owner).
@@ -466,7 +468,10 @@ final Map<String, Set<String>> _nativePlistAllow = <String, Set<String>>{
     'NSCalendarsFullAccessUsageDescription',
     'NSCalendarsWriteOnlyAccessUsageDescription',
   },
-  'macos/Runner/Info.plist': <String>{'NSAppleEventsUsageDescription'},
+  'macos/Runner/Info.plist': <String>{
+    'NSAppleEventsUsageDescription',
+    'NSMicrophoneUsageDescription',
+  },
   'ios/FocusShieldExtensions/DeviceActivityMonitor/Info.plist': <String>{
     'CFBundleDisplayName',
   },

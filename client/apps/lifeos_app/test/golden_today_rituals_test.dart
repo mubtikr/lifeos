@@ -3,7 +3,6 @@
 // ignore_for_file: cascade_invocations
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
@@ -12,6 +11,7 @@ import 'package:lifeos_app/features/rituals/application/evening_ritual_controlle
 import 'package:lifeos_app/features/rituals/application/morning_ritual_controller.dart';
 import 'package:lifeos_app/features/rituals/presentation/evening_ritual_sheet.dart';
 import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
@@ -25,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
@@ -52,21 +53,21 @@ Future<void> _pump(
   }
 }
 
-Widget _todayScaffold(TodayHomeState state) => ProviderScope(
-  overrides: [
-    todayHomeProvider.overrideWith(() => FakeTodayHome(state)),
-    prayerHorizonProvider.overrideWith(FixedHorizon.new),
-    // Empty regimen stack: Card 4 self-hides so the existing Today scenes
-    // render unchanged (TASK-304B plan D18).
-    regimenStackControllerProvider.overrideWith(
-      () => FixedRegimenStackController(emptyRegimenState()),
-    ),
-    supervisorProposalsProvider.overrideWith(
-      () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
-    ),
-  ],
-  child: Scaffold(body: TodayScreen(now: fixtureNow)),
-);
+List<Object> _todayOverrides(TodayHomeState state) => [
+  sensoryGatewayProvider.overrideWithValue(FakeSensoryGateway.empty()),
+  todayHomeProvider.overrideWith(() => FakeTodayHome(state)),
+  prayerHorizonProvider.overrideWith(FixedHorizon.new),
+  // Empty regimen stack: Card 4 self-hides so the existing Today scenes
+  // render unchanged (TASK-304B plan D18).
+  regimenStackControllerProvider.overrideWith(
+    () => FixedRegimenStackController(emptyRegimenState()),
+  ),
+  supervisorProposalsProvider.overrideWith(
+    () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+  ),
+];
+
+Widget _todayScaffold() => Scaffold(body: TodayScreen(now: fixtureNow));
 
 Widget _sheet(Widget child) => Scaffold(
   body: Align(
@@ -97,7 +98,8 @@ void main() {
         await _pump(
           tester,
           variant,
-          _todayScaffold(state),
+          _todayScaffold(),
+          overrides: _todayOverrides(state),
           settle: name != 'today_loading',
         );
         await expectLater(
@@ -264,6 +266,9 @@ void main() {
         variant,
         const TodayNavShell(),
         overrides: [
+          sensoryGatewayProvider.overrideWithValue(
+            FakeSensoryGateway.empty(),
+          ),
           todayClockProvider.overrideWithValue(DateTime(2026, 12, 18, 9)),
           todayHomeProvider.overrideWith(
             () => FakeTodayHome(samplePopulatedDay()),

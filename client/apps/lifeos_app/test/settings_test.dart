@@ -9,6 +9,7 @@ import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
 import 'package:lifeos_app/features/settings/domain/settings_models.dart';
@@ -22,6 +23,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mcp_hub/mcp_hub_support.dart';
+import 'sensory/sensory_support.dart';
 
 class _StubAuthController extends AuthController {
   static int signOutCalls = 0;
@@ -190,6 +192,9 @@ Widget _harness({
 }) {
   return ProviderScope(
     overrides: [
+      sensoryGatewayProvider.overrideWithValue(
+        FakeSensoryGateway.empty(),
+      ),
       authControllerProvider.overrideWith(_StubAuthController.new),
       lifeOsDatabaseProvider.overrideWith((ref) async => db),
       accountGatewayProvider.overrideWithValue(gateway),
@@ -594,6 +599,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            sensoryGatewayProvider.overrideWithValue(
+              FakeSensoryGateway.empty(),
+            ),
             authControllerProvider.overrideWith(_StubAuthController.new),
             lifeOsDatabaseProvider.overrideWith((ref) async => db),
             accountGatewayProvider.overrideWithValue(_RecordingGateway()),
@@ -659,6 +667,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sensoryGatewayProvider.overrideWithValue(
+            FakeSensoryGateway.empty(),
+          ),
           authControllerProvider.overrideWith(_StubAuthController.new),
           lifeOsDatabaseProvider.overrideWith((ref) async => db),
           accountGatewayProvider.overrideWithValue(_RecordingGateway()),

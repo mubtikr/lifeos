@@ -17,6 +17,7 @@ class RelativesCadenceCard extends StatelessWidget {
     required this.strings,
     required this.onLogInteraction,
     required this.onAddRelative,
+    this.onOpenBrief,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class RelativesCadenceCard extends StatelessWidget {
 
   /// Opens the add-relative sheet.
   final VoidCallback onAddRelative;
+
+  /// Opens the 3-line pre-meeting HUD brief for the tapped row, when provided.
+  final ValueChanged<CadenceEntry>? onOpenBrief;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +62,9 @@ class RelativesCadenceCard extends StatelessWidget {
                   entry: entry,
                   strings: strings,
                   onLogInteraction: () => onLogInteraction(entry),
+                  onOpenBrief: onOpenBrief == null
+                      ? null
+                      : () => onOpenBrief!(entry),
                 ),
               ),
           const SizedBox(height: LifeOSTokens.spaceXs),
@@ -76,11 +83,13 @@ class _CadenceRow extends StatelessWidget {
     required this.entry,
     required this.strings,
     required this.onLogInteraction,
+    this.onOpenBrief,
   });
 
   final CadenceEntry entry;
   final SpiritualRelationsStrings strings;
   final VoidCallback onLogInteraction;
+  final VoidCallback? onOpenBrief;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +159,13 @@ class _CadenceRow extends StatelessWidget {
               label: strings.logInteractionAction,
               onPressed: onLogInteraction,
             ),
+            if (onOpenBrief != null)
+              LifeOsTextButton(
+                key: ValueKey<String>('relative-brief-${contact.id}'),
+                label: strings.briefAction,
+                leadingIcon: Icons.contact_page_outlined,
+                onPressed: onOpenBrief,
+              ),
           ],
         ),
       ),

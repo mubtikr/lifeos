@@ -17,6 +17,7 @@ import 'package:lifeos_app/features/finance/presentation/finance_deep_view_scree
 import 'package:lifeos_app/features/health_habits/presentation/widgets/regimen_slot_section.dart';
 import 'package:lifeos_app/features/rituals/presentation/evening_ritual_sheet.dart';
 import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.dart';
+import 'package:lifeos_app/features/sensory/presentation/widgets/ambient_privacy_kill_switch_pill.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
 import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
@@ -127,6 +128,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _header(context, strings),
+                      const AmbientPrivacyKillSwitchPill(),
                       const SizedBox(height: LifeOSTokens.spaceSm),
                       ..._body(context, ref, strings, async, wide: wide),
                     ],

@@ -6,6 +6,7 @@ import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
@@ -14,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
@@ -28,6 +30,9 @@ Future<void> _pumpPulse(
     goldenApp(
       variant: variant,
       overrides: [
+        sensoryGatewayProvider.overrideWithValue(
+          FakeSensoryGateway.empty(),
+        ),
         if (platform != null)
           platformCapabilitiesProvider.overrideWithValue(
             PlatformCapabilities(platform: platform),

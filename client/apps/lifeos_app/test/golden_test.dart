@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_screen.dart';
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
@@ -37,6 +39,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            sensoryGatewayProvider.overrideWithValue(
+              FakeSensoryGateway.empty(),
+            ),
             todayClockProvider.overrideWithValue(DateTime(2026, 12, 18, 9)),
             authControllerProvider.overrideWith(_SignedInAuthController.new),
             todayHomeProvider.overrideWith(

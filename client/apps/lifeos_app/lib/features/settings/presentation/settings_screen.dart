@@ -13,6 +13,7 @@ import 'package:lifeos_app/features/focus_shield/l10n/focus_shield_strings.dart'
 import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
 import 'package:lifeos_app/features/focus_shield/presentation/drift_banner_screen.dart';
 import 'package:lifeos_app/features/mcp_hub/presentation/widgets/mcp_hub_panel.dart';
+import 'package:lifeos_app/features/sensory/presentation/widgets/sensory_nodes_panel.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/data/export_delivery.dart';
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
@@ -1181,6 +1182,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       const SizedBox(height: LifeOSTokens.spaceSm),
       const McpHubPanel(),
+      const SizedBox(height: LifeOSTokens.spaceSm),
+      const SensoryNodesPanel(),
     ];
   }
 

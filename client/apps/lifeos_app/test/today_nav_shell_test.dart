@@ -6,6 +6,7 @@ import 'package:lifeos_app/features/horizon/application/horizon_controller.dart'
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
@@ -16,6 +17,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_habits/task304b_support.dart';
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
@@ -26,6 +28,9 @@ class _FakeHorizon extends HorizonController {
 
 Widget _wrap({TargetPlatform? platform}) => ProviderScope(
   overrides: [
+    sensoryGatewayProvider.overrideWithValue(
+      FakeSensoryGateway.empty(),
+    ),
     if (platform != null)
       platformCapabilitiesProvider.overrideWithValue(
         PlatformCapabilities(platform: platform),

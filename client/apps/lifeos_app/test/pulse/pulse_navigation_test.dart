@@ -16,6 +16,7 @@ import 'package:lifeos_app/features/knowledge/presentation/knowledge_deep_view_s
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/pulse/presentation/module_route_frame.dart';
 import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual_relations/application/deen_relations_controller.dart';
@@ -34,6 +35,7 @@ import '../finance/finance_test_support.dart';
 import '../health_habits/task303b_support.dart';
 import '../health_habits/task304b_support.dart';
 import '../knowledge/knowledge_support.dart';
+import '../sensory/sensory_support.dart';
 import '../spiritual_relations/task401_support.dart';
 import '../supervisor_support.dart';
 import '../task103b_support.dart';
@@ -57,6 +59,9 @@ Future<GoRouter> _pumpApp(
   SharedPreferences.setMockInitialValues({});
   final container = ProviderContainer(
     overrides: [
+      sensoryGatewayProvider.overrideWithValue(
+        FakeSensoryGateway.empty(),
+      ),
       platformCapabilitiesProvider.overrideWithValue(
         PlatformCapabilities(platform: platform),
       ),

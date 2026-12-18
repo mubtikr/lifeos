@@ -106,6 +106,9 @@ class SpiritualRelationsStrings {
   /// Generic log-interaction action label.
   String get logInteractionAction => _t('Log interaction', 'سجّل تواصلًا');
 
+  /// 3-line pre-meeting brief action label.
+  String get briefAction => _t('Brief', 'الموجز');
+
   /// Prayer log sheet title.
   String logPrayerTitle(PrayerName prayer) => _t(
     'Log ${prayerLabel(prayer)}',

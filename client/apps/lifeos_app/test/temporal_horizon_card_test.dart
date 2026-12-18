@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/fasted_buffer_pill.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -16,6 +17,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_habits/task304b_support.dart';
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
@@ -260,6 +262,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sensoryGatewayProvider.overrideWithValue(
+            FakeSensoryGateway.empty(),
+          ),
           prayerHorizonProvider.overrideWith(
             () => _FakeHorizon(PrayerHorizonPopulated(_snapshot())),
           ),

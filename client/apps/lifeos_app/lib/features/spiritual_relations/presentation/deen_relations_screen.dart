@@ -11,6 +11,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/health_habits/presentation/health_deep_view_screen.dart';
+import 'package:lifeos_app/features/sensory/presentation/widgets/hud_brief_card.dart';
 import 'package:lifeos_app/features/spiritual_relations/application/deen_relations_controller.dart';
 import 'package:lifeos_app/features/spiritual_relations/domain/spiritual_models.dart';
 import 'package:lifeos_app/features/spiritual_relations/l10n/spiritual_relations_strings.dart';
@@ -298,6 +299,8 @@ class _DeenDataView extends ConsumerWidget {
             context,
             onAdd: controller.addRelative,
           ),
+          onOpenBrief: (entry) =>
+              showHudBriefSheet(context, personId: entry.contact.id),
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
         ZakatHawlCard(

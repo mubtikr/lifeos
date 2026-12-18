@@ -17,6 +17,7 @@ import 'package:lifeos_app/features/onboarding/application/onboarding_controller
 import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart';
 import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
 import 'package:lifeos_app/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/presentation/today_nav_shell.dart';
@@ -25,6 +26,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 
 String _accessJwtFor(String sub) {
@@ -124,6 +126,9 @@ Future<GoRouter> _pumpApp(
   SharedPreferences.setMockInitialValues(initialPrefs);
   final container = ProviderContainer(
     overrides: [
+      sensoryGatewayProvider.overrideWithValue(
+        FakeSensoryGateway.empty(),
+      ),
       platformCapabilitiesProvider.overrideWithValue(
         PlatformCapabilities(platform: platform),
       ),

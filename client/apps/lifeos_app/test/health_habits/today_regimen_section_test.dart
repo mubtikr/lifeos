@@ -7,6 +7,7 @@ import 'package:lifeos_app/features/health_habits/data/regimen_repository.dart';
 import 'package:lifeos_app/features/health_habits/domain/regimen_models.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/dose_pill.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/regimen_slot_section.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
@@ -17,6 +18,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../golden_shared.dart';
+import '../sensory/sensory_support.dart';
 import '../supervisor_support.dart';
 import '../task103b_support.dart';
 import 'task303b_support.dart';
@@ -28,6 +30,9 @@ Widget _wrap(
   Locale locale = const Locale('en'),
 }) => ProviderScope(
   overrides: [
+    sensoryGatewayProvider.overrideWithValue(
+      FakeSensoryGateway.empty(),
+    ),
     todayHomeProvider.overrideWith(() => FakeTodayHome(today)),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
     supervisorProposalsProvider.overrideWith(

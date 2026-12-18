@@ -5,10 +5,13 @@ import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'sensory/sensory_support.dart';
 
 class _StubAuthController extends AuthController {
   @override
@@ -38,6 +41,9 @@ class _BrokenAppSettings extends AppSettings {
 Widget _app(LifeOsDatabase db) {
   return ProviderScope(
     overrides: [
+      sensoryGatewayProvider.overrideWithValue(
+        FakeSensoryGateway.empty(),
+      ),
       authControllerProvider.overrideWith(_StubAuthController.new),
       lifeOsDatabaseProvider.overrideWith((ref) async => db),
       localAuthGateProvider.overrideWithValue(_NoBiometrics()),
@@ -148,6 +154,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sensoryGatewayProvider.overrideWithValue(
+            FakeSensoryGateway.empty(),
+          ),
           authControllerProvider.overrideWith(_StubAuthController.new),
           appSettingsProvider.overrideWith(_BrokenAppSettings.new),
           localAuthGateProvider.overrideWithValue(_NoBiometrics()),

@@ -11,6 +11,7 @@ import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/permission_pre_prompt.dart';
 import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
 import 'package:lifeos_app/features/settings/domain/settings_models.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
@@ -20,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 import 'mcp_hub/mcp_hub_support.dart';
+import 'sensory/sensory_support.dart';
 
 class _StubAuthController extends AuthController {
   @override
@@ -182,6 +184,9 @@ void main() {
             home: entry.value,
             variant: variant,
             overrides: [
+              sensoryGatewayProvider.overrideWithValue(
+                FakeSensoryGateway.empty(),
+              ),
               authControllerProvider.overrideWith(_StubAuthController.new),
               lifeOsDatabaseProvider.overrideWith((ref) async => db),
               accountGatewayProvider.overrideWithValue(_FakeGateway()),

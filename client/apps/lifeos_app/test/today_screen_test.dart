@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
@@ -16,6 +17,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_habits/task304b_support.dart';
+import 'sensory/sensory_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 import 'task104_support.dart';
@@ -26,6 +28,9 @@ Widget _wrap(
   SupervisorProposalsState supervisor = const SupervisorProposalsEmpty(),
 }) => ProviderScope(
   overrides: [
+    sensoryGatewayProvider.overrideWithValue(
+      FakeSensoryGateway.empty(),
+    ),
     todayHomeProvider.overrideWith(() => FakeTodayHome(state)),
     prayerHorizonProvider.overrideWith(FixedHorizon.new),
     regimenStackControllerProvider.overrideWith(
@@ -317,6 +322,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sensoryGatewayProvider.overrideWithValue(
+            FakeSensoryGateway.empty(),
+          ),
           todayHomeProvider.overrideWith(
             () => FakeTodayHome(samplePopulatedDay()),
           ),

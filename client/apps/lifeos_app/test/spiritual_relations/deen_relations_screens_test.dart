@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
+import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/spiritual_relations/application/deen_relations_controller.dart';
 import 'package:lifeos_app/features/spiritual_relations/data/spiritual_relations_gateway.dart';
 import 'package:lifeos_app/features/spiritual_relations/data/spiritual_relations_repository.dart';
@@ -16,6 +17,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../golden_shared.dart';
+import '../sensory/sensory_support.dart';
 import 'task401_support.dart';
 
 Future<void> _settle(WidgetTester tester) async {
@@ -40,6 +42,9 @@ Future<void> _pumpFixed(
       home: const DeenRelationsScreen(),
       variant: goldenVariants[arabic ? 2 : 0],
       overrides: [
+        sensoryGatewayProvider.overrideWithValue(
+          FakeSensoryGateway.empty(),
+        ),
         deenRelationsControllerProvider.overrideWith(
           () => FixedDeenRelationsController(state),
         ),
@@ -65,6 +70,9 @@ Future<void> _pumpWithRepository(
       home: const DeenRelationsScreen(),
       variant: goldenVariants[arabic ? 2 : 0],
       overrides: [
+        sensoryGatewayProvider.overrideWithValue(
+          FakeSensoryGateway.empty(),
+        ),
         spiritualRelationsRepositoryProvider.overrideWith(
           (ref) async => repository,
         ),
