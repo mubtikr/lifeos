@@ -34,7 +34,7 @@ class CashflowRunwayBar extends StatelessWidget {
     final maxFlow = _max(income, expense);
     final flowFraction = maxFlow.isPositive ? maxFlow : ExactDecimal.fromInt(1);
     final runwayFraction = (runway.monthsTenths / 120).clamp(0.0, 1.0);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

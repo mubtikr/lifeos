@@ -39,7 +39,7 @@ class IncubatorQueueCard extends StatelessWidget {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
     final muted = LifeOsTheme.secondaryText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

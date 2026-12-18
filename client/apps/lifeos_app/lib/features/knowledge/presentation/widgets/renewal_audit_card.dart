@@ -139,7 +139,7 @@ class _RenewalAuditCardState extends State<RenewalAuditCard> {
     final minutes =
         KnowledgeAmount.tryParse(subscription.last30dUsageMin)?.formatWhole() ??
         '0';
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

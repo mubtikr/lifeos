@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Brightness;
 
-import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 
@@ -13,102 +12,237 @@ void main() {
   final tokensFile = _locate('packages/design-tokens/tokens.json');
   final tokens =
       jsonDecode(tokensFile.readAsStringSync()) as Map<String, dynamic>;
-
-  Color color(String hex) => Color.fromARGB(
-    255,
-    int.parse(hex.substring(1, 3), radix: 16),
-    int.parse(hex.substring(3, 5), radix: 16),
-    int.parse(hex.substring(5, 7), radix: 16),
-  );
+  final dartSource = _locate(
+    'client/packages/lifeos_ui/lib/src/generated/lifeos_tokens.dart',
+  ).readAsStringSync();
+  final swiftSource = _locate(
+    'packages/design-tokens/swift/LifeOSTokens.swift',
+  ).readAsStringSync();
 
   String cap(String key) => key[0].toUpperCase() + key.substring(1);
+  String dbl(num value) => value.toDouble().toString();
 
-  /// Canonical constant name → RGB hex, for every color section.
+  const dualSections = [
+    'surfaces',
+    'text',
+    'focus',
+    'destructive',
+    'statusText',
+    'pillarInk',
+  ];
+  const singleSections = {'pillars': 'pillar', 'status': 'status'};
+
   Map<String, String> expectedColors() {
     final expected = <String, String>{};
-    for (final section in ['surfaces', 'text']) {
+    for (final section in dualSections) {
       for (final e in (tokens[section] as Map<String, dynamic>).entries) {
         final modes = e.value as Map<String, dynamic>;
         expected['$section${cap(e.key)}Dark'] = modes['dark'] as String;
         expected['$section${cap(e.key)}Light'] = modes['light'] as String;
       }
     }
-    const singular = {'pillars': 'pillar', 'status': 'status'};
-    for (final section in ['pillars', 'status']) {
+    for (final section in singleSections.keys) {
       for (final e in (tokens[section] as Map<String, dynamic>).entries) {
-        expected['${singular[section]}${cap(e.key)}'] = e.value as String;
+        expected['${singleSections[section]}${cap(e.key)}'] = e.value as String;
       }
     }
+    final elevation = tokens['elevation'] as Map<String, dynamic>;
+    expected['elevationShadow'] = elevation['shadow'] as String;
     return expected;
   }
 
-  const actualColors = <String, Color>{
-    'surfacesCanvasDark': LifeOSTokens.surfacesCanvasDark,
-    'surfacesCanvasLight': LifeOSTokens.surfacesCanvasLight,
-    'surfacesSurfaceDark': LifeOSTokens.surfacesSurfaceDark,
-    'surfacesSurfaceLight': LifeOSTokens.surfacesSurfaceLight,
-    'surfacesElevatedDark': LifeOSTokens.surfacesElevatedDark,
-    'surfacesElevatedLight': LifeOSTokens.surfacesElevatedLight,
-    'surfacesBorderSubtleDark': LifeOSTokens.surfacesBorderSubtleDark,
-    'surfacesBorderSubtleLight': LifeOSTokens.surfacesBorderSubtleLight,
-    'textPrimaryDark': LifeOSTokens.textPrimaryDark,
-    'textPrimaryLight': LifeOSTokens.textPrimaryLight,
-    'textSecondaryDark': LifeOSTokens.textSecondaryDark,
-    'textSecondaryLight': LifeOSTokens.textSecondaryLight,
-    'textMutedDark': LifeOSTokens.textMutedDark,
-    'textMutedLight': LifeOSTokens.textMutedLight,
-    'textOnAccentDark': LifeOSTokens.textOnAccentDark,
-    'textOnAccentLight': LifeOSTokens.textOnAccentLight,
-    'pillarHighlight': LifeOSTokens.pillarHighlight,
-    'pillarSpiritual': LifeOSTokens.pillarSpiritual,
-    'pillarHealth': LifeOSTokens.pillarHealth,
-    'pillarFinance': LifeOSTokens.pillarFinance,
-    'pillarFamily': LifeOSTokens.pillarFamily,
-    'pillarKnowledge': LifeOSTokens.pillarKnowledge,
-    'statusUrgent': LifeOSTokens.statusUrgent,
-    'statusWarning': LifeOSTokens.statusWarning,
-    'statusPositive': LifeOSTokens.statusPositive,
-  };
-
-  test('Flutter colors match tokens.json value-for-value', () {
-    final expected = expectedColors();
-    expect(actualColors.keys.toSet(), expected.keys.toSet());
-    for (final e in expected.entries) {
-      expect(actualColors[e.key], color(e.value), reason: e.key);
+  /// Expected Dart constant names → right-hand side source text.
+  Map<String, String> expectedDart() {
+    final expected = <String, String>{};
+    for (final e in expectedColors().entries) {
+      final hex = e.value.replaceFirst('#', '').toUpperCase();
+      expected[e.key] = 'Color(0xFF$hex)';
     }
+    for (final entry in {'spacing': 'space', 'radius': 'radius'}.entries) {
+      for (final e in (tokens[entry.key] as Map<String, dynamic>).entries) {
+        expected['${entry.value}${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    for (final e in (tokens['typography'] as Map<String, dynamic>).entries) {
+      expected['typography${cap(e.key)}'] = e.value is num
+          ? dbl(e.value as num)
+          : "'${e.value}'";
+    }
+    final drift = tokens['driftBanner'] as Map<String, dynamic>;
+    expected['driftBannerWidth'] = dbl(drift['width'] as num);
+    expected['driftBannerHeight'] = dbl(drift['height'] as num);
+    expected['driftBannerBorderAlpha'] = dbl(drift['borderAlpha'] as num);
+    final motion = tokens['motion'] as Map<String, dynamic>;
+    const motionNames = {
+      'fastMs': 'motionFast',
+      'standardMs': 'motionStandard',
+      'slowMs': 'motionSlow',
+      'maxMs': 'motionMax',
+      'shimmerMs': 'motionShimmer',
+    };
+    for (final e in motionNames.entries) {
+      expected[e.value] = 'Duration(milliseconds: ${motion[e.key] as int})';
+    }
+    expected['springResponse'] = dbl(motion['springResponse'] as num);
+    expected['springDampingFraction'] = dbl(
+      motion['springDampingFraction'] as num,
+    );
+    for (final e in (tokens['motionCurves'] as Map<String, dynamic>).entries) {
+      final p = (e.value as List<dynamic>).map((v) => dbl(v as num)).join(', ');
+      expected['motionCurve${cap(e.key)}'] = 'Cubic($p)';
+    }
+    for (final e in (tokens['opacity'] as Map<String, dynamic>).entries) {
+      expected['opacity${cap(e.key)}'] = dbl(e.value as num);
+    }
+    final elevation = tokens['elevation'] as Map<String, dynamic>;
+    for (final e in elevation.entries) {
+      if (e.value is num) {
+        expected['elevation${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    for (final entry in {
+      'breakpoints': 'breakpoint',
+      'geometry': 'geometry',
+      'horizon': 'horizon',
+    }.entries) {
+      for (final e in (tokens[entry.key] as Map<String, dynamic>).entries) {
+        expected['${entry.value}${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    for (final e
+        in (tokens['typographyRoles'] as Map<String, dynamic>).entries) {
+      final role = e.value as Map<String, dynamic>;
+      final name = 'type${cap(e.key)}';
+      expected['${name}Size'] = dbl(role['size'] as num);
+      expected['${name}LineHeight'] = dbl(role['lineHeight'] as num);
+      expected['${name}Weight'] = '${role['weight'] as int}';
+      expected['${name}Tracking'] = dbl(role['tracking'] as num);
+    }
+    expected['pillarTintAlpha'] = dbl(
+      (tokens['tints'] as Map<String, dynamic>)['pillarAlpha'] as num,
+    );
+    return expected;
+  }
+
+  /// Expected Swift constant names → right-hand side source text.
+  Map<String, String> expectedSwift() {
+    final expected = <String, String>{};
+    for (final e in expectedColors().entries) {
+      final hex = e.value.replaceFirst('#', '').toUpperCase();
+      expected[e.key] = 'Color(hex: 0x$hex)';
+    }
+    for (final entry in {'spacing': 'space', 'radius': 'radius'}.entries) {
+      for (final e in (tokens[entry.key] as Map<String, dynamic>).entries) {
+        expected['${entry.value}${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    for (final e in (tokens['typography'] as Map<String, dynamic>).entries) {
+      if (e.value is num) {
+        expected['typography${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    final drift = tokens['driftBanner'] as Map<String, dynamic>;
+    expected['driftBannerWidth'] = dbl(drift['width'] as num);
+    expected['driftBannerHeight'] = dbl(drift['height'] as num);
+    expected['driftBannerBorderAlpha'] = dbl(drift['borderAlpha'] as num);
+    final motion = tokens['motion'] as Map<String, dynamic>;
+    for (final key in [
+      'fastMs',
+      'standardMs',
+      'slowMs',
+      'maxMs',
+      'shimmerMs',
+    ]) {
+      expected['motion${cap(key)}'] = dbl(motion[key] as num);
+    }
+    expected['springResponse'] = dbl(motion['springResponse'] as num);
+    expected['springDampingFraction'] = dbl(
+      motion['springDampingFraction'] as num,
+    );
+    for (final e in (tokens['motionCurves'] as Map<String, dynamic>).entries) {
+      final p = (e.value as List<dynamic>).map((v) => dbl(v as num)).toList();
+      final name = 'curve${cap(e.key)}';
+      expected['${name}X1'] = p[0];
+      expected['${name}Y1'] = p[1];
+      expected['${name}X2'] = p[2];
+      expected['${name}Y2'] = p[3];
+    }
+    for (final e in (tokens['opacity'] as Map<String, dynamic>).entries) {
+      expected['opacity${cap(e.key)}'] = dbl(e.value as num);
+    }
+    final elevation = tokens['elevation'] as Map<String, dynamic>;
+    for (final e in elevation.entries) {
+      if (e.value is num) {
+        expected['elevation${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    for (final entry in {
+      'breakpoints': 'breakpoint',
+      'geometry': 'geometry',
+      'horizon': 'horizon',
+    }.entries) {
+      for (final e in (tokens[entry.key] as Map<String, dynamic>).entries) {
+        expected['${entry.value}${cap(e.key)}'] = dbl(e.value as num);
+      }
+    }
+    for (final e
+        in (tokens['typographyRoles'] as Map<String, dynamic>).entries) {
+      final role = e.value as Map<String, dynamic>;
+      final name = 'type${cap(e.key)}';
+      expected['${name}Size'] = dbl(role['size'] as num);
+      expected['${name}LineHeight'] = dbl(role['lineHeight'] as num);
+      expected['${name}Weight'] = '${role['weight'] as int}';
+      expected['${name}Tracking'] = dbl(role['tracking'] as num);
+    }
+    expected['pillarTintAlpha'] = dbl(
+      (tokens['tints'] as Map<String, dynamic>)['pillarAlpha'] as num,
+    );
+    return expected;
+  }
+
+  Map<String, String> dartConstants(String source) {
+    final pattern = RegExp(r'^  static const (?:\w+ )?(\w+) = (.+);$');
+    final result = <String, String>{};
+    for (final line in source.split('\n')) {
+      final m = pattern.firstMatch(line);
+      if (m != null) result[m.group(1)!] = m.group(2)!;
+    }
+    return result;
+  }
+
+  Map<String, String> swiftConstants(String source) {
+    final pattern = RegExp(
+      r'^ {4}static let (\w+)(?:: [\w]+)? = (.+)$',
+    );
+    final result = <String, String>{};
+    for (final line in source.split('\n')) {
+      final m = pattern.firstMatch(line);
+      if (m != null) result[m.group(1)!] = m.group(2)!;
+    }
+    return result;
+  }
+
+  test('Flutter generated tokens match tokens.json value-for-value', () {
+    expect(dartConstants(dartSource), expectedDart());
   });
 
-  test('spacing, radius, motion and tint match tokens.json', () {
+  test('SwiftUI generated tokens match tokens.json value-for-value', () {
+    expect(swiftConstants(swiftSource), expectedSwift());
+  });
+
+  test('spacing, radius and motion runtime constants match tokens.json', () {
     final spacing = tokens['spacing'] as Map<String, dynamic>;
-    expect(
-      [
-        LifeOSTokens.spaceUnit,
-        LifeOSTokens.spaceXs,
-        LifeOSTokens.spaceSm,
-        LifeOSTokens.spaceMd,
-        LifeOSTokens.spaceLg,
-        LifeOSTokens.spaceXl,
-        LifeOSTokens.spaceTouchTarget,
-      ],
-      [
-        spacing['unit'],
-        spacing['xs'],
-        spacing['sm'],
-        spacing['md'],
-        spacing['lg'],
-        spacing['xl'],
-        spacing['touchTarget'],
-      ],
-    );
+    expect(LifeOSTokens.spaceUnit, spacing['unit']);
+    expect(LifeOSTokens.spaceXs, spacing['xs']);
+    expect(LifeOSTokens.spaceSm, spacing['sm']);
+    expect(LifeOSTokens.spaceMd, spacing['md']);
+    expect(LifeOSTokens.spaceLg, spacing['lg']);
+    expect(LifeOSTokens.spaceXl, spacing['xl']);
+    expect(LifeOSTokens.spaceTouchTarget, spacing['touchTarget']);
     final radius = tokens['radius'] as Map<String, dynamic>;
-    expect(
-      [
-        LifeOSTokens.radiusCardIos,
-        LifeOSTokens.radiusCardMacos,
-        LifeOSTokens.radiusSheet,
-      ],
-      [radius['cardIos'], radius['cardMacos'], radius['sheet']],
-    );
+    expect(LifeOSTokens.radiusCardIos, radius['cardIos']);
+    expect(LifeOSTokens.radiusCardMacos, radius['cardMacos']);
+    expect(LifeOSTokens.radiusSheet, radius['sheet']);
     final motion = tokens['motion'] as Map<String, dynamic>;
     expect(
       LifeOSTokens.motionStandard,
@@ -119,7 +253,10 @@ void main() {
       Duration(milliseconds: motion['maxMs'] as int),
     );
     expect(LifeOSTokens.springResponse, motion['springResponse']);
-    expect(LifeOSTokens.springDampingFraction, motion['springDampingFraction']);
+    expect(
+      LifeOSTokens.springDampingFraction,
+      motion['springDampingFraction'],
+    );
     expect(
       LifeOSTokens.pillarTintAlpha,
       (tokens['tints'] as Map<String, dynamic>)['pillarAlpha'],
@@ -154,68 +291,6 @@ void main() {
       );
     },
   );
-
-  test('SwiftUI extension matches tokens.json value-for-value', () {
-    final swift = _locate(
-      'packages/design-tokens/swift/LifeOSTokens.swift',
-    ).readAsStringSync();
-    final colorLine = RegExp(
-      r'static let (\w+) = Color\(hex: (0x[0-9A-F]{6})\)',
-    );
-    final actual = <String, String>{};
-    for (final line in swift.split('\n')) {
-      final m = colorLine.firstMatch(line);
-      if (m != null) actual[m.group(1)!] = '#${m.group(2)!.substring(2)}';
-    }
-    final expected = expectedColors();
-    expect(actual.keys.toSet(), expected.keys.toSet());
-    for (final e in expected.entries) {
-      expect(actual[e.key], e.value.toUpperCase(), reason: e.key);
-    }
-    // Numeric tokens: exact values, not presence.
-    final spacing = tokens['spacing'] as Map<String, dynamic>;
-    for (final e in spacing.entries) {
-      expect(
-        swift,
-        contains(
-          'static let space${cap(e.key)}: CGFloat = '
-          '${(e.value as num).toDouble()}',
-        ),
-      );
-    }
-    final radius = tokens['radius'] as Map<String, dynamic>;
-    for (final e in radius.entries) {
-      expect(
-        swift,
-        contains(
-          'static let radius${cap(e.key)}: CGFloat = '
-          '${(e.value as num).toDouble()}',
-        ),
-      );
-    }
-    final motion = tokens['motion'] as Map<String, dynamic>;
-    for (final e in motion.entries) {
-      final name = e.key == 'standardMs'
-          ? 'motionStandardMs'
-          : e.key == 'maxMs'
-          ? 'motionMaxMs'
-          : e.key;
-      final value = e.key.endsWith('Ms')
-          ? '${e.value}'
-          : '${(e.value as num).toDouble()}';
-      expect(
-        swift,
-        contains('static let $name: Double = $value'),
-      );
-    }
-    expect(
-      swift,
-      contains(
-        'static let pillarTintAlpha: Double = '
-        '${(tokens['tints'] as Map<String, dynamic>)['pillarAlpha']}',
-      ),
-    );
-  });
 }
 
 /// Finds a repo-relative path whether tests run from the package directory

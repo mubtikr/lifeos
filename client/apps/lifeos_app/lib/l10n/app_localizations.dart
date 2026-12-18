@@ -1370,12 +1370,6 @@ abstract class AppLocalizations {
   /// **'Future Self'**
   String get tabFutureSelf;
 
-  /// No description provided for @tabReservedMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This space is reserved — its module ships in a later task.'**
-  String get tabReservedMessage;
-
   /// No description provided for @heroEmptyMessage.
   ///
   /// In en, this message translates to:

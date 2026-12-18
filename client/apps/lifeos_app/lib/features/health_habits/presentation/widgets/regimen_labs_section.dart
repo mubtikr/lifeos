@@ -105,7 +105,7 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
   }
 
   Widget _error(HealthStrings strings) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.regimenErrorTitle,
         message: strings.regimenErrorMessage,
@@ -116,7 +116,7 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
   }
 
   Widget _empty(HealthStrings strings) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.regimenEmptyTitle,
         message: strings.regimenEmptyMessage,

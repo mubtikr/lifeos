@@ -38,7 +38,7 @@ class SubscriptionCard extends StatelessWidget {
         KnowledgeAmount.tryParse(subscription.last30dUsageMin)?.formatWhole() ??
         '0';
     final renewal = subscription.nextRenewalDate;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

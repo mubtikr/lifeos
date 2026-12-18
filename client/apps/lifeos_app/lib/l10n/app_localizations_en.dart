@@ -713,10 +713,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabFutureSelf => 'Future Self';
 
   @override
-  String get tabReservedMessage =>
-      'This space is reserved — its module ships in a later task.';
-
-  @override
   String get heroEmptyMessage =>
       'Your day is open. Choose one thing worth 60–90 minutes.';
 

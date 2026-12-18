@@ -39,7 +39,7 @@ class LaserToggleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

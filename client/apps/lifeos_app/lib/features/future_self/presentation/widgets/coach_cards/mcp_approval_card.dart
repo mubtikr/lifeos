@@ -24,7 +24,7 @@ class McpApprovalCard extends StatelessWidget {
     final muted = LifeOsTheme.mutedText(theme.brightness);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final encoded = const JsonEncoder.withIndent('  ').convert(card.arguments);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

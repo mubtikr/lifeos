@@ -46,7 +46,7 @@ class TriageTransactionCard extends StatelessWidget {
     final tx = entry.transaction;
     final predicted = tx.effectiveBucket;
     final party = tx.displayParty ?? strings.unknownParty;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -198,7 +198,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return [
       // Appearance + Language (AC 6): the same choice rows as the
       // introduction screen, applied and persisted the moment they are tapped.
-      LifeOsCard(
+      LifeOsSurface(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -245,7 +245,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       const SizedBox(height: LifeOSTokens.spaceSm),
-      LifeOsCard(
+      LifeOsSurface(
         child: Material(
           type: MaterialType.transparency,
           child: SwitchListTile.adaptive(
@@ -264,7 +264,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       if (_biometricAvailable) ...[
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsCard(
+        LifeOsSurface(
           child: Material(
             type: MaterialType.transparency,
             child: SwitchListTile.adaptive(
@@ -283,7 +283,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ],
       const SizedBox(height: LifeOSTokens.spaceSm),
-      LifeOsCard(
+      LifeOsSurface(
         child: Material(
           type: MaterialType.transparency,
           child: Column(

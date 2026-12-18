@@ -40,7 +40,7 @@ class _CoachChatViewState extends ConsumerState<CoachChatView> {
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final thread = ref.watch(coachThreadProvider);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -21,7 +21,7 @@ class NorthStarCard extends StatelessWidget {
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final muted = LifeOsTheme.mutedText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

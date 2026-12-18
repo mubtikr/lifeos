@@ -71,7 +71,7 @@ class _IsbnScanScreenState extends State<IsbnScanScreen> {
                     padding: const EdgeInsetsDirectional.all(
                       LifeOSTokens.spaceSm,
                     ),
-                    child: LifeOsCard(
+                    child: LifeOsSurface(
                       child: Text(
                         strings.scanFailed,
                         style: theme.textTheme.bodyMedium,

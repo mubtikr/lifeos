@@ -48,9 +48,9 @@ Widget _wrap(
   ),
 );
 
-/// Every top-level card: the three `LifeOsCard`s plus the hero container.
+/// Every top-level card: the three `LifeOsSurface`s plus the hero container.
 int _topLevelCards(WidgetTester tester) =>
-    find.byType(LifeOsCard).evaluate().length +
+    find.byType(LifeOsSurface).evaluate().length +
     find.byType(HeroHighlightCard).evaluate().length;
 
 void main() {

@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:lifeos_ui/src/generated/lifeos_tokens.dart';
+import 'package:lifeos_ui/src/lifeos_theme.dart';
 import 'package:lifeos_ui/src/numerals.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Exponential momentum ring, 0–100 % (Doc 01 §1-5: a 45-day streak never
+/// Semantic momentum ring, 0–100 % (Doc 01 §1-5: a 45-day streak never
 /// resets for one sick day). The ticking arc sits inside a [RepaintBoundary]
 /// (Doc 01 §8-2) and skips animation when reduce-motion is on (Doc 01 §8-8).
+/// The centre label uses the AA primary text token on light surfaces.
 class MomentumRing extends StatefulWidget {
   /// Creates a ring for [value] (0–100).
   const MomentumRing({
@@ -45,13 +47,13 @@ class _MomentumRingState extends State<MomentumRing>
   )..value = 0;
   late final Animation<double> _animation = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: LifeOSTokens.motionCurveEaseOutCubic,
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    if (LifeOsMotion.reducedOf(context)) {
       _controller.value = 1;
     } else if (!_controller.isAnimating && _controller.value == 0) {
       _controller.forward();
@@ -67,11 +69,16 @@ class _MomentumRingState extends State<MomentumRing>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pillar = widget.pillarColor ?? LifeOSTokens.pillarHighlight;
     final dark = theme.brightness == Brightness.dark;
+    final pillar =
+        widget.pillarColor ??
+        (dark
+            ? LifeOSTokens.pillarHighlight
+            : LifeOSTokens.pillarInkHighlightLight);
     final track = dark
         ? LifeOSTokens.surfacesBorderSubtleDark
         : LifeOSTokens.surfacesBorderSubtleLight;
+    final labelColor = dark ? pillar : LifeOSTokens.textPrimaryLight;
     return RepaintBoundary(
       child: Semantics(
         label: widget.semanticLabel ?? '${widget.value.round()}%',
@@ -91,7 +98,7 @@ class _MomentumRingState extends State<MomentumRing>
                   '${widget.value.round()}%',
                   style: tabularNumerals(
                     theme.textTheme.titleMedium ?? const TextStyle(),
-                  ).copyWith(color: pillar),
+                  ).copyWith(color: labelColor),
                 ),
               ),
             ),

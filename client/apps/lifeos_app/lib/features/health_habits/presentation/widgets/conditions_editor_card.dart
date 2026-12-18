@@ -48,7 +48,7 @@ class ConditionsEditorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

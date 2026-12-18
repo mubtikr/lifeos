@@ -185,7 +185,7 @@ class _PriorityBreakdown extends StatelessWidget {
         LifeOSTokens.statusWarning,
       ),
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,7 +238,7 @@ class _BriefingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = WarRoomStrings.of(context);
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,7 +269,7 @@ class _LinkedNotesCard extends StatelessWidget {
     final strings = WarRoomStrings.of(context);
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,7 +347,7 @@ class _ReviewStudioCard extends StatelessWidget {
     final strings = WarRoomStrings.of(context);
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,7 +445,7 @@ class _SupervisorQueueCard extends ConsumerWidget {
       ),
     };
 
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -26,7 +26,7 @@ class WarRoomMinWidthNotice extends StatelessWidget {
           constraints: const BoxConstraints(
             maxWidth: WarRoomLayout.noticeMaxWidth,
           ),
-          child: LifeOsCard(
+          child: LifeOsSurface(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

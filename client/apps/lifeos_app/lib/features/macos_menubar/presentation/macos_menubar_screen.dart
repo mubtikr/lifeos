@@ -105,7 +105,7 @@ class MacOsMenubarScreen extends ConsumerWidget {
   }
 
   Widget _empty(BuildContext context, MenubarStrings strings, WidgetRef ref) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.emptyTitle,
         message: strings.emptyMessage,
@@ -162,7 +162,7 @@ class MacOsMenubarScreen extends ConsumerWidget {
       children: [
         OfflineBanner(message: strings.offlinePending(offline.pendingSessions)),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsCard(
+        LifeOsSurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -184,7 +184,7 @@ class MacOsMenubarScreen extends ConsumerWidget {
   }
 
   Widget _error(MenubarStrings strings, MenubarController controller) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.errorTitle,
         message: strings.errorMessage,

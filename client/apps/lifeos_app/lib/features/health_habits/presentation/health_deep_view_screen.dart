@@ -153,7 +153,7 @@ class _HealthError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.screenErrorTitle,
         message: strings.screenErrorMessage,
@@ -171,7 +171,7 @@ class _HealthEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.screenEmptyTitle,
         message: strings.screenEmptyMessage,

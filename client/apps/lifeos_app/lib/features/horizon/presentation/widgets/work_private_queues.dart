@@ -62,7 +62,7 @@ class _QueueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

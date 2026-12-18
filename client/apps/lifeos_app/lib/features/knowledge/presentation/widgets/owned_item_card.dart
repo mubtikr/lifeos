@@ -38,7 +38,7 @@ class OwnedItemCard extends StatelessWidget {
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final relevance = _relevancePercent(item.goalRelevanceScore);
     final progress = _wholePercent(item.progressPct);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -267,7 +267,7 @@ class _MacPairingSignInScreenState
               ),
             ),
             const SizedBox(height: LifeOSTokens.spaceMd),
-            LifeOsCard(
+            LifeOsSurface(
               child: Column(
                 children: [
                   RepaintBoundary(

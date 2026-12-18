@@ -41,7 +41,7 @@ class WizardStepCard extends StatelessWidget {
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final steps = strings.wizardSteps(sourceType);
     final hasTemplate = sourceType != 'apple_pay';
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

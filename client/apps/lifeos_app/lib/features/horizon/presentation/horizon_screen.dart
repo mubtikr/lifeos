@@ -94,7 +94,7 @@ class HorizonScreen extends ConsumerWidget {
         LoadingShimmer(height: 96),
       ],
       AsyncData(value: HorizonError()) || AsyncError() => [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: l10n.horizonTabErrorTitle,
             message: l10n.horizonTabErrorMessage,
@@ -105,7 +105,7 @@ class HorizonScreen extends ConsumerWidget {
         ),
       ],
       AsyncData(value: HorizonEmpty()) => [
-        LifeOsCard(
+        LifeOsSurface(
           child: EmptyStateView(
             title: l10n.horizonTabEmptyTitle,
             message: l10n.horizonTabEmptyMessage,

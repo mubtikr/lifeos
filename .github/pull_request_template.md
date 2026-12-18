@@ -8,14 +8,15 @@
 - Summary:
 - Technical decisions / open questions:
 
-## Design review oracle (required for UI PRs)
+## Design review oracle (required for UI PRs — blocking)
+- Existing skills only: `ui-ux-pro-max` routing + Impeccable Operate/native oracle + `ux-writing-arabic` copy oracle (no new skill folder/file; optional `DESIGN.md`/`PRODUCT.md` notes derived from tokens only):
 - Impeccable references applied: `operate.md`, `mode-operate.md`, `critique-rubric.md`, `adapt.native.md`, `ios.md`, `android.md`, `harden.md`, `clarify.md`, `layout.md`, `typeset.md`, `animate.md` (list which)
 - Doc 01 contract checks: tokens only (no hardcoded colors/margins), hierarchy, single gold primary CTA, restrained accents, layout-matched skeletons, 150–250ms state-only motion + Reduce Motion, 44pt iOS / 48dp Android targets, WCAG AA contrast, 1.3× text safety
 - States covered: default / hover / focus / active / disabled / loading / empty / offline / error
 - Mobile vs desktop (window classes): structural adaptation verified (not stretched phone)
-- Route/entry visibility & truthfulness: every shipped surface reachable or explicitly platform-gated with honest guidance; no dead/fake controls
+- Route/entry visibility & truthfulness (blocking): every `GoRoute` and off-router surface mapped in `route_catalog.dart` + `docs/10 — Route & Surface Visibility Matrix.md`, reachable or explicitly platform-gated with honest guidance; visibility test passes; no orphan route, dead control or fake affordance
 
-## Localization / Arabic completeness (required if user-visible copy or locale surface changed)
+## Localization / Arabic completeness (blocking if user-visible copy or locale surface changed)
 - `ux-writing-arabic` review + chapter fix table applied:
 - No untranslated English (Dart / native / server payloads / enums / dates / errors):
 - ICU plurals, locale number/date/currency formatting, bidi isolation, RTL icon direction verified:

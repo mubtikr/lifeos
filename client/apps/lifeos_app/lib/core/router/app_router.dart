@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
+import 'package:lifeos_app/core/router/route_catalog.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/first_run_screen.dart';
 import 'package:lifeos_app/features/auth/presentation/login_screen.dart';
@@ -111,6 +112,12 @@ class AppRouter {
     },
     routes: [
       GoRoute(path: '/', builder: (context, state) => const TodayNavShell()),
+      // T-P7-04: per-tab routes so deep links, back and state survive.
+      for (var i = 0; i < ShellRoutes.tabPaths.length; i++)
+        GoRoute(
+          path: ShellRoutes.tabPaths[i],
+          builder: (context, state) => TodayNavShell(initialIndex: i),
+        ),
       GoRoute(
         path: '/war-room',
         builder: (context, state) =>

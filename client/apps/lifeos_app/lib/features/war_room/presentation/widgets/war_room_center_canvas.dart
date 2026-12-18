@@ -497,7 +497,7 @@ class _MemoryTimeline extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(
               bottom: LifeOSTokens.spaceXs,
             ),
-            child: LifeOsCard(
+            child: LifeOsSurface(
               padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,7 +550,7 @@ class _ClickUpWorkspaces extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(
               bottom: LifeOSTokens.spaceXs,
             ),
-            child: LifeOsCard(
+            child: LifeOsSurface(
               padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -679,7 +679,7 @@ class _HighlightAnchor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

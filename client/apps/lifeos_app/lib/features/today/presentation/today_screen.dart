@@ -138,7 +138,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         LoadingShimmer(height: 96),
       ],
       AsyncData(value: TodayHomeError()) => [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: l10n.errorTitle,
             message: l10n.todayErrorMessage,
@@ -194,7 +194,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           offline: true,
         ),
       AsyncError() => [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: l10n.errorTitle,
             message: l10n.todayErrorMessage,
@@ -262,7 +262,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ],
       const SizedBox(height: LifeOSTokens.spaceSm),
       // Card 4 — compact pills + Next Up.
-      LifeOsCard(
+      LifeOsSurface(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

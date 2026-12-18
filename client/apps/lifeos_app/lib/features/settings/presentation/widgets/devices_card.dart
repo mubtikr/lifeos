@@ -160,7 +160,7 @@ class _DevicesCardState extends ConsumerState<DevicesCard> {
             ),
           ]);
         }
-        return LifeOsCard(
+        return LifeOsSurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

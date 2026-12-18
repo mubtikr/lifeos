@@ -257,7 +257,7 @@ class _MemoryInspectorScreenState extends ConsumerState<MemoryInspectorScreen> {
         ],
         const SizedBox(height: LifeOSTokens.spaceSm),
         if (data.isEmpty)
-          LifeOsCard(
+          LifeOsSurface(
             child: EmptyStateView(
               title: data.hasQuery
                   ? strings.noResultsTitle(data.query)
@@ -337,7 +337,7 @@ class _ErrorView extends StatelessWidget {
         LifeOSTokens.spaceLg,
       ),
       children: [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: strings.errorTitle,
             message: strings.errorMessage,

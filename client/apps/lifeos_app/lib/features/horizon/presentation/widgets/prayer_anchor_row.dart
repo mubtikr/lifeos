@@ -45,7 +45,7 @@ class PrayerAnchorRow extends ConsumerWidget {
         ),
       ),
     };
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

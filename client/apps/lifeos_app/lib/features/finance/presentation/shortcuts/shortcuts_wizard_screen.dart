@@ -104,7 +104,7 @@ class _SourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Material(
         color: Colors.transparent,

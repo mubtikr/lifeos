@@ -701,10 +701,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tabFutureSelf => 'ذاتك المستقبلية';
 
   @override
-  String get tabReservedMessage =>
-      'هذه المساحة محفوظة — تصل وحدتها في مهمة لاحقة.';
-
-  @override
   String get heroEmptyMessage =>
       'يومك مفتوح. اختر شيئًا واحدًا يستحق ٦٠–٩٠ دقيقة.';
 

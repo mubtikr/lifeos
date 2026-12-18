@@ -62,7 +62,7 @@ class SupervisorProposalCard extends ConsumerWidget {
         : card.title;
 
     if (bound == null || populated == null) {
-      return LifeOsCard(
+      return LifeOsSurface(
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +93,7 @@ class SupervisorProposalCard extends ConsumerWidget {
     final rationale = (proposal.rationale?.trim().isNotEmpty ?? false)
         ? proposal.rationale
         : (card.summary.trim().isNotEmpty ? card.summary : null);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

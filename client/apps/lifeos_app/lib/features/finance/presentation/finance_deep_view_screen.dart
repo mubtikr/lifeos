@@ -115,7 +115,7 @@ class _DashboardError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.dashboardErrorTitle,
         message: strings.dashboardErrorMessage,
@@ -133,7 +133,7 @@ class _EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.dashboardEmptyTitle,
         message: strings.dashboardEmptyMessage,
@@ -186,7 +186,7 @@ class _DashboardDataView extends ConsumerWidget {
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),
         if (data.accounts.isEmpty)
-          LifeOsCard(
+          LifeOsSurface(
             child: Text(
               strings.dashboardEmptyMessage,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -227,7 +227,7 @@ class _DashboardDataView extends ConsumerWidget {
           onChanged: controller.setQuery,
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),
-        LifeOsCard(
+        LifeOsSurface(
           child: visible.isEmpty
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

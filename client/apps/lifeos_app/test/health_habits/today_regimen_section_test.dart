@@ -48,7 +48,7 @@ Widget _wrap(
 );
 
 int _topLevelCards(WidgetTester tester) =>
-    find.byType(LifeOsCard).evaluate().length +
+    find.byType(LifeOsSurface).evaluate().length +
     find.byType(HeroHighlightCard).evaluate().length;
 
 void main() {
@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Before Sleep'), findsOneWidget);
     expect(find.byType(DosePill), findsNWidgets(3));
     expect(_topLevelCards(tester), lessThanOrEqualTo(4));
-    // Exactly four top-level cards remain (3 LifeOsCards + the hero).
+    // Exactly four top-level cards remain (3 LifeOsSurfaces + the hero).
     expect(_topLevelCards(tester), 4);
   });
 

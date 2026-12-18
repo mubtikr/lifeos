@@ -239,7 +239,7 @@ class _ModuleCard extends StatelessWidget {
             ],
           );
     final radius = BorderRadius.circular(LifeOsTheme.cardRadius);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Material(
         type: MaterialType.transparency,
@@ -280,7 +280,7 @@ class _WarRoomCard extends StatelessWidget {
         color: LifeOSTokens.pillarHighlight,
       ),
     );
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Material(
         type: MaterialType.transparency,

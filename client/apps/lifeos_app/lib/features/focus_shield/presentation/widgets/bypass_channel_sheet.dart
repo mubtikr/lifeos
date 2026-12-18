@@ -103,7 +103,7 @@ class _BypassOptionCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(LifeOsTheme.cardRadius),
-          child: LifeOsCard(
+          child: LifeOsSurface(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: LifeOSTokens.spaceTouchTarget,

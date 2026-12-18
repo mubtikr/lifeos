@@ -151,3 +151,46 @@ Founder decision, 2026-12-15 (TASK-012). Extends v3.5/v3.6 to native platform-st
 2. **States reached on the bug's platform.** The same PR must embed real captures of the affected screen's states on that platform — for TASK-012, Today Home: Populated (no eternal shimmer) **and** the calm Offline/Error face with 1-tap Retry after a timeout — plus the regression pass on Android (Genymotion) and iOS (Simulator/device) from Guard 2.
 3. **Never committed.** Screenshots are embedded in the PR body only; no image binary is committed to the repository.
 4. **macOS Keychain Sharing requires signing.** The `keychain-access-groups` entitlement is a restricted entitlement: it requires a signed macOS build with a provisioning profile (select an Apple development team in Xcode ▸ Runner ▸ Signing & Capabilities). Ad-hoc/unsigned builds (the local Flutter default and the CI unsigned DMG fallback) have the entitlement stripped at build time and fall back to the legacy login Keychain; signed builds use the Data Protection Keychain (silent reads). Every macOS PR must state which signing mode its evidence was captured under.
+
+## Addendum v3.11 — Impeccable Review Oracle, Localization Gate & Visibility Gate (Binding)
+
+Founder approval: P7 foundation (TASK T-P7-01). Extends Guard 1 and Doc 07 §5; **no new skill folder or file is created** — the existing skills are adopted as oracles.
+
+### 1. Existing skills only (no new skill)
+
+| Skill | Role | Location |
+| --- | --- | --- |
+| `ui-ux-pro-max` | Mandatory implementation routing for every UI surface (unchanged) | `.opencode/skills/ui-ux-pro-max/` |
+| **Impeccable** | Design review/acceptance oracle (Operate mode + native references) | existing founder Ops tooling — referenced, never vendored |
+| `ux-writing-arabic` | Copy and Arabic translation oracle | `.opencode/skills/ux-writing-arabic/` |
+
+No agent may create, edit or vendor a new UI skill folder/file to satisfy this addendum. Optional `DESIGN.md` / `PRODUCT.md` notes, when present, are derived from `packages/design-tokens/tokens.json` and the existing docs — they are documentation, not skills.
+
+### 2. Mandatory design-review evidence (UI PRs)
+
+Every UI PR must cite the Impeccable references applied (`operate.md`, `mode-operate.md`, `critique-rubric.md`, `adapt.native.md`, `ios.md`, `android.md`, `harden.md`, `clarify.md`, `layout.md`, `typeset.md`, `animate.md`) and attach evidence for:
+
+1. **Screen states:** default, hover, focus-visible, pressed, disabled, loading, empty, offline, error as applicable — all five Doc 01 states on dataset screens.
+2. **Hierarchy, typography, accent:** semantic type roles from tokens, max one Dawn Gold primary CTA per viewport, restrained accent use.
+3. **Motion & reduced motion:** 220–320 ms state-only motion, Reduce Motion fallback (static shimmer/instant ring) tested.
+4. **Native conventions:** macOS/Windows window chrome, menu bar, hover/context menus; iOS/Android platform-adaptive controls and 44pt/48dp touch targets.
+5. **Mobile vs desktop structural adaptation:** phone/tablet/desktop window classes verified structurally (not a stretched phone), per Doc 01 §8.
+6. **Accessibility:** WCAG AA contrast (pinned by token contrast tests), semantics labels, keyboard focus order, 1.3× Dynamic Type overflow-free.
+
+### 3. Localization completeness gate (blocking)
+
+- `ux-writing-arabic` review + chapter fix-table application recorded in the PR.
+- Key/placeholder parity across shared ARB, feature-local bilingual strings in `lib/features/**/l10n/` and native resources (`Localizable.strings`, menu resources).
+- Zero untranslated English in Dart/native/server payloads; no value identical to English except the allowlist (`appTitle`, language endonyms, brand names).
+- ICU plural/select for every count key; locale number/date/currency formatting; bidi isolation for mixed Latin/Arabic strings; RTL icon direction tests.
+- 1.3× text-scale overflow/golden evidence in EN and AR RTL.
+
+### 4. Route/surface visibility gate (blocking)
+
+- The automated route/surface visibility test (`client/apps/lifeos_app/test/route_visibility_test.dart`) must pass: every `GoRoute` and every off-router surface (sheets, dialogs, palettes, popovers, banners) maps to a reachable entry or an explicit platform-gated state in `lib/core/router/route_catalog.dart` and the matrix in `docs/10 — Route & Surface Visibility Matrix.md`.
+- No orphan route, no unreachable sheet, no dead/no-op control, no fake affordance. New routes/screens must add a catalog entry, platform gating, back semantics, states and tests in the same PR.
+- Dead legacy widgets/copy are removed in the same PR that replaces them; no duplicate string resources remain.
+
+### 5. Real-data evidence reiterated
+
+Doc 09 v3.5/v3.6 remain in force: real, populated device/simulator screenshots embedded in the PR body only (Android Genymotion, iOS, macOS; Windows when affected), never committed, never replaced by golden renders. Goldens load the bundled real fonts and cover EN, AR RTL, dark/light and 1.3×.

@@ -8,8 +8,12 @@ Widget _wrap(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('LifeOsCard renders its child', (tester) async {
-    await tester.pumpWidget(_wrap(const LifeOsCard(child: Text('card body'))));
+  testWidgets('LifeOsSurface renders its child with token chrome', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const LifeOsSurface(child: Text('card body'))),
+    );
     expect(find.text('card body'), findsOneWidget);
   });
 
@@ -130,7 +134,7 @@ void main() {
 
   testWidgets('spec aliases resolve to the shipped primitives', (tester) async {
     await tester.pumpWidget(_wrap(const LifeCard(child: ObsidianShimmer())));
-    expect(find.byType(LifeOsCard), findsOneWidget);
+    expect(find.byType(LifeOsSurface), findsOneWidget);
     expect(find.byType(LoadingShimmer), findsOneWidget);
     await tester.pumpWidget(
       _wrap(

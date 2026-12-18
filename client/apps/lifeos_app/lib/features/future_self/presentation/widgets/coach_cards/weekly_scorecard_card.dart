@@ -23,7 +23,7 @@ class WeeklyScorecardCard extends StatelessWidget {
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final days = card.memoryStripDays < 0 ? 0 : card.memoryStripDays;
     final shownDays = days > 7 ? 7 : days;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

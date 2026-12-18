@@ -26,7 +26,7 @@ class BlockerToggleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Row(
         children: [

@@ -1,5 +1,7 @@
 #include "flutter_window.h"
 
+#include <flutter_windows.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -51,6 +53,18 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // T-P7-04: enforce the desktop minimum window size (1024 x 700 logical
+  // pixels, scaled for the active monitor DPI).
+  if (message == WM_GETMINMAXINFO) {
+    auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+    HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    const UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
+    const double scale_factor = dpi > 0 ? dpi / 96.0 : 1.0;
+    info->ptMinTrackSize.x = static_cast<LONG>(1024 * scale_factor);
+    info->ptMinTrackSize.y = static_cast<LONG>(700 * scale_factor);
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

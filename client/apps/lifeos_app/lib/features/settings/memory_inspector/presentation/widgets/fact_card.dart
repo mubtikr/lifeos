@@ -52,7 +52,7 @@ class FactCard extends StatelessWidget {
         : LifeOSTokens.surfacesElevatedLight;
     final pillar = fact.pillarKey;
 
-    return LifeOsCard(
+    return LifeOsSurface(
       key: ValueKey<String>('memory-fact-${fact.id}'),
       child: Material(
         type: MaterialType.transparency,

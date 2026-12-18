@@ -46,7 +46,7 @@ class QuickCaptureSection extends StatelessWidget {
         icon: Icons.menu_book_outlined,
       ),
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

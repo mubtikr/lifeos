@@ -77,7 +77,7 @@ class _ThermalDelayViewState extends State<ThermalDelayView>
         const SizedBox(height: LifeOSTokens.spaceXs),
         Text(widget.strings.thermalBody, style: secondary),
         const SizedBox(height: LifeOSTokens.spaceMd),
-        LifeOsCard(
+        LifeOsSurface(
           child: Center(
             child: RepaintBoundary(
               child: AnimatedBuilder(

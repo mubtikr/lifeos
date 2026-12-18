@@ -47,7 +47,7 @@ class _UnknownCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = FutureSelfStrings.of(context);
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Text(
         strings.unknownCard(kind),

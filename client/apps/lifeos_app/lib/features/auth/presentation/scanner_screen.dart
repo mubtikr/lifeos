@@ -256,7 +256,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LifeOsCard(
+              LifeOsSurface(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -336,7 +336,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       case ScannerStage.paired:
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          child: LifeOsCard(
+          child: LifeOsSurface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

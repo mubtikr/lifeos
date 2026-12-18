@@ -188,7 +188,7 @@ class _KnowledgeDeepViewScreenState
 
   Widget _ownedTab(KnowledgeLibraryData data, KnowledgeStrings strings) {
     if (data.items.isEmpty) {
-      return LifeOsCard(
+      return LifeOsSurface(
         child: EmptyStateView(
           title: strings.ownedEmptyTitle,
           message: strings.ownedEmptyMessage,
@@ -220,7 +220,7 @@ class _KnowledgeDeepViewScreenState
     KnowledgeStrings strings,
   ) {
     if (data.subscriptions.isEmpty) {
-      return LifeOsCard(
+      return LifeOsSurface(
         child: EmptyStateView(
           title: strings.subscriptionsEmptyTitle,
           message: strings.subscriptionsEmptyMessage,
@@ -293,7 +293,7 @@ class _KnowledgeDeepViewScreenState
         roi: roi,
         strings: strings,
       ),
-      AcquireSearchError() => LifeOsCard(
+      AcquireSearchError() => LifeOsSurface(
         child: ErrorStateView(
           title: strings.valueErrorTitle,
           message: strings.errorMessage,
@@ -355,7 +355,7 @@ class _KnowledgeError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.errorTitle,
         message: strings.errorMessage,

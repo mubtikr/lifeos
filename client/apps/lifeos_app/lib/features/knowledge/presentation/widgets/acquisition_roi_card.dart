@@ -32,7 +32,7 @@ class AcquisitionRoiCard extends StatelessWidget {
     final tier = roi.resolvedTier;
     final budgetRemaining = roi.budgetRemaining;
     final budgetCurrency = roi.budgetCurrency;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

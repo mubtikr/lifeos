@@ -25,7 +25,7 @@ class DeficitBanner extends StatelessWidget {
         : failure.detail.isNotEmpty
         ? failure.detail
         : l10n.onboardingServerRejected;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

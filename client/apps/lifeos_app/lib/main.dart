@@ -98,6 +98,12 @@ class _LifeOsAppState extends ConsumerState<LifeOsApp> {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) => LifeOsWindowClassScope(
+        windowClass: lifeOsWindowClassForWidth(
+          MediaQuery.sizeOf(context).width,
+        ),
+        child: child ?? const SizedBox.shrink(),
+      ),
       debugShowCheckedModeBanner: false,
     );
   }
