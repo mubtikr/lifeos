@@ -1,10 +1,11 @@
-import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/features/auth/l10n/auth_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Anti-phishing confirmation sheet shown on the phone before it signs a Mac
-/// in (TASK-010 AC2 / Edit 1): names the Mac, names the account, states the
-/// consequence, one primary CTA.
+/// in (TASK-010 AC2 / Edit 1; T-W1-03): names the Mac, names the account,
+/// states the consequence, one primary CTA, plus busy and inline error states
+/// for callers that confirm without dismissing the sheet.
 class PairingConfirmSheet extends StatelessWidget {
   /// Creates the confirm sheet content.
   const PairingConfirmSheet({
@@ -12,6 +13,8 @@ class PairingConfirmSheet extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     this.accountEmail,
+    this.isBusy = false,
+    this.errorText,
     super.key,
   });
 
@@ -27,10 +30,20 @@ class PairingConfirmSheet extends StatelessWidget {
   /// Dismisses without granting anything.
   final VoidCallback onCancel;
 
+  /// Whether a confirm request is in flight; disables both actions and swaps
+  /// the primary label to a busy state.
+  final bool isBusy;
+
+  /// Inline error copy shown above the actions when confirm fails.
+  final String? errorText;
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AuthStrings.of(context);
     final theme = Theme.of(context);
+    final handleColor = theme.brightness == Brightness.dark
+        ? LifeOSTokens.surfacesBorderSubtleDark
+        : LifeOSTokens.surfacesBorderSubtleLight;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
@@ -43,25 +56,28 @@ class PairingConfirmSheet extends StatelessWidget {
                 width: LifeOSTokens.spaceXl,
                 height: LifeOSTokens.spaceXs / 2,
                 decoration: BoxDecoration(
-                  color: LifeOSTokens.surfacesBorderSubtleDark,
+                  color: handleColor,
                   borderRadius: BorderRadius.circular(LifeOSTokens.spaceXs),
                 ),
               ),
             ),
             const SizedBox(height: LifeOSTokens.spaceSm),
-            Text(
-              l10n.confirmPairingTitle,
-              style: theme.textTheme.titleLarge,
+            Semantics(
+              header: true,
+              child: Text(
+                strings.confirmPairingTitle,
+                style: theme.textTheme.titleLarge,
+              ),
             ),
             const SizedBox(height: LifeOSTokens.spaceXs),
             Text(
-              l10n.confirmPairingBody(deviceName),
+              strings.confirmPairingBody(deviceName),
               style: theme.textTheme.bodyLarge,
             ),
             if (accountEmail != null) ...[
               const SizedBox(height: LifeOSTokens.spaceXs),
               Text(
-                l10n.confirmPairingAccount(accountEmail!),
+                strings.confirmPairingAccount(accountEmail!),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: LifeOsTheme.secondaryText(theme.brightness),
                 ),
@@ -69,20 +85,34 @@ class PairingConfirmSheet extends StatelessWidget {
             ],
             const SizedBox(height: LifeOSTokens.spaceXs),
             Text(
-              l10n.confirmPairingWarning,
+              strings.confirmPairingWarning,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: LifeOsTheme.mutedText(theme.brightness),
               ),
             ),
+            if (errorText != null && errorText!.isNotEmpty) ...[
+              const SizedBox(height: LifeOSTokens.spaceSm),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  errorText!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: LifeOSTokens.statusUrgent,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: LifeOSTokens.spaceMd),
             LifeOsButton(
-              label: l10n.confirmPairingConfirm,
-              onPressed: onConfirm,
+              label: isBusy
+                  ? strings.confirmPairingBusy
+                  : strings.confirmPairingConfirm,
+              onPressed: isBusy ? null : onConfirm,
             ),
             const SizedBox(height: LifeOSTokens.spaceXs),
             LifeOsTextButton(
-              label: l10n.confirmPairingCancel,
-              onPressed: onCancel,
+              label: strings.confirmPairingCancel,
+              onPressed: isBusy ? null : onCancel,
             ),
           ],
         ),

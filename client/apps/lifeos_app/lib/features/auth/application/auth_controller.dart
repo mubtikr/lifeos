@@ -71,10 +71,13 @@ final class UnknownFailure extends AuthFailure {
 /// copy instead.
 final class ServerRejected extends AuthFailure {
   /// Creates the failure with the server's own reason (when it was parsed).
-  const ServerRejected(this.detail);
+  const ServerRejected(this.detail, {this.code});
 
   /// The ProblemDetails `detail` string, or null when unavailable.
   final String? detail;
+
+  /// The RFC 7807 `code`, when present, for localized client-side mapping.
+  final String? code;
 }
 
 /// Outcome of a pre-auth pairing request from the Mac (TASK-010).
@@ -142,7 +145,16 @@ AuthFailure mapAuthFailure(Object error, {bool isSignUp = false}) {
         'invalid_credentials' => const WrongCredentials(),
         'email_taken' => const EmailTaken(),
         'rate_limited' => const RateLimited(),
-        'invalid_request' => ServerRejected(problem.detail),
+        'invalid_request' ||
+        'invalid_password' ||
+        'password_too_short' ||
+        'password_too_long' ||
+        'weak_password' ||
+        'invalid_email' ||
+        'validation_error' => ServerRejected(
+          problem.detail,
+          code: problem.code,
+        ),
         _ => const UnknownFailure(),
       };
     }
@@ -172,7 +184,10 @@ AuthFailure mapPairingFailure(Object error) {
     }
     if (status == 429) return const RateLimited();
     if (status == 400 && data is Map && data['detail'] is String) {
-      return ServerRejected(data['detail'] as String);
+      return ServerRejected(
+        data['detail'] as String,
+        code: data['code'] is String ? data['code'] as String : null,
+      );
     }
     if (error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout ||

@@ -1,14 +1,15 @@
-/// Card 2 of Today Home: the Dawn Gold Highlight hero (TASK-103B, D4).
+/// Card 2 of Today Home: the Dawn Gold Highlight hero (TASK-103B, D4;
+/// T-W1-01).
 ///
 /// Doc 01 §5-17.2: gold border, the Highlight title, a progress bar, and a
 /// single primary CTA in the thumb zone. The empty face offers "Plan today"
 /// instead — either way exactly one Dawn Gold button renders (Doc 01 §8-7).
+/// A quiet secondary action opens the full Evening Shutdown flow.
 library;
 
 import 'package:api_client/api.dart';
-import 'package:lifeos_app/features/today/domain/highlight.dart';
+import 'package:lifeos_app/features/today/l10n/today_strings.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/token_surfaces.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ class HeroHighlightCard extends StatelessWidget {
     required this.highlight,
     required this.onPlan,
     required this.onEnterLaserMode,
+    this.onCloseDay,
     this.now,
     super.key,
   });
@@ -32,12 +34,15 @@ class HeroHighlightCard extends StatelessWidget {
   /// Starts Laser Mode (wire-up point for TASK-105).
   final VoidCallback onEnterLaserMode;
 
+  /// Opens the full Evening Shutdown flow directly (quiet secondary action).
+  final VoidCallback? onCloseDay;
+
   /// Fixed clock for goldens and tests; wall clock when null.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = TodayStrings.of(context);
     final theme = Theme.of(context);
     final highlight = this.highlight;
     return Container(
@@ -54,25 +59,25 @@ class HeroHighlightCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.todayHighlight,
+                  strings.todayHighlight,
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: LifeOsTheme.secondaryText(theme.brightness),
                   ),
                 ),
               ),
-              if (highlight != null) _categoryChip(context, l10n, highlight),
+              if (highlight != null) _categoryChip(context, strings, highlight),
             ],
           ),
           const SizedBox(height: LifeOSTokens.spaceXs),
           Text(
-            highlight?.title ?? l10n.heroEmptyMessage,
+            highlight?.title ?? strings.heroEmptyMessage,
             style: highlight == null
                 ? theme.textTheme.titleMedium
                 : theme.textTheme.titleLarge,
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           if (highlight != null)
-            _progress(context, l10n, highlight)
+            _progress(context, strings, highlight)
           else
             const SizedBox.shrink(),
           const SizedBox(height: LifeOSTokens.spaceSm),
@@ -80,11 +85,24 @@ class HeroHighlightCard extends StatelessWidget {
             width: double.infinity,
             child: LifeOsButton(
               label: highlight == null
-                  ? l10n.heroPlanToday
-                  : l10n.enterLaserMode,
+                  ? strings.heroPlanToday
+                  : strings.enterLaserMode,
               onPressed: highlight == null ? onPlan : onEnterLaserMode,
             ),
           ),
+          if (onCloseDay != null) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs / 2),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                button: true,
+                child: LifeOsTextButton(
+                  label: strings.closeDay,
+                  onPressed: onCloseDay,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -92,14 +110,10 @@ class HeroHighlightCard extends StatelessWidget {
 
   Widget _categoryChip(
     BuildContext context,
-    AppLocalizations l10n,
+    TodayStrings strings,
     HighlightDto highlight,
   ) {
-    final label = switch (HighlightCategory.fromWire(highlight.category)) {
-      HighlightCategory.urgency => l10n.ritualCategoryUrgency,
-      HighlightCategory.satisfaction => l10n.ritualCategorySatisfaction,
-      HighlightCategory.joy => l10n.ritualCategoryJoy,
-    };
+    final label = strings.categoryLabel(highlight.category);
     return Container(
       decoration: BoxDecoration(
         color: Color.alphaBlend(
@@ -123,7 +137,7 @@ class HeroHighlightCard extends StatelessWidget {
 
   Widget _progress(
     BuildContext context,
-    AppLocalizations l10n,
+    TodayStrings strings,
     HighlightDto highlight,
   ) {
     // The API sends RFC 3339 with +00:00; the window belongs to the user's
@@ -141,7 +155,7 @@ class HeroHighlightCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.heroProgressLabel,
+                  strings.heroProgressLabel,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: LifeOsTheme.mutedText(
                       Theme.of(context).brightness,
@@ -150,11 +164,16 @@ class HeroHighlightCard extends StatelessWidget {
                 ),
               ),
               if (start != null && end != null)
-                LifeOsTabularText(
-                  '${_clock(start)}–${_clock(end)}',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: LifeOsTheme.secondaryText(
-                      Theme.of(context).brightness,
+                // LTR isolate keeps `start–end` order in RTL Arabic while the
+                // rendered text stays the plain wall-clock string.
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: LifeOsTabularText(
+                    '${_clock(start)}–${_clock(end)}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: LifeOsTheme.secondaryText(
+                        Theme.of(context).brightness,
+                      ),
                     ),
                   ),
                 ),

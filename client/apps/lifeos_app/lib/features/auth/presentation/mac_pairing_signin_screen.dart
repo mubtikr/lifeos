@@ -9,7 +9,7 @@ import 'package:lifeos_app/core/platform/device_identity.dart';
 import 'package:lifeos_app/core/realtime/lifeos_realtime.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/domain/pairing_qr.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/features/auth/l10n/auth_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -72,6 +72,8 @@ class _MacPairingSignInScreenState
   DateTime _expiresAt = DateTime.utc(2000);
   int _remainingSeconds = 0;
   Timer? _ticker;
+  Timer? _offlineRetryTimer;
+  bool _retryingOffline = false;
   late int _generation;
 
   static String _newAttestationSecret() {
@@ -91,17 +93,22 @@ class _MacPairingSignInScreenState
   @override
   void dispose() {
     _ticker?.cancel();
+    _offlineRetryTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _start({bool showLoading = true}) async {
     _ticker?.cancel();
+    _offlineRetryTimer?.cancel();
+    _offlineRetryTimer = null;
     final generation = ++_generation;
-    setState(() {
-      _stage = MacPairingStage.loading;
-      _session = null;
-      _phoneName = null;
-    });
+    if (showLoading) {
+      setState(() {
+        _stage = MacPairingStage.loading;
+        _session = null;
+        _phoneName = null;
+      });
+    }
     final deviceName = await ref.read(deviceIdentityProvider).deviceName();
     if (!mounted || generation != _generation) return;
     final outcome = await ref
@@ -126,9 +133,34 @@ class _MacPairingSignInScreenState
         unawaited(_awaitCompletion(generation, response.sessionId));
       case PairRequestOffline():
         setState(() => _stage = MacPairingStage.offline);
+        _scheduleOfflineRetry(generation);
       case PairRequestFailed():
+        if (!showLoading) {
+          // A silent auto-retry stays on the offline state and keeps polling;
+          // only an explicit user retry surfaces the error state.
+          _scheduleOfflineRetry(generation);
+          return;
+        }
         setState(() => _stage = MacPairingStage.error);
     }
+  }
+
+  void _scheduleOfflineRetry(int generation) {
+    _offlineRetryTimer?.cancel();
+    _offlineRetryTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted ||
+          generation != _generation ||
+          _stage != MacPairingStage.offline ||
+          _retryingOffline) {
+        return;
+      }
+      _retryingOffline = true;
+      unawaited(
+        _start(showLoading: false).whenComplete(() {
+          _retryingOffline = false;
+        }),
+      );
+    });
   }
 
   void _tick() {
@@ -186,7 +218,7 @@ class _MacPairingSignInScreenState
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AuthStrings.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -194,7 +226,7 @@ class _MacPairingSignInScreenState
             padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
-              child: _content(l10n, Theme.of(context)),
+              child: _content(strings, Theme.of(context)),
             ),
           ),
         ),
@@ -202,7 +234,7 @@ class _MacPairingSignInScreenState
     );
   }
 
-  Widget _content(AppLocalizations l10n, ThemeData theme) {
+  Widget _content(AuthStrings strings, ThemeData theme) {
     switch (_stage) {
       case MacPairingStage.loading:
         return const Column(
@@ -221,16 +253,19 @@ class _MacPairingSignInScreenState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            OfflineBanner(message: l10n.macSignInOffline),
+            Semantics(
+              liveRegion: true,
+              child: OfflineBanner(message: strings.macSignInOffline),
+            ),
             const SizedBox(height: LifeOSTokens.spaceSm),
-            LifeOsButton(label: l10n.retry, onPressed: _start),
+            LifeOsButton(label: strings.retry, onPressed: _start),
           ],
         );
       case MacPairingStage.error:
         return ErrorStateView(
-          title: l10n.macSignInErrorTitle,
-          message: l10n.macSignInErrorMessage,
-          retryLabel: l10n.retry,
+          title: strings.macSignInErrorTitle,
+          message: strings.macSignInErrorMessage,
+          retryLabel: strings.retry,
           onRetry: _start,
         );
       case MacPairingStage.connected:
@@ -242,9 +277,13 @@ class _MacPairingSignInScreenState
               size: LifeOSTokens.spaceXl,
             ),
             const SizedBox(height: LifeOSTokens.spaceSm),
-            Text(
-              l10n.macSignInConnected(_phoneName ?? ''),
-              style: theme.textTheme.titleLarge,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                strings.macSignInConnected(_phoneName ?? ''),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge,
+              ),
             ),
           ],
         );
@@ -255,78 +294,127 @@ class _MacPairingSignInScreenState
           return const SizedBox.shrink();
         }
         final expired = _stage == MacPairingStage.expired;
+        const qrSize = LifeOSTokens.spaceXl * 4 + LifeOSTokens.spaceUnit;
+        final secondary = LifeOsTheme.secondaryText(theme.brightness);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.macSignInTitle, style: theme.textTheme.headlineSmall),
+            Text(strings.macSignInTitle, style: theme.textTheme.headlineSmall),
             const SizedBox(height: LifeOSTokens.spaceXs),
             Text(
-              l10n.macSignInSubtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: LifeOsTheme.secondaryText(theme.brightness),
-              ),
+              strings.macSignInSubtitle,
+              style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
             ),
             const SizedBox(height: LifeOSTokens.spaceMd),
             LifeOsCard(
               child: Column(
                 children: [
-                  RepaintBoundary(
-                    child: QrImageView(
-                      data: _qrPayload(session),
-                      size: LifeOSTokens.spaceXl * 4 + LifeOSTokens.spaceUnit,
-                      // A QR must stay scannable: near-black modules on a
-                      // near-white plate in both themes (>= 12:1), from tokens
-                      // only — tinted modules fail contrast on light.
-                      backgroundColor: LifeOSTokens.textPrimaryDark,
-                      eyeStyle: const QrEyeStyle(
-                        eyeShape: QrEyeShape.square,
-                        color: LifeOSTokens.textOnAccentDark,
+                  if (expired)
+                    // An expired code must never stay scannable: the QR is
+                    // replaced by a same-size, clearly labelled placeholder
+                    // until the user taps New code.
+                    Semantics(
+                      image: true,
+                      label: strings.macSignInExpiredPlaceholder,
+                      child: Container(
+                        width: qrSize,
+                        height: qrSize,
+                        decoration: BoxDecoration(
+                          color: theme.brightness == Brightness.dark
+                              ? LifeOSTokens.surfacesElevatedDark
+                              : LifeOSTokens.surfacesElevatedLight,
+                          borderRadius: BorderRadius.circular(
+                            LifeOSTokens.radiusCardIos,
+                          ),
+                          border: Border.all(
+                            color: theme.brightness == Brightness.dark
+                                ? LifeOSTokens.surfacesBorderSubtleDark
+                                : LifeOSTokens.surfacesBorderSubtleLight,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.timer_off_outlined,
+                          size: LifeOSTokens.spaceXl,
+                          color: LifeOSTokens.statusUrgent,
+                        ),
                       ),
-                      dataModuleStyle: const QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.square,
-                        color: LifeOSTokens.textOnAccentDark,
+                    )
+                  else
+                    Semantics(
+                      image: true,
+                      label: strings.macSignInQrLabel,
+                      child: ExcludeSemantics(
+                        child: RepaintBoundary(
+                          child: QrImageView(
+                            data: _qrPayload(session),
+                            size: qrSize,
+                            // A QR must stay scannable: near-black modules on
+                            // a near-white plate in both themes (>= 12:1),
+                            // from tokens only — tinted modules fail contrast
+                            // on light.
+                            backgroundColor: LifeOSTokens.textPrimaryDark,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: LifeOSTokens.textOnAccentDark,
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: LifeOSTokens.textOnAccentDark,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(height: LifeOSTokens.spaceMd),
-                  // Digits are always LTR: in the Arabic RTL layout the two
-                  // 3-digit blocks would otherwise bidi-swap on screen while
-                  // the QR still carries the true order.
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      _formattedCode(session.code),
-                      maxLines: 1,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: LifeOSTokens.spaceXs),
                   if (expired)
                     Text(
-                      l10n.macSignInExpired,
+                      strings.macSignInExpired,
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.brightness == Brightness.dark
                             ? LifeOSTokens.statusUrgent
                             : LifeOSTokens.textPrimaryLight,
                       ),
                     )
-                  else
+                  else ...[
+                    // Digits are always LTR: in the Arabic RTL layout the two
+                    // 3-digit blocks would otherwise bidi-swap on screen while
+                    // the QR still carries the true order.
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        _formattedCode(session.code),
+                        maxLines: 1,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: LifeOSTokens.spaceXs),
                     // The per-second countdown repaints only itself.
                     RepaintBoundary(
                       child: Text(
-                        l10n.pairingExpiresIn(_remainingSeconds),
+                        strings.pairingExpiresIn(_remainingSeconds),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: LifeOsTheme.mutedText(theme.brightness),
                         ),
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(height: LifeOSTokens.spaceMd),
-            LifeOsButton(label: l10n.macSignInNewCode, onPressed: _start),
+            LifeOsButton(
+              label: strings.macSignInNewCode,
+              onPressed: _start,
+            ),
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            Text(
+              strings.macSignInHelp,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(color: secondary),
+            ),
           ],
         );
     }

@@ -1,17 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/auth/l10n/auth_strings.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// First-party Email + Password login and sign-up (Doc 07 §6.1-38,
-/// Argon2id + rotating JWT on the TASK-003 backend).
+/// Argon2id + rotating JWT on the TASK-003 backend; T-W1-03).
 ///
 /// Five states (Doc 01 §8-3): Loading = session-check shimmer;
 /// Empty = fresh form; Populated = filled form; Offline = cached-mode banner;
-/// Error = calm inline failure with retry (never a raw HTTP code).
+/// Error = calm inline failure announced to assistive tech (never a raw HTTP
+/// code, and never raw English server prose in Arabic).
+///
+/// Forms are a centered ~440dp column on tablets/desktop, keep the primary CTA
+/// in place while busy (disabled with a busy label), submit from the keyboard
+/// and autofill correctly, hide "Forgot password?" in sign-up, and offer a
+/// quiet phone-only "Pair a Mac" intent that preserves `/pair` after sign-in.
 class LoginScreen extends ConsumerStatefulWidget {
   /// Creates the login/sign-up screen.
   const LoginScreen({this.isOffline = false, super.key});
@@ -27,22 +34,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   bool _signUp = false;
   bool _submitting = false;
+  bool _pairIntent = false;
+  String? _notice;
   AuthFailure? _failure;
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _submitting = true;
       _failure = null;
+      _notice = null;
     });
     final controller = ref.read(authControllerProvider.notifier);
     final failure = _signUp
@@ -54,33 +70,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _failure = failure;
     });
     if (failure == null && mounted) {
-      context.go('/');
+      final caps = ref.read(platformCapabilitiesProvider);
+      if (_pairIntent && caps.canScanPairingQr) {
+        context.go('/pair');
+      } else {
+        context.go('/');
+      }
     }
   }
 
-  String _failureCopy(AppLocalizations l10n, AuthFailure failure) =>
+  String _failureCopy(AuthStrings strings, AuthFailure failure) =>
       switch (failure) {
-        WrongCredentials() => l10n.authWrongCredentials,
-        EmailTaken() => l10n.authEmailTaken,
-        InvalidCode() => l10n.authInvalidCode,
-        RateLimited() => l10n.authRateLimited,
-        NetworkFailure() => l10n.authNetwork,
-        UnknownFailure() || PairingExpired() => l10n.errorMessage,
-        // The server's own RFC 7807 reason wins (TASK-007 AC 1); a parsed
-        // sign-up rejection never falls back to the sign-in mismatch copy.
-        ServerRejected(:final detail) =>
-          detail != null && detail.isNotEmpty
-              ? detail
-              : _signUp
-              ? l10n.authSignUpInvalid
-              : l10n.authWrongCredentials,
+        WrongCredentials() => strings.authWrongCredentials,
+        EmailTaken() => strings.authEmailTaken,
+        InvalidCode() => strings.authInvalidCode,
+        RateLimited() => strings.authRateLimited,
+        NetworkFailure() => strings.authNetwork,
+        UnknownFailure() || PairingExpired() => strings.authGenericError,
+        // The server's own RFC 7807 reason wins in English (TASK-007 AC 1);
+        // Arabic maps known codes/policies to localized copy and never leaks
+        // raw English prose.
+        ServerRejected(:final detail, :final code) => strings.serverRejected(
+          detail: detail,
+          code: code,
+          signUp: _signUp,
+        ),
       };
+
+  Future<void> _openReset(AuthStrings strings) async {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final changed = await router.push<bool>('/reset');
+    if (!mounted) return;
+    if (changed ?? false) {
+      setState(() => _notice = strings.resetSuccess);
+    }
+  }
+
+  void _selectPairIntent(AuthStrings strings) {
+    setState(() {
+      _pairIntent = true;
+      _signUp = false;
+      _failure = null;
+      _notice = strings.pairIntentHint;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AuthStrings.of(context);
     final theme = Theme.of(context);
     final session = ref.watch(authControllerProvider);
+    final caps = ref.watch(platformCapabilitiesProvider);
     if (session.isLoading) {
       return const Scaffold(
         body: SafeArea(
@@ -106,100 +147,145 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.isOffline) ...[
-                OfflineBanner(message: l10n.offlineBanner),
-                const SizedBox(height: LifeOSTokens.spaceSm),
-              ],
-              Text(
-                _signUp ? l10n.authSignUpTitle : l10n.authTitle,
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              Text(
-                _signUp ? l10n.authSignUpSubtitle : l10n.authSignInSubtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: LifeOsTheme.secondaryText(theme.brightness),
-                ),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceMd),
-              Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  children: [
-                    AuthField(
-                      label: l10n.authEmail,
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                      // Parity with the backend policy
-                      // (`validate_credentials`): trimmed 3-254 chars
-                      // containing '@' (TASK-007 context 3).
-                      validator: (value) {
-                        final email = value?.trim() ?? '';
-                        return email.length < 3 ||
-                                email.length > 254 ||
-                                !email.contains('@')
-                            ? l10n.authEmailInvalid
-                            : null;
-                      },
-                    ),
-                    AuthField(
-                      label: l10n.authPassword,
-                      controller: _password,
-                      obscure: true,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.password],
-                      // Same 8-128 length policy the server enforces
-                      // (Doc 06 §2.4, service.rs validate_credentials).
-                      validator: (value) {
-                        final length = value?.length ?? 0;
-                        return length < 8 || length > 128
-                            ? l10n.authPasswordShort
-                            : null;
-                      },
-                    ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.isOffline) ...[
+                    OfflineBanner(message: strings.authNetwork),
+                    const SizedBox(height: LifeOSTokens.spaceSm),
                   ],
-                ),
+                  Text(
+                    _signUp ? strings.authSignUpTitle : strings.authTitle,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: LifeOSTokens.spaceXs),
+                  Text(
+                    _signUp
+                        ? strings.authSignUpSubtitle
+                        : strings.authSignInSubtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: LifeOsTheme.secondaryText(theme.brightness),
+                    ),
+                  ),
+                  const SizedBox(height: LifeOSTokens.spaceMd),
+                  Form(
+                    key: _formKey,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    child: Column(
+                      children: [
+                        AuthField(
+                          label: strings.authEmail,
+                          controller: _email,
+                          focusNode: _emailFocus,
+                          enabled: !_submitting,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.email],
+                          onFieldSubmitted: (_) =>
+                              _passwordFocus.requestFocus(),
+                          // Parity with the backend policy
+                          // (`validate_credentials`): trimmed 3-254 chars
+                          // containing '@' (TASK-007 context 3).
+                          validator: (value) {
+                            final email = value?.trim() ?? '';
+                            return email.length < 3 ||
+                                    email.length > 254 ||
+                                    !email.contains('@')
+                                ? strings.authEmailInvalid
+                                : null;
+                          },
+                        ),
+                        AuthField(
+                          label: strings.authPassword,
+                          controller: _password,
+                          focusNode: _passwordFocus,
+                          enabled: !_submitting,
+                          obscure: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: _signUp
+                              ? const [AutofillHints.newPassword]
+                              : const [AutofillHints.password],
+                          onFieldSubmitted: (_) => _submit(),
+                          // Same 8-128 length policy the server enforces
+                          // (Doc 06 §2.4, service.rs validate_credentials).
+                          validator: (value) {
+                            final length = value?.length ?? 0;
+                            return length < 8 || length > 128
+                                ? strings.authPasswordShort
+                                : null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_failure != null) ...[
+                    // TASK-009 edit 10: no separate Retry control — the inline
+                    // message sits next to the primary CTA, which stays enabled
+                    // and re-runs the same call (one clear primary action).
+                    Semantics(
+                      liveRegion: true,
+                      child: CalmErrorView(
+                        title: _signUp
+                            ? strings.authSignUpErrorTitle
+                            : strings.authErrorTitle,
+                        message: _failureCopy(strings, _failure!),
+                      ),
+                    ),
+                    const SizedBox(height: LifeOSTokens.spaceSm),
+                  ],
+                  if (_notice != null && _failure == null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _notice!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: LifeOsTheme.secondaryText(theme.brightness),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: LifeOSTokens.spaceSm),
+                  ],
+                  // The CTA stays in place while busy (disabled + busy label)
+                  // so the layout never jumps; exactly one LifeOsButton.
+                  LifeOsButton(
+                    label: _submitting
+                        ? (_signUp ? strings.busySignUp : strings.busySignIn)
+                        : (_signUp ? strings.authSignUp : strings.authLogIn),
+                    onPressed: _submitting ? null : _submit,
+                  ),
+                  const SizedBox(height: LifeOSTokens.spaceXs),
+                  LifeOsTextButton(
+                    label: _signUp
+                        ? strings.authHaveAccount
+                        : strings.authNeedAccount,
+                    onPressed: _submitting
+                        ? null
+                        : () => setState(() {
+                            _signUp = !_signUp;
+                            // A stale failure/notice must never render under
+                            // the other mode's header (TASK-007 AC 4).
+                            _failure = null;
+                            _notice = null;
+                          }),
+                  ),
+                  if (!_signUp)
+                    LifeOsTextButton(
+                      label: strings.authForgotPassword,
+                      onPressed: _submitting ? null : () => _openReset(strings),
+                    ),
+                  if (!_signUp && caps.canScanPairingQr)
+                    LifeOsTextButton(
+                      label: strings.authPairDevice,
+                      onPressed: _submitting
+                          ? null
+                          : () => _selectPairIntent(strings),
+                    ),
+                ],
               ),
-              if (_failure != null) ...[
-                // TASK-009 edit 10: no separate Retry control — the inline
-                // message sits next to the primary CTA, which stays enabled
-                // and re-runs the same call (one clear primary action).
-                CalmErrorView(
-                  title: _signUp
-                      ? l10n.authSignUpErrorTitle
-                      : l10n.authErrorTitle,
-                  message: _failureCopy(l10n, _failure!),
-                ),
-                const SizedBox(height: LifeOSTokens.spaceSm),
-              ],
-              if (_submitting)
-                const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
-              else
-                LifeOsButton(
-                  label: _signUp ? l10n.authSignUp : l10n.authLogIn,
-                  onPressed: _submit,
-                ),
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              LifeOsTextButton(
-                label: _signUp ? l10n.authHaveAccount : l10n.authNeedAccount,
-                onPressed: () => setState(() {
-                  _signUp = !_signUp;
-                  // A stale failure must never render under the other mode's
-                  // header (TASK-007 AC 4).
-                  _failure = null;
-                }),
-              ),
-              LifeOsTextButton(
-                label: l10n.authForgotPassword,
-                onPressed: () => context.push('/reset'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

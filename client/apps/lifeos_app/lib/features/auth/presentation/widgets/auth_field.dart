@@ -2,9 +2,9 @@ import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Token-styled form field shared by the first-run auth screens: visible
-/// label, error under the field, 48dp target and directional padding only
-/// (Doc 01 §8-1, §8-4, §8-12; ui-ux-pro-max forms rules).
+/// Token-styled form field shared by the auth screens: visible label, error
+/// under the field, 48dp target, keyboard/autofill support and directional
+/// padding only (Doc 01 §8-1, §8-4, §8-12; ui-ux-pro-max forms rules; T-W1-03).
 class AuthField extends StatefulWidget {
   /// Creates the field.
   const AuthField({
@@ -15,6 +15,11 @@ class AuthField extends StatefulWidget {
     this.validator,
     this.textInputAction,
     this.autofillHints,
+    this.focusNode,
+    this.onFieldSubmitted,
+    this.enabled = true,
+    this.readOnly = false,
+    this.autofocus = false,
     super.key,
   });
 
@@ -39,6 +44,21 @@ class AuthField extends StatefulWidget {
   /// Platform autofill hints.
   final Iterable<String>? autofillHints;
 
+  /// Optional external focus node for keyboard submission chains.
+  final FocusNode? focusNode;
+
+  /// Called when the keyboard action is pressed.
+  final ValueChanged<String>? onFieldSubmitted;
+
+  /// Whether the field accepts input.
+  final bool enabled;
+
+  /// Whether the value is display-only.
+  final bool readOnly;
+
+  /// Whether the field requests focus on first build.
+  final bool autofocus;
+
   @override
   State<AuthField> createState() => _AuthFieldState();
 }
@@ -55,11 +75,16 @@ class _AuthFieldState extends State<AuthField> {
       ),
       child: TextFormField(
         controller: widget.controller,
+        focusNode: widget.focusNode,
         keyboardType: widget.keyboardType,
         obscureText: _hidden,
         validator: widget.validator,
         textInputAction: widget.textInputAction,
         autofillHints: widget.autofillHints,
+        onFieldSubmitted: widget.onFieldSubmitted,
+        enabled: widget.enabled,
+        readOnly: widget.readOnly,
+        autofocus: widget.autofocus,
         style: theme.textTheme.bodyLarge,
         decoration: InputDecoration(
           labelText: widget.label,

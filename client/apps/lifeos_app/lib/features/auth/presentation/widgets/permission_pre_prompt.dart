@@ -1,4 +1,4 @@
-import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/features/auth/l10n/auth_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -34,14 +34,16 @@ class PermissionPrePrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AuthStrings.of(context);
     final theme = Theme.of(context);
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
-            Icon(icon, color: LifeOSTokens.pillarSpiritual),
+            ExcludeSemantics(
+              child: Icon(icon, color: LifeOSTokens.pillarSpiritual),
+            ),
             const SizedBox(height: LifeOSTokens.spaceXs),
           ],
           Text(title, style: theme.textTheme.titleMedium),
@@ -53,8 +55,11 @@ class PermissionPrePrompt extends StatelessWidget {
             ),
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
-          LifeOsButton(label: l10n.permissionEnable, onPressed: onEnable),
-          LifeOsTextButton(label: l10n.permissionNotNow, onPressed: onNotNow),
+          LifeOsButton(label: strings.permissionEnable, onPressed: onEnable),
+          LifeOsTextButton(
+            label: strings.permissionNotNow,
+            onPressed: onNotNow,
+          ),
         ],
       ),
     );
@@ -68,6 +73,8 @@ class DeniedStateRecoveryBanner extends StatelessWidget {
   const DeniedStateRecoveryBanner({
     required this.title,
     required this.fallbackNote,
+    this.onRetry,
+    this.retryLabel,
     super.key,
   });
 
@@ -77,12 +84,18 @@ class DeniedStateRecoveryBanner extends StatelessWidget {
   /// How the feature still works without the permission.
   final String fallbackNote;
 
+  /// Optional "try again" action after returning from Settings.
+  final VoidCallback? onRetry;
+
+  /// Label for the optional retry action.
+  final String? retryLabel;
+
   /// Deep-links to the OS settings page for this app.
   static Future<bool> openSettings() => openAppSettings();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AuthStrings.of(context);
     final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -112,9 +125,11 @@ class DeniedStateRecoveryBanner extends StatelessWidget {
             ),
             const SizedBox(height: LifeOSTokens.spaceXs),
             LifeOsTextButton(
-              label: l10n.permissionOpenSettings,
+              label: strings.permissionOpenSettings,
               onPressed: openSettings,
             ),
+            if (onRetry != null && retryLabel != null)
+              LifeOsTextButton(label: retryLabel!, onPressed: onRetry),
           ],
         ),
       ),

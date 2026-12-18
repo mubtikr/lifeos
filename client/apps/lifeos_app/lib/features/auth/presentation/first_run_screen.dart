@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
+import 'package:lifeos_app/features/auth/l10n/auth_strings.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
@@ -42,6 +43,7 @@ class FirstRunScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final authStrings = AuthStrings.of(context);
     final theme = Theme.of(context);
     final settings = ref.watch(appSettingsProvider);
     final value = settings.value ?? const AppSettingsState();
@@ -71,10 +73,13 @@ class FirstRunScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: LifeOSTokens.spaceMd),
-                  Text(l10n.introTitle, style: theme.textTheme.headlineMedium),
+                  Text(
+                    authStrings.firstRunTitle,
+                    style: theme.textTheme.headlineMedium,
+                  ),
                   const SizedBox(height: LifeOSTokens.spaceXs),
                   Text(
-                    l10n.introValueProp,
+                    authStrings.firstRunValueProp,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: LifeOsTheme.secondaryText(theme.brightness),
                     ),
@@ -132,14 +137,17 @@ class FirstRunScreen extends ConsumerWidget {
                   ),
                   if (settings.hasError) ...[
                     const SizedBox(height: LifeOSTokens.spaceSm),
-                    CalmErrorView(
-                      title: l10n.errorTitle,
-                      message: l10n.errorMessage,
+                    Semantics(
+                      liveRegion: true,
+                      child: CalmErrorView(
+                        title: authStrings.firstRunErrorTitle,
+                        message: authStrings.firstRunErrorBody,
+                      ),
                     ),
                   ],
                   const SizedBox(height: LifeOSTokens.spaceLg),
                   LifeOsButton(
-                    label: l10n.introGetStarted,
+                    label: authStrings.firstRunGetStarted,
                     onPressed: () => _start(context, ref),
                   ),
                   const SizedBox(height: LifeOSTokens.spaceSm),
