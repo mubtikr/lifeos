@@ -15,20 +15,56 @@ export 'package:lifeos_app/features/today/data/time_focus_gateway.dart'
     show GatewayFailure, GatewayNetwork, GatewayServer, GatewayUnknown;
 
 /// The user's focus context the Drift Interceptor banner renders.
+///
+/// Extended by T-W4-03 / T-API-04 with the drift telemetry summary
+/// (`drift_minutes`, `sanitized_domain`/`domain`, `highlight_scheduled_end`,
+/// `laser_active`, `mode`, `generated_at`). Every new field is decoded
+/// tolerantly so an older backend that only returns the TASK-107 fields keeps
+/// working.
 class DriftContext {
   /// Creates the context.
   const DriftContext({
     required this.highlightIncomplete,
     this.highlightTitle,
     this.antiVisionExcerpt,
+    this.driftMinutes,
+    this.domain,
+    this.highlightScheduledEnd,
+    this.laserActive,
+    this.mode,
+    this.generatedAt,
   });
 
   /// Tolerant decoder (unreadable fields become null, never thrown).
-  factory DriftContext.fromJson(Map<String, Object?> json) => DriftContext(
-    highlightTitle: json['highlight_title'] as String?,
-    highlightIncomplete: json['highlight_incomplete'] == true,
-    antiVisionExcerpt: json['anti_vision_excerpt'] as String?,
-  );
+  factory DriftContext.fromJson(Map<String, Object?> json) {
+    final rawMinutes = json['drift_minutes'];
+    final rawDomain = json['sanitized_domain'] ?? json['domain'];
+    final rawEnd = json['highlight_scheduled_end'] ?? json['scheduled_end'];
+    final rawGenerated = json['generated_at'];
+    final rawMode = json['mode'];
+    final rawLaserActive = json['laser_active'];
+    return DriftContext(
+      highlightTitle: json['highlight_title'] as String?,
+      highlightIncomplete: json['highlight_incomplete'] == true,
+      antiVisionExcerpt: json['anti_vision_excerpt'] as String?,
+      driftMinutes: rawMinutes is num
+          ? rawMinutes.round()
+          : rawMinutes is String
+          ? int.tryParse(rawMinutes)
+          : null,
+      domain: rawDomain is String && rawDomain.trim().isNotEmpty
+          ? rawDomain.trim()
+          : null,
+      highlightScheduledEnd: rawEnd is String
+          ? DateTime.tryParse(rawEnd)
+          : null,
+      laserActive: rawLaserActive is bool ? rawLaserActive : null,
+      mode: rawMode is String && rawMode.isNotEmpty ? rawMode : null,
+      generatedAt: rawGenerated is String
+          ? DateTime.tryParse(rawGenerated)
+          : null,
+    );
+  }
 
   /// Today's Highlight title, when one exists.
   final String? highlightTitle;
@@ -38,6 +74,24 @@ class DriftContext {
 
   /// Sanitized Anti-Vision excerpt (≤280 chars).
   final String? antiVisionExcerpt;
+
+  /// Observed drift minutes today on blocked domains (null when unknown).
+  final int? driftMinutes;
+
+  /// Sanitized drifted domain (never a full URL or path).
+  final String? domain;
+
+  /// When today's Highlight is scheduled to end.
+  final DateTime? highlightScheduledEnd;
+
+  /// Whether a Laser session is currently running.
+  final bool? laserActive;
+
+  /// The active Laser mode (`standard`, `deep`, …) when known.
+  final String? mode;
+
+  /// When the drift context was generated on the server.
+  final DateTime? generatedAt;
 }
 
 /// The TASK-107 Laser sync + settings + drift-context operations.

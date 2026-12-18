@@ -6406,5 +6406,113 @@
   "filmstripCopy21": "Close",
   "@filmstripCopy21": {
     "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "prayerCopy1": "Next · {name} in {time}",
+  "@prayerCopy1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy2": "{name} is now",
+  "@prayerCopy2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy3": "Today's prayer times",
+  "@prayerCopy3": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy4": "Hide prayer times",
+  "@prayerCopy4": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy5": "Next",
+  "@prayerCopy5": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy6": "Upcoming",
+  "@prayerCopy6": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy7": "Passed",
+  "@prayerCopy7": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy8": "{name}, {time}, {status}",
+  "@prayerCopy8": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy9": "Sleep",
+  "@prayerCopy9": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy10": "Search cities",
+  "@prayerCopy10": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy11": "Current",
+  "@prayerCopy11": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy12": "Cancel",
+  "@prayerCopy12": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy13": "No cities match your search.",
+  "@prayerCopy13": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy14": "Couldn't save that city. Try again.",
+  "@prayerCopy14": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy15": "Calculation method",
+  "@prayerCopy15": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy16": "Egyptian General Authority",
+  "@prayerCopy16": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy17": "ISNA — North America",
+  "@prayerCopy17": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy18": "Muslim World League",
+  "@prayerCopy18": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy19": "Umm al-Qura",
+  "@prayerCopy19": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy20": "Your city stays on this device unless you allow prayer pauses in Settings.",
+  "@prayerCopy20": {
+    "description": "Migrated feature copy (PrayerStrings)."
+  },
+  "prayerCopy21": "Couldn't save that method. Try again.",
+  "@prayerCopy21": {
+    "description": "Migrated feature copy (PrayerStrings)."
   }
 }

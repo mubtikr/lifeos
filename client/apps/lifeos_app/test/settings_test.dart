@@ -421,6 +421,7 @@ void main() {
       find.byKey(const ValueKey<String>('settings-delete')),
       findsOneWidget,
     );
+    expect(find.text('Focus Shield'), findsOneWidget);
   });
 
   testWidgets('devices card shows current marker, rename and revoke', (

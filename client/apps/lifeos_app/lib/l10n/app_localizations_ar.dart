@@ -5503,4 +5503,74 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get filmstripCopy21 => 'إغلاق';
+
+  @override
+  String prayerCopy1(String name, String time) {
+    return 'التالية · $name بعد $time';
+  }
+
+  @override
+  String prayerCopy2(String name) {
+    return 'حان وقت $name';
+  }
+
+  @override
+  String get prayerCopy3 => 'مواقيت الصلاة اليوم';
+
+  @override
+  String get prayerCopy4 => 'إخفاء مواقيت الصلاة';
+
+  @override
+  String get prayerCopy5 => 'التالية';
+
+  @override
+  String get prayerCopy6 => 'قادمة';
+
+  @override
+  String get prayerCopy7 => 'فاتت';
+
+  @override
+  String prayerCopy8(String name, String time, String status) {
+    return '$name، $time، $status';
+  }
+
+  @override
+  String get prayerCopy9 => 'النوم';
+
+  @override
+  String get prayerCopy10 => 'ابحث عن مدينة';
+
+  @override
+  String get prayerCopy11 => 'الحالية';
+
+  @override
+  String get prayerCopy12 => 'إلغاء';
+
+  @override
+  String get prayerCopy13 => 'لا توجد مدن تطابق بحثك.';
+
+  @override
+  String get prayerCopy14 => 'تعذّر حفظ المدينة. حاول مجددًا.';
+
+  @override
+  String get prayerCopy15 => 'طريقة الحساب';
+
+  @override
+  String get prayerCopy16 => 'الهيئة المصرية العامة للمساحة';
+
+  @override
+  String get prayerCopy17 => 'الجمعية الإسلامية لأمريكا الشمالية';
+
+  @override
+  String get prayerCopy18 => 'رابطة العالم الإسلامي';
+
+  @override
+  String get prayerCopy19 => 'أم القرى';
+
+  @override
+  String get prayerCopy20 =>
+      'تبقى مدينتك على هذا الجهاز إلا إذا سمحت بإيقاف الصلاة من الإعدادات.';
+
+  @override
+  String get prayerCopy21 => 'تعذّر حفظ طريقة الحساب. حاول مجددًا.';
 }

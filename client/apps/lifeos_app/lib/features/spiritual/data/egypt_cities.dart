@@ -16,6 +16,7 @@ class LifeOsCity {
     required this.latitude,
     required this.longitude,
     this.utcOffsetSeconds = egyptUtcOffsetSeconds,
+    this.observesEgyptDst = true,
   });
 
   /// Stable storage key.
@@ -33,12 +34,61 @@ class LifeOsCity {
   /// Longitude in decimal degrees, positive east.
   final double longitude;
 
-  /// The city's fixed civil offset from UTC (Egypt is UTC+02:00 all year).
+  /// The city's standard (winter) civil offset from UTC.
   final int utcOffsetSeconds;
+
+  /// Whether the city follows Egypt's civil daylight-saving schedule.
+  final bool observesEgyptDst;
+
+  /// The city's civil offset at [instant] (UTC), including Egypt DST when
+  /// active.
+  int utcOffsetAt(DateTime instant) =>
+      observesEgyptDst ? egyptUtcOffsetFor(instant) : utcOffsetSeconds;
 }
 
-/// Egypt's fixed civil time offset (EET): no DST since 2015 in this schedule.
+/// Egypt's standard civil time offset (EET, UTC+02:00).
+///
+/// Egypt reinstated daylight saving time in 2023: clocks move to UTC+03:00
+/// (EEST) at 00:00 on the last Friday of April and return to UTC+02:00 at
+/// 00:00 on the last Friday of October (24:00 on the last Thursday). The
+/// transition instants are the same in Arabic and Coptic civil calendars.
 const int egyptUtcOffsetSeconds = 2 * 60 * 60;
+
+/// Egypt's daylight-saving offset.
+const int egyptDstOffsetSeconds = 60 * 60;
+
+/// Egypt's first DST year after the post-2015 pause.
+const int _egyptDstFirstYear = 2023;
+
+/// True while Egypt daylight saving time is active at [instant].
+bool isEgyptDstActive(DateTime instant) {
+  final utc = instant.toUtc();
+  if (utc.year < _egyptDstFirstYear) return false;
+  final start = _egyptDstTransitionUtc(utc.year, month: 4, offsetHours: 2);
+  final end = _egyptDstTransitionUtc(utc.year, month: 10, offsetHours: 3);
+  return !utc.isBefore(start) && utc.isBefore(end);
+}
+
+/// Egypt's civil UTC offset (seconds) at [instant].
+int egyptUtcOffsetFor(DateTime instant) =>
+    egyptUtcOffsetSeconds +
+    (isEgyptDstActive(instant) ? egyptDstOffsetSeconds : 0);
+
+/// The UTC instant of the last-Friday 00:00 local transition in [month].
+///
+/// [offsetHours] is the offset in force immediately before the transition:
+/// standard time (+02:00) for the April spring-forward and daylight time
+/// (+03:00) for the October fall-back.
+DateTime _egyptDstTransitionUtc(
+  int year, {
+  required int month,
+  required int offsetHours,
+}) {
+  final lastDay = DateTime.utc(year, month + 1, 0);
+  final daysSinceFriday = (lastDay.weekday - DateTime.friday + 7) % 7;
+  final localMidnight = lastDay.subtract(Duration(days: daysSinceFriday));
+  return localMidnight.subtract(Duration(hours: offsetHours));
+}
 
 /// Egypt's major cities, Cairo first (the Egyptian General Authority default).
 const lifeOsCities = <LifeOsCity>[

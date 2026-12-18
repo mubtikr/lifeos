@@ -10,6 +10,8 @@ import 'dart:async';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
 import 'package:lifeos_app/features/spiritual/data/prayer_location_store.dart';
+import 'package:lifeos_app/features/spiritual/data/prayer_preferences.dart';
+import 'package:lifeos_app/features/spiritual/domain/prayer_method.dart';
 import 'package:lifeos_app/features/spiritual/domain/prayer_times.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -62,11 +64,14 @@ enum PrayerHorizonFailure {
 @Riverpod(keepAlive: true)
 class PrayerHorizon extends _$PrayerHorizon {
   Timer? _midnightRollover;
+  PrayerMethod _method = PrayerMethod.egyptian;
 
   @override
   Future<PrayerHorizonState> build() async {
     ref.onDispose(() => _midnightRollover?.cancel());
     final city = await ref.watch(selectedPrayerCityProvider.future);
+    final prefs = await ref.watch(prayerPreferencesProvider.future);
+    _method = prefs.method;
     final state = computeFor(city);
     _scheduleMidnightRollover();
     return state;
@@ -84,12 +89,20 @@ class PrayerHorizon extends _$PrayerHorizon {
   }
 
   /// Computes the state for [city] at [now] (defaults to the wall clock).
-  PrayerHorizonState computeFor(LifeOsCity? city, {DateTime? now}) {
+  PrayerHorizonState computeFor(
+    LifeOsCity? city, {
+    DateTime? now,
+    PrayerMethod? method,
+  }) {
     if (city == null) return const PrayerHorizonEmpty();
     try {
       final snapshot = ref
           .read(prayerTimesSourceProvider)
-          .build(city: city, now: now ?? DateTime.now());
+          .build(
+            city: city,
+            now: now ?? DateTime.now(),
+            method: method ?? _method,
+          );
       return PrayerHorizonPopulated(snapshot);
     } on PrayerException catch (error) {
       final failure = switch (error.kind) {
@@ -100,6 +113,17 @@ class PrayerHorizon extends _$PrayerHorizon {
     } on Object {
       return const PrayerHorizonFailureState(PrayerHorizonFailure.unknown);
     }
+  }
+
+  /// Persists the chosen calculation [method] and recomputes immediately.
+  Future<void> selectMethod(PrayerMethod method) async {
+    _method = method;
+    try {
+      await ref.read(prayerPreferencesProvider.notifier).setMethod(method);
+    } on Object {
+      // The recomputation below still uses the selected method in memory.
+    }
+    await refresh();
   }
 
   /// Persists the chosen [city] and recomputes immediately.

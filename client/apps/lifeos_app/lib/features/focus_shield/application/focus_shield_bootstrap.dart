@@ -14,6 +14,7 @@ import 'package:lifeos_app/features/focus_shield/data/native_focus_shield_host.d
 import 'package:lifeos_app/features/focus_shield/domain/laser_sync_event.dart';
 import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
+import 'package:lifeos_app/features/spiritual/data/prayer_preferences.dart';
 import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
 
 /// Drains the pending bypass requests recorded by the ShieldAction extension
@@ -116,31 +117,66 @@ final focusShieldBootstrapProvider = Provider<void>((ref) {
   // server Adhan job is authoritative while the app is backgrounded) ---
   Timer? prayerTimer;
   String? syncedPrayerCity;
+  int? syncedPrayerOffset;
+  var syncingAutoPause = false;
   void schedulePrayerAutoPause() {
     prayerTimer?.cancel();
+    final prefs =
+        ref.read(prayerPreferencesProvider).value ?? const PrayerPreferences();
+    // Location sharing is strictly opt-in (T-W4-02): never upload city
+    // coordinates or schedule Adhan pauses before explicit consent.
+    if (!prefs.canSyncLocation) {
+      syncedPrayerCity = null;
+      syncedPrayerOffset = null;
+      return;
+    }
     final state = ref.read(prayerHorizonProvider).value;
     if (state is! PrayerHorizonPopulated) return;
     final city = state.snapshot.city;
-    if (syncedPrayerCity != city.id) {
-      syncedPrayerCity = city.id;
+    final now = DateTime.now();
+    final offset = city.utcOffsetAt(now.toUtc());
+    final gateway = ref.read(laserSyncGatewayProvider);
+    if (!syncingAutoPause) {
+      syncingAutoPause = true;
       unawaited(
-        ref
-            .read(laserSyncGatewayProvider)
+        gateway
+            .setPrayerAutoPause(true)
+            .catchError((Object _) {
+              // Offline/settings sync failure is calm; retried on next horizon.
+              return false;
+            })
+            .whenComplete(() => syncingAutoPause = false),
+      );
+    }
+    if (syncedPrayerCity != city.id || syncedPrayerOffset != offset) {
+      syncedPrayerCity = city.id;
+      syncedPrayerOffset = offset;
+      unawaited(
+        gateway
             .setPrayerAutoPauseLocation(
               latitude: city.latitude,
               longitude: city.longitude,
-              utcOffsetSeconds: city.utcOffsetSeconds,
+              utcOffsetSeconds: offset,
             )
             .catchError((Object _) {
               // Offline/city sync failure is calm; retried on next horizon.
               syncedPrayerCity = null;
+              syncedPrayerOffset = null;
             }),
       );
     }
-    final now = DateTime.now();
-    final adhan = nextAdhan(state.snapshot, now);
+    final shifted = now.toUtc().add(Duration(seconds: offset));
+    final cityNow = DateTime(
+      shifted.year,
+      shifted.month,
+      shifted.day,
+      shifted.hour,
+      shifted.minute,
+      shifted.second,
+    );
+    final adhan = nextAdhan(state.snapshot, cityNow);
     if (adhan == null) return;
-    final delay = adhan.difference(now);
+    final delay = adhan.difference(cityNow);
     if (delay.isNegative) return;
     prayerTimer = Timer(delay, () {
       unawaited(
@@ -151,7 +187,9 @@ final focusShieldBootstrapProvider = Provider<void>((ref) {
     });
   }
 
-  ref.listen(prayerHorizonProvider, (_, _) => schedulePrayerAutoPause());
+  ref
+    ..listen(prayerHorizonProvider, (_, _) => schedulePrayerAutoPause())
+    ..listen(prayerPreferencesProvider, (_, _) => schedulePrayerAutoPause());
   unawaited(
     Future<void>.microtask(() {
       if (ref.mounted) schedulePrayerAutoPause();

@@ -5544,4 +5544,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filmstripCopy21 => 'Close';
+
+  @override
+  String prayerCopy1(String name, String time) {
+    return 'Next · $name in $time';
+  }
+
+  @override
+  String prayerCopy2(String name) {
+    return '$name is now';
+  }
+
+  @override
+  String get prayerCopy3 => 'Today\'s prayer times';
+
+  @override
+  String get prayerCopy4 => 'Hide prayer times';
+
+  @override
+  String get prayerCopy5 => 'Next';
+
+  @override
+  String get prayerCopy6 => 'Upcoming';
+
+  @override
+  String get prayerCopy7 => 'Passed';
+
+  @override
+  String prayerCopy8(String name, String time, String status) {
+    return '$name, $time, $status';
+  }
+
+  @override
+  String get prayerCopy9 => 'Sleep';
+
+  @override
+  String get prayerCopy10 => 'Search cities';
+
+  @override
+  String get prayerCopy11 => 'Current';
+
+  @override
+  String get prayerCopy12 => 'Cancel';
+
+  @override
+  String get prayerCopy13 => 'No cities match your search.';
+
+  @override
+  String get prayerCopy14 => 'Couldn\'t save that city. Try again.';
+
+  @override
+  String get prayerCopy15 => 'Calculation method';
+
+  @override
+  String get prayerCopy16 => 'Egyptian General Authority';
+
+  @override
+  String get prayerCopy17 => 'ISNA — North America';
+
+  @override
+  String get prayerCopy18 => 'Muslim World League';
+
+  @override
+  String get prayerCopy19 => 'Umm al-Qura';
+
+  @override
+  String get prayerCopy20 =>
+      'Your city stays on this device unless you allow prayer pauses in Settings.';
+
+  @override
+  String get prayerCopy21 => 'Couldn\'t save that method. Try again.';
 }

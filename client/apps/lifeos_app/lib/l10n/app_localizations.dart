@@ -10050,6 +10050,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get filmstripCopy21;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Next · {name} in {time}'**
+  String prayerCopy1(String name, String time);
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now'**
+  String prayerCopy2(String name);
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s prayer times'**
+  String get prayerCopy3;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide prayer times'**
+  String get prayerCopy4;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get prayerCopy5;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get prayerCopy6;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Passed'**
+  String get prayerCopy7;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {time}, {status}'**
+  String prayerCopy8(String name, String time, String status);
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get prayerCopy9;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search cities'**
+  String get prayerCopy10;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get prayerCopy11;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get prayerCopy12;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No cities match your search.'**
+  String get prayerCopy13;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that city. Try again.'**
+  String get prayerCopy14;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation method'**
+  String get prayerCopy15;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Egyptian General Authority'**
+  String get prayerCopy16;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'ISNA — North America'**
+  String get prayerCopy17;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Muslim World League'**
+  String get prayerCopy18;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Umm al-Qura'**
+  String get prayerCopy19;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your city stays on this device unless you allow prayer pauses in Settings.'**
+  String get prayerCopy20;
+
+  /// Migrated feature copy (PrayerStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that method. Try again.'**
+  String get prayerCopy21;
 }
 
 class _AppLocalizationsDelegate

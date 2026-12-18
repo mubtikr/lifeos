@@ -117,6 +117,30 @@ class FocusShieldController extends _$FocusShieldController {
     return true;
   }
 
+  /// Clears the shield after a valid Friction Audit sentence (Channel B).
+  ///
+  /// The audit replaces the reason category; the shield still returns
+  /// automatically after [emergencyPassDuration] so a bypass is never
+  /// permanent.
+  Future<bool> grantFrictionPass({required DateTime now}) async {
+    if (!_supported) {
+      state = _unsupportedState;
+      return false;
+    }
+    final granted = await _host.grantEmergencyPass(
+      minutes: emergencyPassDuration.inMinutes,
+      reason: frictionAuditChannelCode,
+    );
+    if (!granted) {
+      return false;
+    }
+    state = FocusShieldEmergencyActive(
+      until: now.add(emergencyPassDuration),
+      reason: null,
+    );
+    return true;
+  }
+
   /// Presents the native app/domain picker (the only source of iOS tokens).
   Future<bool> pickShieldedApps() async {
     if (!_supported) {

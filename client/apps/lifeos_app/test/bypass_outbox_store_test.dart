@@ -69,4 +69,43 @@ void main() {
     expect(await store.read(), isEmpty);
     expect(await store.drain(), isEmpty);
   });
+
+  test('statement, clientEventId and writeAll round-trip for idempotent '
+      'draining', () async {
+    final dir = Directory.systemTemp.createTempSync('lifeos_t105_store_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final store = BypassOutboxStore(File('${dir.path}/outbox.json'));
+    final at = DateTime.utc(2026, 12, 15, 8, 14);
+
+    await store.append(
+      BypassOutboxEntry(
+        channel: 'friction_audit',
+        reason: 'friction_audit',
+        occurredAt: at,
+        clientEventId: 'event-1',
+        statement:
+            'أنا أُنهي تركيزي على مراجعة التقرير لأفتح إنستغرام لأن '
+            'أختي اتصلت.',
+      ),
+    );
+    final entries = await store.read();
+    expect(entries.single.clientEventId, 'event-1');
+    expect(entries.single.eventId, 'event-1');
+    expect(entries.single.statement, contains('مراجعة التقرير'));
+
+    await store.writeAll([
+      BypassOutboxEntry(
+        channel: 'emergency_pass',
+        reason: 'family',
+        occurredAt: at,
+        clientEventId: 'event-2',
+      ),
+    ]);
+    final remaining = await store.read();
+    expect(remaining.single.eventId, 'event-2');
+    expect(remaining.single.statement, isNull);
+
+    await store.writeAll(const []);
+    expect(await store.read(), isEmpty);
+  });
 }

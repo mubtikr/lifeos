@@ -3,8 +3,13 @@ import FlutterMacOS
 
 /// Borderless, non-activating translucent panel for the Drift Interceptor
 /// Banner (TASK-107; Doc 01 §6B "calm translucent floating banner").
+///
+/// T-W4-03: the panel can become key without activating the app so the
+/// dismiss control, scroll view and Close Tab & Resume CTA are keyboard- and
+/// VoiceOver-reachable, and it is resizable so long Anti-Vision quotes can be
+/// read in full (the Dart body scrolls inside it).
 final class DriftBannerPanel: NSPanel {
-  override var canBecomeKey: Bool { false }
+  override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
 }
 
@@ -73,14 +78,19 @@ final class DriftBannerWindowController: NSObject {
 
     let panel = DriftBannerPanel(
       contentRect: NSRect(origin: .zero, size: Self.panelSize),
-      styleMask: [.borderless, .nonactivatingPanel],
+      styleMask: [.borderless, .nonactivatingPanel, .resizable],
       backing: .buffered,
       defer: false
+    )
+    panel.minSize = NSSize(
+      width: LifeOSTokens.driftBannerWidth,
+      height: LifeOSTokens.driftBannerHeight / 2
     )
     panel.isOpaque = false
     panel.backgroundColor = .clear
     panel.hasShadow = true
     panel.hidesOnDeactivate = false
+    panel.isMovableByWindowBackground = true
     panel.level = .floating
     panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 

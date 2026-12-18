@@ -12,10 +12,10 @@ String bypassReasonLabel(FocusShieldStrings strings, BypassReason reason) =>
       BypassReason.boredomBypass => strings.reasonBoredomBypass,
     };
 
-/// Channel C: the Emergency 5-Minute Pass reason selector (Doc 02 §2.3).
+/// Channel C: the Emergency 5-Minute Exception reason selector (Doc 02 §2.3).
 ///
 /// Immediate unlock with a mandatory categorization:
-/// [Family] [Urgent Work] [Financial] [Boredom/Bypass].
+/// [Family] [Urgent Work] [Financial] [Boredom or impulse].
 class EmergencyReasonSheet extends StatelessWidget {
   /// Creates the emergency reason sheet.
   const EmergencyReasonSheet({
@@ -71,7 +71,7 @@ class EmergencyReasonSheet extends StatelessWidget {
           _ReasonPill(
             label: bypassReasonLabel(strings, reason),
             selected: selectedReason == reason,
-            onTap: () => onSelect(reason),
+            onTap: submitting ? null : () => onSelect(reason),
           ),
           const SizedBox(height: LifeOSTokens.spaceXs),
         ],
@@ -106,7 +106,7 @@ class _ReasonPill extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +122,10 @@ class _ReasonPill extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      enabled: onTap != null,
       label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -134,6 +137,7 @@ class _ReasonPill extends StatelessWidget {
             ),
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: LifeOSTokens.spaceSm,
+              vertical: LifeOSTokens.spaceXs,
             ),
             alignment: AlignmentDirectional.centerStart,
             decoration: BoxDecoration(

@@ -89,6 +89,23 @@ void main() {
           pending: false,
           settle: true,
         ),
+        'bypass_friction_fields': (
+          shield: const FocusShieldShielding(),
+          flow: const BypassFrictionAudit(
+            highlight: 'Ship Focus Shield',
+            app: 'Slack',
+            showError: true,
+            missing: {FrictionField.reason},
+          ),
+          pending: false,
+          settle: true,
+        ),
+        'bypass_thermal_done': (
+          shield: const FocusShieldShielding(),
+          flow: const BypassThermalDone(),
+          pending: false,
+          settle: true,
+        ),
         'bypass_reasons': (
           shield: const FocusShieldShielding(),
           flow: const BypassReasonSelection(
@@ -107,7 +124,7 @@ void main() {
             reason: BypassReason.family,
           ),
           pending: true,
-          settle: true,
+          settle: false,
         ),
         'bypass_empty': (
           shield: const FocusShieldIdle(),

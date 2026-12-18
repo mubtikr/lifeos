@@ -1,11 +1,12 @@
 /// Durable local outbox for Laser Mode bypass events (Doc 02 §2.3-3 offline
-/// fault tolerance, TASK-105 AC2).
+/// fault tolerance, TASK-105 AC2; T-W4-03 real `POST /laser/bypass-events`
+/// drain with idempotent retry).
 ///
-/// The allowed PR scope of TASK-105 has no backend write path (the only
-/// laser route is `POST /api/v1/laser/sessions/toggle`; the
-/// `laser_sessions.bypass_logs` column has no endpoint yet), so each bypass
-/// event is recorded with an upload-ready schema and queued on-device until
-/// the follow-up backend endpoint lands.
+/// Every bypass event is recorded with an upload-ready schema and a stable
+/// `clientEventId`. Events are queued on-device, drained to
+/// `POST /api/v1/laser/bypass-events` (idempotent on the client event id),
+/// and only removed once the server acknowledged them; a failed drain keeps
+/// the queue intact for the next retry.
 library;
 
 import 'dart:convert';
@@ -21,22 +22,48 @@ class BypassOutboxEntry {
     required this.channel,
     required this.reason,
     required this.occurredAt,
+    this.clientEventId,
+    this.statement,
   });
 
   /// The bypass channel (`thermal_delay`, `friction_audit`, `emergency_pass`).
   final String channel;
 
-  /// The reason category wire code (Doc 02 §2.3 channel C).
+  /// The reason category wire code (Doc 02 §2.3 channel C) or
+  /// `friction_audit` for Channel B.
   final String reason;
 
   /// When the bypass happened.
   final DateTime occurredAt;
+
+  /// Stable idempotency key for `POST /laser/bypass-events`.
+  final String? clientEventId;
+
+  /// The typed Friction Audit sentence, when the bypass came from Channel B.
+  final String? statement;
+
+  /// The idempotency key sent to the server; legacy entries without one get
+  /// a deterministic id so a replay never duplicates.
+  String get eventId =>
+      clientEventId ??
+      'legacy-$channel-$reason-${occurredAt.toUtc().toIso8601String()}';
+
+  /// Returns a copy with a minted [clientEventId] when one is missing.
+  BypassOutboxEntry withEventId(String id) => BypassOutboxEntry(
+    channel: channel,
+    reason: reason,
+    occurredAt: occurredAt,
+    clientEventId: clientEventId ?? id,
+    statement: statement,
+  );
 
   /// JSON-safe representation matching `laser_sessions.bypass_logs` entries.
   Map<String, Object?> toJson() => {
     'channel': channel,
     'reason': reason,
     'occurredAtIso': occurredAt.toUtc().toIso8601String(),
+    if (clientEventId != null) 'clientEventId': clientEventId,
+    if (statement != null) 'statement': statement,
   };
 
   /// Tolerant decoder: an unreadable entry is skipped, never thrown
@@ -49,10 +76,14 @@ class BypassOutboxEntry {
     if (channel is! String || reason is! String || at is! String) return null;
     final parsed = DateTime.tryParse(at);
     if (parsed == null) return null;
+    final id = raw['clientEventId'];
+    final statement = raw['statement'];
     return BypassOutboxEntry(
       channel: channel,
       reason: reason,
       occurredAt: parsed.toUtc(),
+      clientEventId: id is String && id.isNotEmpty ? id : null,
+      statement: statement is String && statement.isNotEmpty ? statement : null,
     );
   }
 }
@@ -68,6 +99,9 @@ abstract interface class BypassOutbox {
 
   /// Returns every queued entry and clears the queue.
   Future<List<BypassOutboxEntry>> drain();
+
+  /// Replaces the queue with [entries] (used after a partial drain).
+  Future<void> writeAll(List<BypassOutboxEntry> entries);
 }
 
 /// File-backed queue of bypass events.
@@ -104,19 +138,20 @@ class BypassOutboxStore implements BypassOutbox {
   @override
   Future<void> append(BypassOutboxEntry entry) async {
     final entries = [...await read(), entry];
-    await _write(entries);
+    await writeAll(entries);
   }
 
   @override
   Future<List<BypassOutboxEntry>> drain() async {
     final entries = await read();
     if (entries.isNotEmpty) {
-      await _write(const []);
+      await writeAll(const []);
     }
     return entries;
   }
 
-  Future<void> _write(List<BypassOutboxEntry> entries) async {
+  @override
+  Future<void> writeAll(List<BypassOutboxEntry> entries) async {
     await _file.parent.create(recursive: true);
     await _file.writeAsString(
       jsonEncode(entries.map((entry) => entry.toJson()).toList()),

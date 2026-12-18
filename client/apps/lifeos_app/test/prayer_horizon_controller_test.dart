@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
+import 'package:lifeos_app/features/spiritual/domain/prayer_method.dart';
 import 'package:lifeos_app/features/spiritual/domain/prayer_times.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,7 @@ class _PolarSource extends OfflinePrayerTimesSource {
     required LifeOsCity city,
     required DateTime now,
     int? utcOffsetSeconds,
+    PrayerMethod method = PrayerMethod.egyptian,
   }) {
     throw const PrayerException.polarDayNight();
   }

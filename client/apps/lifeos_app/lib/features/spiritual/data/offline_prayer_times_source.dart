@@ -11,6 +11,7 @@
 library;
 
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
+import 'package:lifeos_app/features/spiritual/domain/prayer_method.dart';
 import 'package:lifeos_app/features/spiritual/domain/prayer_schedule.dart';
 import 'package:lifeos_app/features/spiritual/domain/prayer_times.dart';
 
@@ -23,6 +24,8 @@ class PrayerHorizonSnapshot {
     required this.schedule,
     required this.sleepAt,
     required this.date,
+    this.utcOffsetSeconds = egyptUtcOffsetSeconds,
+    this.method = PrayerMethod.egyptian,
   });
 
   /// The city the times were computed for.
@@ -39,6 +42,12 @@ class PrayerHorizonSnapshot {
 
   /// The civil day the times belong to.
   final DateTime date;
+
+  /// The civil UTC offset actually used for [date] (DST-aware).
+  final int utcOffsetSeconds;
+
+  /// The calculation standard used for the day.
+  final PrayerMethod method;
 
   /// Anchors as clock times on [date] (Fajr → … → Isha), minutes-based.
   Map<String, DateTime> get clockTimes {
@@ -65,9 +74,10 @@ class OfflinePrayerTimesSource {
 
   /// Builds the day's [PrayerHorizonSnapshot] for [city] around [now].
   ///
-  /// [utcOffsetSeconds] defaults to the city's own fixed offset, so the
-  /// anchors are always the city's wall clock regardless of where the device
-  /// is. Fixtures (goldens, widget tests) pass the same value explicitly.
+  /// When [utcOffsetSeconds] is omitted the city's civil offset at [now] is
+  /// used — including Egypt's daylight-saving schedule (UTC+03:00 in summer).
+  /// The civil date is always the city's wall-clock date, never the device's.
+  /// Fixtures (goldens, widget tests) pass the same value explicitly.
   ///
   /// Throws [PrayerException.polarDayNight] only in latitudes no Egyptian
   /// city reaches; callers map that to the error state (D6).
@@ -75,8 +85,12 @@ class OfflinePrayerTimesSource {
     required LifeOsCity city,
     required DateTime now,
     int? utcOffsetSeconds,
+    PrayerMethod method = PrayerMethod.egyptian,
   }) {
-    final date = DateTime(now.year, now.month, now.day);
+    final instant = now.toUtc();
+    final offset = utcOffsetSeconds ?? city.utcOffsetAt(instant);
+    final cityClock = instant.add(Duration(seconds: offset));
+    final date = DateTime(cityClock.year, cityClock.month, cityClock.day);
     final schedule = PrayerSchedule.forDate(date);
     final times = PrayerTimes.compute(
       coordinates: Coordinates(
@@ -84,7 +98,8 @@ class OfflinePrayerTimesSource {
         longitude: city.longitude,
       ),
       date: date,
-      utcOffsetSeconds: utcOffsetSeconds ?? city.utcOffsetSeconds,
+      utcOffsetSeconds: offset,
+      method: method,
       isRamadan: schedule.isRamadan,
     );
     final sleepAt = DateTime(
@@ -98,6 +113,8 @@ class OfflinePrayerTimesSource {
       schedule: schedule,
       sleepAt: sleepAt,
       date: date,
+      utcOffsetSeconds: offset,
+      method: method,
     );
   }
 }

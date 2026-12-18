@@ -98,6 +98,8 @@ class _BypassOptionCard extends StatelessWidget {
       button: true,
       container: true,
       label: semanticsLabel,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -114,7 +116,7 @@ class _BypassOptionCard extends StatelessWidget {
                   Icon(
                     icon,
                     size: LifeOSTokens.spaceMd,
-                    color: LifeOSTokens.pillarHighlight,
+                    color: LifeOsTheme.secondaryText(theme.brightness),
                   ),
                   const SizedBox(width: LifeOSTokens.spaceSm),
                   Expanded(

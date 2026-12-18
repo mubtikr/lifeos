@@ -8,6 +8,10 @@ import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/choice_row.dart';
+import 'package:lifeos_app/features/focus_shield/data/native_focus_shield_host.dart';
+import 'package:lifeos_app/features/focus_shield/l10n/focus_shield_strings.dart';
+import 'package:lifeos_app/features/focus_shield/presentation/bypass_flow_screen.dart';
+import 'package:lifeos_app/features/focus_shield/presentation/drift_banner_screen.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/data/export_delivery.dart';
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
@@ -17,6 +21,7 @@ import 'package:lifeos_app/features/settings/memory_inspector/presentation/memor
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/prayer_location_store.dart';
+import 'package:lifeos_app/features/spiritual/data/prayer_preferences.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -217,6 +222,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _memoryCount = memoryCount;
       _loading = false;
     });
+    if (!prayerFailed) {
+      try {
+        await ref.read(prayerPreferencesProvider.future);
+        await ref
+            .read(prayerPreferencesProvider.notifier)
+            .setAutoPauseEnabled(prayer);
+      } on Object {
+        // Preference mirror is best-effort; the server value still wins.
+      }
+    }
   }
 
   List<ConnectorStatus> _defaultConnectors() => const [
@@ -367,6 +382,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       final enabled = await _gateway.setPrayerAutoPause(value);
       if (!mounted) return;
+      try {
+        await ref.read(prayerPreferencesProvider.future);
+        final prefs = ref.read(prayerPreferencesProvider.notifier);
+        if (enabled) {
+          await prefs.setAutoPauseEnabled(true);
+        } else {
+          await prefs.disableAutoPause();
+        }
+      } on Object {
+        // Preference mirror is best-effort; the server toggle already saved.
+      }
+      if (!mounted) return;
       setState(() {
         _prayer = enabled;
         _prayerBusy = false;
@@ -454,6 +481,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         utcOffsetSeconds: city.utcOffsetSeconds,
       );
       await ref.read(selectedPrayerCityProvider.notifier).select(city);
+      try {
+        await ref.read(prayerPreferencesProvider.future);
+        final prefs = ref.read(prayerPreferencesProvider.notifier);
+        await prefs.setLocationConsent(true);
+        if (_prayer) await prefs.setAutoPauseEnabled(true);
+      } on Object {
+        // Preference mirror is best-effort; the server location already saved.
+      }
       if (!mounted) return;
       _snack(SettingsStrings.of(context).locationSaved);
     } on Object catch (error) {
@@ -860,8 +895,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   List<Widget> _focusGraceWidgets(SettingsStrings strings) {
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final shieldStrings = FocusShieldStrings.of(context);
+    final shieldSupported = ref.watch(focusShieldSupportedProvider);
     final selectedCity = ref.watch(selectedPrayerCityProvider).value;
     return [
+      _card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _row(
+              key: const ValueKey<String>('settings-focus-shield'),
+              icon: Icons.shield_outlined,
+              title: shieldStrings.settingsTitle,
+              subtitle: shieldSupported
+                  ? shieldStrings.settingsSubtitle
+                  : shieldStrings.settingsSubtitleUnsupported,
+              onTap: () => context.push(BypassFlowScreen.routePath),
+              trailing: Icon(Icons.chevron_right, color: secondary),
+            ),
+            if (caps.isDesktop) ...[
+              const Divider(height: 1),
+              _row(
+                key: const ValueKey<String>('settings-drift-banner'),
+                icon: Icons.notifications_active_outlined,
+                title: shieldStrings.settingsDriftTitle,
+                subtitle: shieldStrings.settingsDriftSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DriftBannerScreen(preview: true),
+                  ),
+                ),
+                trailing: Icon(Icons.chevron_right, color: secondary),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: LifeOSTokens.spaceSm),
       _card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

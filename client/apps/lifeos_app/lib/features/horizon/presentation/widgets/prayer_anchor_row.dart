@@ -52,7 +52,7 @@ class PrayerAnchorRow extends ConsumerWidget {
       AsyncData(value: PrayerHorizonEmpty()) => _Message(
         text: strings.prayerUnset,
         actionLabel: strings.chooseCityCta,
-        onAction: () => unawaited(showPrayerCityPicker(context, ref)),
+        onAction: () => unawaited(showPrayerCityPicker(context)),
       ),
       AsyncData(value: PrayerHorizonFailureState()) => _Message(
         text: strings.prayerError,
@@ -84,8 +84,7 @@ class PrayerAnchorRow extends ConsumerWidget {
                     ),
                     foregroundColor: Theme.of(context).colorScheme.onSurface,
                   ),
-                  onPressed: () =>
-                      unawaited(showPrayerCityPicker(context, ref)),
+                  onPressed: () => unawaited(showPrayerCityPicker(context)),
                   child: Text(strings.changeCityCta),
                 ),
             ],
