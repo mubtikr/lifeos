@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/horizon/presentation/widgets/calendar_connect_sheet.dart';
+import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +13,16 @@ class _EmptyHorizon extends HorizonController {
   Future<HorizonState> build() async => const HorizonEmpty();
 }
 
+class _EmptyPrayer extends PrayerHorizon {
+  @override
+  Future<PrayerHorizonState> build() async => const PrayerHorizonEmpty();
+}
+
 Widget _app(Brightness brightness) => ProviderScope(
-  overrides: [horizonControllerProvider.overrideWith(_EmptyHorizon.new)],
+  overrides: [
+    horizonControllerProvider.overrideWith(_EmptyHorizon.new),
+    prayerHorizonProvider.overrideWith(_EmptyPrayer.new),
+  ],
   child: MaterialApp(
     theme: LifeOsTheme.build(brightness),
     locale: const Locale('en'),
