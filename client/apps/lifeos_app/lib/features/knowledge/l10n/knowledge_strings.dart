@@ -10,18 +10,26 @@
 /// Latin/numeric runs, and no false affordances.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
 import 'package:lifeos_app/features/knowledge/data/knowledge_gateway.dart';
 import 'package:lifeos_app/features/knowledge/domain/knowledge_models.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Knowledge Library copy in both supported languages.
 class KnowledgeStrings {
-  const KnowledgeStrings._(this.isArabic);
+  const KnowledgeStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory KnowledgeStrings.of(BuildContext context) => KnowledgeStrings._(
-    Localizations.localeOf(context).languageCode == 'ar',
-  );
+  factory KnowledgeStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return KnowledgeStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
@@ -58,8 +66,6 @@ class KnowledgeStrings {
     'نوفمبر',
     'ديسمبر',
   ];
-
-  String _t(String en, String ar) => isArabic ? ar : en;
 
   String _ltr(String value) => '$_lri$value$_pdi';
 
@@ -126,16 +132,13 @@ class KnowledgeStrings {
   // ------------------------------------------------------------ Shared shell
 
   /// Screen title.
-  String get title => _t('Knowledge Library', 'مكتبة المعرفة');
+  String get title => _l10n.knowledgeCopy1;
 
   /// Sub-tab label.
   String tabLabel(KnowledgeTab tab) => switch (tab) {
-    KnowledgeTab.owned => _t('Owned', 'مكتبتي'),
-    KnowledgeTab.activeSubscriptions => _t(
-      'Subscriptions',
-      'اشتراكاتي',
-    ),
-    KnowledgeTab.valueSearch => _t('Before you buy', 'قبل أن تشتري'),
+    KnowledgeTab.owned => _l10n.knowledgeCopy2,
+    KnowledgeTab.activeSubscriptions => _l10n.knowledgeCopy3,
+    KnowledgeTab.valueSearch => _l10n.knowledgeCopy4,
   };
 
   /// Library summary counts line.
@@ -162,379 +165,287 @@ class KnowledgeStrings {
   }
 
   /// Refresh action tooltip.
-  String get refreshTooltip => _t('Refresh', 'تحديث');
+  String get refreshTooltip => _l10n.knowledgeCopy5;
 
   /// Global "Search & compare" shortcut label.
-  String get searchAndCompare => _t('Search & compare', 'ابحث وقارن');
+  String get searchAndCompare => _l10n.knowledgeCopy6;
 
   /// Loading face guidance.
-  String get loading => _t('Loading your library…', 'جارٍ تحميل مكتبتك…');
+  String get loading => _l10n.knowledgeCopy7;
 
   /// Offline/Cached indicator copy (Chapter 5 §6.1 exact copy).
-  String get offlineBanner => _t(
-    "You're offline — showing your cached library. "
-        'It refreshes when you reconnect.',
-    'أنت غير متصل — نعرض مكتبتك المحفوظة، وستتحدّث عند عودة الاتصال.',
-  );
+  String get offlineBanner => _l10n.knowledgeCopy8;
 
   /// Error face title.
-  String get errorTitle => _t(
-    "We couldn't load your library.",
-    'تعذّر تحميل مكتبتك',
-  );
+  String get errorTitle => _l10n.knowledgeCopy9;
 
   /// Error face guidance.
-  String get errorMessage => _t(
-    'Check your connection and try again.',
-    'تحقّق من اتصالك ثم أعد المحاولة.',
-  );
+  String get errorMessage => _l10n.knowledgeCopy10;
 
   /// Shared calm retry label.
-  String get retry => _t('Try again', 'أعد المحاولة');
+  String get retry => _l10n.knowledgeCopy11;
 
   /// Shared cancel label.
-  String get cancel => _t('Cancel', 'إلغاء');
+  String get cancel => _l10n.knowledgeCopy12;
 
   /// Shared close label.
-  String get close => _t('Close', 'إغلاق');
+  String get close => _l10n.knowledgeCopy13;
 
   /// Shared undo label.
-  String get undo => _t('Undo', 'تراجع');
+  String get undo => _l10n.knowledgeCopy14;
 
   // ------------------------------------------------------------ Owned tab
 
   /// Add an owned resource (empty CTA and header action).
-  String get addItem => _t('Add a book or course', 'أضف كتابًا أو دورة');
+  String get addItem => _l10n.knowledgeCopy15;
 
   /// Owned tab empty title.
-  String get ownedEmptyTitle => _t('Start your library', 'ابدأ مكتبتك');
+  String get ownedEmptyTitle => _l10n.knowledgeCopy16;
 
   /// Owned tab empty guidance.
-  String get ownedEmptyMessage => _t(
-    "Add the books, courses, and skills you already own — we'll rank them "
-        'against your current season.',
-    'أضف ما تملكه من كتب ودورات ومهارات، وسنرتّبها حسب أولويات موسمك الحالي.',
-  );
+  String get ownedEmptyMessage => _l10n.knowledgeCopy17;
 
   /// Resource type label.
   String itemTypeLabel(KnowledgeItemType type) => switch (type) {
-    KnowledgeItemType.book => _t('Book', 'كتاب'),
-    KnowledgeItemType.course => _t('Course', 'دورة'),
-    KnowledgeItemType.playlist => _t('Playlist', 'قائمة تشغيل'),
-    KnowledgeItemType.article => _t('Article', 'مقال'),
-    KnowledgeItemType.skill => _t('Skill', 'مهارة'),
+    KnowledgeItemType.book => _l10n.knowledgeCopy18,
+    KnowledgeItemType.course => _l10n.knowledgeCopy19,
+    KnowledgeItemType.playlist => _l10n.knowledgeCopy20,
+    KnowledgeItemType.article => _l10n.knowledgeCopy21,
+    KnowledgeItemType.skill => _l10n.knowledgeCopy22,
   };
 
   /// Completion percentage line.
-  String progressLabel(String pct) => _t(
-    'Progress $pct%',
-    'التقدّم: ${_ltr('$pct%')}',
-  );
+  String progressLabel(String pct) =>
+      _l10n.knowledgeCopy23(isArabic ? (_ltr('$pct%')) : pct);
 
   /// Goal Relevance Score line.
-  String relevanceLabel(String pct) => _t(
-    'Goal relevance $pct%',
-    'ملاءمة هدفك: ${_ltr('$pct%')}',
-  );
+  String relevanceLabel(String pct) =>
+      _l10n.knowledgeCopy24(isArabic ? (_ltr('$pct%')) : pct);
 
   /// Shown before the backend scores an item.
-  String get relevanceUnscored => _t(
-    'Not scored yet',
-    'لم نحسب مدى ملاءمتها بعد',
-  );
+  String get relevanceUnscored => _l10n.knowledgeCopy25;
 
   /// One-tap convert action.
-  String get convertAction => _t('Convert to action', 'حوّلها إلى خطوة عملية');
+  String get convertAction => _l10n.knowledgeCopy26;
 
   /// Experiment status line on an owned card.
   String experimentLabel(KnowledgeExperimentView experiment) =>
       switch (experiment.target) {
-        ConvertTarget.sevenDayExperiment => _t(
-          'Saved as a 7-day experiment',
-          'أضفناها كتجربة لـ7 أيام',
-        ),
-        ConvertTarget.microHabit => _t(
-          'Saved as a micro-habit',
-          'أضفناها كعادة يومية صغيرة',
-        ),
-        ConvertTarget.clickUpTask => _t(
-          'Saved as a ClickUp task',
-          'أضفناها كمهمة في ClickUp',
-        ),
-        null => _t('Converted', 'تم التحويل'),
+        ConvertTarget.sevenDayExperiment => _l10n.knowledgeCopy27,
+        ConvertTarget.microHabit => _l10n.knowledgeCopy28,
+        ConvertTarget.clickUpTask => _l10n.knowledgeCopy29,
+        null => _l10n.knowledgeCopy30,
       };
 
   /// Library search field hint.
-  String get librarySearchHint => _t('Search your library', 'ابحث في مكتبتك');
+  String get librarySearchHint => _l10n.knowledgeCopy31;
 
   /// Clear-search tooltip.
-  String get clearSearch => _t('Clear search', 'مسح البحث');
+  String get clearSearch => _l10n.knowledgeCopy32;
 
   /// All-types filter chip.
-  String get filterAll => _t('All', 'الكل');
+  String get filterAll => _l10n.knowledgeCopy33;
 
   /// Type filter group label.
-  String get filterLabel => _t('Filter by type', 'تصفية حسب النوع');
+  String get filterLabel => _l10n.knowledgeCopy34;
 
   /// Sort menu label.
-  String get sortLabel => _t('Sort', 'ترتيب');
+  String get sortLabel => _l10n.knowledgeCopy35;
 
   /// Sort option label.
   String sortOption(KnowledgeSort sort) => switch (sort) {
-    KnowledgeSort.relevance => _t('Goal relevance', 'ملاءمة الهدف'),
-    KnowledgeSort.progress => _t('Progress', 'التقدّم'),
-    KnowledgeSort.updated => _t('Recently updated', 'آخر تحديث'),
-    KnowledgeSort.title => _t('Title (A–Z)', 'العنوان (أ–ي)'),
+    KnowledgeSort.relevance => _l10n.knowledgeCopy36,
+    KnowledgeSort.progress => _l10n.knowledgeCopy37,
+    KnowledgeSort.updated => _l10n.knowledgeCopy38,
+    KnowledgeSort.title => _l10n.knowledgeCopy39,
   };
 
   /// Shown when search/filter leaves the shelf empty.
-  String get noMatchesTitle =>
-      _t('No matches in your library', 'لا نتائج في مكتبتك');
+  String get noMatchesTitle => _l10n.knowledgeCopy40;
 
   /// No-matches guidance.
-  String get noMatchesMessage => _t(
-    'Try a different search or clear the filters.',
-    'جرّب بحثًا مختلفًا أو امسح عوامل التصفية.',
-  );
+  String get noMatchesMessage => _l10n.knowledgeCopy41;
 
   /// Clear-filters button.
-  String get clearFilters => _t('Clear filters', 'مسح عوامل التصفية');
+  String get clearFilters => _l10n.knowledgeCopy42;
 
   /// Open item details action.
-  String get openDetails => _t('Open details', 'اعرض التفاصيل');
+  String get openDetails => _l10n.knowledgeCopy43;
 
   /// Item details sheet/panel title.
-  String get detailsTitle => _t('Details', 'التفاصيل');
+  String get detailsTitle => _l10n.knowledgeCopy44;
 
   /// Edit action.
-  String get editAction => _t('Edit', 'تعديل');
+  String get editAction => _l10n.knowledgeCopy45;
 
   /// Delete action.
-  String get deleteAction => _t('Delete', 'حذف');
+  String get deleteAction => _l10n.knowledgeCopy46;
 
   /// Item overflow menu tooltip.
-  String get itemMenuTooltip => _t('More actions', 'المزيد من الإجراءات');
+  String get itemMenuTooltip => _l10n.knowledgeCopy47;
 
   /// Decrease progress accessibility label.
-  String get decreaseProgress => _t('Decrease progress', 'أنقص التقدّم');
+  String get decreaseProgress => _l10n.knowledgeCopy48;
 
   /// Increase progress accessibility label.
-  String get increaseProgress => _t('Increase progress', 'زد التقدّم');
+  String get increaseProgress => _l10n.knowledgeCopy49;
 
   /// Progress update failure.
-  String get progressUpdateFailed => _t(
-    "We couldn't update your progress. Try again.",
-    'عذرًا، تعذّر تحديث التقدّم. حاول مرة أخرى.',
-  );
+  String get progressUpdateFailed => _l10n.knowledgeCopy50;
 
   /// Delete confirmation title.
-  String deleteConfirmTitle(String title) =>
-      _t('Delete “$title”?', 'حذف «$title»؟');
+  String deleteConfirmTitle(String title) => _l10n.knowledgeCopy51(title);
 
   /// Delete confirmation body.
-  String get deleteConfirmMessage => _t(
-    'It will be removed from your library. You can undo right after.',
-    'سنزيلها من مكتبتك، ويمكنك التراجع فورًا بعد الحذف.',
-  );
+  String get deleteConfirmMessage => _l10n.knowledgeCopy52;
 
   /// Snack after a delete.
-  String get deletedSnack =>
-      _t('Removed from your library.', 'أزلناها من مكتبتك.');
+  String get deletedSnack => _l10n.knowledgeCopy53;
 
   /// Delete failure copy.
-  String get deleteFailed => _t(
-    "We couldn't delete that. Try again.",
-    'عذرًا، تعذّر الحذف. حاول مرة أخرى.',
-  );
+  String get deleteFailed => _l10n.knowledgeCopy54;
 
   /// Undo failure copy.
-  String get undoFailed => _t(
-    "We couldn't restore that. Try again.",
-    'عذرًا، تعذّر التراجع. حاول مرة أخرى.',
-  );
+  String get undoFailed => _l10n.knowledgeCopy55;
 
   /// Edit item sheet title.
-  String get editItemTitle => _t('Edit item', 'عدّل المادة');
+  String get editItemTitle => _l10n.knowledgeCopy56;
 
   /// Save changes label.
-  String get saveChanges => _t('Save changes', 'احفظ التعديلات');
+  String get saveChanges => _l10n.knowledgeCopy57;
 
   /// Snack after saving.
-  String get savedSnack => _t('Saved.', 'تم الحفظ.');
+  String get savedSnack => _l10n.knowledgeCopy58;
 
   /// Update failure copy.
-  String get updateFailed => _t(
-    "We couldn't save that. Try again.",
-    'عذرًا، تعذّر الحفظ. حاول مرة أخرى.',
-  );
+  String get updateFailed => _l10n.knowledgeCopy59;
 
   /// Notes section label.
-  String get notesLabel => _t('Notes', 'ملاحظات');
+  String get notesLabel => _l10n.knowledgeCopy60;
 
   /// Empty notes guidance.
-  String get notesEmpty => _t(
-    'No notes yet. Add the first insight you want to remember.',
-    'لا ملاحظات بعد. أضف أول فكرة تريد تذكّرها.',
-  );
+  String get notesEmpty => _l10n.knowledgeCopy61;
 
   /// Add-note field hint.
-  String get addNoteHint => _t('Add a note…', 'أضف ملاحظة…');
+  String get addNoteHint => _l10n.knowledgeCopy62;
 
   /// Save-note button.
-  String get saveNote => _t('Save note', 'احفظ الملاحظة');
+  String get saveNote => _l10n.knowledgeCopy63;
 
   /// Note added snack.
-  String get noteAddedSnack => _t('Note added.', 'تمت إضافة الملاحظة.');
+  String get noteAddedSnack => _l10n.knowledgeCopy64;
 
   /// Note failure copy.
-  String get noteFailed => _t(
-    "We couldn't add that note. Try again.",
-    'عذرًا، تعذّرت إضافة الملاحظة. حاول مرة أخرى.',
-  );
+  String get noteFailed => _l10n.knowledgeCopy65;
 
   /// Notes load failure.
-  String get notesLoadFailed => _t(
-    "We couldn't load the notes.",
-    'تعذّر تحميل الملاحظات.',
-  );
+  String get notesLoadFailed => _l10n.knowledgeCopy66;
 
   /// Experiments section label.
-  String get experimentsTitle => _t('Experiments', 'التجارب');
+  String get experimentsTitle => _l10n.knowledgeCopy67;
 
   // ------------------------------------------------------ Convert sheet
 
   /// Convert sheet title.
-  String get convertSheetTitle =>
-      _t('Convert to action', 'حوّلها إلى خطوة عملية');
+  String get convertSheetTitle => _l10n.knowledgeCopy26;
 
   /// Convert sheet caption naming the source resource.
-  String convertSheetCaption(String itemTitle) => _t(
-    'Choose how to turn “$itemTitle” into a concrete step.',
-    'اختر كيف تريد أن تتحوّل «$itemTitle» إلى خطوة عملية.',
-  );
+  String convertSheetCaption(String itemTitle) =>
+      _l10n.knowledgeCopy68(itemTitle);
 
   /// Conversion target label.
   String convertTargetLabel(ConvertTarget target) => switch (target) {
-    ConvertTarget.sevenDayExperiment => _t('7-day experiment', 'تجربة 7 أيام'),
-    ConvertTarget.microHabit => _t('Micro-habit', 'عادة يومية صغيرة'),
-    ConvertTarget.clickUpTask => _t('ClickUp task', 'مهمة ClickUp'),
+    ConvertTarget.sevenDayExperiment => _l10n.knowledgeCopy69,
+    ConvertTarget.microHabit => _l10n.knowledgeCopy70,
+    ConvertTarget.clickUpTask => _l10n.knowledgeCopy71,
   };
 
   /// One-line explanation under each conversion target.
   String convertTargetDescription(ConvertTarget target) => switch (target) {
-    ConvertTarget.sevenDayExperiment => _t(
-      'Tracked as a 7-day experiment.',
-      'نتتبّعها كتجربة لمدة 7 أيام.',
-    ),
-    ConvertTarget.microHabit => _t(
-      'A small daily habit in Health & Habits.',
-      'عادة يومية صغيرة في الصحة والعادات.',
-    ),
-    ConvertTarget.clickUpTask => _t(
-      'A task in your private ClickUp list.',
-      'مهمة في قائمة ClickUp الخاصة بك.',
-    ),
+    ConvertTarget.sevenDayExperiment => _l10n.knowledgeCopy72,
+    ConvertTarget.microHabit => _l10n.knowledgeCopy73,
+    ConvertTarget.clickUpTask => _l10n.knowledgeCopy74,
   };
 
   /// Action title field label.
-  String get actionTitleLabel => _t('Action title', 'عنوان الخطوة');
+  String get actionTitleLabel => _l10n.knowledgeCopy75;
 
   /// Action title field hint.
-  String get actionTitleHint => _t('What will you do?', 'ما الذي ستفعله؟');
+  String get actionTitleHint => _l10n.knowledgeCopy76;
 
   /// Validation when the action title is blank.
-  String get actionTitleRequired => _t(
-    'Add a short action title.',
-    'أضف عنوانًا قصيرًا للخطوة.',
-  );
+  String get actionTitleRequired => _l10n.knowledgeCopy77;
 
   /// Optional note hint.
-  String get convertNotesHint =>
-      _t('Extra details (optional)', 'تفاصيل إضافية (اختياري)');
+  String get convertNotesHint => _l10n.knowledgeCopy78;
 
   /// Convert confirm label.
-  String get convertConfirm => _t('Convert', 'حوّلها');
+  String get convertConfirm => _l10n.knowledgeCopy79;
 
   /// Convert failure copy.
-  String get convertFailed => _t(
-    "We couldn't convert that. Check your connection and try again.",
-    'عذرًا، تعذّر تحويلها. تحقّق من اتصالك وحاول مرة أخرى.',
-  );
+  String get convertFailed => _l10n.knowledgeCopy80;
 
   // ------------------------------------------------------- Intake sheet
 
   /// Intake sheet title.
-  String get intakeSheetTitle => _t('Add to your library', 'أضف إلى مكتبتك');
+  String get intakeSheetTitle => _l10n.knowledgeCopy81;
 
   /// Intake mode label.
-  String get intakeIsbn => _t('ISBN', 'ISBN');
+  String get intakeIsbn => _l10n.knowledgeCopy82;
 
   /// Intake mode label.
-  String get intakeUrl => _t('URL', 'رابط');
+  String get intakeUrl => _l10n.knowledgeCopy83;
 
   /// Intake mode label.
-  String get intakeManual => _t('Manual', 'يدوي');
+  String get intakeManual => _l10n.knowledgeCopy84;
 
   /// ISBN field hint.
-  String get isbnHint =>
-      _t('ISBN (type or scan)', 'ISBN (اكتبه أو امسح الباركود)');
+  String get isbnHint => _l10n.knowledgeCopy85;
 
   /// Scan barcode action.
-  String get scanIsbn => _t('Scan barcode', 'امسح الباركود');
+  String get scanIsbn => _l10n.knowledgeCopy86;
 
   /// Barcode reading fallback copy.
-  String get scanFailed => _t(
-    "Couldn't read that barcode. Try again.",
-    'تعذّرت قراءة الباركود. أعد المحاولة أو أدخل الرقم يدويًا.',
-  );
+  String get scanFailed => _l10n.knowledgeCopy87;
 
   /// URL field hint.
-  String get urlHint => _t('Link (https://…)', 'الرابط (مثال: ‎https://…‎)');
+  String get urlHint => _l10n.knowledgeCopy88;
 
   /// Title field label.
-  String get titleLabel => _t('Title', 'العنوان');
+  String get titleLabel => _l10n.knowledgeCopy89;
 
   /// Title field hint.
-  String get titleHint => _t('Title', 'العنوان (مطلوب)');
+  String get titleHint => _l10n.knowledgeCopy90;
 
   /// Author field label.
-  String get authorLabel => _t('Author (optional)', 'المؤلف (اختياري)');
+  String get authorLabel => _l10n.knowledgeCopy91;
 
   /// Author field hint.
-  String get authorHint => _t('Author', 'المؤلف');
+  String get authorHint => _l10n.knowledgeCopy92;
 
   /// ISBN field label.
-  String get isbnLabel => _t('ISBN', 'ISBN');
+  String get isbnLabel => _l10n.knowledgeCopy82;
 
   /// Link field label.
-  String get urlLabel => _t('Link', 'الرابط');
+  String get urlLabel => _l10n.knowledgeCopy93;
 
   /// Topics field label.
-  String get topicsLabel => _t('Topics (optional)', 'الموضوعات (اختياري)');
+  String get topicsLabel => _l10n.knowledgeCopy94;
 
   /// Resource type selector caption.
-  String get typeSectionLabel => _t('Type', 'النوع');
+  String get typeSectionLabel => _l10n.knowledgeCopy95;
 
   /// Topics field hint.
-  String get topicsHint => _t(
-    'Topics, comma separated (optional)',
-    'الموضوعات، مفصولة بفواصل (اختياري)',
-  );
+  String get topicsHint => _l10n.knowledgeCopy96;
 
   /// Save intake label.
-  String get saveItem => _t('Add to library', 'أضف إلى المكتبة');
+  String get saveItem => _l10n.knowledgeCopy97;
 
   /// Intake failure copy.
-  String get saveItemFailed => _t(
-    "We couldn't add that. Check your connection and try again.",
-    'عذرًا، تعذّرت الإضافة. تحقّق من اتصالك وحاول مرة أخرى.',
-  );
+  String get saveItemFailed => _l10n.knowledgeCopy98;
 
   /// Intake validation copy when the required title is empty.
-  String get titleRequired => _t(
-    'Add a title so you can find it later.',
-    'أضف عنوانًا لتجده لاحقًا.',
-  );
+  String get titleRequired => _l10n.knowledgeCopy99;
 
   // ------------------------------------------------ Active Subscriptions
 
@@ -555,69 +466,55 @@ class KnowledgeStrings {
   }
 
   /// Badge when catalog research has not indexed courses yet.
-  String get noIncludedCourses => _t(
-    "No included courses yet — we're still looking.",
-    'لم نضف الدورات المشمولة بعد — جارٍ البحث عنها',
-  );
+  String get noIncludedCourses => _l10n.knowledgeCopy100;
 
   /// Catalog indexing in progress.
-  String get catalogPending =>
-      _t('Indexing included courses…', 'نجهّز قائمة الدورات المشمولة…');
+  String get catalogPending => _l10n.knowledgeCopy101;
 
   /// Catalog load failure.
-  String get catalogFailed => _t(
-    "We couldn't load the included courses.",
-    'تعذّر تحميل الدورات المشمولة.',
-  );
+  String get catalogFailed => _l10n.knowledgeCopy102;
 
   /// Catalog finished with no rows.
-  String get catalogEmpty => _t(
-    'No included courses found for this subscription.',
-    'لم نعثر على دورات مشمولة لهذا الاشتراك.',
-  );
+  String get catalogEmpty => _l10n.knowledgeCopy103;
 
   /// Included courses section title.
-  String get includedCoursesTitle => _t('Included courses', 'الدورات المشمولة');
+  String get includedCoursesTitle => _l10n.knowledgeCopy104;
 
   /// Toggle label showing the included course count.
-  String showCoursesAction(int count) =>
-      _t('Included courses ($count)', 'الدورات المشمولة (${_ltr('$count')})');
+  String showCoursesAction(int count) => _l10n.knowledgeCopy105(
+    (isArabic ? (_ltr('$count')) : count).toString(),
+  );
 
   /// 30-day usage minutes line.
-  String usageMinutes(String minutes) => _t(
-    '$minutes min used in 30 days',
-    'استخدمته ${_arMinutes(minutes)} خلال آخر 30 يومًا',
+  String usageMinutes(String minutes) => _l10n.knowledgeCopy106(
+    isArabic ? (_arMinutes(minutes)) : minutes,
   );
 
   /// Semantics label for the 30-day usage meter.
-  String usageMeterSemantics(String pct) => _t(
-    '30-day usage $pct%',
-    'نسبة الاستخدام خلال 30 يومًا: ${_ltr('$pct%')}',
-  );
+  String usageMeterSemantics(String pct) =>
+      _l10n.knowledgeCopy107(isArabic ? (_ltr('$pct%')) : pct);
 
   /// Renewal date line with localized date.
-  String renewsOn(DateTime? date) => date == null
-      ? renewalUnknown
-      : _t('Renews ${formatDate(date)}', 'يتجدّد في ${formatDate(date)}');
+  String renewsOn(DateTime? date) =>
+      date == null ? renewalUnknown : _l10n.knowledgeCopy108(formatDate(date));
 
   /// Missing renewal date copy.
-  String get renewalUnknown =>
-      _t('Renewal date unknown', 'تاريخ التجديد غير معروف');
+  String get renewalUnknown => _l10n.knowledgeCopy109;
 
   /// Billing cycle label.
   String cycleLabel(BillingCycle cycle) => switch (cycle) {
-    BillingCycle.weekly => _t('weekly', 'أسبوعي'),
-    BillingCycle.monthly => _t('monthly', 'شهري'),
-    BillingCycle.quarterly => _t('quarterly', 'ربع سنوي'),
-    BillingCycle.yearly => _t('yearly', 'سنوي'),
+    BillingCycle.weekly => _l10n.knowledgeCopy110,
+    BillingCycle.monthly => _l10n.knowledgeCopy111,
+    BillingCycle.quarterly => _l10n.knowledgeCopy112,
+    BillingCycle.yearly => _l10n.knowledgeCopy113,
   };
 
   /// Human billing cadence used inline in sentences.
   String cycleCadence(BillingCycle cycle) => switch (cycle) {
-    BillingCycle.weekly => _t('weekly', 'أسبوعيًا'),
-    BillingCycle.monthly => _t('monthly', 'شهريًا'),
-    BillingCycle.quarterly => _t('quarterly', 'ربع سنوي'),
-    BillingCycle.yearly => _t('yearly', 'سنويًا'),
+    BillingCycle.weekly => _l10n.knowledgeCopy114,
+    BillingCycle.monthly => _l10n.knowledgeCopy115,
+    BillingCycle.quarterly => _l10n.knowledgeCopy112,
+    BillingCycle.yearly => _l10n.knowledgeCopy116,
   };
 
   /// Cost per cycle line.
@@ -625,155 +522,115 @@ class KnowledgeStrings {
       '${amount(cost, currency)} · ${cycleCadence(cycle)}';
 
   /// Subscriptions tab empty title.
-  String get subscriptionsEmptyTitle =>
-      _t('Your subscriptions will appear here', 'ستظهر اشتراكاتك هنا');
+  String get subscriptionsEmptyTitle => _l10n.knowledgeCopy117;
 
   /// Subscriptions tab empty guidance.
-  String get subscriptionsEmptyMessage => _t(
-    'We detect them from your Finance transactions automatically, or you '
-        'can register one manually now.',
-    'نكتشفها من معاملاتك المالية تلقائيًا، أو سجّلها يدويًا الآن.',
-  );
+  String get subscriptionsEmptyMessage => _l10n.knowledgeCopy118;
 
   /// Register-subscription CTA.
-  String get registerSubscription =>
-      _t('Register a subscription', 'سجّل اشتراكًا');
+  String get registerSubscription => _l10n.knowledgeCopy119;
 
   /// Register sheet title.
-  String get registerSheetTitle =>
-      _t('Register a subscription', 'سجّل اشتراكًا');
+  String get registerSheetTitle => _l10n.knowledgeCopy119;
 
   /// Edit subscription sheet title.
-  String get editSubscriptionTitle => _t('Edit subscription', 'عدّل الاشتراك');
+  String get editSubscriptionTitle => _l10n.knowledgeCopy120;
 
   /// Platform name field label.
-  String get providerLabel => _t('Platform', 'المنصة');
+  String get providerLabel => _l10n.knowledgeCopy121;
 
   /// Provider name hint.
-  String get providerHint =>
-      _t('Platform name (e.g. Coursera)', 'اسم المنصة (مثل Coursera)');
+  String get providerHint => _l10n.knowledgeCopy122;
 
   /// Cost field label.
-  String get costLabel => _t('Cost', 'التكلفة');
+  String get costLabel => _l10n.knowledgeCopy123;
 
   /// Currency field label.
-  String get currencyLabel => _t('Currency', 'العملة');
+  String get currencyLabel => _l10n.knowledgeCopy124;
 
   /// Billing cycle selector caption.
-  String get billingCycleLabel => _t('Billing cycle', 'معدّل الفوترة');
+  String get billingCycleLabel => _l10n.knowledgeCopy125;
 
   /// Cost hint.
-  String get costHint => _t(
-    'Cost per cycle (e.g. 299.00)',
-    'التكلفة (مثال: 299.00)',
-  );
+  String get costHint => _l10n.knowledgeCopy126;
 
   /// Currency hint.
-  String get currencyHint => _t('Currency (EGP)', 'العملة (مثل جنيه مصري EGP)');
+  String get currencyHint => _l10n.knowledgeCopy127;
 
   /// Renewal date hint.
-  String get nextRenewalHint => _t(
-    'Next renewal date (optional)',
-    'تاريخ التجديد القادم (اختياري)',
-  );
+  String get nextRenewalHint => _l10n.knowledgeCopy128;
 
   /// Date picker button label.
-  String get pickDate => _t('Pick a date', 'اختر التاريخ');
+  String get pickDate => _l10n.knowledgeCopy129;
 
   /// Clear-date action.
-  String get clearDate => _t('Clear date', 'مسح التاريخ');
+  String get clearDate => _l10n.knowledgeCopy130;
 
   /// Register confirm label.
-  String get registerConfirm => _t('Register', 'سجّل الاشتراك');
+  String get registerConfirm => _l10n.knowledgeCopy131;
 
   /// Validation when the provider name is missing.
-  String get providerRequired => _t('Add a platform name.', 'أضف اسم المنصة.');
+  String get providerRequired => _l10n.knowledgeCopy132;
 
   /// Validation when the cost is missing or malformed.
-  String get costInvalid => _t(
-    'Enter a valid cost (e.g. 299.00).',
-    'أدخل تكلفة صحيحة (مثال: 299.00).',
-  );
+  String get costInvalid => _l10n.knowledgeCopy133;
 
   /// Register failure copy.
-  String get registerFailed => _t(
-    "We couldn't register that. Check your connection and try again.",
-    'عذرًا، تعذّر تسجيل الاشتراك. تحقّق من اتصالك وحاول مرة أخرى.',
-  );
+  String get registerFailed => _l10n.knowledgeCopy134;
 
   /// Mark-as-cancelled action (never claims the app cancels).
-  String get markCancelledAction => _t('Mark as cancelled', 'سجّله كملغى');
+  String get markCancelledAction => _l10n.knowledgeCopy135;
 
   /// Confirm title before marking a subscription cancelled.
-  String cancelSubscriptionConfirmTitle(String platform) => _t(
-    'Mark $platform as cancelled?',
-    'هل تريد وسم اشتراك $platform كملغى؟',
-  );
+  String cancelSubscriptionConfirmTitle(String platform) =>
+      _l10n.knowledgeCopy136(platform);
 
   /// Confirm body for cancelling a subscription.
-  String get cancelSubscriptionConfirmMessage => _t(
-    'This only updates your library after you cancel with the provider.',
-    'هذا يحدّث مكتبتك فقط بعد أن تلغي الاشتراك مع المنصة نفسها.',
-  );
+  String get cancelSubscriptionConfirmMessage => _l10n.knowledgeCopy137;
 
   /// Confirm action for marking cancelled.
-  String get cancelSubscriptionConfirmAction =>
-      _t('Mark as cancelled', 'وسمه كملغى');
+  String get cancelSubscriptionConfirmAction => _l10n.knowledgeCopy138;
 
   /// Subscription update failure copy.
-  String get subscriptionUpdateFailed => _t(
-    "We couldn't save that subscription. Try again.",
-    'عذرًا، تعذّر حفظ الاشتراك. حاول مرة أخرى.',
-  );
+  String get subscriptionUpdateFailed => _l10n.knowledgeCopy139;
 
   /// Subscription updated snack.
-  String get subscriptionUpdatedSnack =>
-      _t('Subscription updated.', 'تم تحديث الاشتراك.');
+  String get subscriptionUpdatedSnack => _l10n.knowledgeCopy140;
 
   /// Cancelled badge.
-  String get cancelledBadge => _t('Cancelled', 'ملغى');
+  String get cancelledBadge => _l10n.knowledgeCopy141;
 
   /// Sync-from-Finance action.
-  String get syncAction => _t('Sync from Finance', 'مزامنة من المالية');
+  String get syncAction => _l10n.knowledgeCopy142;
 
   /// Syncing progress label.
-  String get syncing => _t('Syncing…', 'جارٍ المزامنة…');
+  String get syncing => _l10n.knowledgeCopy143;
 
   /// Finance sync success line.
-  String syncSuccess(int detected, int created) => _t(
-    'Finance checked — $detected detected, $created new.',
-    'راجعنا معاملاتك المالية: ${_ltr('$detected')} مرصودة، '
-        'و${_ltr('$created')} جديدة.',
+  String syncSuccess(int detected, int created) => _l10n.knowledgeCopy144(
+    (isArabic ? (_ltr('$detected')) : detected).toString(),
+    (isArabic ? (_ltr('$created')) : created).toString(),
   );
 
   /// Finance sync failure line.
-  String get syncFailed => _t(
-    "We couldn't sync with Finance. Try again.",
-    'عذرًا، تعذّرت المزامنة مع المالية. حاول مرة أخرى.',
-  );
+  String get syncFailed => _l10n.knowledgeCopy145;
 
   /// Last synced timestamp label.
-  String lastSyncedLabel(String date) =>
-      _t('Last synced $date', 'آخر مزامنة: $date');
+  String lastSyncedLabel(String date) => _l10n.knowledgeCopy146(date);
 
   /// Add one included course to the shelf.
-  String get addCourseToLibrary => _t('Add to library', 'أضف إلى المكتبة');
+  String get addCourseToLibrary => _l10n.knowledgeCopy97;
 
   /// Course added snack.
-  String get courseAddedSnack => _t(
-    'Course added to your Owned shelf.',
-    'تمت إضافة الدورة إلى مكتبتك.',
-  );
+  String get courseAddedSnack => _l10n.knowledgeCopy147;
 
   /// Course add failure copy.
-  String get addCourseFailed => _t(
-    "Couldn't add the course. Try again.",
-    'عذرًا، تعذّرت إضافة الدورة. حاول مرة أخرى.',
-  );
+  String get addCourseFailed => _l10n.knowledgeCopy148;
 
   /// Course duration label.
-  String durationLabel(int minutes) =>
-      _t('$minutes min', '${_ltr('$minutes')} دقيقة');
+  String durationLabel(int minutes) => _l10n.knowledgeCopy149(
+    (isArabic ? (_ltr('$minutes')) : minutes).toString(),
+  );
 
   // ------------------------------------------------- Renewal audit card
 
@@ -812,64 +669,43 @@ class KnowledgeStrings {
   }
 
   /// Audit card usage line (real 30-day window, not "this month").
-  String auditLogged(String minutes) => _t(
-    'Used $minutes min in the last 30 days.',
-    'استخدمته ${_arMinutes(minutes)} خلال آخر 30 يومًا.',
+  String auditLogged(String minutes) => _l10n.knowledgeCopy150(
+    isArabic ? (_arMinutes(minutes)) : minutes,
   );
 
   /// Audit card primary action.
-  String get queueIncludedCourse =>
-      _t('Queue included course', 'أضف أول دورة مشمولة إلى مكتبتك');
+  String get queueIncludedCourse => _l10n.knowledgeCopy151;
 
   /// Truthful annual-savings line (no false "Cancel" button).
-  String savingsLine(String annual, String currency) => _t(
-    'Cancelling saves you ${amount(annual, currency)} a year.',
-    'إلغاء الاشتراك يوفّر لك ${amount(annual, currency)} سنويًا.',
-  );
+  String savingsLine(String annual, String currency) =>
+      _l10n.knowledgeCopy152(amount(annual, currency));
 
   /// Guidance-only cancel action label.
-  String get howToCancel => _t('How to cancel', 'كيف تلغي الاشتراك');
+  String get howToCancel => _l10n.knowledgeCopy153;
 
   /// Queue action failure copy.
-  String get queueFailed => _t(
-    "Couldn't queue the course. Try again.",
-    'عذرًا، تعذّرت إضافة الدورة. حاول مرة أخرى.',
-  );
+  String get queueFailed => _l10n.knowledgeCopy154;
 
   /// Queue action success copy.
-  String get queueSuccess => _t(
-    'Included course added to your Owned shelf.',
-    'تمت إضافة الدورة إلى مكتبتك.',
-  );
+  String get queueSuccess => _l10n.knowledgeCopy155;
 
   /// Cancel guidance sheet title.
-  String cancelSheetTitle(String platform) =>
-      _t('How to cancel $platform', 'كيف تلغي اشتراك $platform');
+  String cancelSheetTitle(String platform) => _l10n.knowledgeCopy156(platform);
 
   /// Cancel guidance sheet body.
-  String cancelSheetBody(String platform, String annual, String currency) => _t(
-    'To cancel, open the $platform app or website. Cancelling saves you '
-        '${amount(annual, currency)} a year.',
-    'لإلغاء الاشتراك، افتح تطبيق $platform أو موقعه الإلكتروني. '
-        'إلغاؤه يوفّر لك ${amount(annual, currency)} سنويًا.',
-  );
+  String cancelSheetBody(String platform, String annual, String currency) =>
+      _l10n.knowledgeCopy157(
+        platform,
+        amount(annual, currency),
+      );
 
   // ------------------------------------------------------- Value Search
 
   /// Idle guidance under the search field.
-  String get valueSearchHint => _t(
-    'What do you need to learn or buy? We check what you own and already pay '
-        'for first.',
-    'ما الذي تريد تعلّمه أو شراءه؟ نبحث أولًا فيما تملكه وما تشترك فيه بالفعل.',
-  );
+  String get valueSearchHint => _l10n.knowledgeCopy158;
 
   /// Plain-language explanation of the owned → subscriptions → web waterfall.
-  String get waterfallExplanation => _t(
-    'We check your library first, then your subscriptions, then free web '
-        'options — and only then paid options.',
-    'نبدأ بمكتبتك، ثم اشتراكاتك، ثم الخيارات المجانية على الويب، ولا نقترح '
-        'خيارًا مدفوعًا إلا في النهاية.',
-  );
+  String get waterfallExplanation => _l10n.knowledgeCopy159;
 
   /// The four waterfall steps in order.
   List<String> get waterfallSteps => isArabic
@@ -887,17 +723,13 @@ class KnowledgeStrings {
         ];
 
   /// Search field hint.
-  String get searchFieldHint =>
-      _t('e.g. persuasion, pricing, chess', 'مثال: الإقناع، التسعير، الشطرنج');
+  String get searchFieldHint => _l10n.knowledgeCopy160;
 
   /// Search action tooltip.
-  String get searchAction => _t('Search', 'ابحث');
+  String get searchAction => _l10n.knowledgeCopy161;
 
   /// Searching face copy.
-  String get searching => _t(
-    'Searching your library, subscriptions, and the web…',
-    'نبحث في مكتبتك واشتراكاتك وخيارات الويب…',
-  );
+  String get searching => _l10n.knowledgeCopy162;
 
   /// Staged progress lines for the searching face.
   List<String> get searchStages => isArabic
@@ -915,7 +747,7 @@ class KnowledgeStrings {
         ];
 
   /// Example queries label.
-  String get examplesLabel => _t('Try', 'جرّب');
+  String get examplesLabel => _l10n.knowledgeCopy163;
 
   /// Example query chips.
   List<String> get exampleQueries => isArabic
@@ -923,162 +755,103 @@ class KnowledgeStrings {
       : const ['persuasion', 'pricing', 'chess'];
 
   /// Value search error title (generic fallback).
-  String get valueErrorTitle =>
-      _t("We couldn't finish that search.", 'تعذّر إكمال البحث');
+  String get valueErrorTitle => _l10n.knowledgeCopy164;
 
   /// Error title classified by failure kind.
   String searchErrorTitle(KnowledgeFailureKind kind) => switch (kind) {
-    KnowledgeFailureKind.searchUnavailable => _t(
-      'Search is unavailable right now.',
-      'البحث غير متاح حاليًا.',
-    ),
-    KnowledgeFailureKind.offline => _t("You're offline.", 'أنت غير متصل.'),
-    KnowledgeFailureKind.quota => _t(
-      "You've reached today's search limit.",
-      'وصلت إلى حدّ البحث اليومي.',
-    ),
-    KnowledgeFailureKind.validation => _t(
-      'That search is too long.',
-      'عبارة البحث طويلة جدًا.',
-    ),
-    KnowledgeFailureKind.server || KnowledgeFailureKind.unexpected => _t(
-      "We couldn't finish that search.",
-      'تعذّر إكمال البحث',
-    ),
+    KnowledgeFailureKind.searchUnavailable => _l10n.knowledgeCopy165,
+    KnowledgeFailureKind.offline => _l10n.knowledgeCopy166,
+    KnowledgeFailureKind.quota => _l10n.knowledgeCopy167,
+    KnowledgeFailureKind.validation => _l10n.knowledgeCopy168,
+    KnowledgeFailureKind.server ||
+    KnowledgeFailureKind.unexpected => _l10n.knowledgeCopy164,
   };
 
   /// Error message classified by failure kind.
   String searchErrorMessage(KnowledgeFailureKind kind) => switch (kind) {
-    KnowledgeFailureKind.searchUnavailable => _t(
-      'The web search service is temporarily down. Your library and '
-          'subscriptions still work — try again later.',
-      'خدمة البحث على الويب متعطّلة مؤقتًا. مكتبتك واشتراكاتك تعملان '
-          'كالمعتاد — حاول لاحقًا.',
-    ),
-    KnowledgeFailureKind.offline => _t(
-      'Reconnect, then try the search again.',
-      'اتصل بالإنترنت ثم أعد البحث.',
-    ),
-    KnowledgeFailureKind.quota => _t(
-      'Try again tomorrow, or check your library directly.',
-      'حاول غدًا، أو تصفّح مكتبتك مباشرة.',
-    ),
-    KnowledgeFailureKind.validation => _t(
-      'Shorten it to 200 characters or fewer.',
-      'اختصره إلى 200 حرف أو أقل.',
-    ),
-    KnowledgeFailureKind.server || KnowledgeFailureKind.unexpected => _t(
-      'Check your connection and try again.',
-      'تحقّق من اتصالك ثم أعد المحاولة.',
-    ),
+    KnowledgeFailureKind.searchUnavailable => _l10n.knowledgeCopy169,
+    KnowledgeFailureKind.offline => _l10n.knowledgeCopy170,
+    KnowledgeFailureKind.quota => _l10n.knowledgeCopy171,
+    KnowledgeFailureKind.validation => _l10n.knowledgeCopy172,
+    KnowledgeFailureKind.server ||
+    KnowledgeFailureKind.unexpected => _l10n.knowledgeCopy10,
   };
 
   /// No-results title naming the query.
-  String noResultsTitle(String query) => _t(
-    'Nothing matched “$query” yet.',
-    'لم نعثر على نتيجة لـ«$query» بعد.',
-  );
+  String noResultsTitle(String query) => _l10n.knowledgeCopy173(query);
 
   /// No-results guidance.
-  String get noResultsMessage => _t(
-    "Try a broader topic like 'pricing'.",
-    'جرّب موضوعًا أوسع مثل «التسعير».',
-  );
+  String get noResultsMessage => _l10n.knowledgeCopy174;
 
   /// Notice when web providers were degraded.
-  String get searchDegradedNotice => _t(
-    'Web results are limited right now — showing what we could check.',
-    'نتائج الويب محدودة حاليًا — نعرض ما تمكّنا من التحقق منه.',
-  );
+  String get searchDegradedNotice => _l10n.knowledgeCopy175;
 
   /// ROI card title.
-  String get roiCardTitle => _t('Value-first result', 'أفضل طريق متاح لك');
+  String get roiCardTitle => _l10n.knowledgeCopy176;
 
   /// Tier short label.
   String tierShort(KnowledgeTier tier) => switch (tier) {
-    KnowledgeTier.tier1Owned => _t('what you already own', 'ما تملكه بالفعل'),
-    KnowledgeTier.tier2ActiveSubscription => _t(
-      'included in your subscriptions',
-      'ضمن اشتراكاتك',
-    ),
-    KnowledgeTier.tier3FreeAlternatives => _t(
-      'best free alternative',
-      'أفضل بديل مجاني',
-    ),
-    KnowledgeTier.tier4CheapestPaid => _t(
-      'best-value paid option',
-      'أفضل خيار مدفوع القيمة',
-    ),
+    KnowledgeTier.tier1Owned => _l10n.knowledgeCopy177,
+    KnowledgeTier.tier2ActiveSubscription => _l10n.knowledgeCopy178,
+    KnowledgeTier.tier3FreeAlternatives => _l10n.knowledgeCopy179,
+    KnowledgeTier.tier4CheapestPaid => _l10n.knowledgeCopy180,
   };
 
   /// Resolved-tier headline.
   String roiResolved(KnowledgeTier? tier) => tier == null
-      ? _t('Resolved', 'جاهز')
-      : _t('Start here — ${tierShort(tier)}', 'ابدأ هنا — ${tierShort(tier)}');
+      ? _l10n.knowledgeCopy181
+      : _l10n.knowledgeCopy182(tierShort(tier));
 
   /// Tier 1 section title.
-  String get tier1Title => _t('Owned', 'في مكتبتك');
+  String get tier1Title => _l10n.knowledgeCopy183;
 
   /// Tier 2 section title.
-  String get tier2Title =>
-      _t('Included in your subscriptions', 'ضمن اشتراكاتك');
+  String get tier2Title => _l10n.knowledgeCopy184;
 
   /// Tier 3 section title.
-  String get tier3Title => _t('Best free alternative', 'أفضل بديل مجاني');
+  String get tier3Title => _l10n.knowledgeCopy185;
 
   /// Tier 4 section title.
-  String get tier4Title => _t('Best paid option', 'أفضل خيار مدفوع');
+  String get tier4Title => _l10n.knowledgeCopy186;
 
   /// Tier 2 hit line with the already-paid cost.
-  String tier2HitLine(String provider, String cost, String currency) => _t(
-    'Included in $provider (you already pay ${amount(cost, currency)})',
-    'متاح ضمن اشتراكك في $provider (تدفع بالفعل ${amount(cost, currency)})',
-  );
+  String tier2HitLine(String provider, String cost, String currency) =>
+      _l10n.knowledgeCopy187(
+        provider,
+        amount(cost, currency),
+      );
 
   /// Paid option price line when indexed.
-  String paidPriceLine(String price) => _t('Price: $price', 'السعر: $price');
+  String paidPriceLine(String price) => _l10n.knowledgeCopy188(price);
 
   /// Module 4 remaining budget indicator.
-  String budgetRemaining(String remaining, String currency) => _t(
-    'Self-Growth budget remaining: ${amount(remaining, currency)}',
-    'المتبقي من ميزانية التطوير الذاتي: ${amount(remaining, currency)}',
-  );
+  String budgetRemaining(String remaining, String currency) =>
+      _l10n.knowledgeCopy189(amount(remaining, currency));
 
   /// Budget verdict in favor.
-  String get budgetWithin =>
-      _t("Within this month's budget", 'ضمن ميزانية هذا الشهر');
+  String get budgetWithin => _l10n.knowledgeCopy190;
 
   /// Budget verdict over.
-  String get budgetExceeded => _t(
-    "This would exceed this month's budget",
-    'سيتجاوز هذا ميزانية هذا الشهر',
-  );
+  String get budgetExceeded => _l10n.knowledgeCopy191;
 
   /// Shown when Tiers 1–3 already resolve the need.
-  String get noPurchaseNeeded => _t(
-    'No purchase needed — your library and subscriptions already cover this.',
-    'لا حاجة للشراء — مكتبتك واشتراكاتك تغطي هذا بالفعل.',
-  );
+  String get noPurchaseNeeded => _l10n.knowledgeCopy192;
 
   /// Copy a result/course link to the clipboard (no in-app browser).
-  String get copyLink => _t('Copy link', 'انسخ الرابط');
+  String get copyLink => _l10n.knowledgeCopy193;
 
   /// Link copied snack.
-  String get linkCopied => _t('Link copied.', 'تم نسخ الرابط.');
+  String get linkCopied => _l10n.knowledgeCopy194;
 
   /// Add a result/course to the owned shelf.
-  String get addToLibrary => _t('Add to library', 'أضف إلى مكتبتك');
+  String get addToLibrary => _l10n.knowledgeCopy195;
 
   /// Add to shelf failure copy.
-  String get addToLibraryFailed => _t(
-    "Couldn't add that to your library. Try again.",
-    'عذرًا، تعذّرت الإضافة إلى مكتبتك. حاول مرة أخرى.',
-  );
+  String get addToLibraryFailed => _l10n.knowledgeCopy196;
 
   /// Added to shelf snack.
-  String get addedToLibrarySnack =>
-      _t('Added to your library.', 'تمت إضافة المادة إلى مكتبتك.');
+  String get addedToLibrarySnack => _l10n.knowledgeCopy197;
 
   /// Shown when a candidate has no link.
-  String get noLinkAvailable => _t('No link available', 'لا يوجد رابط متاح');
+  String get noLinkAvailable => _l10n.knowledgeCopy198;
 }

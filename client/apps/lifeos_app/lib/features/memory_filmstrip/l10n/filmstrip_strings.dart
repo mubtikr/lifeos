@@ -3,18 +3,29 @@
 /// stays with the localization pipeline task.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Memory Filmstrip copy in English and Arabic, aware of the active range.
 class FilmstripStrings {
-  const FilmstripStrings._({required this.isArabic, required this.isMonth});
+  const FilmstripStrings._(
+    this._l10n, {
+    required this.isArabic,
+    required this.isMonth,
+  });
 
   /// Resolves copy for the active locale and [range] (`week` or `month`).
-  factory FilmstripStrings.of(BuildContext context, {String range = 'week'}) =>
-      FilmstripStrings._(
-        isArabic: Localizations.localeOf(context).languageCode == 'ar',
-        isMonth: range == 'month',
-      );
+  factory FilmstripStrings.of(BuildContext context, {String range = 'week'}) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return FilmstripStrings._(
+      lookupAppLocalizations(locale),
+      isArabic: locale.languageCode == 'ar',
+      isMonth: range == 'month',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active.
   final bool isArabic;
@@ -22,82 +33,58 @@ class FilmstripStrings {
   /// Whether the month range is selected.
   final bool isMonth;
 
-  String _t(String en, String ar) => isArabic ? ar : en;
-
   /// Strip title for the active range.
-  String get title => isMonth
-      ? _t('This month in memories', 'ذكريات هذا الشهر')
-      : _t('This week in memories', 'ذكريات هذا الأسبوع');
+  String get title => isMonth ? _l10n.filmstripCopy1 : _l10n.filmstripCopy2;
 
   /// Week range toggle label.
-  String get weekLabel => _t('Week', 'أسبوع');
+  String get weekLabel => _l10n.filmstripCopy3;
 
   /// Month range toggle label.
-  String get monthLabel => _t('Month', 'شهر');
+  String get monthLabel => _l10n.filmstripCopy4;
 
   /// Empty strip guidance (Arabic rewrite: no negative opening, clear CTA).
-  String get emptyMessage => isMonth
-      ? _t(
-          'No memories yet. Close each day with one sentence — they gather '
-              'here.',
-          'اختم يومك بجملة واحدة، وستجمع ذكريات شهرك هنا.',
-        )
-      : _t(
-          'No memories yet. Close each day with one sentence — they gather '
-              'here.',
-          'اختم يومك بجملة واحدة، وستجمع ذكريات أسبوعك هنا.',
-        );
+  String get emptyMessage =>
+      isMonth ? _l10n.filmstripCopy5 : _l10n.filmstripCopy6;
 
   /// Empty strip CTA that opens the Evening memory step.
-  String get addTodayMemory => _t("Add today's memory", 'أضف ذكرى اليوم');
+  String get addTodayMemory => _l10n.filmstripCopy7;
 
   /// Offline cached strip banner.
-  String get offlineMessage => isMonth
-      ? _t(
-          'Showing your saved month.',
-          'أنت غير متصل — نعرض شهرك المحفوظ.',
-        )
-      : _t(
-          'Showing your saved week.',
-          'أنت غير متصل — نعرض أسبوعك المحفوظ.',
-        );
+  String get offlineMessage =>
+      isMonth ? _l10n.filmstripCopy8 : _l10n.filmstripCopy9;
 
   /// Error face title.
-  String get errorTitle => isMonth
-      ? _t("The month didn't load.", 'تعذّر تحميل شهرك')
-      : _t("The week didn't load.", 'تعذّر تحميل أسبوعك');
+  String get errorTitle =>
+      isMonth ? _l10n.filmstripCopy10 : _l10n.filmstripCopy11;
 
   /// Error face recovery copy.
-  String get errorMessage => _t(
-    'Check your connection and try again.',
-    'تحقّق من اتصالك ثم أعد المحاولة.',
-  );
+  String get errorMessage => _l10n.filmstripCopy12;
 
   /// Retry action.
-  String get retry => _t('Retry', 'أعد المحاولة');
+  String get retry => _l10n.filmstripCopy13;
 
   /// Today marker label.
-  String get today => _t('Today', 'اليوم');
+  String get today => _l10n.filmstripCopy14;
 
   /// Day sheet empty copy.
-  String get emptyDay => _t('No memory for this day.', 'لا ذكرى لهذا اليوم.');
+  String get emptyDay => _l10n.filmstripCopy15;
 
   /// Energy rating label.
-  String get energyLabel => _t('Energy', 'الطاقة');
+  String get energyLabel => _l10n.filmstripCopy16;
 
   /// Focus rating label.
-  String get focusLabel => _t('Focus', 'التركيز');
+  String get focusLabel => _l10n.filmstripCopy17;
 
   /// Accessible rating label, e.g. "Energy 4 of 5".
   String rating(String label, int value) =>
-      _t('$label $value of 5', '$label $value من 5');
+      _l10n.filmstripCopy18(label, (value).toString());
 
   /// Honest photo-attached note (backend exposes the object key only).
-  String get photoAttached => _t('Photo attached', 'صورة مرفقة');
+  String get photoAttached => _l10n.filmstripCopy19;
 
   /// Photo semantic label.
-  String get photoLabel => _t('Memory photo', 'صورة الذكرى');
+  String get photoLabel => _l10n.filmstripCopy20;
 
   /// Close sheet action.
-  String get close => _t('Close', 'إغلاق');
+  String get close => _l10n.filmstripCopy21;
 }

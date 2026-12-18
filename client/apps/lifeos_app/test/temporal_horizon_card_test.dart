@@ -209,7 +209,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FastedBufferPill), findsOneWidget);
     expect(
-      find.text('Fasted window · Coffee/meal safe in 35m'),
+      find.text('Fasted window · Coffee or food is safe after 35 min'),
       findsOneWidget,
     );
     expect(

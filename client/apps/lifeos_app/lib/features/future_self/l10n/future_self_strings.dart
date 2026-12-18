@@ -8,85 +8,76 @@
 /// English keys or ISO dates surfaced to the user.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
 import 'package:lifeos_app/features/future_self/data/future_self_gateway.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Future Self Coach copy in both supported languages.
 class FutureSelfStrings {
-  const FutureSelfStrings._(this.isArabic);
+  const FutureSelfStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory FutureSelfStrings.of(BuildContext context) => FutureSelfStrings._(
-    Localizations.localeOf(context).languageCode == 'ar',
-  );
+  factory FutureSelfStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return FutureSelfStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
 
-  String _t(String en, String ar) => isArabic ? ar : en;
-
   /// Screen header title.
-  String get screenTitle => _t('Future Self', 'مستقبلك');
+  String get screenTitle => _l10n.futureSelfCopy1;
 
   /// Header shortcut that jumps to the Coach composer.
-  String get askCoach => _t('Ask Coach', 'اسأل مرشدك');
+  String get askCoach => _l10n.futureSelfCopy2;
 
   /// North Star card title.
-  String get northStarTitle => _t('North Star', 'بوصلتك');
+  String get northStarTitle => _l10n.futureSelfCopy3;
 
   /// Vision section label.
-  String get visionLabel => _t('Vision', 'الرؤية');
+  String get visionLabel => _l10n.futureSelfCopy4;
 
   /// Anti-Vision section label (not the "الرؤية المضادة" calque).
-  String get antiVisionLabel => _t('Anti-Vision', 'ما ترفض أن تصير إليه');
+  String get antiVisionLabel => _l10n.futureSelfCopy5;
 
   /// Shown when no vision statement exists yet.
-  String get noVision => _t(
-    'No vision written yet — one sentence is enough.',
-    'لم تكتب رؤيتك بعد — جملة واحدة تكفي.',
-  );
+  String get noVision => _l10n.futureSelfCopy6;
 
   /// Shown when no anti-vision narrative exists yet.
-  String get noAntiVision => _t(
-    "You haven't named what you refuse to become yet.",
-    'لم تحدد ما ترفض أن تصير إليه بعد.',
-  );
+  String get noAntiVision => _l10n.futureSelfCopy7;
 
   /// Identity statements section label.
-  String get identityLabel => _t('Identity', 'عبارات الهوية');
+  String get identityLabel => _l10n.futureSelfCopy8;
 
   /// Shown when no identity statements exist.
-  String get noIdentity => _t(
-    'No identity statements yet.',
-    'لم تضف عبارات هوية بعد.',
-  );
+  String get noIdentity => _l10n.futureSelfCopy9;
 
   /// Active season label.
-  String get seasonLabel => _t('Active season', 'الموسم النشط');
+  String get seasonLabel => _l10n.futureSelfCopy10;
 
   /// Generic edit action.
-  String get edit => _t('Edit', 'تعديل');
+  String get edit => _l10n.futureSelfCopy11;
 
   /// Goal Tree card title.
-  String get goalTreeTitle => _t('Goal Tree', 'شجرة الأهداف');
+  String get goalTreeTitle => _l10n.futureSelfCopy12;
 
   /// Shown when the Goal Tree has no goals.
-  String get noGoals => _t(
-    'No goals yet — add the Boss Fight you are working on this season.',
-    'أضف هدفك الأول — ما المعركة الكبرى التي تعمل عليها هذا الموسم؟',
-  );
+  String get noGoals => _l10n.futureSelfCopy13;
 
   /// Empty Goal Tree CTA.
-  String get addFirstGoal => _t('Add your first goal', 'أضف هدفك الأول');
+  String get addFirstGoal => _l10n.futureSelfCopy14;
 
   /// Coach chat section title.
-  String get coachTitle => _t('Coach', 'مرشدك');
+  String get coachTitle => _l10n.futureSelfCopy15;
 
   /// Coach chat empty hint.
-  String get coachEmptyHint => _t(
-    'Ask your coach about your week, or start with a suggestion.',
-    'اسأل مدرّبك عن أسبوعك، أو ابدأ بأحد الاقتراحات.',
-  );
+  String get coachEmptyHint => _l10n.futureSelfCopy16;
 
   /// Starter prompt chips.
   List<String> get starterPrompts => isArabic
@@ -102,105 +93,79 @@ class FutureSelfStrings {
         ];
 
   /// Chat input hint.
-  String get coachInputHint => _t('Message your coach', 'اكتب رسالتك لمدرّبك…');
+  String get coachInputHint => _l10n.futureSelfCopy17;
 
   /// Send button tooltip/label.
-  String get send => _t('Send', 'أرسل');
+  String get send => _l10n.futureSelfCopy18;
 
   /// Stop button tooltip/label while streaming.
-  String get stop => _t('Stop', 'إيقاف');
+  String get stop => _l10n.futureSelfCopy19;
 
   /// Regenerate the last reply.
-  String get regenerate => _t('Regenerate', 'أعد الصياغة');
+  String get regenerate => _l10n.futureSelfCopy20;
 
   /// Load older messages from history.
-  String get loadEarlier => _t('Load earlier messages', 'حمّل الرسائل الأقدم');
+  String get loadEarlier => _l10n.futureSelfCopy21;
 
   /// Thread history sheet title.
-  String get historyTitle => _t('Conversations', 'المحادثات');
+  String get historyTitle => _l10n.futureSelfCopy22;
 
   /// Thread history button tooltip.
-  String get historyTooltip => _t('Conversation history', 'سجل المحادثات');
+  String get historyTooltip => _l10n.futureSelfCopy23;
 
   /// New conversation action.
-  String get newConversation => _t('New conversation', 'محادثة جديدة');
+  String get newConversation => _l10n.futureSelfCopy24;
 
   /// Untitled thread fallback.
-  String get untitledConversation =>
-      _t('Untitled conversation', 'محادثة بلا عنوان');
+  String get untitledConversation => _l10n.futureSelfCopy25;
 
   /// Thread list empty state.
-  String get noConversations => _t(
-    'No saved conversations yet.',
-    'لا محادثات محفوظة بعد.',
-  );
+  String get noConversations => _l10n.futureSelfCopy26;
 
   /// Delete conversation action.
-  String get deleteConversation => _t('Delete conversation', 'احذف المحادثة');
+  String get deleteConversation => _l10n.futureSelfCopy27;
 
   /// Generic close action.
-  String get close => _t('Close', 'إغلاق');
+  String get close => _l10n.futureSelfCopy28;
 
   /// Streaming indicator.
-  String get streamingHint => _t('Coach is replying…', 'يرد مرشدك الآن…');
+  String get streamingHint => _l10n.futureSelfCopy29;
 
   /// Typing (awaiting first token) indicator.
-  String get typingHint => _t('Coach is thinking…', 'يفكّر مرشدك الآن…');
+  String get typingHint => _l10n.futureSelfCopy30;
 
   /// Shown after the user stops a reply.
-  String get stoppedNote => _t(
-    'Reply stopped. You can regenerate it.',
-    'تم إيقاف الرد. يمكنك إعادة توليده.',
-  );
+  String get stoppedNote => _l10n.futureSelfCopy31;
 
   /// Context chip for the active season.
-  String contextSeason(String season) => _t(
-    'Context · Active season: $season',
-    'السياق · الموسم النشط: $season',
-  );
+  String contextSeason(String season) => _l10n.futureSelfCopy32(season);
 
   /// Small status that this conversation is persisted.
-  String get conversationSaved => _t('Conversation saved', 'المحادثة محفوظة');
+  String get conversationSaved => _l10n.futureSelfCopy33;
 
   /// Loading face caption.
-  String get loading => _t('Loading your Future Self…', 'جارٍ تحميل مستقبلك…');
+  String get loading => _l10n.futureSelfCopy34;
 
   /// Empty face title (Doc 01 §8-3.2: guidance + one clear CTA).
-  String get emptyTitle => _t(
-    'Your Future Self starts with one sentence.',
-    'مستقبلك يبدأ بجملة واحدة.',
-  );
+  String get emptyTitle => _l10n.futureSelfCopy35;
 
   /// Empty face message.
-  String get emptyMessage => _t(
-    'Write your vision and what you refuse to become — your goals gather '
-        'here.',
-    'اكتب رؤيتك وما ترفض أن تصير إليه، وستجمع أهدافك هنا.',
-  );
+  String get emptyMessage => _l10n.futureSelfCopy36;
 
   /// Empty face primary CTA.
-  String get writeNorthStar => _t('Write your North Star', 'اكتب بوصلتك');
+  String get writeNorthStar => _l10n.futureSelfCopy37;
 
   /// Refresh label.
-  String get refresh => _t('Refresh', 'تحديث');
+  String get refresh => _l10n.futureSelfCopy38;
 
   /// Offline banner copy.
-  String get offlineBanner => _t(
-    'Showing saved data — reconnecting…',
-    'أنت غير متصل — نعرض بياناتك المحفوظة ونحاول الاتصال.',
-  );
+  String get offlineBanner => _l10n.futureSelfCopy39;
 
   /// Error face title.
-  String get errorTitle => _t(
-    "Couldn't load your Future Self",
-    'تعذّر تحميل مستقبلك',
-  );
+  String get errorTitle => _l10n.futureSelfCopy40;
 
   /// Generic snapshot error copy (never misattributes to the coach).
-  String get errorMessage => _t(
-    "Couldn't load your data. Check your connection and try again.",
-    'تعذّر تحميل بياناتك. تحقّق من اتصالك ثم أعد المحاولة.',
-  );
+  String get errorMessage => _l10n.futureSelfCopy41;
 
   /// Error copy for a snapshot load classified by [kind].
   String snapshotErrorFor(
@@ -211,17 +176,11 @@ class FutureSelfStrings {
   }) {
     switch (kind) {
       case FutureSelfFailureKind.offline:
-        return _t(
-          "You're offline. Check your connection and try again.",
-          'أنت غير متصل. تحقّق من اتصالك ثم أعد المحاولة.',
-        );
+        return _l10n.futureSelfCopy42;
       case FutureSelfFailureKind.quota:
         return _quotaError(retryAfterSeconds, resetsAt, retryAtLabel);
       case FutureSelfFailureKind.serviceUnavailable:
-        return _t(
-          'The service is briefly unavailable. Try again in a moment.',
-          'الخدمة غير متاحة مؤقتًا. أعد المحاولة بعد قليل.',
-        );
+        return _l10n.futureSelfCopy43;
       case FutureSelfFailureKind.validation:
       case FutureSelfFailureKind.notFound:
       case FutureSelfFailureKind.server:
@@ -233,7 +192,7 @@ class FutureSelfStrings {
   }
 
   /// Coach send error title.
-  String get coachErrorTitle => _t("Couldn't send", 'تعذّر الإرسال');
+  String get coachErrorTitle => _l10n.futureSelfCopy44;
 
   /// Coach send error copy classified by [kind].
   String coachErrorFor(
@@ -244,36 +203,21 @@ class FutureSelfStrings {
   }) {
     switch (kind) {
       case FutureSelfFailureKind.offline:
-        return _t(
-          "You're offline. Reconnect and send again.",
-          'أنت غير متصل. أعد الاتصال ثم أرسل رسالتك.',
-        );
+        return _l10n.futureSelfCopy45;
       case FutureSelfFailureKind.quota:
         return _quotaError(retryAfterSeconds, resetsAt, retryAtLabel);
       case FutureSelfFailureKind.serviceUnavailable:
-        return _t(
-          'The coach service is taking a breather. Try again shortly.',
-          'خدمة المرشد غير متاحة مؤقتًا. أعد المحاولة بعد قليل.',
-        );
+        return _l10n.futureSelfCopy46;
       case FutureSelfFailureKind.validation:
-        return _t(
-          "That message couldn't be sent. Check it and try again.",
-          'تعذّر إرسال رسالتك. راجعها ثم أعد المحاولة.',
-        );
+        return _l10n.futureSelfCopy47;
       case FutureSelfFailureKind.notFound:
-        return _t(
-          'This conversation is no longer available. Start a new one.',
-          'لم تعد هذه المحادثة متاحة. ابدأ محادثة جديدة.',
-        );
+        return _l10n.futureSelfCopy48;
       case FutureSelfFailureKind.cancelled:
         return stoppedNote;
       case FutureSelfFailureKind.server:
       case FutureSelfFailureKind.unexpected:
       case null:
-        return _t(
-          "We couldn't send your message. Try again.",
-          'عذرًا، لم نتمكن من إرسال رسالتك. أعد المحاولة.',
-        );
+        return _l10n.futureSelfCopy49;
     }
   }
 
@@ -282,10 +226,7 @@ class FutureSelfStrings {
     DateTime? resetsAt,
     String? retryAtLabel,
   ) {
-    final base = _t(
-      "You've reached today's coach limit.",
-      'وصلت إلى حد المرشد اليومي.',
-    );
+    final base = _l10n.futureSelfCopy50;
     if (retryAtLabel != null && retryAtLabel.isNotEmpty) {
       return '$base ${retryAt(retryAtLabel)}';
     }
@@ -304,8 +245,7 @@ class FutureSelfStrings {
   }
 
   /// "Try again at HH:mm".
-  String retryAt(String time) =>
-      _t('Try again at $time.', 'أعد المحاولة عند $time.');
+  String retryAt(String time) => _l10n.futureSelfCopy51(time);
 
   /// "Try again in N min" with Arabic minute agreement.
   String retryInMinutes(int minutes) {
@@ -322,26 +262,25 @@ class FutureSelfStrings {
   }
 
   /// Retry action label.
-  String get retry => _t('Retry', 'أعد المحاولة');
+  String get retry => _l10n.futureSelfCopy52;
 
   /// Acquisition ROI card title.
-  String get acquisitionRoiTitle => _t('Acquisition ROI', 'هل يستحق الشراء؟');
+  String get acquisitionRoiTitle => _l10n.futureSelfCopy53;
 
   /// Deep link into Knowledge Library.
-  String get exploreInKnowledge =>
-      _t('Explore in Knowledge', 'استكشف في المعرفة');
+  String get exploreInKnowledge => _l10n.futureSelfCopy54;
 
   /// Free option row label.
-  String get freeOption => _t('Free', 'مجاني');
+  String get freeOption => _l10n.futureSelfCopy55;
 
   /// Paid option row label.
-  String get paidOption => _t('Best value', 'أفضل خيار مدفوع القيمة');
+  String get paidOption => _l10n.futureSelfCopy56;
 
   /// Budget check row label.
-  String get budgetCheck => _t('Budget check', 'أثر الشراء على ميزانيتك');
+  String get budgetCheck => _l10n.futureSelfCopy57;
 
   /// Weekly Scorecard card title.
-  String get weeklyScorecardTitle => _t('Weekly Life Review', 'مراجعة أسبوعك');
+  String get weeklyScorecardTitle => _l10n.futureSelfCopy58;
 
   /// Memory Strip line inside the Weekly Scorecard (plural-aware).
   String memoryStripDays(int days) {
@@ -358,231 +297,171 @@ class FutureSelfStrings {
   }
 
   /// Localized week range label for a scorecard week start.
-  String weekOf(String dateLabel) =>
-      _t('Week of $dateLabel', 'أسبوع $dateLabel');
+  String weekOf(String dateLabel) => _l10n.futureSelfCopy59(dateLabel);
 
   /// "Review my week" prompt used by the scorecard link.
-  String get askAboutReview =>
-      _t('Ask about this review', 'اسأل عن هذه المراجعة');
+  String get askAboutReview => _l10n.futureSelfCopy60;
 
   /// Supervisor proposal card title fallback.
-  String get supervisorProposalTitle =>
-      _t('Supervisor Proposal', 'مقترح من المشرف');
+  String get supervisorProposalTitle => _l10n.futureSelfCopy61;
 
   /// Supervisor proposal approval note.
-  String get supervisorPhaseNote => _t(
-    'Changes only apply after your approval.',
-    'لن يُضاف شيء إلى تقويمك قبل موافقتك.',
-  );
+  String get supervisorPhaseNote => _l10n.futureSelfCopy62;
 
   /// Supervisor proposal status chip when the wire carries a settled status.
   String proposalStatus(String status) => switch (status.toLowerCase()) {
-    'approved' => _t('Approved', 'تمت الموافقة'),
-    'dismissed' => _t('Dismissed', 'تم التجاهل'),
-    'shifted' => _t('Shifted', 'تم تغيير الوقت'),
-    'expired' => _t('Expired', 'انتهت الصلاحية'),
-    _ => _t('Awaiting your approval', 'بانتظار موافقتك'),
+    'approved' => _l10n.futureSelfCopy63,
+    'dismissed' => _l10n.futureSelfCopy64,
+    'shifted' => _l10n.futureSelfCopy65,
+    'expired' => _l10n.futureSelfCopy66,
+    _ => _l10n.futureSelfCopy67,
   };
 
   /// MCP approval card title.
-  String get mcpApprovalTitle =>
-      _t('MCP tool approval', 'طلب موافقة على أداة MCP');
+  String get mcpApprovalTitle => _l10n.futureSelfCopy68;
 
   /// MCP read-only descriptor.
-  String get mcpReadOnlyBadge => _t('Read-only', 'للقراءة فقط');
+  String get mcpReadOnlyBadge => _l10n.futureSelfCopy69;
 
   /// MCP server row label.
-  String get mcpServer => _t('Server', 'الخادم');
+  String get mcpServer => _l10n.futureSelfCopy70;
 
   /// MCP tool row label.
-  String get mcpTool => _t('Tool', 'الأداة');
+  String get mcpTool => _l10n.futureSelfCopy71;
 
   /// MCP arguments row label.
-  String get mcpArguments => _t('Arguments', 'المدخلات (JSON)');
+  String get mcpArguments => _l10n.futureSelfCopy72;
 
   /// MCP approval note for write tools.
-  String get mcpApprovalNote => _t(
-    'Approval-gated write — nothing runs until you approve.',
-    'سينفّذ هذا الإجراء كتابةً في الخارج — راجع التفاصيل ثم وافق أو ارفض.',
-  );
+  String get mcpApprovalNote => _l10n.futureSelfCopy73;
 
   /// MCP read-only note.
-  String get mcpReadOnlyNote => _t(
-    'Read-only tool — no changes are made.',
-    'أداة للقراءة فقط — لا تُجري أي تغييرات.',
-  );
+  String get mcpReadOnlyNote => _l10n.futureSelfCopy74;
 
   /// MCP confirmed state.
-  String get mcpConfirmed => _t('Approved.', 'تمت الموافقة.');
+  String get mcpConfirmed => _l10n.futureSelfCopy75;
 
   /// MCP denied state.
-  String get mcpDenied =>
-      _t('Denied. Nothing ran.', 'تم الرفض. لم يُنفَّذ شيء.');
+  String get mcpDenied => _l10n.futureSelfCopy76;
 
   /// MCP expired state.
-  String get mcpExpired => _t(
-    'This approval expired. Ask your coach again.',
-    'انتهت صلاحية هذا الطلب. اطلبه من مرشدك مرة أخرى.',
-  );
+  String get mcpExpired => _l10n.futureSelfCopy77;
 
   /// Confirm action.
-  String get confirm => _t('Confirm', 'تأكيد');
+  String get confirm => _l10n.futureSelfCopy78;
 
   /// Deny action.
-  String get deny => _t('Deny', 'رفض');
+  String get deny => _l10n.futureSelfCopy79;
 
   /// Calm inline action failure copy.
-  String get actionFailed => _t(
-    'That action didn’t go through. Try again.',
-    'تعذّر تنفيذ الإجراء. أعد المحاولة.',
-  );
+  String get actionFailed => _l10n.futureSelfCopy80;
 
   /// Weekly review action label.
-  String get runWeeklyReview => _t('Run weekly review', 'شغّل مراجعة الأسبوع');
+  String get runWeeklyReview => _l10n.futureSelfCopy81;
 
   /// Weekly review running state.
-  String get weeklyReviewRunning =>
-      _t('Preparing your weekly review…', 'نجهّز مراجعة أسبوعك…');
+  String get weeklyReviewRunning => _l10n.futureSelfCopy82;
 
   /// Weekly review ready state.
-  String get weeklyReviewReady =>
-      _t('Your weekly review is ready.', 'مراجعة أسبوعك جاهزة.');
+  String get weeklyReviewReady => _l10n.futureSelfCopy83;
 
   /// Weekly review deferred state.
-  String get weeklyReviewDeferred => _t(
-    'Your weekly review is queued.',
-    'مراجعة أسبوعك في الانتظار.',
-  );
+  String get weeklyReviewDeferred => _l10n.futureSelfCopy84;
 
   /// Weekly review deferred with quota usage.
-  String weeklyReviewQuota(String percent) => _t(
-    'Coach quota is full right now ($percent% used).',
-    'حصة المرشد ممتلئة الآن (استُخدم $percent٪).',
-  );
+  String weeklyReviewQuota(String percent) => _l10n.futureSelfCopy85(percent);
 
   /// Weekly review failure copy.
-  String get weeklyReviewError => _t(
-    "Weekly review couldn't run right now. Try again.",
-    'تعذّر تشغيل مراجعة الأسبوع الآن. أعد المحاولة.',
-  );
+  String get weeklyReviewError => _l10n.futureSelfCopy86;
 
   /// Quota indicator when remaining/limit is known.
-  String quotaRemaining(int remaining, int limit) => _t(
-    'Coach quota · $remaining of $limit left today',
-    'حصة المرشد · بقي $remaining من $limit اليوم',
-  );
+  String quotaRemaining(int remaining, int limit) =>
+      _l10n.futureSelfCopy87((remaining).toString(), (limit).toString());
 
   /// Quota indicator when only a percentage is known.
-  String quotaUsed(String percent) => _t(
-    'Coach quota · $percent% used today',
-    'حصة المرشد · استُخدم $percent٪ اليوم',
-  );
+  String quotaUsed(String percent) => _l10n.futureSelfCopy88(percent);
 
   /// Quota reset time suffix.
-  String quotaResets(String time) => _t('Resets at $time', 'يتجدد عند $time');
+  String quotaResets(String time) => _l10n.futureSelfCopy89(time);
 
   /// Editor: North Star sheet title.
-  String get editNorthStarTitle => _t('Edit North Star', 'عدّل بوصلتك');
+  String get editNorthStarTitle => _l10n.futureSelfCopy90;
 
   /// Editor: Goals sheet title.
-  String get editGoalsTitle => _t('Edit Goal Tree', 'عدّل شجرة الأهداف');
+  String get editGoalsTitle => _l10n.futureSelfCopy91;
 
   /// Editor: anti-vision input hint.
-  String get antiVisionHint => _t(
-    'What do you refuse to become?',
-    'ما الذي ترفض أن تصير إليه؟',
-  );
+  String get antiVisionHint => _l10n.futureSelfCopy92;
 
   /// Editor: per-pillar vision label/hint.
   String visionForPillar(String pillarLabel) =>
-      _t('Vision · $pillarLabel', 'الرؤية · $pillarLabel');
+      _l10n.futureSelfCopy93(pillarLabel);
 
   /// Editor: identity statements hint.
-  String get identityHint =>
-      _t('One per line — "I am …"', 'سطر لكل عبارة — «أنا …»');
+  String get identityHint => _l10n.futureSelfCopy94;
 
   /// Editor: active season hint.
-  String get activeSeasonHint =>
-      _t('e.g. Business Launch Season', 'مثال: موسم إطلاق العمل');
+  String get activeSeasonHint => _l10n.futureSelfCopy95;
 
   /// Editor: save action.
-  String get save => _t('Save', 'احفظ');
+  String get save => _l10n.futureSelfCopy96;
 
   /// Editor: saving state.
-  String get saving => _t('Saving…', 'جارٍ الحفظ…');
+  String get saving => _l10n.futureSelfCopy97;
 
   /// Editor: cancel action.
-  String get cancel => _t('Cancel', 'إلغاء');
+  String get cancel => _l10n.futureSelfCopy98;
 
   /// Editor validation: at least one North Star field.
-  String get validationNorthStar => _t(
-    'Add at least one vision, anti-vision or identity line.',
-    'أضف رؤية أو ما ترفض أن تصير إليه أو عبارة هوية واحدة على الأقل.',
-  );
+  String get validationNorthStar => _l10n.futureSelfCopy99;
 
   /// Editor validation: boss fight count.
-  String get validationBossFights => _t(
-    'Add between 1 and 3 Boss Fights.',
-    'أضف من معركة كبرى إلى ثلاث معارك.',
-  );
+  String get validationBossFights => _l10n.futureSelfCopy100;
 
   /// Editor validation: every goal needs a title.
-  String get validationGoalTitle =>
-      _t('Give every goal a title.', 'اكتب عنوانًا لكل هدف.');
+  String get validationGoalTitle => _l10n.futureSelfCopy101;
 
   /// Editor: boss fight row label.
-  String get bossFightLabel => _t('Boss Fight', 'المعركة الكبرى');
+  String get bossFightLabel => _l10n.futureSelfCopy102;
 
   /// Editor: daily lever row label.
-  String get dailyLeverLabel => _t('Daily Lever', 'الرافعة اليومية');
+  String get dailyLeverLabel => _l10n.futureSelfCopy103;
 
   /// Editor: add boss fight.
-  String get addBossFight => _t('Add Boss Fight', 'أضف معركة كبرى');
+  String get addBossFight => _l10n.futureSelfCopy104;
 
   /// Editor: add daily lever.
-  String get addDailyLever => _t('Add Daily Lever', 'أضف رافعة يومية');
+  String get addDailyLever => _l10n.futureSelfCopy105;
 
   /// Editor: remove row.
-  String get remove => _t('Remove', 'احذف');
+  String get remove => _l10n.futureSelfCopy106;
 
   /// Editor: goal title hint.
-  String get goalTitleHint => _t('Goal title', 'عنوان الهدف');
+  String get goalTitleHint => _l10n.futureSelfCopy107;
 
   /// Editor: parent selector label.
-  String get parentLabel => _t('Supports', 'تدعم');
+  String get parentLabel => _l10n.futureSelfCopy108;
 
   /// Editor: save failure copy.
   String saveFailed(FutureSelfFailureKind? kind) => switch (kind) {
-    FutureSelfFailureKind.offline => _t(
-      "You're offline. Reconnect and save again.",
-      'أنت غير متصل. أعد الاتصال ثم احفظ.',
-    ),
-    FutureSelfFailureKind.serviceUnavailable => _t(
-      'Saving is briefly unavailable. Try again in a moment.',
-      'الحفظ غير متاح مؤقتًا. أعد المحاولة بعد قليل.',
-    ),
-    FutureSelfFailureKind.validation => _t(
-      "Some fields weren't accepted. Check them and try again.",
-      'لم تُقبل بعض الحقول. راجعها ثم أعد المحاولة.',
-    ),
-    _ => _t(
-      "Your changes didn't save. Try again.",
-      'لم تُحفظ تغييراتك. أعد المحاولة.',
-    ),
+    FutureSelfFailureKind.offline => _l10n.futureSelfCopy109,
+    FutureSelfFailureKind.serviceUnavailable => _l10n.futureSelfCopy110,
+    FutureSelfFailureKind.validation => _l10n.futureSelfCopy111,
+    _ => _l10n.futureSelfCopy112,
   };
 
   /// Unknown future card fallback label (never leaks the raw kind key).
-  String unknownCard() => _t('Unsupported card', 'بطاقة غير معروفة');
+  String unknownCard() => _l10n.futureSelfCopy113;
 
   /// Pillar display label for [key].
   String pillar(String key) => switch (key) {
-    'deen' => _t('Deen', 'الدين'),
-    'business' => _t('Business', 'الأعمال'),
-    'career' => _t('Career', 'المسار المهني'),
-    'health' => _t('Health', 'الصحة'),
-    'finance' => _t('Finance', 'المال'),
-    'family' => _t('Family', 'العائلة'),
-    'growth' => _t('Knowledge', 'المعرفة والنمو'),
-    _ => _t('Other', 'أخرى'),
+    'deen' => _l10n.futureSelfCopy114,
+    'business' => _l10n.futureSelfCopy115,
+    'career' => _l10n.futureSelfCopy116,
+    'health' => _l10n.futureSelfCopy117,
+    'finance' => _l10n.futureSelfCopy118,
+    'family' => _l10n.futureSelfCopy119,
+    'growth' => _l10n.futureSelfCopy120,
+    _ => _l10n.futureSelfCopy121,
   };
 }

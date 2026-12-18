@@ -899,7 +899,7 @@ class HealthStrings {
   );
 
   /// Pillar field label.
-  String get pillarLabel => _t('Life pillar', 'الركيزة');
+  String get pillarLabel => _t('Life pillar', 'المحور');
 
   /// Pillar list unavailable error.
   String get pillarUnavailable => _t(
@@ -1602,8 +1602,10 @@ class HealthStrings {
   String get biomarkerFieldLabel => _t('Test type', 'نوع التحليل');
 
   /// Biomarker hint.
-  String get biomarkerHint =>
-      _t('e.g. TSH, vitamin D, ferritin', 'مثل: TSH، فيتامين د، الحديد');
+  String get biomarkerHint => _t(
+    'e.g. TSH, vitamin D, ferritin',
+    'مثل: هرمون الغدة الدرقية، فيتامين د، الحديد',
+  );
 
   /// Biomarker validation error.
   String get biomarkerError => _t('Choose a test type', 'اختر نوع التحليل');
@@ -1619,7 +1621,8 @@ class HealthStrings {
   String get labValueError => _t('Enter a valid number', 'أدخل رقماً صحيحاً');
 
   /// Lab unit field label.
-  String get labUnitLabel => _t('Unit (e.g. ng/mL)', 'الوحدة (مثل ng/mL)');
+  String get labUnitLabel =>
+      _t('Unit (e.g. ng/mL)', 'الوحدة (مثل نانوغرام/مل)');
 
   /// Reference low field label.
   String get refLowLabel => _t('Normal low', 'أقل قيمة طبيعية');

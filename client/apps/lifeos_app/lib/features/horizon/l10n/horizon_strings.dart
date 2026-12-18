@@ -7,555 +7,412 @@
 /// "فشل" (T-W6-01 / T-P6-09).
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
 import 'package:lifeos_app/features/horizon/l10n/horizon_formats.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Horizon copy in both supported languages.
 class HorizonStrings {
-  const HorizonStrings._(this.isArabic);
+  const HorizonStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory HorizonStrings.of(BuildContext context) =>
-      HorizonStrings._(Localizations.localeOf(context).languageCode == 'ar');
+  factory HorizonStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return HorizonStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
 
-  String _t(String en, String ar) => isArabic ? ar : en;
-
   // ----------------------------------------------------------------- Header
 
   /// Screen title.
-  String get title => _t('Horizon', 'الأفق');
+  String get title => _l10n.horizonCopy1;
 
   /// Date chip prefix on the header.
-  String get todayLabel => _t('Today', 'اليوم');
+  String get todayLabel => _l10n.horizonCopy2;
 
   /// Refresh action label / tooltip.
-  String get refresh => _t('Refresh', 'حدّث');
+  String get refresh => _l10n.horizonCopy3;
 
   /// Generic retry action label.
-  String get retry => _t('Try again', 'أعد المحاولة');
+  String get retry => _l10n.horizonCopy4;
 
   /// Connector pill label when at least one calendar is connected.
-  String get connectorConnected => _t('Connected', 'متصل');
+  String get connectorConnected => _l10n.horizonCopy5;
 
   /// Connector pill label when no calendar is connected.
-  String get connectorNotConnected => _t('Not connected', 'غير متصل');
+  String get connectorNotConnected => _l10n.horizonCopy6;
 
   /// Connector pill label while the first load is still resolving status.
-  String get connectorChecking => _t('Checking…', 'جارٍ التحقق…');
+  String get connectorChecking => _l10n.horizonCopy7;
 
   /// Connector pill label when the Google token needs re-consent.
-  String get connectorReconnect => _t('Reconnect', 'أعد الربط');
+  String get connectorReconnect => _l10n.horizonCopy8;
 
   /// Semantics hint on the tappable status pill.
-  String get connectorPillHint => _t('Manage calendars', 'أدر التقاويم');
+  String get connectorPillHint => _l10n.horizonCopy9;
 
   /// Title of the calendar management sheet.
-  String get calendarConnectionsTitle =>
-      _t('Calendars & connections', 'التقاويم والاتصالات');
+  String get calendarConnectionsTitle => _l10n.horizonCopy10;
 
   // ------------------------------------------------------------- Empty face
 
   /// Empty face title (no calendar connected yet).
-  String get emptyTitle =>
-      _t('Start from today’s Horizon', 'ابدأ من أفق اليوم');
+  String get emptyTitle => _l10n.horizonCopy11;
 
   /// Empty face guidance when Apple Calendar is not available on this host.
-  String get emptyMessage => _t(
-    'Connect Google Calendar to see your busy blocks, prayer anchors, and '
-        'today’s Highlight on one timeline.',
-    'اربط تقويم Google لعرض مواعيدك المشغولة ومرتكزات الصلاة وإنجاز اليوم '
-        'في خط زمني واحد.',
-  );
+  String get emptyMessage => _l10n.horizonCopy12;
 
   /// Empty face guidance on iOS where Apple Calendar can also be allowed.
-  String get emptyMessageWithApple => _t(
-    'Connect Google Calendar or allow Apple Calendar to see your busy '
-        'blocks, prayer anchors, and today’s Highlight on one timeline.',
-    'اربط تقويم Google أو اسمح لتقويم Apple لعرض مواعيدك المشغولة ومرتكزات '
-        'الصلاة وإنجاز اليوم في خط زمني واحد.',
-  );
+  String get emptyMessageWithApple => _l10n.horizonCopy13;
 
   /// Empty face primary CTA (must stay "Connect a calendar" in English).
-  String get emptyConnectCta => _t('Connect a calendar', 'اربط تقويمًا');
+  String get emptyConnectCta => _l10n.horizonCopy14;
 
   /// Connected-clear empty face title (calendar linked, zero blocks today).
-  String get connectedClearTitle =>
-      _t('Your day is clear', 'يومك خالٍ من المواعيد');
+  String get connectedClearTitle => _l10n.horizonCopy15;
 
   /// Connected-clear empty face guidance.
-  String get connectedClearMessage => _t(
-    'No blocks are scheduled today. Your prayer anchors and Highlight still '
-        'shape the day.',
-    'لا مواعيد مجدولة اليوم. تبقى مرتكزات الصلاة وإنجاز اليوم أساس يومك.',
-  );
+  String get connectedClearMessage => _l10n.horizonCopy16;
 
   /// Secondary CTA on the connected-clear face.
-  String get manageCalendarsCta => _t('Manage calendars', 'أدر التقاويم');
+  String get manageCalendarsCta => _l10n.horizonCopy9;
 
   // ---------------------------------------------------------- Error/Offline
 
   /// Error face title.
-  String get errorTitle => _t('Horizon couldn’t load', 'تعذّر تحميل الأفق');
+  String get errorTitle => _l10n.horizonCopy17;
 
   /// Error face guidance (only shown when nothing is cached).
-  String get errorMessage => _t(
-    'We couldn’t load your Horizon just now. Check your connection and try '
-        'again.',
-    'تعذّر تحميل بيانات الأفق الآن. تحقق من اتصالك ثم أعد المحاولة.',
-  );
+  String get errorMessage => _l10n.horizonCopy18;
 
   /// Offline banner prefix.
-  String get offlineBanner => _t(
-    'Offline — showing your last saved data',
-    'غير متصل — نعرض آخر بيانات محفوظة',
-  );
+  String get offlineBanner => _l10n.horizonCopy19;
 
   /// Offline banner timestamp suffix.
-  String offlineUpdatedAt(String time) =>
-      _t('Updated $time', 'آخر تحديث $time');
+  String offlineUpdatedAt(String time) => _l10n.horizonCopy20(time);
 
   /// Semantics label for the loading skeleton.
-  String get loadingSemantics => _t('Loading your Horizon', 'جارٍ تحميل أفقك');
+  String get loadingSemantics => _l10n.horizonCopy21;
 
   // -------------------------------------------------------------- Highlight
 
   /// Today's Highlight label.
-  String get highlightTitle => _t('Today’s Highlight', 'إنجاز اليوم');
+  String get highlightTitle => _l10n.horizonCopy22;
 
   /// Shown when today's Highlight is not locked yet.
-  String get noHighlight =>
-      _t('No Highlight locked yet.', 'لم تثبّت إنجاز اليوم بعد.');
+  String get noHighlight => _l10n.horizonCopy23;
 
   // ----------------------------------------------------------------- Prayer
 
   /// Prayer anchors card label.
-  String get prayerAnchorsTitle => _t('Prayer anchors', 'مرتكزات الصلاة');
+  String get prayerAnchorsTitle => _l10n.horizonCopy24;
 
   /// Fajr anchor label.
-  String get prayerFajr => _t('Fajr', 'الفجر');
+  String get prayerFajr => _l10n.horizonCopy25;
 
   /// Dhuhr anchor label.
-  String get prayerDhuhr => _t('Dhuhr', 'الظهر');
+  String get prayerDhuhr => _l10n.horizonCopy26;
 
   /// Jumu'ah anchor label (Friday Dhuhr).
-  String get prayerJumuah => _t('Jumu’ah', 'الجمعة');
+  String get prayerJumuah => _l10n.horizonCopy27;
 
   /// Asr anchor label.
-  String get prayerAsr => _t('Asr', 'العصر');
+  String get prayerAsr => _l10n.horizonCopy28;
 
   /// Maghrib anchor label.
-  String get prayerMaghrib => _t('Maghrib', 'المغرب');
+  String get prayerMaghrib => _l10n.horizonCopy29;
 
   /// Isha anchor label.
-  String get prayerIsha => _t('Isha', 'العشاء');
+  String get prayerIsha => _l10n.horizonCopy30;
 
   /// Sleep anchor label.
-  String get prayerSleep => _t('Sleep', 'النوم');
+  String get prayerSleep => _l10n.horizonCopy31;
 
   /// Shown when no city is configured for prayer times.
-  String get prayerUnset => _t(
-    'Choose your city to see prayer anchors.',
-    'اختر مدينتك لعرض مرتكزات الصلاة.',
-  );
+  String get prayerUnset => _l10n.horizonCopy32;
 
   /// CTA that opens the city picker from the prayer card.
-  String get chooseCityCta => _t('Choose city', 'اختر المدينة');
+  String get chooseCityCta => _l10n.horizonCopy33;
 
   /// Secondary action to change the city once configured.
-  String get changeCityCta => _t('Change city', 'غيّر المدينة');
+  String get changeCityCta => _l10n.horizonCopy34;
 
   /// Shown when prayer times failed to load.
-  String get prayerError => _t(
-    'Couldn’t load prayer times right now. Try again.',
-    'تعذّر تحميل مواعيد الصلاة الآن. أعد المحاولة.',
-  );
+  String get prayerError => _l10n.horizonCopy35;
 
   /// Next anchor line, e.g. `Next · Asr 3:40 PM`.
   String nextPrayer(String name, String time) =>
-      _t('Next · $name $time', 'التالي · $name $time');
+      _l10n.horizonCopy36(name, time);
 
   /// Time left before sleep, e.g. `3h 40m awake left`.
-  String awakeLeft(String span) => _t('$span awake left', 'باقٍ $span');
+  String awakeLeft(String span) => _l10n.horizonCopy37(span);
 
   // --------------------------------------------------------------- Timeline
 
   /// Timeline card label.
-  String get timelineTitle => _t('Today’s timeline', 'الخط الزمني لليوم');
+  String get timelineTitle => _l10n.horizonCopy38;
 
   /// Timeline empty text when a calendar is connected.
-  String get timelineEmptyConnected => _t(
-    'Nothing is scheduled today. Add a block or enjoy the open space.',
-    'لا شيء مجدول اليوم. أضف موعدًا أو استمتع بوقتك.',
-  );
+  String get timelineEmptyConnected => _l10n.horizonCopy39;
 
   /// Timeline empty text when no calendar is connected.
-  String get timelineEmptyDisconnected => _t(
-    'Nothing is scheduled yet. Connect a calendar to bring in your blocks.',
-    'لا شيء مجدول بعد. اربط تقويمًا لإضافة مواعيدك.',
-  );
+  String get timelineEmptyDisconnected => _l10n.horizonCopy40;
 
   /// All-day strip label.
-  String get allDay => _t('All day', 'طوال اليوم');
+  String get allDay => _l10n.horizonCopy41;
 
   /// Current-time divider label.
-  String get nowLabel => _t('Now', 'الآن');
+  String get nowLabel => _l10n.horizonCopy42;
 
   /// Timeline kind label for LifeOS-owned blocks.
-  String get eventOwned => _t('LifeOS block', 'فترة LifeOS');
+  String get eventOwned => _l10n.horizonCopy43;
 
   /// Timeline kind label for external calendar events.
-  String get eventExternal => _t('External event', 'موعد خارجي');
+  String get eventExternal => _l10n.horizonCopy44;
 
   /// Timeline kind label for busy blocks.
-  String get eventBusy => _t('Busy', 'مشغول');
+  String get eventBusy => _l10n.horizonCopy45;
 
   /// Timeline kind label for proposed blocks.
-  String get eventProposal => _t('Proposed block', 'فترة مقترحة');
+  String get eventProposal => _l10n.horizonCopy46;
 
   /// Event detail sheet title.
-  String get eventDetailsTitle => _t('Event details', 'تفاصيل الموعد');
+  String get eventDetailsTitle => _l10n.horizonCopy47;
 
   /// Event location label.
-  String get locationLabel => _t('Location', 'المكان');
+  String get locationLabel => _l10n.horizonCopy48;
 
   /// Event notes label.
-  String get notesLabel => _t('Notes', 'ملاحظات');
+  String get notesLabel => _l10n.horizonCopy49;
 
   /// Event time label.
-  String get timeLabel => _t('Time', 'الوقت');
+  String get timeLabel => _l10n.horizonCopy50;
 
   /// Event kind label.
-  String get eventKindLabel => _t('Type', 'النوع');
+  String get eventKindLabel => _l10n.horizonCopy51;
 
   /// Sheet close button (verb).
-  String get closeSheet => _t('Close', 'أغلق');
+  String get closeSheet => _l10n.horizonCopy52;
 
   // ----------------------------------------------------------------- Queues
 
   /// Work queue title.
-  String get workQueueTitle => _t('Work', 'العمل');
+  String get workQueueTitle => _l10n.horizonCopy53;
 
   /// Private queue title.
-  String get privateQueueTitle => _t('Private', 'الخاص');
+  String get privateQueueTitle => _l10n.horizonCopy54;
 
   /// Empty queue copy.
-  String get queueEmpty => _t(
-    'ClickUp tasks appear here after a workspace is connected.',
-    'ستظهر مهام ClickUp هنا بعد ربط مساحة العمل.',
-  );
+  String get queueEmpty => _l10n.horizonCopy55;
 
   /// Toggle to hide completed tasks.
-  String get hideDone => _t('Hide done', 'أخفِ المنجز');
+  String get hideDone => _l10n.horizonCopy56;
 
   /// Toggle to show completed tasks again.
-  String get showDone => _t('Show done', 'أظهر المنجز');
+  String get showDone => _l10n.horizonCopy57;
 
   /// Semantics label for a task's completion control.
-  String completeTaskSemantics(String title) => _t(
-    'Mark done: $title',
-    'أنجز المهمة: $title',
-  );
+  String completeTaskSemantics(String title) => _l10n.horizonCopy58(title);
 
   /// Snackbar after a successful completion.
-  String get taskCompleted => _t('Task marked done.', 'سجّلنا إنجاز المهمة.');
+  String get taskCompleted => _l10n.horizonCopy59;
 
   /// Snackbar when completion could not reach the server.
-  String get taskCompleteFailed => _t(
-    'Couldn’t complete the task. Try again.',
-    'تعذّر إكمال المهمة. أعد المحاولة.',
-  );
+  String get taskCompleteFailed => _l10n.horizonCopy60;
 
   /// Focus action label on a task row.
-  String get focusAction => _t('Log 25 min focus', 'سجّل تركيز ٢٥ دقيقة');
+  String get focusAction => _l10n.horizonCopy61;
 
   /// Snackbar after focus time is logged.
-  String get focusLogged => _t('Focus time logged.', 'سجّلنا وقت التركيز.');
+  String get focusLogged => _l10n.horizonCopy62;
 
   /// Snackbar when focus time could not be logged.
-  String get focusFailed => _t(
-    'Couldn’t log focus time. Try again.',
-    'تعذّر تسجيل وقت التركيز. أعد المحاولة.',
-  );
+  String get focusFailed => _l10n.horizonCopy63;
 
   /// Overdue due-date chip label.
-  String get overdue => _t('Overdue', 'متأخرة');
+  String get overdue => _l10n.horizonCopy64;
 
   /// Due-date chip prefix.
-  String due(String when) => _t('Due $when', 'تستحق $when');
+  String due(String when) => _l10n.horizonCopy65(when);
 
   // -------------------------------------------------------------- Telemetry
 
   /// Screen time ledger card title.
-  String get telemetryTitle => _t('Screen time ledger', 'سجل وقت الشاشة');
+  String get telemetryTitle => _l10n.horizonCopy66;
 
   /// Deep work row label.
-  String get deepWork => _t('Deep work', 'عمل عميق');
+  String get deepWork => _l10n.horizonCopy67;
 
   /// Maintenance work row label.
-  String get workMaintenance => _t('Maintenance work', 'أعمال المتابعة');
+  String get workMaintenance => _l10n.horizonCopy68;
 
   /// Drift row label.
-  String get drift => _t('Drift', 'تشتت');
+  String get drift => _l10n.horizonCopy69;
 
   /// Shown when no telemetry exists for today yet.
-  String get noTelemetry => _t(
-    'No tracked sessions yet today. Sessions you run in Today appear here.',
-    'لم نسجّل أي جلسات اليوم بعد. تظهر هنا الجلسات التي تبدأها من «اليوم».',
-  );
+  String get noTelemetry => _l10n.horizonCopy70;
 
   /// Badge shown while a Laser/focus session is active.
-  String get laserActive => _t('Focus session running', 'جلسة تركيز جارية');
+  String get laserActive => _l10n.horizonCopy71;
 
   /// Focus score label in the screen time ledger.
-  String get focusScoreLabel => _t('Focus score', 'درجة التركيز');
+  String get focusScoreLabel => _l10n.horizonCopy72;
 
   // ------------------------------------------------------- Auto-Block Rules
 
   /// Level 2 Auto-Block Rules panel title.
-  String get autoBlockTitle => _t('Auto-Block Rules', 'قواعد الحجب التلقائي');
+  String get autoBlockTitle => _l10n.horizonCopy73;
 
   /// Consent explanation at the top of the Auto-Block Rules panel.
-  String get autoBlockIntro => _t(
-    'Choose which protected windows LifeOS may hold on your calendar for you. '
-        'Everything else keeps asking for your approval first.',
-    'اختر الفترات المحمية التي يحجزها LifeOS في تقويمك تلقائيًا بعد تفعيلها. '
-        'وما عداها يبقى بانتظار موافقتك أولًا.',
-  );
+  String get autoBlockIntro => _l10n.horizonCopy74;
 
   /// `[LifeOS]` tag semantics note.
-  String get autoBlockTagNote => _t(
-    'Auto-blocked events carry the ${horizonLtrIsolate('[LifeOS]')} tag so you '
-        'can tell them apart at a glance.',
-    'تحمل الفترات المحجوبة تلقائيًا وسم ${horizonLtrIsolate('[LifeOS]')} '
-        'لتميّزها بنظرة سريعة.',
-  );
+  String get autoBlockTagNote =>
+      _l10n.horizonCopy75(horizonLtrIsolate('[LifeOS]'));
 
   /// Highlight lock rule title.
-  String get ruleHighlightLockTitle => _t('Today’s Highlight', 'إنجاز اليوم');
+  String get ruleHighlightLockTitle => _l10n.horizonCopy22;
 
   /// Highlight lock rule description.
-  String get ruleHighlightLockBody => _t(
-    'Hold your locked Highlight window so meetings don’t land on it.',
-    'احجز فترة إنجاز اليوم المثبّت حتى لا تقع الاجتماعات عليها.',
-  );
+  String get ruleHighlightLockBody => _l10n.horizonCopy76;
 
   /// Prayer buffer rule title.
-  String get rulePrayerBufferTitle => _t('Prayer time buffers', 'هوامش الصلاة');
+  String get rulePrayerBufferTitle => _l10n.horizonCopy77;
 
   /// Prayer buffer rule description.
-  String get rulePrayerBufferBody => _t(
-    'Keep a quiet buffer around each prayer anchor.',
-    'احفظ هامشًا هادئًا حول كل صلاة.',
-  );
+  String get rulePrayerBufferBody => _l10n.horizonCopy78;
 
   /// Wind-down protection rule title.
-  String get ruleWindDownTitle =>
-      _t('Wind-down protection', 'حماية وقت ما قبل النوم');
+  String get ruleWindDownTitle => _l10n.horizonCopy79;
 
   /// Wind-down protection rule description.
-  String get ruleWindDownBody => _t(
-    'Keep the time before sleep free of new blocks.',
-    'أبقِ الفترة قبل النوم خالية من المواعيد الجديدة.',
-  );
+  String get ruleWindDownBody => _l10n.horizonCopy80;
 
   /// Buffer length label, e.g. `15 min buffer`.
   String bufferMinutes(int minutes) {
     final value = horizonDigits('$minutes', isArabic: isArabic);
-    return _t('$value min buffer', 'هامش $value دقيقة');
+    return _l10n.horizonCopy81(value);
   }
 
   /// Semantics label for the buffer decrement control.
-  String get bufferDecrease =>
-      _t('Reduce buffer by 5 minutes', 'قلّل الهامش ٥ دقائق');
+  String get bufferDecrease => _l10n.horizonCopy82;
 
   /// Semantics label for the buffer increment control.
-  String get bufferIncrease =>
-      _t('Add 5 minutes to buffer', 'زد الهامش ٥ دقائق');
+  String get bufferIncrease => _l10n.horizonCopy83;
 
   /// Shown when the auto-rules list could not be loaded.
-  String get autoBlockLoadFailed => _t(
-    'Couldn’t load Auto-Block Rules. Try again.',
-    'تعذّر تحميل قواعد الحجب التلقائي. أعد المحاولة.',
-  );
+  String get autoBlockLoadFailed => _l10n.horizonCopy84;
 
   /// Shown when saving a rule failed and the optimistic change was reverted.
-  String get autoBlockSaveFailed => _t(
-    'Couldn’t save this rule. Try again.',
-    'تعذّر حفظ هذه القاعدة. أعد المحاولة.',
-  );
+  String get autoBlockSaveFailed => _l10n.horizonCopy85;
 
   /// Honest state when the backend does not expose auto-rules yet.
-  String get autoBlockUnavailable => _t(
-    'Auto-Block Rules aren’t available on this server yet. Your calendar '
-        'stays on propose-and-ask.',
-    'قواعد الحجب التلقائي غير متاحة على هذا الخادم بعد. يبقى تقويمك على وضع '
-        'الاقتراح والموافقة.',
-  );
+  String get autoBlockUnavailable => _l10n.horizonCopy86;
 
   // ----------------------------------------------------------- Connect sheet
 
   /// Google provider row title.
-  String get googleTitle => _t('Google Calendar', 'تقويم Google');
+  String get googleTitle => _l10n.horizonCopy87;
 
   /// Google row guidance when disconnected.
-  String get googleDisconnectedHint => _t(
-    'Connect Google Calendar to see your events and busy blocks here.',
-    'اربط تقويم Google لعرض أحداثك ومواعيدك المشغولة هنا.',
-  );
+  String get googleDisconnectedHint => _l10n.horizonCopy88;
 
   /// Primary Google connect button.
-  String get connectGoogleCta =>
-      _t('Connect Google Calendar', 'اربط تقويم Google');
+  String get connectGoogleCta => _l10n.horizonCopy89;
 
   /// Button label while the consent URL is being fetched.
-  String get openingGoogle => _t('Opening Google…', 'جارٍ فتح Google…');
+  String get openingGoogle => _l10n.horizonCopy90;
 
   /// Guidance shown while the browser consent page is open.
-  String get waitingForBrowser => _t(
-    'Finish signing in in your browser, then return here.',
-    'أكمل تسجيل الدخول في المتصفح ثم عُد إلى هنا.',
-  );
+  String get waitingForBrowser => _l10n.horizonCopy91;
 
   /// Cancel the in-flight connection attempt.
-  String get cancel => _t('Cancel', 'إلغاء');
+  String get cancel => _l10n.horizonCopy92;
 
   /// Manual status check while waiting for the browser.
-  String get checkConnection => _t('Check connection', 'تحقق من الاتصال');
+  String get checkConnection => _l10n.horizonCopy93;
 
   /// Label while a status check is in flight.
-  String get checkingConnection => _t('Checking…', 'جارٍ التحقق…');
+  String get checkingConnection => _l10n.horizonCopy7;
 
   /// Connected account line.
-  String connectedAs(String email) => _t(
-    'Connected as ${horizonLtrIsolate(email)}',
-    'متصل بالحساب ${horizonLtrIsolate(email)}',
-  );
+  String connectedAs(String email) =>
+      _l10n.horizonCopy94(horizonLtrIsolate(email));
 
   /// Last sync line.
-  String lastSync(String time) => _t('Last sync $time', 'آخر مزامنة $time');
+  String lastSync(String time) => _l10n.horizonCopy95(time);
 
   /// Shown when connected but never synced yet.
-  String get noSyncYet => _t('Not synced yet', 'لم تتم المزامنة بعد');
+  String get noSyncYet => _l10n.horizonCopy96;
 
   /// Guidance when the stored Google token expired.
-  String get tokenExpiredMessage => _t(
-    'Your Google connection expired. Reconnect to keep syncing.',
-    'انتهت صلاحية ربط Google. أعد الربط لمتابعة المزامنة.',
-  );
+  String get tokenExpiredMessage => _l10n.horizonCopy97;
 
   /// Disconnect button on the connected Google row.
-  String get disconnectCta =>
-      _t('Disconnect Google Calendar', 'افصل تقويم Google');
+  String get disconnectCta => _l10n.horizonCopy98;
 
   /// Disconnect confirmation dialog title.
-  String get disconnectDialogTitle =>
-      _t('Disconnect Google Calendar?', 'هل تريد فصل تقويم Google؟');
+  String get disconnectDialogTitle => _l10n.horizonCopy99;
 
   /// Disconnect confirmation dialog body.
-  String get disconnectDialogMessage => _t(
-    'LifeOS stops syncing your Google events. Blocks LifeOS already wrote to '
-        'Google Calendar stay there.',
-    'سيتوقف LifeOS عن مزامنة أحداث Google. الفترات التي كتبها LifeOS في تقويم '
-        'Google تبقى كما هي.',
-  );
+  String get disconnectDialogMessage => _l10n.horizonCopy100;
 
   /// Dialog action that keeps the connection.
-  String get disconnectKeep => _t('Keep connected', 'أبقِ الاتصال');
+  String get disconnectKeep => _l10n.horizonCopy101;
 
   /// Dialog action confirming disconnect.
-  String get disconnectConfirm => _t('Disconnect', 'افصل');
+  String get disconnectConfirm => _l10n.horizonCopy102;
 
   /// Inline confirmation after disconnecting.
-  String get disconnectedNotice =>
-      _t('Google Calendar disconnected.', 'فصلنا تقويم Google.');
+  String get disconnectedNotice => _l10n.horizonCopy103;
 
   /// Inline confirmation after the OAuth return reports connected.
-  String get connectedNotice =>
-      _t('Google Calendar connected.', 'أصبح تقويم Google متصلاً.');
+  String get connectedNotice => _l10n.horizonCopy104;
 
   /// Shown when disconnect failed.
-  String get disconnectFailed => _t(
-    'Couldn’t disconnect Google Calendar. Try again.',
-    'تعذّر فصل تقويم Google. أعد المحاولة.',
-  );
+  String get disconnectFailed => _l10n.horizonCopy105;
 
   /// Apple provider row title.
-  String get appleTitle => _t('Apple Calendar', 'تقويم Apple');
+  String get appleTitle => _l10n.horizonCopy106;
 
   /// Apple row guidance when access is not granted yet.
-  String get appleDisconnectedHint => _t(
-    'See your Apple Calendar busy blocks next to your day.',
-    'اعرض مواعيد تقويم Apple المشغولة بجانب يومك.',
-  );
+  String get appleDisconnectedHint => _l10n.horizonCopy107;
 
   /// Apple permission button.
-  String get appleAllowCta =>
-      _t('Allow Apple Calendar access', 'اسمح بالوصول إلى تقويم Apple');
+  String get appleAllowCta => _l10n.horizonCopy108;
 
   /// Apple connected status line.
-  String get appleConnected => _t(
-    'Apple Calendar is connected.',
-    'أصبح تقويم Apple متصلاً.',
-  );
+  String get appleConnected => _l10n.horizonCopy109;
 
   /// Apple permission denied guidance.
-  String get appleDenied => _t(
-    'We couldn’t access Apple Calendar. Turn on access in Settings to sync '
-        'your events.',
-    'لم نتمكن من الوصول إلى تقويم Apple. فعّل الوصول من الإعدادات لمزامنة '
-        'أحداثك.',
-  );
+  String get appleDenied => _l10n.horizonCopy110;
 
   /// Button opening the OS app settings page.
-  String get openSettingsCta => _t('Open Settings', 'افتح الإعدادات');
+  String get openSettingsCta => _l10n.horizonCopy111;
 
   /// Honest note on platforms where the EventKit host is not registered.
-  String get appleUnavailable => _t(
-    'Apple Calendar sync is available on iPhone only for now.',
-    'مزامنة تقويم Apple متاحة على iPhone حاليًا.',
-  );
+  String get appleUnavailable => _l10n.horizonCopy112;
 
   // ------------------------------------------------------------ Error copy
 
   /// Maps a structured connector error code to calm, actionable copy.
   String connectErrorFor(String code) => switch (code) {
-    'access_denied' => _t(
-      'You did not grant access. Connect again whenever you are ready.',
-      'لم تمنح الوصول. أعد الربط متى شئت.',
-    ),
-    'invalid_state' => _t(
-      'This connection request is no longer valid. Start again.',
-      'طلب الربط هذا لم يعد صالحًا. ابدأ من جديد.',
-    ),
-    'state_expired' => _t(
-      'The connection request expired. Start again.',
-      'انتهت صلاحية طلب الربط. ابدأ من جديد.',
-    ),
-    'config_missing' => _t(
-      'Google Calendar isn’t configured on this server yet. Contact support or '
-          'try again later.',
-      'لم يُفعّل تقويم Google على هذا الخادم بعد. تواصل مع الدعم أو أعد '
-          'المحاولة لاحقًا.',
-    ),
-    'oauth_exchange_failed' => _t(
-      'Google didn’t complete the sign-in. Try again.',
-      'لم يكمل Google تسجيل الدخول. أعد المحاولة.',
-    ),
-    'network' => _t(
-      'Check your connection, then try again.',
-      'تحقق من اتصالك ثم أعد المحاولة.',
-    ),
-    'launch_failed' => _t(
-      'Couldn’t open the browser. Try again.',
-      'تعذّر فتح المتصفح. أعد المحاولة.',
-    ),
+    'access_denied' => _l10n.horizonCopy113,
+    'invalid_state' => _l10n.horizonCopy114,
+    'state_expired' => _l10n.horizonCopy115,
+    'config_missing' => _l10n.horizonCopy116,
+    'oauth_exchange_failed' => _l10n.horizonCopy117,
+    'network' => _l10n.horizonCopy118,
+    'launch_failed' => _l10n.horizonCopy119,
     'disconnect_failed' => disconnectFailed,
-    _ => _t(
-      'Couldn’t connect Google Calendar. Try again.',
-      'تعذّر ربط تقويم Google. أعد المحاولة.',
-    ),
+    _ => _l10n.horizonCopy120,
   };
 }

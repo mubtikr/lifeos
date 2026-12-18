@@ -7,20 +7,27 @@
 /// error openers, shared `إلغاء` cancel, global glossary terms).
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Settings copy in both supported languages.
 class SettingsStrings {
-  const SettingsStrings._(this.isArabic);
+  const SettingsStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory SettingsStrings.of(BuildContext context) =>
-      SettingsStrings._(Localizations.localeOf(context).languageCode == 'ar');
+  factory SettingsStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return SettingsStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
-
-  String _t(String en, String ar) => isArabic ? ar : en;
 
   /// Wraps a file path/user value in a Unicode LTR isolate so bidi layouts
   /// (Arabic RTL) keep the Latin path readable (ux-writing-arabic).
@@ -31,405 +38,302 @@ class SettingsStrings {
   // ---------------------------------------------------------------------------
 
   /// Screen title.
-  String get title => _t('Settings', 'الإعدادات');
+  String get title => _l10n.settingsCopy1;
 
   /// Rail/section: Account.
-  String get sectionAccount => _t('Account', 'الحساب');
+  String get sectionAccount => _l10n.settingsCopy2;
 
   /// Rail/section: Focus & Grace.
-  String get sectionFocusGrace => _t('Focus & Grace', 'التركيز والتسامح');
+  String get sectionFocusGrace => _l10n.settingsCopy3;
 
   /// Rail/section: Appearance & Language.
-  String get sectionAppearance => _t('Appearance & Language', 'المظهر واللغة');
+  String get sectionAppearance => _l10n.settingsCopy4;
 
   /// Rail/section: Connectors.
-  String get sectionConnectors => _t('Connectors', 'التوصيلات');
+  String get sectionConnectors => _l10n.settingsCopy5;
 
   /// Rail/section: Privacy & Security.
-  String get sectionPrivacy => _t('Privacy & Security', 'الخصوصية والأمان');
+  String get sectionPrivacy => _l10n.settingsCopy6;
 
   /// Rail/section: Data & Memory.
-  String get sectionDataMemory => _t('Data & Memory', 'البيانات والذاكرة');
+  String get sectionDataMemory => _l10n.settingsCopy7;
 
   /// Rail/section: About.
-  String get sectionAbout => _t('About', 'حول');
+  String get sectionAbout => _l10n.settingsCopy8;
 
   /// Destructive section label.
-  String get dangerZone => _t('Danger zone', 'منطقة الخطر');
+  String get dangerZone => _l10n.settingsCopy9;
 
   // ---------------------------------------------------------------------------
   // Account
   // ---------------------------------------------------------------------------
 
   /// Account email label when unknown.
-  String get accountEmailUnknown => _t('Not available', 'غير متاح');
+  String get accountEmailUnknown => _l10n.settingsCopy10;
 
   /// Account identity caption.
-  String signedInAs(String email) => _t(
-    'Signed in as ${isolateLtr(email)}',
-    'مسجّل الدخول باسم ${isolateLtr(email)}',
-  );
+  String signedInAs(String email) => _l10n.settingsCopy11(isolateLtr(email));
 
   /// Sign out row/button label.
-  String get signOut => _t('Sign out', 'تسجيل الخروج');
+  String get signOut => _l10n.settingsCopy12;
 
   /// Sign out confirmation title.
-  String get signOutConfirmTitle =>
-      _t('Sign out of LifeOS?', 'هل تريد تسجيل الخروج من LifeOS؟');
+  String get signOutConfirmTitle => _l10n.settingsCopy13;
 
   /// Sign out confirmation body.
-  String get signOutConfirmBody => _t(
-    "You'll need to sign in again on this device. Your synced data stays "
-        'safe in your account.',
-    'ستحتاج إلى تسجيل الدخول مرة أخرى على هذا الجهاز. تبقى بياناتك المتزامنة '
-        'محفوظة في حسابك.',
-  );
+  String get signOutConfirmBody => _l10n.settingsCopy14;
 
   /// Sign out confirmation action.
-  String get signOutConfirmAction => _t('Sign out', 'سجّل الخروج');
+  String get signOutConfirmAction => _l10n.settingsCopy15;
 
   /// Shared cancel label (never "Not now" as a cancel).
-  String get cancel => _t('Cancel', 'إلغاء');
+  String get cancel => _l10n.settingsCopy16;
 
   /// Sign out failure copy.
-  String get signOutFailed =>
-      _t("Couldn't sign out. Try again.", 'تعذّر تسجيل الخروج. حاول مرة أخرى.');
+  String get signOutFailed => _l10n.settingsCopy17;
 
   /// Account summary subtitle.
-  String get accountSummary => _t(
-    'Your identity, active devices and signed-in session.',
-    'هويتك وأجهزتك النشطة وجلستك الحالية.',
-  );
+  String get accountSummary => _l10n.settingsCopy18;
 
   // ---------------------------------------------------------------------------
   // Focus & Grace
   // ---------------------------------------------------------------------------
 
   /// Grace mode title.
-  String get graceTitle => _t('Grace Mode', 'وضع التسامح');
+  String get graceTitle => _l10n.settingsCopy19;
 
   /// Grace mode subtitle.
-  String get graceSubtitle => _t(
-    'Soften focus limits and blocking for one day without losing your '
-        'momentum.',
-    'خفّف قيود التركيز والحجب ليوم واحد دون أن تفقد زخمك.',
-  );
+  String get graceSubtitle => _l10n.settingsCopy20;
 
   /// Grace enabled caption.
-  String get graceOnCaption => _t('On for today', 'مفعّل لهذا اليوم');
+  String get graceOnCaption => _l10n.settingsCopy21;
 
   /// Grace disabled caption.
-  String get graceOffCaption => _t('Off', 'متوقف');
+  String get graceOffCaption => _l10n.settingsCopy22;
 
   /// Grace turned on confirmation.
-  String get graceEnabledSnack =>
-      _t('Grace Mode is on for today.', 'وضع التسامح مفعّل لهذا اليوم.');
+  String get graceEnabledSnack => _l10n.settingsCopy23;
 
   /// Grace turned off confirmation.
-  String get graceDisabledSnack =>
-      _t('Grace Mode is off.', 'أوقفنا وضع التسامح.');
+  String get graceDisabledSnack => _l10n.settingsCopy24;
 
   /// Grace update failed.
-  String get graceFailed => _t(
-    "Couldn't update Grace Mode. Try again.",
-    'تعذّر تحديث وضع التسامح. حاول مرة أخرى.',
-  );
+  String get graceFailed => _l10n.settingsCopy25;
 
   /// Undo action label (snackbar).
-  String get undo => _t('Undo', 'تراجع');
+  String get undo => _l10n.settingsCopy26;
 
   /// Prayer auto-pause title.
-  String get prayerAutoPauseTitle =>
-      _t('Prayer Auto-Pause', 'الإيقاف التلقائي عند الصلاة');
+  String get prayerAutoPauseTitle => _l10n.settingsCopy27;
 
   /// Prayer auto-pause subtitle.
-  String get prayerAutoPauseSubtitle => _t(
-    'Pause Laser Mode automatically when prayer time begins.',
-    'أوقف وضع الليزر تلقائيًا عند دخول وقت الصلاة.',
-  );
+  String get prayerAutoPauseSubtitle => _l10n.settingsCopy28;
 
   /// Prayer auto-pause enabled caption.
-  String get prayerOn => _t('On', 'مفعّل');
+  String get prayerOn => _l10n.settingsCopy29;
 
   /// Prayer auto-pause disabled caption.
-  String get prayerOff => _t('Off', 'متوقف');
+  String get prayerOff => _l10n.settingsCopy22;
 
   /// Prayer auto-pause update failed.
-  String get prayerFailed => _t(
-    "Couldn't update Prayer Auto-Pause. Try again.",
-    'تعذّر تحديث الإيقاف التلقائي عند الصلاة. حاول مرة أخرى.',
-  );
+  String get prayerFailed => _l10n.settingsCopy30;
 
   /// Prayer location title.
-  String get prayerLocationTitle =>
-      _t('Prayer times location', 'موقع مواقيت الصلاة');
+  String get prayerLocationTitle => _l10n.settingsCopy31;
 
   /// Prayer location consent explanation.
-  String get prayerLocationConsent => _t(
-    'LifeOS stores this location with your account only to compute prayer '
-        'times and pause Laser Mode on time. You can change it anytime.',
-    'يحفظ LifeOS هذا الموقع مع حسابك فقط لحساب مواقيت الصلاة وإيقاف وضع '
-        'الليزر في وقتها. يمكنك تغييره في أي وقت.',
-  );
+  String get prayerLocationConsent => _l10n.settingsCopy32;
 
   /// Prayer location not chosen yet.
-  String get prayerLocationUnset =>
-      _t('No location chosen yet', 'لم نحدّد الموقع بعد');
+  String get prayerLocationUnset => _l10n.settingsCopy33;
 
   /// Prayer location choose action.
-  String get chooseCity => _t('Choose city', 'اختر مدينة');
+  String get chooseCity => _l10n.settingsCopy34;
 
   /// Prayer location change action.
-  String get changeCity => _t('Change city', 'غيّر المدينة');
+  String get changeCity => _l10n.settingsCopy35;
 
   /// Prayer location dialog title.
-  String get cityDialogTitle => _t('Prayer location', 'موقع مواقيت الصلاة');
+  String get cityDialogTitle => _l10n.settingsCopy36;
 
   /// Prayer location save failure.
-  String get locationFailed => _t(
-    "Couldn't save your prayer location. Try again.",
-    'تعذّر حفظ موقع مواقيت الصلاة. حاول مرة أخرى.',
-  );
+  String get locationFailed => _l10n.settingsCopy37;
 
   /// Location saved confirmation.
-  String get locationSaved =>
-      _t('Prayer location saved.', 'حفظنا موقع مواقيت الصلاة.');
+  String get locationSaved => _l10n.settingsCopy38;
 
   // ---------------------------------------------------------------------------
   // Appearance & Language (reuses the shared AppLocalizations labels)
   // ---------------------------------------------------------------------------
 
   /// Appearance section subtitle.
-  String get appearanceSubtitle => _t(
-    'Theme and language apply across the app and the Menu Bar popover.',
-    'يُطبَّق المظهر واللغة على التطبيق وعلى نافذة شريط القوائم.',
-  );
+  String get appearanceSubtitle => _l10n.settingsCopy39;
 
   // ---------------------------------------------------------------------------
   // Connectors
   // ---------------------------------------------------------------------------
 
   /// Google Calendar connector name.
-  String get connectorGoogleCalendar => _t('Google Calendar', 'تقويم Google');
+  String get connectorGoogleCalendar => _l10n.settingsCopy40;
 
   /// ClickUp connector name.
   String get connectorClickUp => 'ClickUp';
 
   /// Connector connected status.
-  String get connectorConnected => _t('Connected', 'متصل');
+  String get connectorConnected => _l10n.settingsCopy41;
 
   /// Connector disconnected status.
-  String get connectorNotConnected => _t('Not connected', 'غير متصل');
+  String get connectorNotConnected => _l10n.settingsCopy42;
 
   /// Connector connect action.
-  String get connect => _t('Connect', 'اربط');
+  String get connect => _l10n.settingsCopy43;
 
   /// Connector reconnect action.
-  String get reconnect => _t('Reconnect', 'أعد الربط');
+  String get reconnect => _l10n.settingsCopy44;
 
   /// Connector disconnect action.
-  String get disconnect => _t('Disconnect', 'افصل');
+  String get disconnect => _l10n.settingsCopy45;
 
   /// Connectors load failure.
-  String get connectorsFailed => _t(
-    "Couldn't load connector status. Try again.",
-    'تعذّر تحميل حالة التوصيلات. حاول مرة أخرى.',
-  );
+  String get connectorsFailed => _l10n.settingsCopy46;
 
   /// Connector action failure.
-  String get connectorActionFailed => _t(
-    "Couldn't start connecting. Try again.",
-    'تعذّر بدء الربط. حاول مرة أخرى.',
-  );
+  String get connectorActionFailed => _l10n.settingsCopy47;
 
   /// Connect dialog title.
-  String connectDialogTitle(String name) => _t('Connect $name', 'اربط $name');
+  String connectDialogTitle(String name) => _l10n.settingsCopy48(name);
 
   /// Connect dialog instructions.
-  String get connectDialogBody => _t(
-    'Open this secure link in your browser to finish connecting your account.',
-    'افتح هذا الرابط الآمن في متصفحك لإكمال ربط حسابك.',
-  );
+  String get connectDialogBody => _l10n.settingsCopy49;
 
   /// Copy link action.
-  String get copyLink => _t('Copy link', 'انسخ الرابط');
+  String get copyLink => _l10n.settingsCopy50;
 
   /// Link copied confirmation.
-  String get linkCopied => _t('Link copied.', 'نسخنا الرابط.');
+  String get linkCopied => _l10n.settingsCopy51;
 
   /// Connector unavailable on this server.
-  String get connectorUnavailable => _t(
-    "This connector isn't available on your server yet.",
-    'هذه التوصيلة غير متاحة على خادمك بعد.',
-  );
+  String get connectorUnavailable => _l10n.settingsCopy52;
 
   /// Disconnect confirmation title.
-  String disconnectDialogTitle(String name) =>
-      _t('Disconnect $name?', 'هل تريد فصل $name؟');
+  String disconnectDialogTitle(String name) => _l10n.settingsCopy53(name);
 
   /// Disconnect confirmation body.
-  String disconnectDialogBody(String name) => _t(
-    'LifeOS will stop syncing with $name until you reconnect it.',
-    'سيتوقف LifeOS عن المزامنة مع $name حتى تعيد ربطه.',
-  );
+  String disconnectDialogBody(String name) => _l10n.settingsCopy54(name);
 
   /// Disconnected confirmation.
-  String disconnectedSnack(String name) =>
-      _t('$name disconnected.', 'فصلنا $name.');
+  String disconnectedSnack(String name) => _l10n.settingsCopy55(name);
 
   // ---------------------------------------------------------------------------
   // Privacy & Security
   // ---------------------------------------------------------------------------
 
   /// Generic biometric lock title (platform fallback).
-  String get biometricTitle => _t('Biometric App Lock', 'قفل التطبيق بالبصمة');
+  String get biometricTitle => _l10n.settingsCopy56;
 
   /// Face/Touch ID title (iOS).
-  String get biometricIosTitle =>
-      _t('Face ID / Touch ID App Lock', 'قفل التطبيق ببصمة الوجه أو الإصبع');
+  String get biometricIosTitle => _l10n.settingsCopy57;
 
   /// Fingerprint title (Android).
-  String get biometricAndroidTitle =>
-      _t('Fingerprint App Lock', 'قفل التطبيق ببصمة الإصبع');
+  String get biometricAndroidTitle => _l10n.settingsCopy58;
 
   /// Touch ID title (macOS/desktop).
-  String get biometricMacTitle =>
-      _t('Touch ID App Lock', 'قفل التطبيق ببصمة الإصبع');
+  String get biometricMacTitle => _l10n.settingsCopy59;
 
   /// Generic biometric subtitle.
-  String get biometricSubtitle => _t(
-    'Ask for your biometrics before opening LifeOS on this device.',
-    'اطلب التحقق ببصمتك لفتح LifeOS على هذا الجهاز.',
-  );
+  String get biometricSubtitle => _l10n.settingsCopy60;
 
   /// Face/Touch ID subtitle.
-  String get biometricIosSubtitle => _t(
-    'Ask for Face ID or Touch ID before opening LifeOS on this device.',
-    'اطلب التحقق ببصمة الوجه أو الإصبع لفتح LifeOS على هذا الجهاز.',
-  );
+  String get biometricIosSubtitle => _l10n.settingsCopy61;
 
   /// Fingerprint subtitle.
-  String get biometricAndroidSubtitle => _t(
-    'Ask for your fingerprint before opening LifeOS on this device.',
-    'اطلب التحقق ببصمة إصبعك لفتح LifeOS على هذا الجهاز.',
-  );
+  String get biometricAndroidSubtitle => _l10n.settingsCopy62;
 
   /// Touch ID subtitle.
-  String get biometricMacSubtitle => _t(
-    'Ask for Touch ID before opening LifeOS on this device.',
-    'اطلب التحقق ببصمة إصبعك لفتح LifeOS على هذا الجهاز.',
-  );
+  String get biometricMacSubtitle => _l10n.settingsCopy63;
 
   /// Short biometric prompt reason.
-  String get biometricPromptReason => _t(
-    'Verify to lock LifeOS on this device.',
-    'تحقّق لتفعيل قفل LifeOS على هذا الجهاز.',
-  );
+  String get biometricPromptReason => _l10n.settingsCopy64;
 
   /// Biometric lock enabled caption.
-  String get biometricOn => _t('On', 'مفعّل');
+  String get biometricOn => _l10n.settingsCopy29;
 
   /// Biometric lock disabled caption.
-  String get biometricOff => _t('Off', 'متوقف');
+  String get biometricOff => _l10n.settingsCopy22;
 
   /// Biometric update failure.
-  String get biometricFailed => _t(
-    "Couldn't update App Lock. Try again.",
-    'تعذّر تحديث قفل التطبيق. حاول مرة أخرى.',
-  );
+  String get biometricFailed => _l10n.settingsCopy65;
 
   /// Devices section title.
-  String get devicesTitle => _t('Devices', 'الأجهزة');
+  String get devicesTitle => _l10n.settingsCopy66;
 
   /// Devices section subtitle.
-  String get devicesSubtitle => _t(
-    'Sign in on your phone or Mac. Sign out any device you no longer use.',
-    'سجّل الدخول من هاتفك أو جهاز Mac، واخرج من أي جهاز لم تعد تستخدمه.',
-  );
+  String get devicesSubtitle => _l10n.settingsCopy67;
 
   /// Current device marker.
-  String get deviceThisDevice => _t('This device', 'هذا الجهاز');
+  String get deviceThisDevice => _l10n.settingsCopy68;
 
   /// Last seen line.
-  String deviceLastSeen(String when) => _t('Last seen $when', 'آخر ظهور $when');
+  String deviceLastSeen(String when) => _l10n.settingsCopy69(when);
 
   /// Rename device action.
-  String get renameDevice => _t('Rename', 'أعد التسمية');
+  String get renameDevice => _l10n.settingsCopy70;
 
   /// Rename dialog title.
-  String get renameDialogTitle => _t('Rename device', 'إعادة تسمية الجهاز');
+  String get renameDialogTitle => _l10n.settingsCopy71;
 
   /// Device name field label.
-  String get deviceNameLabel => _t('Device name', 'اسم الجهاز');
+  String get deviceNameLabel => _l10n.settingsCopy72;
 
   /// Save action.
-  String get save => _t('Save', 'احفظ');
+  String get save => _l10n.settingsCopy73;
 
   /// Rename empty validation.
-  String get renameEmpty => _t('Enter a device name.', 'أدخل اسمًا للجهاز.');
+  String get renameEmpty => _l10n.settingsCopy74;
 
   /// Rename failure.
-  String get renameFailed => _t(
-    "Couldn't save the device name. Try again.",
-    'تعذّر حفظ اسم الجهاز. حاول مرة أخرى.',
-  );
+  String get renameFailed => _l10n.settingsCopy75;
 
   /// Rename confirmation.
-  String deviceRenamed(String name) =>
-      _t('Device renamed to $name.', 'أصبح اسم الجهاز $name.');
+  String deviceRenamed(String name) => _l10n.settingsCopy76(name);
 
   /// Devices empty state.
-  String get devicesEmpty => _t(
-    'No devices paired yet. Pair a Mac to see it here.',
-    'لا توجد أجهزة مقترنة بعد. اربط جهاز Mac ليظهر هنا.',
-  );
+  String get devicesEmpty => _l10n.settingsCopy77;
 
   /// Devices load error title.
-  String get devicesErrorTitle =>
-      _t("We couldn't load your devices.", 'تعذّر تحميل أجهزة حسابك.');
+  String get devicesErrorTitle => _l10n.settingsCopy78;
 
   /// Devices load error guidance.
-  String get devicesErrorBody => _t(
-    'Check your connection and try again.',
-    'تحقّق من اتصالك وحاول مرة أخرى.',
-  );
+  String get devicesErrorBody => _l10n.settingsCopy79;
 
   /// Device active status.
-  String get deviceActive => _t('Active', 'نشط');
+  String get deviceActive => _l10n.settingsCopy80;
 
   /// Device revoked status.
-  String get deviceRevoked => _t('Signed out', 'غير نشط (خرج من الحساب)');
+  String get deviceRevoked => _l10n.settingsCopy81;
 
   /// Revoke title.
-  String get deviceRevokeTitle =>
-      _t('Sign out this device?', 'هل تريد تسجيل الخروج من هذا الجهاز؟');
+  String get deviceRevokeTitle => _l10n.settingsCopy82;
 
   /// Revoke action.
-  String get deviceRevokeAction => _t('Sign out', 'سجّل الخروج');
+  String get deviceRevokeAction => _l10n.settingsCopy15;
 
   /// Revoke body.
-  String deviceRevokeBody(String name) => _t(
-    "We'll sign «$name» out of your LifeOS account right away.",
-    'سنسجّل خروج «$name» من حسابك في LifeOS فورًا.',
-  );
+  String deviceRevokeBody(String name) => _l10n.settingsCopy83(name);
 
   /// Revoke success snack.
-  String deviceRevokedSnack(String name) =>
-      _t('$name signed out.', 'خرج $name من حسابك.');
+  String deviceRevokedSnack(String name) => _l10n.settingsCopy84(name);
 
   /// Revoke failure.
-  String deviceRevokeFailed(String name) => _t(
-    "Couldn't sign «$name» out. Try again.",
-    'تعذّر تسجيل خروج «$name». حاول مرة أخرى.',
-  );
+  String deviceRevokeFailed(String name) => _l10n.settingsCopy85(name);
 
   /// Platform label for a device.
   String devicePlatform(String platform) => switch (platform.toLowerCase()) {
-    'macos' || 'mac' => _t('Mac', 'جهاز Mac'),
-    'ios' || 'iphone' || 'ipad' => _t('iPhone / iPad', 'iPhone / iPad'),
-    'android' => _t('Android device', 'جهاز Android'),
-    'windows' => _t('Windows device', 'جهاز Windows'),
-    _ => _t('Device', 'جهاز'),
+    'macos' || 'mac' => _l10n.settingsCopy86,
+    'ios' || 'iphone' || 'ipad' => _l10n.settingsCopy87,
+    'android' => _l10n.settingsCopy88,
+    'windows' => _l10n.settingsCopy89,
+    _ => _l10n.settingsCopy90,
   };
 
   // ---------------------------------------------------------------------------
@@ -437,167 +341,107 @@ class SettingsStrings {
   // ---------------------------------------------------------------------------
 
   /// Export title.
-  String get exportTitle => _t('Export your data', 'صدّر بياناتك');
+  String get exportTitle => _l10n.settingsCopy91;
 
   /// Export subtitle.
-  String get exportSubtitle => _t(
-    'Save a JSON copy of everything in your account.',
-    'احفظ نسخة JSON من كل بيانات حسابك.',
-  );
+  String get exportSubtitle => _l10n.settingsCopy92;
 
   /// Export summary line.
-  String exportSummary(String size, int records) => _t(
-    'About $size · $records records',
-    'نحو $size · $records سجل',
-  );
+  String exportSummary(String size, int records) =>
+      _l10n.settingsCopy93(size, (records).toString());
 
   /// Export in progress.
-  String get exporting => _t('Preparing your export…', 'نجهّز نسختك…');
+  String get exporting => _l10n.settingsCopy94;
 
   /// Export result title.
-  String get exportReadyTitle => _t('Your copy is ready', 'نسختك جاهزة');
+  String get exportReadyTitle => _l10n.settingsCopy95;
 
   /// Export saved message with isolated path.
-  String exportSaved(String path) => _t(
-    'We saved a copy of your data to ${isolateLtr(path)}',
-    'حفظنا نسخة بياناتك في ${isolateLtr(path)}',
-  );
+  String exportSaved(String path) => _l10n.settingsCopy96(isolateLtr(path));
 
   /// Share action.
-  String get share => _t('Share', 'مشاركة');
+  String get share => _l10n.settingsCopy97;
 
   /// Close action.
-  String get close => _t('Close', 'إغلاق');
+  String get close => _l10n.settingsCopy98;
 
   /// Share failure.
-  String get shareFailed => _t(
-    "Couldn't open the share sheet. Try again.",
-    'تعذّر فتح قائمة المشاركة. حاول مرة أخرى.',
-  );
+  String get shareFailed => _l10n.settingsCopy99;
 
   /// Export failure.
-  String get exportFailed => _t(
-    "We couldn't export your data. Try again.",
-    'تعذّر تصدير بياناتك. حاول مرة أخرى.',
-  );
+  String get exportFailed => _l10n.settingsCopy100;
 
   /// Export result dialog body with records count.
-  String exportReadyBody(int records) => _t(
-    'Your export includes $records records in one JSON file.',
-    'تشمل نسختك $records سجلًا في ملف JSON واحد.',
-  );
+  String exportReadyBody(int records) =>
+      _l10n.settingsCopy101((records).toString());
 
   /// Memory row title.
-  String get memoryTitle => _t('Memory', 'الذاكرة');
+  String get memoryTitle => _l10n.settingsCopy102;
 
   /// Memory row subtitle.
-  String get memorySubtitle => _t(
-    'Review what Laya remembers and pin, edit or delete it.',
-    'راجع ما تتذكّره لايا وثبّته أو عدّله أو احذفه.',
-  );
+  String get memorySubtitle => _l10n.settingsCopy103;
 
   /// Memory count caption.
-  String memoryCount(int count) => _t('$count memories', '$count ذكرى');
+  String memoryCount(int count) => _l10n.settingsCopy104((count).toString());
 
   // ---------------------------------------------------------------------------
   // About
   // ---------------------------------------------------------------------------
 
   /// App version line.
-  String version(String value) => _t('Version $value', 'الإصدار $value');
+  String version(String value) => _l10n.settingsCopy105(value);
 
   /// About blurb.
-  String get aboutBlurb => _t(
-    'LifeOS keeps your day anchored to one meaningful Highlight.',
-    'يبقي LifeOS يومك مرتكزًا على إنجاز واحد ذي معنى.',
-  );
+  String get aboutBlurb => _l10n.settingsCopy106;
 
   // ---------------------------------------------------------------------------
   // Danger zone / delete
   // ---------------------------------------------------------------------------
 
   /// Delete account title.
-  String get deleteTitle => _t('Delete account forever', 'حذف الحساب نهائياً؟');
+  String get deleteTitle => _l10n.settingsCopy107;
 
   /// Delete account subtitle.
-  String get deleteSubtitle => _t(
-    'Permanently deletes your account and every record linked to it.',
-    'يحذف حسابك وكل السجلات المرتبطة به نهائياً.',
-  );
+  String get deleteSubtitle => _l10n.settingsCopy108;
 
   /// Delete confirmation body.
-  String get deleteBody => _t(
-    "This permanently deletes your account and all of your data. It can't be "
-        'undone.',
-    'سيحذف هذا حسابك وكل بياناتك نهائياً، ولا يمكن التراجع.',
-  );
+  String get deleteBody => _l10n.settingsCopy109;
 
   /// Delete confirmation action.
-  String get deleteConfirm =>
-      _t('Delete account forever', 'احذف الحساب نهائياً');
+  String get deleteConfirm => _l10n.settingsCopy110;
 
   /// Delete in progress.
-  String get deleting => _t('Deleting…', 'جارٍ الحذف…');
+  String get deleting => _l10n.settingsCopy111;
 
   /// Delete failure.
-  String get deleteFailed => _t(
-    "We couldn't delete your account. Try again.",
-    'تعذّر حذف حسابك. حاول مرة أخرى.',
-  );
+  String get deleteFailed => _l10n.settingsCopy112;
 
   // ---------------------------------------------------------------------------
   // Errors / states
   // ---------------------------------------------------------------------------
 
   /// Error title (rewrite table).
-  String get errorTitle =>
-      _t("We couldn't finish that action.", 'تعذّر إكمال الإجراء.');
+  String get errorTitle => _l10n.settingsCopy113;
 
   /// Retry action.
-  String get retry => _t('Retry', 'أعد المحاولة');
+  String get retry => _l10n.settingsCopy114;
 
   /// Offline banner copy.
-  String get offlineBanner => _t(
-    "You're offline — showing your saved settings. Changes sync when you "
-        'reconnect.',
-    'أنت غير متصل — نعرض إعداداتك المحفوظة، وستتزامن التغييرات عند عودة '
-        'الاتصال.',
-  );
+  String get offlineBanner => _l10n.settingsCopy115;
 
   /// Generic load failure.
-  String get loadFailed => _t(
-    "We couldn't load your settings. Try again.",
-    'تعذّر تحميل إعداداتك. حاول مرة أخرى.',
-  );
+  String get loadFailed => _l10n.settingsCopy116;
 
   /// Maps known RFC 7807 server codes to calm localized copy; returns `null`
   /// for codes without dedicated copy so the caller can fall back to the
   /// server's `detail` or the generic message.
   String? serverCode(String? code) => switch (code) {
-    'device_not_found' => _t(
-      'That device no longer exists.',
-      'هذا الجهاز لم يعد موجودًا.',
-    ),
-    'device_revoke_forbidden' => _t(
-      "You can't sign out the device you're using right now.",
-      'لا يمكنك تسجيل الخروج من الجهاز الذي تستخدمه الآن.',
-    ),
-    'device_name_invalid' => _t(
-      'Enter a valid device name.',
-      'أدخل اسمًا صالحًا للجهاز.',
-    ),
-    'grace_unavailable' => _t(
-      "Grace Mode isn't available on your server yet.",
-      'وضع التسامح غير متاح على خادمك بعد.',
-    ),
-    'connector_not_configured' => _t(
-      "This connector isn't configured on your server yet.",
-      'هذه التوصيلة غير مهيأة على خادمك بعد.',
-    ),
-    'export_in_progress' => _t(
-      'An export is already being prepared. Try again in a moment.',
-      'نجهّز نسخة تصدير بالفعل. حاول بعد لحظات.',
-    ),
+    'device_not_found' => _l10n.settingsCopy117,
+    'device_revoke_forbidden' => _l10n.settingsCopy118,
+    'device_name_invalid' => _l10n.settingsCopy119,
+    'grace_unavailable' => _l10n.settingsCopy120,
+    'connector_not_configured' => _l10n.settingsCopy121,
+    'export_in_progress' => _l10n.settingsCopy122,
     _ => null,
   };
 }

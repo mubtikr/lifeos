@@ -1255,411 +1255,5156 @@
     "description": "Accessibility announcement while a proposal action runs."
   },
   "warRoomTitle": "Strategy War Room",
-  "@warRoomTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomGroupReview": "REVIEW",
-  "@warRoomGroupReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomGroupReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomGroupWork": "WORK",
-  "@warRoomGroupWork": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomGroupWork": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomGroupModules": "MODULES",
-  "@warRoomGroupModules": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomGroupModules": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomGroupSystem": "SYSTEM",
-  "@warRoomGroupSystem": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomGroupSystem": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomToday": "Today",
-  "@warRoomToday": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomToday": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomWeeklyWarRoom": "Weekly War Room",
-  "@warRoomWeeklyWarRoom": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomWeeklyWarRoom": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMemoryTimeline": "Memory Timeline",
-  "@warRoomMemoryTimeline": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomMemoryTimeline": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupWorkspaces": "ClickUp Workspaces",
-  "@warRoomClickupWorkspaces": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupWorkspaces": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomFinanceLedger": "Finance Ledger",
-  "@warRoomFinanceLedger": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomFinanceLedger": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomHealthHabits": "Health & Habits",
-  "@warRoomHealthHabits": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomHealthHabits": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomKnowledgeLibrary": "Knowledge Library",
-  "@warRoomKnowledgeLibrary": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomKnowledgeLibrary": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomConnectorsSettings": "Connectors & Settings",
-  "@warRoomConnectorsSettings": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomConnectorsSettings": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomGraceMode": "Grace Mode",
-  "@warRoomGraceMode": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomGraceMode": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMemoryInspector": "Memory Inspector",
-  "@warRoomMemoryInspector": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomMemoryInspector": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomExportData": "Export data",
-  "@warRoomExportData": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomExportData": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDeleteAccount": "Delete account",
-  "@warRoomDeleteAccount": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDeleteAccount": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomExportDeleteAccount": "Export / Delete Account",
-  "@warRoomExportDeleteAccount": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomExportDeleteAccount": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomCollapseRail": "Collapse navigation",
-  "@warRoomCollapseRail": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomCollapseRail": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomExpandRail": "Expand navigation",
-  "@warRoomExpandRail": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomExpandRail": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomCollapseInspector": "Collapse inspector",
-  "@warRoomCollapseInspector": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomCollapseInspector": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomExpandInspector": "Expand inspector",
-  "@warRoomExpandInspector": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomExpandInspector": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomCollapseCanvas": "Collapse canvas",
-  "@warRoomCollapseCanvas": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomCollapseCanvas": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomExpandCanvas": "Expand canvas",
-  "@warRoomExpandCanvas": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomExpandCanvas": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteTrigger": "Commands ⌘K",
-  "@warRoomPaletteTrigger": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteTrigger": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteTrigger2": "Commands Ctrl+K",
-  "@warRoomPaletteTrigger2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteTrigger2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteHint": "Press ⌘K for commands",
-  "@warRoomPaletteHint": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteHint": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteHint2": "Press Ctrl+K for commands",
-  "@warRoomPaletteHint2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteHint2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteTitle": "Command Palette",
-  "@warRoomPaletteTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteSearchHint": "Jump to a section or action…",
-  "@warRoomPaletteSearchHint": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteSearchHint": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteEmpty": "No matching results. Try another word.",
-  "@warRoomPaletteEmpty": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteEmpty": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteSections": "Sections",
-  "@warRoomPaletteSections": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteSections": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteActions": "Actions",
-  "@warRoomPaletteActions": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteActions": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteSettings": "Settings",
-  "@warRoomPaletteSettings": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteSettings": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPaletteRecent": "Recent",
-  "@warRoomPaletteRecent": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPaletteRecent": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionToday": "Open Today timeline",
-  "@warRoomActionToday": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionToday": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionWeekly": "Open Weekly War Room",
-  "@warRoomActionWeekly": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionWeekly": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionMemory": "Open Memory Timeline",
-  "@warRoomActionMemory": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionMemory": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionClickup": "Open ClickUp Workspaces",
-  "@warRoomActionClickup": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionClickup": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionFinance": "Open Finance Ledger",
-  "@warRoomActionFinance": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionFinance": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionHealth": "Open Health & Habits",
-  "@warRoomActionHealth": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionHealth": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionKnowledge": "Open Knowledge Library",
-  "@warRoomActionKnowledge": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionKnowledge": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionSettings": "Open Connectors & Settings",
-  "@warRoomActionSettings": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionSettings": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionMemoryInspector": "Open Memory Inspector",
-  "@warRoomActionMemoryInspector": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionMemoryInspector": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionDayView": "Switch to Day grid",
-  "@warRoomActionDayView": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionDayView": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionWeekView": "Switch to Week grid",
-  "@warRoomActionWeekView": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionWeekView": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionRefresh": "Refresh War Room data",
-  "@warRoomActionRefresh": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionRefresh": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionRunReview": "Run weekly review",
-  "@warRoomActionRunReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionRunReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionRefreshBriefing": "Refresh today’s briefing",
-  "@warRoomActionRefreshBriefing": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionRefreshBriefing": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionToggleInspector": "Toggle inspector",
-  "@warRoomActionToggleInspector": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionToggleInspector": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionToggleRail": "Toggle navigation rail",
-  "@warRoomActionToggleRail": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionToggleRail": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionToggleCanvas": "Toggle main canvas",
-  "@warRoomActionToggleCanvas": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionToggleCanvas": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionOpenProposals": "Review schedule proposals",
-  "@warRoomActionOpenProposals": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionOpenProposals": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActionOpenReview": "Open weekly review",
-  "@warRoomActionOpenReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActionOpenReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailDayGrid": "Actual vs planned, hour by hour",
-  "@warRoomDetailDayGrid": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailDayGrid": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailWeekChart": "Seven-day telemetry bars in minutes",
-  "@warRoomDetailWeekChart": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailWeekChart": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailRefresh": "Reload the latest dashboard snapshot",
-  "@warRoomDetailRefresh": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailRefresh": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailRunReview": "Generate the weekly strategy review",
-  "@warRoomDetailRunReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailRunReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailRefreshBriefing": "Regenerate today’s AI briefing",
-  "@warRoomDetailRefreshBriefing": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailRefreshBriefing": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailOpenProposals": "Approve, shift or dismiss proposed slots",
-  "@warRoomDetailOpenProposals": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailOpenProposals": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailOpenReview": "Latest weekly review and insight cards",
-  "@warRoomDetailOpenReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailOpenReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailToggleInspector": "Collapse or expand the right assistant",
-  "@warRoomDetailToggleInspector": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailToggleInspector": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailToggleRail": "Collapse or expand the left navigation",
-  "@warRoomDetailToggleRail": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailToggleRail": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDetailToggleCanvas": "Collapse or expand the center desk",
-  "@warRoomDetailToggleCanvas": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDetailToggleCanvas": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActualHeading": "Actual · Mac telemetry",
-  "@warRoomActualHeading": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActualHeading": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomActualHeading2": "Actual · Device telemetry",
-  "@warRoomActualHeading2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomActualHeading2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPlannedHeading": "Planned · Anchors",
-  "@warRoomPlannedHeading": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPlannedHeading": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDayView": "Day",
-  "@warRoomDayView": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDayView": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomWeekView": "Week",
-  "@warRoomWeekView": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomWeekView": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLegendActual": "Actual",
-  "@warRoomLegendActual": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLegendActual": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLegendPlanned": "Planned",
-  "@warRoomLegendPlanned": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLegendPlanned": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLegendHighlight": "Highlight",
-  "@warRoomLegendHighlight": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLegendHighlight": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLegendPrayers": "Prayers",
-  "@warRoomLegendPrayers": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLegendPrayers": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLegendProposals": "Proposals",
-  "@warRoomLegendProposals": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLegendProposals": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLegendNow": "Now",
-  "@warRoomLegendNow": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLegendNow": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayersLabel": "Prayer anchors",
-  "@warRoomPrayersLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayersLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDeepWorkLabel": "Deep Work",
-  "@warRoomDeepWorkLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDeepWorkLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomWorkMaintenanceLabel": "Work Maintenance",
-  "@warRoomWorkMaintenanceLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomWorkMaintenanceLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDriftLabel": "Drift",
-  "@warRoomDriftLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDriftLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomOtherLabel": "Other",
-  "@warRoomOtherLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomOtherLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomCalendarLayerLabel": "Calendar",
-  "@warRoomCalendarLayerLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomCalendarLayerLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLaserActive": "Laser focus active",
-  "@warRoomLaserActive": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLaserActive": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLaserIdle": "Laser focus idle",
-  "@warRoomLaserIdle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLaserIdle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomAllDayLabel": "All day",
-  "@warRoomAllDayLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomAllDayLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposedMarkerLabel": "Proposed",
-  "@warRoomProposedMarkerLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposedMarkerLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomApprovedMarkerLabel": "Added to calendar",
-  "@warRoomApprovedMarkerLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomApprovedMarkerLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDismissedMarkerLabel": "Dismissed",
-  "@warRoomDismissedMarkerLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDismissedMarkerLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNothingPlannedForDay": "No Highlight or prayer logged for this day.",
-  "@warRoomNothingPlannedForDay": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNothingPlannedForDay": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNoTelemetryForDay": "No Mac telemetry received for this day.",
-  "@warRoomNoTelemetryForDay": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNoTelemetryForDay": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNoActualBlocksForDay": "No actual blocks recorded for this day.",
-  "@warRoomNoActualBlocksForDay": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNoActualBlocksForDay": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNoPlannedAnchorsForDay": "Nothing planned for this day.",
-  "@warRoomNoPlannedAnchorsForDay": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNoPlannedAnchorsForDay": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomTotalActualLabel": "Actual: {arg1}",
-  "@warRoomTotalActualLabel": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomTotalActualLabel": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomTotalFocusedLabel": "Focused: {arg1}",
-  "@warRoomTotalFocusedLabel": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomTotalFocusedLabel": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomWeekDelta": "Same as last week",
-  "@warRoomWeekDelta": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomWeekDelta": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomWeekDelta2": "+{arg1} vs last week",
-  "@warRoomWeekDelta2": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomWeekDelta2": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomWeekDelta3": "−{arg1} vs last week",
-  "@warRoomWeekDelta3": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomWeekDelta3": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomHighlightWindowSemantics": "Highlight {arg1}, {arg2}",
-  "@warRoomHighlightWindowSemantics": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}, "arg2": {"type": "String"}}},
+  "@warRoomHighlightWindowSemantics": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomActualBlockSemantics": "Actual block {arg1}, {arg2}, {arg3}",
-  "@warRoomActualBlockSemantics": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}, "arg2": {"type": "String"}, "arg3": {"type": "String"}}},
+  "@warRoomActualBlockSemantics": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      },
+      "arg3": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomPrayerAnchorSemantics": "{arg1}, {arg2}, {arg3}",
-  "@warRoomPrayerAnchorSemantics": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}, "arg2": {"type": "String"}, "arg3": {"type": "String"}}},
+  "@warRoomPrayerAnchorSemantics": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      },
+      "arg3": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomTimelineEntrySemantics": "{arg1}, {arg2}",
-  "@warRoomTimelineEntrySemantics": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}, "arg2": {"type": "String"}}},
+  "@warRoomTimelineEntrySemantics": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomWeekBarTooltip": "{arg1} · Focused {arg2} · Maintenance {arg3} · Drift {arg4}",
-  "@warRoomWeekBarTooltip": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}, "arg2": {"type": "String"}, "arg3": {"type": "String"}, "arg4": {"type": "String"}}},
+  "@warRoomWeekBarTooltip": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      },
+      "arg3": {
+        "type": "String"
+      },
+      "arg4": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomEmptyTitle": "The Strategy War Room begins with your first locked-in Highlight.",
-  "@warRoomEmptyTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomEmptyTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomEmptyMessage": "Lock today’s Highlight, then follow your actual time beside your planned anchors.",
-  "@warRoomEmptyMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomEmptyMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomEmptyCta": "Lock today’s Highlight",
-  "@warRoomEmptyCta": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomEmptyCta": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMemoryEmptyTitle": "Your notes will appear here",
-  "@warRoomMemoryEmptyTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomMemoryEmptyTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMemoryEmptyMessage": "Facts you confirm and books you add will appear on this timeline.",
-  "@warRoomMemoryEmptyMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomMemoryEmptyMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupEmptyTitle": "No ClickUp workspace connected yet",
-  "@warRoomClickupEmptyTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupEmptyTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupEmptyMessage": "Connect a ClickUp workspace to see its tasks here.",
-  "@warRoomClickupEmptyMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupEmptyMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupConnectCta": "Connect ClickUp",
-  "@warRoomClickupConnectCta": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupConnectCta": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomErrorTitle": "The Strategy War Room couldn’t load",
-  "@warRoomErrorTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomErrorTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomErrorMessage": "Try again — your data is safely stored.",
-  "@warRoomErrorMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomErrorMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomRetry": "Retry",
-  "@warRoomRetry": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomRetry": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomOfflineBanner": "Offline — showing the last cached data.",
-  "@warRoomOfflineBanner": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomOfflineBanner": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomOfflineBannerWithSync": "Offline — showing the last cached data. Last synced {arg1}.",
-  "@warRoomOfflineBannerWithSync": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomOfflineBannerWithSync": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomRefresh": "Refresh",
-  "@warRoomRefresh": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomRefresh": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLastSynced": "Last synced {arg1}",
-  "@warRoomLastSynced": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomLastSynced": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomSyncing": "Syncing…",
-  "@warRoomSyncing": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomSyncing": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMinWidthTitle": "Widen the window to 1024px or more to open the Strategy War Room.",
-  "@warRoomMinWidthTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomMinWidthTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMinWidthSubcopy": "The Strategy War Room is designed for a desktop screen.",
-  "@warRoomMinWidthSubcopy": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomMinWidthSubcopy": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDesktopRequiredTitle": "The Strategy War Room is on desktop",
-  "@warRoomDesktopRequiredTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDesktopRequiredTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomDesktopRequiredMessage": "Open the Strategy War Room from the desktop app for the full desk.",
-  "@warRoomDesktopRequiredMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomDesktopRequiredMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomBackToPulse": "Back to Pulse",
-  "@warRoomBackToPulse": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomBackToPulse": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomInspectorTitle": "System 2 Context Assistant",
-  "@warRoomInspectorTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomInspectorTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomInspectorTabAssistant": "Assistant",
-  "@warRoomInspectorTabAssistant": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomInspectorTabAssistant": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomInspectorTabReview": "Review",
-  "@warRoomInspectorTabReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomInspectorTabReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPriorityTitle": "Priority breakdown",
-  "@warRoomPriorityTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPriorityTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNotesTitle": "Linked books & notes",
-  "@warRoomLinkedNotesTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNotesTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomOpenLibrary": "Open library",
-  "@warRoomOpenLibrary": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomOpenLibrary": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomMoreNotes": "+{arg1} more",
-  "@warRoomMoreNotes": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomMoreNotes": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomReviewStudioTitle": "Weekly Strategy Review Studio",
-  "@warRoomReviewStudioTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewStudioTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomBriefingLabel": "Today’s briefing",
-  "@warRoomBriefingLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomBriefingLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNoBriefing": "Today’s briefing hasn’t been prepared yet.",
-  "@warRoomNoBriefing": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNoBriefing": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomRefreshBriefing": "Refresh briefing",
-  "@warRoomRefreshBriefing": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomRefreshBriefing": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomBriefingCached": "Saved briefing",
-  "@warRoomBriefingCached": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomBriefingCached": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomBriefingRefreshFailed": "Couldn’t refresh the briefing. Try again.",
-  "@warRoomBriefingRefreshFailed": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomBriefingRefreshFailed": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNoLinkedNotes": "No linked notes yet.",
-  "@warRoomNoLinkedNotes": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNoLinkedNotes": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomNoReview": "Your weekly review hasn’t started yet — begin your first review.",
-  "@warRoomNoReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomNoReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomRunningReview": "Preparing your weekly review…",
-  "@warRoomRunningReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomRunningReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewFailed": "The weekly review couldn’t be prepared right now. Try again shortly.",
-  "@warRoomReviewFailed": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewFailed": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewDeferredTitle": "Weekly review is queued for later",
-  "@warRoomReviewDeferredTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewDeferredTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewDeferredMessage": "Your quota is busy right now. We’ll keep your place — retry in a little while.",
-  "@warRoomReviewDeferredMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewDeferredMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewDeferredMessage2": "Your quota is busy right now. Try again in about {arg1}.",
-  "@warRoomReviewDeferredMessage2": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomReviewDeferredMessage2": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomQuotaUsed": "{arg1}% of this window’s quota used",
-  "@warRoomQuotaUsed": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomQuotaUsed": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomRetryReview": "Retry review",
-  "@warRoomRetryReview": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomRetryReview": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewWeek": "Week of {arg1}",
-  "@warRoomReviewWeek": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomReviewWeek": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomGeneratedAt": "Generated {arg1}",
-  "@warRoomGeneratedAt": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomGeneratedAt": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomInspectorEmptyTitle": "The context assistant is waiting for your data",
-  "@warRoomInspectorEmptyTitle": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomInspectorEmptyTitle": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomInspectorEmptyMessage": "Your briefing, linked notes and weekly review will appear here.",
-  "@warRoomInspectorEmptyMessage": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomInspectorEmptyMessage": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerName": "Fajr",
-  "@warRoomPrayerName": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerName": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerName2": "Dhuhr",
-  "@warRoomPrayerName2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerName2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerName3": "Asr",
-  "@warRoomPrayerName3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerName3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerName4": "Maghrib",
-  "@warRoomPrayerName4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerName4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerName5": "Isha",
-  "@warRoomPrayerName5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerName5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerStatus": "Logged",
-  "@warRoomPrayerStatus": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerStatus": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerStatus2": "In congregation",
-  "@warRoomPrayerStatus2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerStatus2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerStatus3": "Late",
-  "@warRoomPrayerStatus3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerStatus3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerStatus4": "Not logged",
-  "@warRoomPrayerStatus4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerStatus4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerStatus5": "Upcoming",
-  "@warRoomPrayerStatus5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerStatus5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomPrayerStatus6": "Scheduled",
-  "@warRoomPrayerStatus6": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomPrayerStatus6": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomFocusClassLabel": "Deep work",
-  "@warRoomFocusClassLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomFocusClassLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomFocusClassLabel2": "Maintenance",
-  "@warRoomFocusClassLabel2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomFocusClassLabel2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomFocusClassLabel3": "Light admin",
-  "@warRoomFocusClassLabel3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomFocusClassLabel3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomFocusClassLabel4": "Errands",
-  "@warRoomFocusClassLabel4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomFocusClassLabel4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomFocusClassLabel5": "Connection",
-  "@warRoomFocusClassLabel5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomFocusClassLabel5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupWorkspaceTag": "Work",
-  "@warRoomClickupWorkspaceTag": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupWorkspaceTag": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupWorkspaceTag2": "Private project",
-  "@warRoomClickupWorkspaceTag2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupWorkspaceTag2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupWorkspaceTag3": "Workspace",
-  "@warRoomClickupWorkspaceTag3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupWorkspaceTag3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupStatus": "Open",
-  "@warRoomClickupStatus": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupStatus": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupStatus2": "In progress",
-  "@warRoomClickupStatus2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupStatus2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupStatus3": "Done",
-  "@warRoomClickupStatus3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupStatus3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupStatus4": "Closed",
-  "@warRoomClickupStatus4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupStatus4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupStatus5": "In review",
-  "@warRoomClickupStatus5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupStatus5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupGroupPrivate": "Private",
-  "@warRoomClickupGroupPrivate": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupGroupPrivate": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupDue": "Due {arg1}",
-  "@warRoomClickupDue": {"description": "Strategy War Room copy (T-P6-09).", "placeholders": {"arg1": {"type": "String"}}},
+  "@warRoomClickupDue": {
+    "description": "Strategy War Room copy (T-P6-09).",
+    "placeholders": {
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
   "warRoomClickupComplete": "Complete",
-  "@warRoomClickupComplete": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupComplete": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupFocus": "Focus",
-  "@warRoomClickupFocus": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupFocus": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupPriority": "High priority",
-  "@warRoomClickupPriority": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupPriority": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupPriority2": "Medium priority",
-  "@warRoomClickupPriority2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupPriority2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomClickupPriority3": "Low priority",
-  "@warRoomClickupPriority3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomClickupPriority3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken": "Book",
-  "@warRoomLinkedNoteTypeToken": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken2": "Course",
-  "@warRoomLinkedNoteTypeToken2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken3": "Note",
-  "@warRoomLinkedNoteTypeToken3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken4": "Fact",
-  "@warRoomLinkedNoteTypeToken4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken5": "Knowledge",
-  "@warRoomLinkedNoteTypeToken5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken6": "Memory",
-  "@warRoomLinkedNoteTypeToken6": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken6": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken7": "Finance",
-  "@warRoomLinkedNoteTypeToken7": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken7": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken8": "Health",
-  "@warRoomLinkedNoteTypeToken8": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken8": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken9": "Career",
-  "@warRoomLinkedNoteTypeToken9": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken9": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken10": "Business",
-  "@warRoomLinkedNoteTypeToken10": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken10": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken11": "Spiritual",
-  "@warRoomLinkedNoteTypeToken11": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken11": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomLinkedNoteTypeToken12": "Relationships",
-  "@warRoomLinkedNoteTypeToken12": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomLinkedNoteTypeToken12": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewCardKind": "Weekly scorecard",
-  "@warRoomReviewCardKind": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewCardKind": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewCardKind2": "Schedule proposal",
-  "@warRoomReviewCardKind2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewCardKind2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewCardKind3": "Integration approval",
-  "@warRoomReviewCardKind3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewCardKind3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewCardKind4": "Acquisition ROI",
-  "@warRoomReviewCardKind4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewCardKind4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomReviewCardKind5": "Insight card",
-  "@warRoomReviewCardKind5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomReviewCardKind5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel": "Finance",
-  "@warRoomProposalSourceLabel": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel2": "Health",
-  "@warRoomProposalSourceLabel2": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel2": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel3": "Career",
-  "@warRoomProposalSourceLabel3": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel3": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel4": "Business",
-  "@warRoomProposalSourceLabel4": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel4": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel5": "Knowledge",
-  "@warRoomProposalSourceLabel5": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel5": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel6": "Spiritual",
-  "@warRoomProposalSourceLabel6": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel6": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel7": "Relationships",
-  "@warRoomProposalSourceLabel7": {"description": "Strategy War Room copy (T-P6-09)."},
+  "@warRoomProposalSourceLabel7": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
   "warRoomProposalSourceLabel8": "Schedule",
-  "@warRoomProposalSourceLabel8": {"description": "Strategy War Room copy (T-P6-09)."}
+  "@warRoomProposalSourceLabel8": {
+    "description": "Strategy War Room copy (T-P6-09)."
+  },
+  "financeCopy1": "Finance",
+  "@financeCopy1": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy2": "Try again",
+  "@financeCopy2": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy3": "Cancel",
+  "@financeCopy3": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy4": "Save",
+  "@financeCopy4": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy5": "Saving…",
+  "@financeCopy5": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy6": "Close",
+  "@financeCopy6": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy7": "Undo",
+  "@financeCopy7": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy8": "Edit",
+  "@financeCopy8": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy9": "Delete",
+  "@financeCopy9": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy10": "Loading your money…",
+  "@financeCopy10": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy11": "Showing cached data — will sync when online",
+  "@financeCopy11": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy12": "Needs category",
+  "@financeCopy12": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy13": "Not set",
+  "@financeCopy13": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy14": "Amount",
+  "@financeCopy14": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy15": "Wallet",
+  "@financeCopy15": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy16": "Essential Needs",
+  "@financeCopy16": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy17": "Business Investment",
+  "@financeCopy17": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy18": "Self-Growth",
+  "@financeCopy18": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy19": "Charity & Family",
+  "@financeCopy19": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy20": "Lifestyle & Wants",
+  "@financeCopy20": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy21": "Internal Transfer",
+  "@financeCopy21": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy22": "Receivable",
+  "@financeCopy22": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy23": "Add your first wallet",
+  "@financeCopy23": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy24": "Add your first wallet to see your money at a glance.",
+  "@financeCopy24": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy25": "Add wallet",
+  "@financeCopy25": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy26": "Couldn't load your finance view",
+  "@financeCopy26": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy27": "Check your connection and try again.",
+  "@financeCopy27": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy28": "Wallets",
+  "@financeCopy28": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy29": "Total balance",
+  "@financeCopy29": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy30": "Each currency is shown separately.",
+  "@financeCopy30": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy31": "Log expense",
+  "@financeCopy31": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy32": "Add income",
+  "@financeCopy32": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy33": "Transfer",
+  "@financeCopy33": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy34": "Refresh",
+  "@financeCopy34": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy35": "Review transactions",
+  "@financeCopy35": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy36": "More options",
+  "@financeCopy36": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy37": "iOS Shortcuts setup",
+  "@financeCopy37": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy38": "Review",
+  "@financeCopy38": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy39": "Spending categories",
+  "@financeCopy39": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy40": "Spending by category: {parts}",
+  "@financeCopy40": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy41": "No spending in this period yet.",
+  "@financeCopy41": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy42": "This month & runway",
+  "@financeCopy42": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy43": "Income",
+  "@financeCopy43": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy44": "Spending",
+  "@financeCopy44": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy45": "Net",
+  "@financeCopy45": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy46": "This month",
+  "@financeCopy46": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy47": "Runway",
+  "@financeCopy47": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy48": "How long your liquid balances cover essential spending at the current monthly pace.",
+  "@financeCopy48": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy49": "Add a few essential expenses to estimate your runway.",
+  "@financeCopy49": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy50": "Recurring bills",
+  "@financeCopy50": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy51": "No bills due in the next 3 days",
+  "@financeCopy51": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy52": "Overdue",
+  "@financeCopy52": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy53": "Mark paid",
+  "@financeCopy53": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy54": "Snooze 1 day",
+  "@financeCopy54": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy55": "Add bill",
+  "@financeCopy55": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy56": "Weekly",
+  "@financeCopy56": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy57": "Monthly",
+  "@financeCopy57": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy58": "Custom",
+  "@financeCopy58": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy59": "Title",
+  "@financeCopy59": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy60": "Next due date",
+  "@financeCopy60": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy61": "Remind before (hours)",
+  "@financeCopy61": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy62": "Type",
+  "@financeCopy62": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy63": "Bill",
+  "@financeCopy63": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy64": "Repeat",
+  "@financeCopy64": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy65": "Income",
+  "@financeCopy65": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy66": "Wallet (optional)",
+  "@financeCopy66": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy67": "Save bill",
+  "@financeCopy67": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy68": "Couldn't save that bill. Try again.",
+  "@financeCopy68": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy69": "Delete this bill?",
+  "@financeCopy69": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy70": "Upcoming reminders stop and past entries stay in your ledger.",
+  "@financeCopy70": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy71": "Bill marked paid",
+  "@financeCopy71": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy72": "Enter a title",
+  "@financeCopy72": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy73": "Enter hours between 1 and 168",
+  "@financeCopy73": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy74": "Bill saved",
+  "@financeCopy74": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy75": "Bill deleted",
+  "@financeCopy75": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy76": "Snoozed by one day",
+  "@financeCopy76": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy77": "Couldn't update that bill. Try again.",
+  "@financeCopy77": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy78": "Search merchant, party or note…",
+  "@financeCopy78": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy79": "Clear search",
+  "@financeCopy79": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy80": "No matching transactions",
+  "@financeCopy80": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy81": "Try another name or clear the search.",
+  "@financeCopy81": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy82": "Searching saved transactions on this device",
+  "@financeCopy82": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy83": "All",
+  "@financeCopy83": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy84": "Last 30 days",
+  "@financeCopy84": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy85": "Any date",
+  "@financeCopy85": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy86": "Clear filters",
+  "@financeCopy86": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy87": "Load more",
+  "@financeCopy87": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy88": "Loading more…",
+  "@financeCopy88": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy89": "Transactions",
+  "@financeCopy89": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy90": "No transactions yet",
+  "@financeCopy90": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy91": "Add an expense or connect SMS alerts to see it here.",
+  "@financeCopy91": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy92": "Today",
+  "@financeCopy92": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy93": "Yesterday",
+  "@financeCopy93": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy94": "Ledger",
+  "@financeCopy94": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy95": "Insights",
+  "@financeCopy95": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy96": "Bills",
+  "@financeCopy96": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy97": "All wallets",
+  "@financeCopy97": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy98": "Transaction details",
+  "@financeCopy98": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy99": "Edit transaction",
+  "@financeCopy99": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy100": "Delete this transaction?",
+  "@financeCopy100": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy101": "The wallet balance will be adjusted. This cannot be undone.",
+  "@financeCopy101": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy102": "Transaction updated",
+  "@financeCopy102": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy103": "Transaction deleted",
+  "@financeCopy103": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy104": "Couldn't delete that transaction. Try again.",
+  "@financeCopy104": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy105": "Couldn't update that transaction. Try again.",
+  "@financeCopy105": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy106": "Source",
+  "@financeCopy106": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy107": "SMS",
+  "@financeCopy107": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy108": "Manual",
+  "@financeCopy108": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy109": "Quick add",
+  "@financeCopy109": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy110": "Not specified",
+  "@financeCopy110": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy111": "Original message",
+  "@financeCopy111": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy112": "Show original message",
+  "@financeCopy112": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy113": "Hide original message",
+  "@financeCopy113": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy114": "Parser confidence {percent}%",
+  "@financeCopy114": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy115": "Date",
+  "@financeCopy115": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy116": "Merchant",
+  "@financeCopy116": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy117": "Counterparty",
+  "@financeCopy117": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy118": "Choose date",
+  "@financeCopy118": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy119": "Quick expense",
+  "@financeCopy119": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy120": "e.g. 50 taxi cash",
+  "@financeCopy120": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy121": "Add expense",
+  "@financeCopy121": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy122": "Save transaction",
+  "@financeCopy122": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy123": "Couldn't save that expense. Try again.",
+  "@financeCopy123": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy124": "Or describe it in words",
+  "@financeCopy124": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy125": "Expense",
+  "@financeCopy125": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy126": "Enter an amount",
+  "@financeCopy126": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy127": "Enter a valid amount like 120.50",
+  "@financeCopy127": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy128": "Amount must be zero or more",
+  "@financeCopy128": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy129": "Amount must be greater than zero",
+  "@financeCopy129": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy130": "Choose a wallet",
+  "@financeCopy130": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy131": "Choose two different wallets",
+  "@financeCopy131": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy132": "Choose two wallets with the same currency",
+  "@financeCopy132": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy133": "Add a wallet first to record transactions.",
+  "@financeCopy133": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy134": "Who was it with?",
+  "@financeCopy134": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy135": "Optional note",
+  "@financeCopy135": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy136": "Note (optional)",
+  "@financeCopy136": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy137": "From wallet",
+  "@financeCopy137": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy138": "To wallet",
+  "@financeCopy138": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy139": "This wallet uses a different currency.",
+  "@financeCopy139": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy140": "We couldn't match a wallet for this capture.",
+  "@financeCopy140": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy141": "Check the fields and try again.",
+  "@financeCopy141": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy142": "We couldn't find that item anymore.",
+  "@financeCopy142": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy143": "Couldn't save. Try again.",
+  "@financeCopy143": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy144": "That request was already sent. Refresh and try again.",
+  "@financeCopy144": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy145": "Couldn't parse that message. Check the text and try again.",
+  "@financeCopy145": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy146": "Expense added",
+  "@financeCopy146": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy147": "Income added",
+  "@financeCopy147": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy148": "Transfer recorded",
+  "@financeCopy148": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy149": "Couldn't undo. Try again.",
+  "@financeCopy149": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy150": "New wallet",
+  "@financeCopy150": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy151": "Edit wallet",
+  "@financeCopy151": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy152": "Adjust balance",
+  "@financeCopy152": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy153": "Wallet name",
+  "@financeCopy153": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy154": "Enter a wallet name",
+  "@financeCopy154": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy155": "Keep the name under 80 characters",
+  "@financeCopy155": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy156": "Wallet type",
+  "@financeCopy156": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy157": "Currency",
+  "@financeCopy157": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy158": "Opening balance (optional)",
+  "@financeCopy158": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy159": "Enter a valid amount like 2500 or 2500.50",
+  "@financeCopy159": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy160": "Opening balance cannot be negative",
+  "@financeCopy160": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy161": "Actual balance",
+  "@financeCopy161": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy162": "Enter the balance you actually have",
+  "@financeCopy162": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy163": "Adjustment note (optional)",
+  "@financeCopy163": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy164": "We add a balancing entry so your ledger matches reality.",
+  "@financeCopy164": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy165": "Save balance",
+  "@financeCopy165": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy166": "Balance updated",
+  "@financeCopy166": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy167": "Delete wallet",
+  "@financeCopy167": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy168": "Delete this wallet?",
+  "@financeCopy168": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy169": "Transactions stay in history but the wallet disappears from your list.",
+  "@financeCopy169": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy170": "This wallet has transactions, so it cannot be deleted.",
+  "@financeCopy170": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy171": "Currency can no longer change after transactions exist.",
+  "@financeCopy171": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy172": "Cash",
+  "@financeCopy172": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy173": "Bank account",
+  "@financeCopy173": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy174": "Mobile wallet",
+  "@financeCopy174": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy175": "Credit card",
+  "@financeCopy175": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy176": "Investments",
+  "@financeCopy176": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy177": "Business",
+  "@financeCopy177": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy178": "Couldn't add that wallet. Try again.",
+  "@financeCopy178": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy179": "Couldn't save the wallet. Try again.",
+  "@financeCopy179": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy180": "Wallet deleted",
+  "@financeCopy180": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy181": "{current} of {total}",
+  "@financeCopy181": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy182": "No transactions waiting for review",
+  "@financeCopy182": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy183": "When a capture needs your category, it appears here.",
+  "@financeCopy183": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy184": "Open Finance",
+  "@financeCopy184": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy185": "Couldn't load this transaction",
+  "@financeCopy185": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy186": "Showing saved transactions — confirmations will send when online",
+  "@financeCopy186": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy187": "Laya suggests",
+  "@financeCopy187": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy188": "Spending category",
+  "@financeCopy188": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy189": "Merchant / Counterparty",
+  "@financeCopy189": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy190": "Confirm",
+  "@financeCopy190": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy191": "Skip",
+  "@financeCopy191": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy192": "Choose a category to confirm",
+  "@financeCopy192": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy193": "Impulse purchase? Take a moment before confirming",
+  "@financeCopy193": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy194": "Confirmed",
+  "@financeCopy194": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy195": "Saved on your device — will send when online",
+  "@financeCopy195": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy196": "Couldn't save that category. Try again.",
+  "@financeCopy196": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy197": "All caught up",
+  "@financeCopy197": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy198": "By category",
+  "@financeCopy198": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy199": "Back to Finance",
+  "@financeCopy199": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy200": "1–5 choose category · Enter confirm · S skip · U undo",
+  "@financeCopy200": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy201": "Unknown merchant",
+  "@financeCopy201": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy202": "Set up iOS Shortcuts",
+  "@financeCopy202": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy203": "Connect your Egyptian bank, InstaPay and Vodafone Cash alerts in a few taps.",
+  "@financeCopy203": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy204": "Apple Pay Tap-to-Pay",
+  "@financeCopy204": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy205": "Banque Misr",
+  "@financeCopy205": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy206": "CIB",
+  "@financeCopy206": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy207": "NBE",
+  "@financeCopy207": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy208": "QNB Alahli",
+  "@financeCopy208": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy209": "InstaPay",
+  "@financeCopy209": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy210": "Vodafone Cash",
+  "@financeCopy210": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy211": "Personal Automation for NFC payments",
+  "@financeCopy211": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy212": "Bank SMS alerts",
+  "@financeCopy212": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy213": "Card and account SMS alerts",
+  "@financeCopy213": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy214": "Transfer notifications",
+  "@financeCopy214": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy215": "Wallet SMS notifications",
+  "@financeCopy215": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy216": "Back to sources",
+  "@financeCopy216": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy217": "Back to automation",
+  "@financeCopy217": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy218": "Automation",
+  "@financeCopy218": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy219": "Preview",
+  "@financeCopy219": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy220": "Step {step} of {total}: {label}",
+  "@financeCopy220": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy221": "Choose a source",
+  "@financeCopy221": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy222": "Loading template details…",
+  "@financeCopy222": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy223": "Couldn't refresh template details",
+  "@financeCopy223": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy224": "Showing the bundled setup details. Check your connection and try again.",
+  "@financeCopy224": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy225": "Personal Automation steps",
+  "@financeCopy225": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy226": "Open the Shortcuts app → Automation tab → New Automation → NFC.",
+  "@financeCopy226": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy227": "Choose Run Immediately and turn off Ask Before Running.",
+  "@financeCopy227": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy228": "Add the “Capture Wallet Transaction” action (records the wallet transaction).",
+  "@financeCopy228": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy229": "Return here and tap Analyze message to preview the result.",
+  "@financeCopy229": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy230": "Open the Shortcuts app → Automation tab → New Automation → “Message received”.",
+  "@financeCopy230": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy231": "Set the sender filter to this source’s sender ID (shown in the source card above).",
+  "@financeCopy231": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy232": "Add the “Capture Bank SMS” action (records the bank message), then wire its Message Text field to the incoming message content.",
+  "@financeCopy232": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy233": "Sender IDs",
+  "@financeCopy233": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy234": "Use these in the message automation’s sender filter.",
+  "@financeCopy234": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy235": "Message keywords",
+  "@financeCopy235": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy236": "Apple Pay needs no template. Create the NFC automation, then add the Capture Wallet Transaction action.",
+  "@financeCopy236": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy237": "Shortcut template",
+  "@financeCopy237": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy238": "The template is a JSON configuration with this source’s sender IDs and trigger keywords. Share it to Files so it stays with your notes while you build the automation.",
+  "@financeCopy238": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy239": "Share template",
+  "@financeCopy239": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy240": "Opening share sheet…",
+  "@financeCopy240": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy241": "Opened share options for ⁨{name}⁩",
+  "@financeCopy241": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy242": "Couldn't open the share sheet on this device. Try again after updating the app.",
+  "@financeCopy242": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy243": "Try sharing again",
+  "@financeCopy243": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy244": "Continue to preview",
+  "@financeCopy244": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy245": "Before you start",
+  "@financeCopy245": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy246": "An iPhone with the Shortcuts app",
+  "@financeCopy246": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy247": "Bank or wallet SMS alerts enabled",
+  "@financeCopy247": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy248": "A few minutes to create one automation per source",
+  "@financeCopy248": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy249": "Automatic capture is available on iPhone",
+  "@financeCopy249": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy250": "Bank and wallet SMS capture uses iOS Shortcuts, which only runs on iPhone. On this device, you can add expenses manually from Finance.",
+  "@financeCopy250": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy251": "What works on this device",
+  "@financeCopy251": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy252": "Log expenses and transfers manually from Finance. They sync to all your devices.",
+  "@financeCopy252": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy253": "Automatic capture",
+  "@financeCopy253": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy254": "Set up automatic capture with iOS Shortcuts",
+  "@financeCopy254": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy255": "Available on iPhone — tap to learn what works here",
+  "@financeCopy255": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy256": "Preview SMS parser",
+  "@financeCopy256": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy257": "Paste an Arabic or English bank, InstaPay or Vodafone Cash SMS.",
+  "@financeCopy257": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy258": "Preview only — nothing is added to your transactions.",
+  "@financeCopy258": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy259": "Bank or wallet SMS",
+  "@financeCopy259": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy260": "e.g. Debited EGP 450.00 from your card at Zayed Coffee",
+  "@financeCopy260": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy261": "Analyze message",
+  "@financeCopy261": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy262": "Analyzing message…",
+  "@financeCopy262": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy263": "Add a message first",
+  "@financeCopy263": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy264": "Paste a bank or wallet SMS, then tap Analyze message.",
+  "@financeCopy264": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy265": "Counterparty",
+  "@financeCopy265": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy266": "Institution",
+  "@financeCopy266": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy267": "Wallet guess",
+  "@financeCopy267": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy268": "Not matched to a wallet",
+  "@financeCopy268": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy269": "Predicted category",
+  "@financeCopy269": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy270": "Needs a category",
+  "@financeCopy270": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy271": "Couldn’t parse this message",
+  "@financeCopy271": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy272": "Make sure the message includes an amount, a currency and a word like “debit” or “transfer”, then try again.",
+  "@financeCopy272": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy273": "Couldn’t analyze this message right now",
+  "@financeCopy273": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "financeCopy274": "No internet connection — try again when you're back online.",
+  "@financeCopy274": {
+    "description": "Migrated feature copy (FinanceStrings)."
+  },
+  "futureSelfCopy1": "Future Self",
+  "@futureSelfCopy1": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy2": "Ask Coach",
+  "@futureSelfCopy2": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy3": "North Star",
+  "@futureSelfCopy3": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy4": "Vision",
+  "@futureSelfCopy4": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy5": "Anti-Vision",
+  "@futureSelfCopy5": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy6": "No vision written yet — one sentence is enough.",
+  "@futureSelfCopy6": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy7": "You haven't named what you refuse to become yet.",
+  "@futureSelfCopy7": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy8": "Identity",
+  "@futureSelfCopy8": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy9": "No identity statements yet.",
+  "@futureSelfCopy9": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy10": "Active season",
+  "@futureSelfCopy10": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy11": "Edit",
+  "@futureSelfCopy11": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy12": "Goal Tree",
+  "@futureSelfCopy12": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy13": "No goals yet — add the Boss Fight you are working on this season.",
+  "@futureSelfCopy13": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy14": "Add your first goal",
+  "@futureSelfCopy14": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy15": "Coach",
+  "@futureSelfCopy15": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy16": "Ask your coach about your week, or start with a suggestion.",
+  "@futureSelfCopy16": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy17": "Message your coach",
+  "@futureSelfCopy17": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy18": "Send",
+  "@futureSelfCopy18": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy19": "Stop",
+  "@futureSelfCopy19": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy20": "Regenerate",
+  "@futureSelfCopy20": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy21": "Load earlier messages",
+  "@futureSelfCopy21": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy22": "Conversations",
+  "@futureSelfCopy22": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy23": "Conversation history",
+  "@futureSelfCopy23": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy24": "New conversation",
+  "@futureSelfCopy24": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy25": "Untitled conversation",
+  "@futureSelfCopy25": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy26": "No saved conversations yet.",
+  "@futureSelfCopy26": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy27": "Delete conversation",
+  "@futureSelfCopy27": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy28": "Close",
+  "@futureSelfCopy28": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy29": "Coach is replying…",
+  "@futureSelfCopy29": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy30": "Coach is thinking…",
+  "@futureSelfCopy30": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy31": "Reply stopped. You can regenerate it.",
+  "@futureSelfCopy31": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy32": "Context · Active season: {season}",
+  "@futureSelfCopy32": {
+    "placeholders": {
+      "season": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy33": "Conversation saved",
+  "@futureSelfCopy33": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy34": "Loading your Future Self…",
+  "@futureSelfCopy34": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy35": "Your Future Self starts with one sentence.",
+  "@futureSelfCopy35": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy36": "Write your vision and what you refuse to become — your goals gather here.",
+  "@futureSelfCopy36": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy37": "Write your North Star",
+  "@futureSelfCopy37": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy38": "Refresh",
+  "@futureSelfCopy38": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy39": "Showing saved data — reconnecting…",
+  "@futureSelfCopy39": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy40": "Couldn't load your Future Self",
+  "@futureSelfCopy40": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy41": "Couldn't load your data. Check your connection and try again.",
+  "@futureSelfCopy41": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy42": "You're offline. Check your connection and try again.",
+  "@futureSelfCopy42": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy43": "The service is briefly unavailable. Try again in a moment.",
+  "@futureSelfCopy43": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy44": "Couldn't send",
+  "@futureSelfCopy44": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy45": "You're offline. Reconnect and send again.",
+  "@futureSelfCopy45": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy46": "The coach service is taking a breather. Try again shortly.",
+  "@futureSelfCopy46": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy47": "That message couldn't be sent. Check it and try again.",
+  "@futureSelfCopy47": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy48": "This conversation is no longer available. Start a new one.",
+  "@futureSelfCopy48": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy49": "We couldn't send your message. Try again.",
+  "@futureSelfCopy49": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy50": "You've reached today's coach limit.",
+  "@futureSelfCopy50": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy51": "Try again at {time}.",
+  "@futureSelfCopy51": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy52": "Retry",
+  "@futureSelfCopy52": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy53": "Acquisition ROI",
+  "@futureSelfCopy53": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy54": "Explore in Knowledge",
+  "@futureSelfCopy54": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy55": "Free",
+  "@futureSelfCopy55": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy56": "Best value",
+  "@futureSelfCopy56": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy57": "Budget check",
+  "@futureSelfCopy57": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy58": "Weekly Life Review",
+  "@futureSelfCopy58": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy59": "Week of {dateLabel}",
+  "@futureSelfCopy59": {
+    "placeholders": {
+      "dateLabel": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy60": "Ask about this review",
+  "@futureSelfCopy60": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy61": "Supervisor Proposal",
+  "@futureSelfCopy61": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy62": "Changes only apply after your approval.",
+  "@futureSelfCopy62": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy63": "Approved",
+  "@futureSelfCopy63": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy64": "Dismissed",
+  "@futureSelfCopy64": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy65": "Shifted",
+  "@futureSelfCopy65": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy66": "Expired",
+  "@futureSelfCopy66": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy67": "Awaiting your approval",
+  "@futureSelfCopy67": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy68": "MCP tool approval",
+  "@futureSelfCopy68": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy69": "Read-only",
+  "@futureSelfCopy69": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy70": "Server",
+  "@futureSelfCopy70": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy71": "Tool",
+  "@futureSelfCopy71": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy72": "Arguments",
+  "@futureSelfCopy72": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy73": "Approval-gated write — nothing runs until you approve.",
+  "@futureSelfCopy73": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy74": "Read-only tool — no changes are made.",
+  "@futureSelfCopy74": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy75": "Approved.",
+  "@futureSelfCopy75": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy76": "Denied. Nothing ran.",
+  "@futureSelfCopy76": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy77": "This approval expired. Ask your coach again.",
+  "@futureSelfCopy77": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy78": "Confirm",
+  "@futureSelfCopy78": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy79": "Deny",
+  "@futureSelfCopy79": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy80": "That action didn’t go through. Try again.",
+  "@futureSelfCopy80": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy81": "Run weekly review",
+  "@futureSelfCopy81": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy82": "Preparing your weekly review…",
+  "@futureSelfCopy82": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy83": "Your weekly review is ready.",
+  "@futureSelfCopy83": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy84": "Your weekly review is queued.",
+  "@futureSelfCopy84": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy85": "Coach quota is full right now ({percent}% used).",
+  "@futureSelfCopy85": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy86": "Weekly review couldn't run right now. Try again.",
+  "@futureSelfCopy86": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy87": "Coach quota · {remaining} of {limit} left today",
+  "@futureSelfCopy87": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy88": "Coach quota · {percent}% used today",
+  "@futureSelfCopy88": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy89": "Resets at {time}",
+  "@futureSelfCopy89": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy90": "Edit North Star",
+  "@futureSelfCopy90": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy91": "Edit Goal Tree",
+  "@futureSelfCopy91": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy92": "What do you refuse to become?",
+  "@futureSelfCopy92": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy93": "Vision · {pillarLabel}",
+  "@futureSelfCopy93": {
+    "placeholders": {
+      "pillarLabel": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy94": "One per line — \"I am …\"",
+  "@futureSelfCopy94": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy95": "e.g. Business Launch Season",
+  "@futureSelfCopy95": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy96": "Save",
+  "@futureSelfCopy96": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy97": "Saving…",
+  "@futureSelfCopy97": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy98": "Cancel",
+  "@futureSelfCopy98": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy99": "Add at least one vision, anti-vision or identity line.",
+  "@futureSelfCopy99": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy100": "Add between 1 and 3 Boss Fights.",
+  "@futureSelfCopy100": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy101": "Give every goal a title.",
+  "@futureSelfCopy101": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy102": "Boss Fight",
+  "@futureSelfCopy102": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy103": "Daily Lever",
+  "@futureSelfCopy103": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy104": "Add Boss Fight",
+  "@futureSelfCopy104": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy105": "Add Daily Lever",
+  "@futureSelfCopy105": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy106": "Remove",
+  "@futureSelfCopy106": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy107": "Goal title",
+  "@futureSelfCopy107": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy108": "Supports",
+  "@futureSelfCopy108": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy109": "You're offline. Reconnect and save again.",
+  "@futureSelfCopy109": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy110": "Saving is briefly unavailable. Try again in a moment.",
+  "@futureSelfCopy110": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy111": "Some fields weren't accepted. Check them and try again.",
+  "@futureSelfCopy111": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy112": "Your changes didn't save. Try again.",
+  "@futureSelfCopy112": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy113": "Unsupported card",
+  "@futureSelfCopy113": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy114": "Deen",
+  "@futureSelfCopy114": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy115": "Business",
+  "@futureSelfCopy115": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy116": "Career",
+  "@futureSelfCopy116": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy117": "Health",
+  "@futureSelfCopy117": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy118": "Finance",
+  "@futureSelfCopy118": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy119": "Family",
+  "@futureSelfCopy119": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy120": "Knowledge",
+  "@futureSelfCopy120": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "futureSelfCopy121": "Other",
+  "@futureSelfCopy121": {
+    "description": "Migrated feature copy (FutureSelfStrings)."
+  },
+  "knowledgeCopy1": "Knowledge Library",
+  "@knowledgeCopy1": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy2": "Owned",
+  "@knowledgeCopy2": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy3": "Subscriptions",
+  "@knowledgeCopy3": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy4": "Before you buy",
+  "@knowledgeCopy4": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy5": "Refresh",
+  "@knowledgeCopy5": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy6": "Search & compare",
+  "@knowledgeCopy6": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy7": "Loading your library…",
+  "@knowledgeCopy7": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy8": "You're offline — showing your cached library. It refreshes when you reconnect.",
+  "@knowledgeCopy8": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy9": "We couldn't load your library.",
+  "@knowledgeCopy9": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy10": "Check your connection and try again.",
+  "@knowledgeCopy10": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy11": "Try again",
+  "@knowledgeCopy11": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy12": "Cancel",
+  "@knowledgeCopy12": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy13": "Close",
+  "@knowledgeCopy13": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy14": "Undo",
+  "@knowledgeCopy14": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy15": "Add a book or course",
+  "@knowledgeCopy15": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy16": "Start your library",
+  "@knowledgeCopy16": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy17": "Add the books, courses, and skills you already own — we'll rank them against your current season.",
+  "@knowledgeCopy17": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy18": "Book",
+  "@knowledgeCopy18": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy19": "Course",
+  "@knowledgeCopy19": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy20": "Playlist",
+  "@knowledgeCopy20": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy21": "Article",
+  "@knowledgeCopy21": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy22": "Skill",
+  "@knowledgeCopy22": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy23": "Progress {pct}%",
+  "@knowledgeCopy23": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy24": "Goal relevance {pct}%",
+  "@knowledgeCopy24": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy25": "Not scored yet",
+  "@knowledgeCopy25": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy26": "Convert to action",
+  "@knowledgeCopy26": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy27": "Saved as a 7-day experiment",
+  "@knowledgeCopy27": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy28": "Saved as a micro-habit",
+  "@knowledgeCopy28": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy29": "Saved as a ClickUp task",
+  "@knowledgeCopy29": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy30": "Converted",
+  "@knowledgeCopy30": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy31": "Search your library",
+  "@knowledgeCopy31": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy32": "Clear search",
+  "@knowledgeCopy32": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy33": "All",
+  "@knowledgeCopy33": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy34": "Filter by type",
+  "@knowledgeCopy34": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy35": "Sort",
+  "@knowledgeCopy35": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy36": "Goal relevance",
+  "@knowledgeCopy36": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy37": "Progress",
+  "@knowledgeCopy37": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy38": "Recently updated",
+  "@knowledgeCopy38": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy39": "Title (A–Z)",
+  "@knowledgeCopy39": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy40": "No matches in your library",
+  "@knowledgeCopy40": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy41": "Try a different search or clear the filters.",
+  "@knowledgeCopy41": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy42": "Clear filters",
+  "@knowledgeCopy42": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy43": "Open details",
+  "@knowledgeCopy43": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy44": "Details",
+  "@knowledgeCopy44": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy45": "Edit",
+  "@knowledgeCopy45": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy46": "Delete",
+  "@knowledgeCopy46": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy47": "More actions",
+  "@knowledgeCopy47": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy48": "Decrease progress",
+  "@knowledgeCopy48": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy49": "Increase progress",
+  "@knowledgeCopy49": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy50": "We couldn't update your progress. Try again.",
+  "@knowledgeCopy50": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy51": "Delete “{title}”?",
+  "@knowledgeCopy51": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy52": "It will be removed from your library. You can undo right after.",
+  "@knowledgeCopy52": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy53": "Removed from your library.",
+  "@knowledgeCopy53": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy54": "We couldn't delete that. Try again.",
+  "@knowledgeCopy54": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy55": "We couldn't restore that. Try again.",
+  "@knowledgeCopy55": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy56": "Edit item",
+  "@knowledgeCopy56": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy57": "Save changes",
+  "@knowledgeCopy57": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy58": "Saved.",
+  "@knowledgeCopy58": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy59": "We couldn't save that. Try again.",
+  "@knowledgeCopy59": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy60": "Notes",
+  "@knowledgeCopy60": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy61": "No notes yet. Add the first insight you want to remember.",
+  "@knowledgeCopy61": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy62": "Add a note…",
+  "@knowledgeCopy62": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy63": "Save note",
+  "@knowledgeCopy63": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy64": "Note added.",
+  "@knowledgeCopy64": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy65": "We couldn't add that note. Try again.",
+  "@knowledgeCopy65": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy66": "We couldn't load the notes.",
+  "@knowledgeCopy66": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy67": "Experiments",
+  "@knowledgeCopy67": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy68": "Choose how to turn “{itemTitle}” into a concrete step.",
+  "@knowledgeCopy68": {
+    "placeholders": {
+      "itemTitle": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy69": "7-day experiment",
+  "@knowledgeCopy69": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy70": "Micro-habit",
+  "@knowledgeCopy70": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy71": "ClickUp task",
+  "@knowledgeCopy71": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy72": "Tracked as a 7-day experiment.",
+  "@knowledgeCopy72": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy73": "A small daily habit in Health & Habits.",
+  "@knowledgeCopy73": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy74": "A task in your private ClickUp list.",
+  "@knowledgeCopy74": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy75": "Action title",
+  "@knowledgeCopy75": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy76": "What will you do?",
+  "@knowledgeCopy76": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy77": "Add a short action title.",
+  "@knowledgeCopy77": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy78": "Extra details (optional)",
+  "@knowledgeCopy78": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy79": "Convert",
+  "@knowledgeCopy79": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy80": "We couldn't convert that. Check your connection and try again.",
+  "@knowledgeCopy80": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy81": "Add to your library",
+  "@knowledgeCopy81": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy82": "ISBN",
+  "@knowledgeCopy82": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy83": "URL",
+  "@knowledgeCopy83": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy84": "Manual",
+  "@knowledgeCopy84": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy85": "ISBN (type or scan)",
+  "@knowledgeCopy85": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy86": "Scan barcode",
+  "@knowledgeCopy86": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy87": "Couldn't read that barcode. Try again.",
+  "@knowledgeCopy87": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy88": "Link (https://…)",
+  "@knowledgeCopy88": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy89": "Title",
+  "@knowledgeCopy89": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy90": "Title",
+  "@knowledgeCopy90": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy91": "Author (optional)",
+  "@knowledgeCopy91": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy92": "Author",
+  "@knowledgeCopy92": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy93": "Link",
+  "@knowledgeCopy93": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy94": "Topics (optional)",
+  "@knowledgeCopy94": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy95": "Type",
+  "@knowledgeCopy95": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy96": "Topics, comma separated (optional)",
+  "@knowledgeCopy96": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy97": "Add to library",
+  "@knowledgeCopy97": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy98": "We couldn't add that. Check your connection and try again.",
+  "@knowledgeCopy98": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy99": "Add a title so you can find it later.",
+  "@knowledgeCopy99": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy100": "No included courses yet — we're still looking.",
+  "@knowledgeCopy100": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy101": "Indexing included courses…",
+  "@knowledgeCopy101": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy102": "We couldn't load the included courses.",
+  "@knowledgeCopy102": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy103": "No included courses found for this subscription.",
+  "@knowledgeCopy103": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy104": "Included courses",
+  "@knowledgeCopy104": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy105": "Included courses ({countText})",
+  "@knowledgeCopy105": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy106": "{minutesText} min used in 30 days",
+  "@knowledgeCopy106": {
+    "placeholders": {
+      "minutesText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy107": "30-day usage {pct}%",
+  "@knowledgeCopy107": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy108": "Renews {valueText}",
+  "@knowledgeCopy108": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy109": "Renewal date unknown",
+  "@knowledgeCopy109": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy110": "weekly",
+  "@knowledgeCopy110": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy111": "monthly",
+  "@knowledgeCopy111": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy112": "quarterly",
+  "@knowledgeCopy112": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy113": "yearly",
+  "@knowledgeCopy113": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy114": "weekly",
+  "@knowledgeCopy114": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy115": "monthly",
+  "@knowledgeCopy115": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy116": "yearly",
+  "@knowledgeCopy116": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy117": "Your subscriptions will appear here",
+  "@knowledgeCopy117": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy118": "We detect them from your Finance transactions automatically, or you can register one manually now.",
+  "@knowledgeCopy118": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy119": "Register a subscription",
+  "@knowledgeCopy119": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy120": "Edit subscription",
+  "@knowledgeCopy120": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy121": "Platform",
+  "@knowledgeCopy121": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy122": "Platform name (e.g. Coursera)",
+  "@knowledgeCopy122": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy123": "Cost",
+  "@knowledgeCopy123": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy124": "Currency",
+  "@knowledgeCopy124": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy125": "Billing cycle",
+  "@knowledgeCopy125": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy126": "Cost per cycle (e.g. 299.00)",
+  "@knowledgeCopy126": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy127": "Currency (EGP)",
+  "@knowledgeCopy127": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy128": "Next renewal date (optional)",
+  "@knowledgeCopy128": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy129": "Pick a date",
+  "@knowledgeCopy129": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy130": "Clear date",
+  "@knowledgeCopy130": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy131": "Register",
+  "@knowledgeCopy131": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy132": "Add a platform name.",
+  "@knowledgeCopy132": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy133": "Enter a valid cost (e.g. 299.00).",
+  "@knowledgeCopy133": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy134": "We couldn't register that. Check your connection and try again.",
+  "@knowledgeCopy134": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy135": "Mark as cancelled",
+  "@knowledgeCopy135": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy136": "Mark {platform} as cancelled?",
+  "@knowledgeCopy136": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy137": "This only updates your library after you cancel with the provider.",
+  "@knowledgeCopy137": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy138": "Mark as cancelled",
+  "@knowledgeCopy138": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy139": "We couldn't save that subscription. Try again.",
+  "@knowledgeCopy139": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy140": "Subscription updated.",
+  "@knowledgeCopy140": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy141": "Cancelled",
+  "@knowledgeCopy141": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy142": "Sync from Finance",
+  "@knowledgeCopy142": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy143": "Syncing…",
+  "@knowledgeCopy143": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy144": "Finance checked — {detected} detected, {created} new.",
+  "@knowledgeCopy144": {
+    "placeholders": {
+      "detected": {
+        "type": "String"
+      },
+      "created": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy145": "We couldn't sync with Finance. Try again.",
+  "@knowledgeCopy145": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy146": "Last synced {date}",
+  "@knowledgeCopy146": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy147": "Course added to your Owned shelf.",
+  "@knowledgeCopy147": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy148": "Couldn't add the course. Try again.",
+  "@knowledgeCopy148": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy149": "{minutesText} min",
+  "@knowledgeCopy149": {
+    "placeholders": {
+      "minutesText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy150": "Used {minutesText} min in the last 30 days.",
+  "@knowledgeCopy150": {
+    "placeholders": {
+      "minutesText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy151": "Queue included course",
+  "@knowledgeCopy151": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy152": "Cancelling saves you {valueText} a year.",
+  "@knowledgeCopy152": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy153": "How to cancel",
+  "@knowledgeCopy153": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy154": "Couldn't queue the course. Try again.",
+  "@knowledgeCopy154": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy155": "Included course added to your Owned shelf.",
+  "@knowledgeCopy155": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy156": "How to cancel {platform}",
+  "@knowledgeCopy156": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy157": "To cancel, open the {platform} app or website. Cancelling saves you {valueText} a year.",
+  "@knowledgeCopy157": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy158": "What do you need to learn or buy? We check what you own and already pay for first.",
+  "@knowledgeCopy158": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy159": "We check your library first, then your subscriptions, then free web options — and only then paid options.",
+  "@knowledgeCopy159": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy160": "e.g. persuasion, pricing, chess",
+  "@knowledgeCopy160": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy161": "Search",
+  "@knowledgeCopy161": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy162": "Searching your library, subscriptions, and the web…",
+  "@knowledgeCopy162": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy163": "Try",
+  "@knowledgeCopy163": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy164": "We couldn't finish that search.",
+  "@knowledgeCopy164": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy165": "Search is unavailable right now.",
+  "@knowledgeCopy165": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy166": "You're offline.",
+  "@knowledgeCopy166": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy167": "You've reached today's search limit.",
+  "@knowledgeCopy167": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy168": "That search is too long.",
+  "@knowledgeCopy168": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy169": "The web search service is temporarily down. Your library and subscriptions still work — try again later.",
+  "@knowledgeCopy169": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy170": "Reconnect, then try the search again.",
+  "@knowledgeCopy170": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy171": "Try again tomorrow, or check your library directly.",
+  "@knowledgeCopy171": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy172": "Shorten it to 200 characters or fewer.",
+  "@knowledgeCopy172": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy173": "Nothing matched “{query}” yet.",
+  "@knowledgeCopy173": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy174": "Try a broader topic like 'pricing'.",
+  "@knowledgeCopy174": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy175": "Web results are limited right now — showing what we could check.",
+  "@knowledgeCopy175": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy176": "Value-first result",
+  "@knowledgeCopy176": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy177": "what you already own",
+  "@knowledgeCopy177": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy178": "included in your subscriptions",
+  "@knowledgeCopy178": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy179": "best free alternative",
+  "@knowledgeCopy179": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy180": "best-value paid option",
+  "@knowledgeCopy180": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy181": "Resolved",
+  "@knowledgeCopy181": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy182": "Start here — {valueText}",
+  "@knowledgeCopy182": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy183": "Owned",
+  "@knowledgeCopy183": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy184": "Included in your subscriptions",
+  "@knowledgeCopy184": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy185": "Best free alternative",
+  "@knowledgeCopy185": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy186": "Best paid option",
+  "@knowledgeCopy186": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy187": "Included in {provider} (you already pay {valueText})",
+  "@knowledgeCopy187": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy188": "Price: {price}",
+  "@knowledgeCopy188": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy189": "Self-Growth budget remaining: {valueText}",
+  "@knowledgeCopy189": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy190": "Within this month's budget",
+  "@knowledgeCopy190": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy191": "This would exceed this month's budget",
+  "@knowledgeCopy191": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy192": "No purchase needed — your library and subscriptions already cover this.",
+  "@knowledgeCopy192": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy193": "Copy link",
+  "@knowledgeCopy193": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy194": "Link copied.",
+  "@knowledgeCopy194": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy195": "Add to library",
+  "@knowledgeCopy195": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy196": "Couldn't add that to your library. Try again.",
+  "@knowledgeCopy196": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy197": "Added to your library.",
+  "@knowledgeCopy197": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "knowledgeCopy198": "No link available",
+  "@knowledgeCopy198": {
+    "description": "Migrated feature copy (KnowledgeStrings)."
+  },
+  "memoryInspectorCopy1": "Memory",
+  "@memoryInspectorCopy1": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy2": "Review, pin, edit or forget what Laya remembers",
+  "@memoryInspectorCopy2": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy3": "Loading your memory…",
+  "@memoryInspectorCopy3": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy4": "Refreshing…",
+  "@memoryInspectorCopy4": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy5": "Search your memory",
+  "@memoryInspectorCopy5": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy6": "Clear search",
+  "@memoryInspectorCopy6": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy7": "Current",
+  "@memoryInspectorCopy7": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy8": "Historical",
+  "@memoryInspectorCopy8": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy9": "All",
+  "@memoryInspectorCopy9": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy10": "Deen",
+  "@memoryInspectorCopy10": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy11": "Business",
+  "@memoryInspectorCopy11": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy12": "Career",
+  "@memoryInspectorCopy12": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy13": "Health",
+  "@memoryInspectorCopy13": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy14": "Finance",
+  "@memoryInspectorCopy14": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy15": "Family",
+  "@memoryInspectorCopy15": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy16": "Growth",
+  "@memoryInspectorCopy16": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy17": "No memories yet.",
+  "@memoryInspectorCopy17": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy18": "Laya remembers facts as you use LifeOS — they'll appear here.",
+  "@memoryInspectorCopy18": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy19": "Refresh",
+  "@memoryInspectorCopy19": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy20": "No results for \"{valueText}\".",
+  "@memoryInspectorCopy20": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy21": "Try a different pillar or a shorter word.",
+  "@memoryInspectorCopy21": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy22": "You're offline — showing your cached memory. It syncs when you reconnect.",
+  "@memoryInspectorCopy22": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy23": "We couldn't load your memory.",
+  "@memoryInspectorCopy23": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy24": "Check your connection and try again.",
+  "@memoryInspectorCopy24": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy25": "Retry",
+  "@memoryInspectorCopy25": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy26": "We couldn't finish that action.",
+  "@memoryInspectorCopy26": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy27": "Pin",
+  "@memoryInspectorCopy27": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy28": "Unpin",
+  "@memoryInspectorCopy28": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy29": "Pinned",
+  "@memoryInspectorCopy29": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy30": "Edit",
+  "@memoryInspectorCopy30": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy31": "Delete",
+  "@memoryInspectorCopy31": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy32": "Chat",
+  "@memoryInspectorCopy32": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy33": "Room Mic",
+  "@memoryInspectorCopy33": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy34": "Call",
+  "@memoryInspectorCopy34": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy35": "Smart Glasses",
+  "@memoryInspectorCopy35": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy36": "MCP Tool",
+  "@memoryInspectorCopy36": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy37": "Usage Data",
+  "@memoryInspectorCopy37": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy38": "Importance {percent}%",
+  "@memoryInspectorCopy38": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy39": "Since {start}",
+  "@memoryInspectorCopy39": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy40": "Valid {start} → {valueText}",
+  "@memoryInspectorCopy40": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy41": "Superseded",
+  "@memoryInspectorCopy41": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy42": "Replaced by: {successor}",
+  "@memoryInspectorCopy42": {
+    "placeholders": {
+      "successor": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy43": "Replaced by a newer fact",
+  "@memoryInspectorCopy43": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy44": "Core memory {used} / {limit} tokens",
+  "@memoryInspectorCopy44": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy45": "Core memory {used} tokens",
+  "@memoryInspectorCopy45": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy46": "Core memory is full",
+  "@memoryInspectorCopy46": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy47": "Edit memory",
+  "@memoryInspectorCopy47": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy48": "Fact",
+  "@memoryInspectorCopy48": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy49": "Pillar",
+  "@memoryInspectorCopy49": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy50": "No pillar",
+  "@memoryInspectorCopy50": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy51": "Importance (0–100%)",
+  "@memoryInspectorCopy51": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy52": "Save",
+  "@memoryInspectorCopy52": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy53": "Cancel",
+  "@memoryInspectorCopy53": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy54": "Close",
+  "@memoryInspectorCopy54": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy55": "Enter an importance between 0 and 100%.",
+  "@memoryInspectorCopy55": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy56": "Write the fact first.",
+  "@memoryInspectorCopy56": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy57": "Forget this memory?",
+  "@memoryInspectorCopy57": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy58": "We'll delete this fact permanently. This can't be undone.",
+  "@memoryInspectorCopy58": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy59": "Forget memory",
+  "@memoryInspectorCopy59": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy60": "Your pinned core memory is full (800 tokens). Unpin a fact first.",
+  "@memoryInspectorCopy60": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy61": "We couldn't update the pin. Try again.",
+  "@memoryInspectorCopy61": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy62": "We couldn't delete the memory. Try again.",
+  "@memoryInspectorCopy62": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy63": "We couldn't save the edit. Try again.",
+  "@memoryInspectorCopy63": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy64": "Memory forgotten",
+  "@memoryInspectorCopy64": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy65": "Undo",
+  "@memoryInspectorCopy65": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy66": "Memory restored",
+  "@memoryInspectorCopy66": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy67": "We couldn't restore the memory.",
+  "@memoryInspectorCopy67": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy68": "Pin updated",
+  "@memoryInspectorCopy68": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy69": "Changes saved",
+  "@memoryInspectorCopy69": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy70": "Fact details",
+  "@memoryInspectorCopy70": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy71": "Select a fact to see its source, history and actions.",
+  "@memoryInspectorCopy71": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy72": "Source",
+  "@memoryInspectorCopy72": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy73": "Excerpt",
+  "@memoryInspectorCopy73": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy74": "From",
+  "@memoryInspectorCopy74": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy75": "Captured on",
+  "@memoryInspectorCopy75": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy76": "With",
+  "@memoryInspectorCopy76": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy77": "History",
+  "@memoryInspectorCopy77": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy78": "No earlier version of this fact.",
+  "@memoryInspectorCopy78": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy79": "History isn't available right now.",
+  "@memoryInspectorCopy79": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy80": "Supersedes",
+  "@memoryInspectorCopy80": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy81": "Superseded by",
+  "@memoryInspectorCopy81": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy82": "Current",
+  "@memoryInspectorCopy82": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy83": "Historical",
+  "@memoryInspectorCopy83": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy84": "Version",
+  "@memoryInspectorCopy84": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy85": "A newer fact",
+  "@memoryInspectorCopy85": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy86": "Showing {shown} of {total}",
+  "@memoryInspectorCopy86": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy87": "Load more",
+  "@memoryInspectorCopy87": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy88": "Loading more…",
+  "@memoryInspectorCopy88": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy89": "We couldn't load more facts. Try again.",
+  "@memoryInspectorCopy89": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy90": "Select",
+  "@memoryInspectorCopy90": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy91": "Done",
+  "@memoryInspectorCopy91": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy92": "{countText} selected",
+  "@memoryInspectorCopy92": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy93": "Pin selected",
+  "@memoryInspectorCopy93": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy94": "Unpin selected",
+  "@memoryInspectorCopy94": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy95": "Delete selected",
+  "@memoryInspectorCopy95": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy96": "Forget selected memories?",
+  "@memoryInspectorCopy96": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy97": "We'll delete {countText} facts permanently. This can't be undone.",
+  "@memoryInspectorCopy97": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy98": "{countText} facts updated",
+  "@memoryInspectorCopy98": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy99": "We couldn't finish the bulk action.",
+  "@memoryInspectorCopy99": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy100": "Clear",
+  "@memoryInspectorCopy100": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy101": "Check the highlighted fields and try again.",
+  "@memoryInspectorCopy101": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy102": "This fact no longer exists.",
+  "@memoryInspectorCopy102": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "memoryInspectorCopy103": "The fact text is too long.",
+  "@memoryInspectorCopy103": {
+    "description": "Migrated feature copy (MemoryInspectorStrings)."
+  },
+  "horizonCopy1": "Horizon",
+  "@horizonCopy1": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy2": "Today",
+  "@horizonCopy2": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy3": "Refresh",
+  "@horizonCopy3": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy4": "Try again",
+  "@horizonCopy4": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy5": "Connected",
+  "@horizonCopy5": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy6": "Not connected",
+  "@horizonCopy6": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy7": "Checking…",
+  "@horizonCopy7": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy8": "Reconnect",
+  "@horizonCopy8": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy9": "Manage calendars",
+  "@horizonCopy9": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy10": "Calendars & connections",
+  "@horizonCopy10": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy11": "Start from today’s Horizon",
+  "@horizonCopy11": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy12": "Connect Google Calendar to see your busy blocks, prayer anchors, and today’s Highlight on one timeline.",
+  "@horizonCopy12": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy13": "Connect Google Calendar or allow Apple Calendar to see your busy blocks, prayer anchors, and today’s Highlight on one timeline.",
+  "@horizonCopy13": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy14": "Connect a calendar",
+  "@horizonCopy14": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy15": "Your day is clear",
+  "@horizonCopy15": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy16": "No blocks are scheduled today. Your prayer anchors and Highlight still shape the day.",
+  "@horizonCopy16": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy17": "Horizon couldn’t load",
+  "@horizonCopy17": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy18": "We couldn’t load your Horizon just now. Check your connection and try again.",
+  "@horizonCopy18": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy19": "Offline — showing your last saved data",
+  "@horizonCopy19": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy20": "Updated {time}",
+  "@horizonCopy20": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy21": "Loading your Horizon",
+  "@horizonCopy21": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy22": "Today’s Highlight",
+  "@horizonCopy22": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy23": "No Highlight locked yet.",
+  "@horizonCopy23": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy24": "Prayer anchors",
+  "@horizonCopy24": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy25": "Fajr",
+  "@horizonCopy25": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy26": "Dhuhr",
+  "@horizonCopy26": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy27": "Jumu’ah",
+  "@horizonCopy27": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy28": "Asr",
+  "@horizonCopy28": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy29": "Maghrib",
+  "@horizonCopy29": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy30": "Isha",
+  "@horizonCopy30": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy31": "Sleep",
+  "@horizonCopy31": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy32": "Choose your city to see prayer anchors.",
+  "@horizonCopy32": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy33": "Choose city",
+  "@horizonCopy33": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy34": "Change city",
+  "@horizonCopy34": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy35": "Couldn’t load prayer times right now. Try again.",
+  "@horizonCopy35": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy36": "Next · {name} {time}",
+  "@horizonCopy36": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy37": "{span} awake left",
+  "@horizonCopy37": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy38": "Today’s timeline",
+  "@horizonCopy38": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy39": "Nothing is scheduled today. Add a block or enjoy the open space.",
+  "@horizonCopy39": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy40": "Nothing is scheduled yet. Connect a calendar to bring in your blocks.",
+  "@horizonCopy40": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy41": "All day",
+  "@horizonCopy41": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy42": "Now",
+  "@horizonCopy42": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy43": "LifeOS block",
+  "@horizonCopy43": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy44": "External event",
+  "@horizonCopy44": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy45": "Busy",
+  "@horizonCopy45": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy46": "Proposed block",
+  "@horizonCopy46": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy47": "Event details",
+  "@horizonCopy47": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy48": "Location",
+  "@horizonCopy48": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy49": "Notes",
+  "@horizonCopy49": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy50": "Time",
+  "@horizonCopy50": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy51": "Type",
+  "@horizonCopy51": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy52": "Close",
+  "@horizonCopy52": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy53": "Work",
+  "@horizonCopy53": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy54": "Private",
+  "@horizonCopy54": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy55": "ClickUp tasks appear here after a workspace is connected.",
+  "@horizonCopy55": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy56": "Hide done",
+  "@horizonCopy56": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy57": "Show done",
+  "@horizonCopy57": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy58": "Mark done: {title}",
+  "@horizonCopy58": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy59": "Task marked done.",
+  "@horizonCopy59": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy60": "Couldn’t complete the task. Try again.",
+  "@horizonCopy60": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy61": "Log 25 min focus",
+  "@horizonCopy61": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy62": "Focus time logged.",
+  "@horizonCopy62": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy63": "Couldn’t log focus time. Try again.",
+  "@horizonCopy63": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy64": "Overdue",
+  "@horizonCopy64": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy65": "Due {valueText}",
+  "@horizonCopy65": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy66": "Screen time ledger",
+  "@horizonCopy66": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy67": "Deep work",
+  "@horizonCopy67": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy68": "Maintenance work",
+  "@horizonCopy68": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy69": "Drift",
+  "@horizonCopy69": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy70": "No tracked sessions yet today. Sessions you run in Today appear here.",
+  "@horizonCopy70": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy71": "Focus session running",
+  "@horizonCopy71": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy72": "Focus score",
+  "@horizonCopy72": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy73": "Auto-Block Rules",
+  "@horizonCopy73": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy74": "Choose which protected windows LifeOS may hold on your calendar for you. Everything else keeps asking for your approval first.",
+  "@horizonCopy74": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy75": "Auto-blocked events carry the {valueText} tag so you can tell them apart at a glance.",
+  "@horizonCopy75": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy76": "Hold your locked Highlight window so meetings don’t land on it.",
+  "@horizonCopy76": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy77": "Prayer time buffers",
+  "@horizonCopy77": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy78": "Keep a quiet buffer around each prayer anchor.",
+  "@horizonCopy78": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy79": "Wind-down protection",
+  "@horizonCopy79": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy80": "Keep the time before sleep free of new blocks.",
+  "@horizonCopy80": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy81": "{valueText} min buffer",
+  "@horizonCopy81": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy82": "Reduce buffer by 5 minutes",
+  "@horizonCopy82": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy83": "Add 5 minutes to buffer",
+  "@horizonCopy83": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy84": "Couldn’t load Auto-Block Rules. Try again.",
+  "@horizonCopy84": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy85": "Couldn’t save this rule. Try again.",
+  "@horizonCopy85": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy86": "Auto-Block Rules aren’t available on this server yet. Your calendar stays on propose-and-ask.",
+  "@horizonCopy86": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy87": "Google Calendar",
+  "@horizonCopy87": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy88": "Connect Google Calendar to see your events and busy blocks here.",
+  "@horizonCopy88": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy89": "Connect Google Calendar",
+  "@horizonCopy89": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy90": "Opening Google…",
+  "@horizonCopy90": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy91": "Finish signing in in your browser, then return here.",
+  "@horizonCopy91": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy92": "Cancel",
+  "@horizonCopy92": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy93": "Check connection",
+  "@horizonCopy93": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy94": "Connected as {valueText}",
+  "@horizonCopy94": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy95": "Last sync {time}",
+  "@horizonCopy95": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy96": "Not synced yet",
+  "@horizonCopy96": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy97": "Your Google connection expired. Reconnect to keep syncing.",
+  "@horizonCopy97": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy98": "Disconnect Google Calendar",
+  "@horizonCopy98": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy99": "Disconnect Google Calendar?",
+  "@horizonCopy99": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy100": "LifeOS stops syncing your Google events. Blocks LifeOS already wrote to Google Calendar stay there.",
+  "@horizonCopy100": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy101": "Keep connected",
+  "@horizonCopy101": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy102": "Disconnect",
+  "@horizonCopy102": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy103": "Google Calendar disconnected.",
+  "@horizonCopy103": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy104": "Google Calendar connected.",
+  "@horizonCopy104": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy105": "Couldn’t disconnect Google Calendar. Try again.",
+  "@horizonCopy105": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy106": "Apple Calendar",
+  "@horizonCopy106": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy107": "See your Apple Calendar busy blocks next to your day.",
+  "@horizonCopy107": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy108": "Allow Apple Calendar access",
+  "@horizonCopy108": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy109": "Apple Calendar is connected.",
+  "@horizonCopy109": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy110": "We couldn’t access Apple Calendar. Turn on access in Settings to sync your events.",
+  "@horizonCopy110": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy111": "Open Settings",
+  "@horizonCopy111": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy112": "Apple Calendar sync is available on iPhone only for now.",
+  "@horizonCopy112": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy113": "You did not grant access. Connect again whenever you are ready.",
+  "@horizonCopy113": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy114": "This connection request is no longer valid. Start again.",
+  "@horizonCopy114": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy115": "The connection request expired. Start again.",
+  "@horizonCopy115": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy116": "Google Calendar isn’t configured on this server yet. Contact support or try again later.",
+  "@horizonCopy116": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy117": "Google didn’t complete the sign-in. Try again.",
+  "@horizonCopy117": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy118": "Check your connection, then try again.",
+  "@horizonCopy118": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy119": "Couldn’t open the browser. Try again.",
+  "@horizonCopy119": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "horizonCopy120": "Couldn’t connect Google Calendar. Try again.",
+  "@horizonCopy120": {
+    "description": "Migrated feature copy (HorizonStrings)."
+  },
+  "settingsCopy1": "Settings",
+  "@settingsCopy1": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy2": "Account",
+  "@settingsCopy2": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy3": "Focus & Grace",
+  "@settingsCopy3": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy4": "Appearance & Language",
+  "@settingsCopy4": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy5": "Connectors",
+  "@settingsCopy5": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy6": "Privacy & Security",
+  "@settingsCopy6": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy7": "Data & Memory",
+  "@settingsCopy7": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy8": "About",
+  "@settingsCopy8": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy9": "Danger zone",
+  "@settingsCopy9": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy10": "Not available",
+  "@settingsCopy10": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy11": "Signed in as {valueText}",
+  "@settingsCopy11": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy12": "Sign out",
+  "@settingsCopy12": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy13": "Sign out of LifeOS?",
+  "@settingsCopy13": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy14": "You'll need to sign in again on this device. Your synced data stays safe in your account.",
+  "@settingsCopy14": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy15": "Sign out",
+  "@settingsCopy15": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy16": "Cancel",
+  "@settingsCopy16": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy17": "Couldn't sign out. Try again.",
+  "@settingsCopy17": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy18": "Your identity, active devices and signed-in session.",
+  "@settingsCopy18": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy19": "Grace Mode",
+  "@settingsCopy19": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy20": "Soften focus limits and blocking for one day without losing your momentum.",
+  "@settingsCopy20": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy21": "On for today",
+  "@settingsCopy21": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy22": "Off",
+  "@settingsCopy22": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy23": "Grace Mode is on for today.",
+  "@settingsCopy23": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy24": "Grace Mode is off.",
+  "@settingsCopy24": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy25": "Couldn't update Grace Mode. Try again.",
+  "@settingsCopy25": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy26": "Undo",
+  "@settingsCopy26": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy27": "Prayer Auto-Pause",
+  "@settingsCopy27": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy28": "Pause Laser Mode automatically when prayer time begins.",
+  "@settingsCopy28": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy29": "On",
+  "@settingsCopy29": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy30": "Couldn't update Prayer Auto-Pause. Try again.",
+  "@settingsCopy30": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy31": "Prayer times location",
+  "@settingsCopy31": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy32": "LifeOS stores this location with your account only to compute prayer times and pause Laser Mode on time. You can change it anytime.",
+  "@settingsCopy32": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy33": "No location chosen yet",
+  "@settingsCopy33": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy34": "Choose city",
+  "@settingsCopy34": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy35": "Change city",
+  "@settingsCopy35": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy36": "Prayer location",
+  "@settingsCopy36": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy37": "Couldn't save your prayer location. Try again.",
+  "@settingsCopy37": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy38": "Prayer location saved.",
+  "@settingsCopy38": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy39": "Theme and language apply across the app and the Menu Bar popover.",
+  "@settingsCopy39": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy40": "Google Calendar",
+  "@settingsCopy40": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy41": "Connected",
+  "@settingsCopy41": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy42": "Not connected",
+  "@settingsCopy42": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy43": "Connect",
+  "@settingsCopy43": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy44": "Reconnect",
+  "@settingsCopy44": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy45": "Disconnect",
+  "@settingsCopy45": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy46": "Couldn't load connector status. Try again.",
+  "@settingsCopy46": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy47": "Couldn't start connecting. Try again.",
+  "@settingsCopy47": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy48": "Connect {name}",
+  "@settingsCopy48": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy49": "Open this secure link in your browser to finish connecting your account.",
+  "@settingsCopy49": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy50": "Copy link",
+  "@settingsCopy50": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy51": "Link copied.",
+  "@settingsCopy51": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy52": "This connector isn't available on your server yet.",
+  "@settingsCopy52": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy53": "Disconnect {name}?",
+  "@settingsCopy53": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy54": "LifeOS will stop syncing with {name} until you reconnect it.",
+  "@settingsCopy54": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy55": "{name} disconnected.",
+  "@settingsCopy55": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy56": "Biometric App Lock",
+  "@settingsCopy56": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy57": "Face ID / Touch ID App Lock",
+  "@settingsCopy57": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy58": "Fingerprint App Lock",
+  "@settingsCopy58": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy59": "Touch ID App Lock",
+  "@settingsCopy59": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy60": "Ask for your biometrics before opening LifeOS on this device.",
+  "@settingsCopy60": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy61": "Ask for Face ID or Touch ID before opening LifeOS on this device.",
+  "@settingsCopy61": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy62": "Ask for your fingerprint before opening LifeOS on this device.",
+  "@settingsCopy62": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy63": "Ask for Touch ID before opening LifeOS on this device.",
+  "@settingsCopy63": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy64": "Verify to lock LifeOS on this device.",
+  "@settingsCopy64": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy65": "Couldn't update App Lock. Try again.",
+  "@settingsCopy65": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy66": "Devices",
+  "@settingsCopy66": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy67": "Sign in on your phone or Mac. Sign out any device you no longer use.",
+  "@settingsCopy67": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy68": "This device",
+  "@settingsCopy68": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy69": "Last seen {valueText}",
+  "@settingsCopy69": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy70": "Rename",
+  "@settingsCopy70": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy71": "Rename device",
+  "@settingsCopy71": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy72": "Device name",
+  "@settingsCopy72": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy73": "Save",
+  "@settingsCopy73": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy74": "Enter a device name.",
+  "@settingsCopy74": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy75": "Couldn't save the device name. Try again.",
+  "@settingsCopy75": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy76": "Device renamed to {name}.",
+  "@settingsCopy76": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy77": "No devices paired yet. Pair a Mac to see it here.",
+  "@settingsCopy77": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy78": "We couldn't load your devices.",
+  "@settingsCopy78": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy79": "Check your connection and try again.",
+  "@settingsCopy79": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy80": "Active",
+  "@settingsCopy80": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy81": "Signed out",
+  "@settingsCopy81": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy82": "Sign out this device?",
+  "@settingsCopy82": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy83": "We'll sign «{name}» out of your LifeOS account right away.",
+  "@settingsCopy83": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy84": "{name} signed out.",
+  "@settingsCopy84": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy85": "Couldn't sign «{name}» out. Try again.",
+  "@settingsCopy85": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy86": "Mac",
+  "@settingsCopy86": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy87": "iPhone / iPad",
+  "@settingsCopy87": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy88": "Android device",
+  "@settingsCopy88": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy89": "Windows device",
+  "@settingsCopy89": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy90": "Device",
+  "@settingsCopy90": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy91": "Export your data",
+  "@settingsCopy91": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy92": "Save a JSON copy of everything in your account.",
+  "@settingsCopy92": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy93": "About {size} · {records} records",
+  "@settingsCopy93": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "records": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy94": "Preparing your export…",
+  "@settingsCopy94": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy95": "Your copy is ready",
+  "@settingsCopy95": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy96": "We saved a copy of your data to {valueText}",
+  "@settingsCopy96": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy97": "Share",
+  "@settingsCopy97": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy98": "Close",
+  "@settingsCopy98": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy99": "Couldn't open the share sheet. Try again.",
+  "@settingsCopy99": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy100": "We couldn't export your data. Try again.",
+  "@settingsCopy100": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy101": "Your export includes {records} records in one JSON file.",
+  "@settingsCopy101": {
+    "placeholders": {
+      "records": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy102": "Memory",
+  "@settingsCopy102": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy103": "Review what Laya remembers and pin, edit or delete it.",
+  "@settingsCopy103": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy104": "{countText} memories",
+  "@settingsCopy104": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy105": "Version {valueText}",
+  "@settingsCopy105": {
+    "placeholders": {
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy106": "LifeOS keeps your day anchored to one meaningful Highlight.",
+  "@settingsCopy106": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy107": "Delete account forever",
+  "@settingsCopy107": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy108": "Permanently deletes your account and every record linked to it.",
+  "@settingsCopy108": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy109": "This permanently deletes your account and all of your data. It can't be undone.",
+  "@settingsCopy109": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy110": "Delete account forever",
+  "@settingsCopy110": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy111": "Deleting…",
+  "@settingsCopy111": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy112": "We couldn't delete your account. Try again.",
+  "@settingsCopy112": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy113": "We couldn't finish that action.",
+  "@settingsCopy113": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy114": "Retry",
+  "@settingsCopy114": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy115": "You're offline — showing your saved settings. Changes sync when you reconnect.",
+  "@settingsCopy115": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy116": "We couldn't load your settings. Try again.",
+  "@settingsCopy116": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy117": "That device no longer exists.",
+  "@settingsCopy117": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy118": "You can't sign out the device you're using right now.",
+  "@settingsCopy118": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy119": "Enter a valid device name.",
+  "@settingsCopy119": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy120": "Grace Mode isn't available on your server yet.",
+  "@settingsCopy120": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy121": "This connector isn't configured on your server yet.",
+  "@settingsCopy121": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "settingsCopy122": "An export is already being prepared. Try again in a moment.",
+  "@settingsCopy122": {
+    "description": "Migrated feature copy (SettingsStrings)."
+  },
+  "filmstripCopy1": "This month in memories",
+  "@filmstripCopy1": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy2": "This week in memories",
+  "@filmstripCopy2": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy3": "Week",
+  "@filmstripCopy3": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy4": "Month",
+  "@filmstripCopy4": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy5": "No memories yet. Close each day with one sentence — they gather here.",
+  "@filmstripCopy5": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy6": "No memories yet. Close each day with one sentence — they gather here.",
+  "@filmstripCopy6": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy7": "Add today's memory",
+  "@filmstripCopy7": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy8": "Showing your saved month.",
+  "@filmstripCopy8": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy9": "Showing your saved week.",
+  "@filmstripCopy9": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy10": "The month didn't load.",
+  "@filmstripCopy10": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy11": "The week didn't load.",
+  "@filmstripCopy11": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy12": "Check your connection and try again.",
+  "@filmstripCopy12": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy13": "Retry",
+  "@filmstripCopy13": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy14": "Today",
+  "@filmstripCopy14": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy15": "No memory for this day.",
+  "@filmstripCopy15": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy16": "Energy",
+  "@filmstripCopy16": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy17": "Focus",
+  "@filmstripCopy17": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy18": "{label} {valueText} of 5",
+  "@filmstripCopy18": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "valueText": {
+        "type": "String"
+      }
+    },
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy19": "Photo attached",
+  "@filmstripCopy19": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy20": "Memory photo",
+  "@filmstripCopy20": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  },
+  "filmstripCopy21": "Close",
+  "@filmstripCopy21": {
+    "description": "Migrated feature copy (FilmstripStrings)."
+  }
 }

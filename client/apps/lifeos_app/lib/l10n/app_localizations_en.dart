@@ -2392,4 +2392,3156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get warRoomProposalSourceLabel8 => 'Schedule';
+
+  @override
+  String get financeCopy1 => 'Finance';
+
+  @override
+  String get financeCopy2 => 'Try again';
+
+  @override
+  String get financeCopy3 => 'Cancel';
+
+  @override
+  String get financeCopy4 => 'Save';
+
+  @override
+  String get financeCopy5 => 'Saving…';
+
+  @override
+  String get financeCopy6 => 'Close';
+
+  @override
+  String get financeCopy7 => 'Undo';
+
+  @override
+  String get financeCopy8 => 'Edit';
+
+  @override
+  String get financeCopy9 => 'Delete';
+
+  @override
+  String get financeCopy10 => 'Loading your money…';
+
+  @override
+  String get financeCopy11 => 'Showing cached data — will sync when online';
+
+  @override
+  String get financeCopy12 => 'Needs category';
+
+  @override
+  String get financeCopy13 => 'Not set';
+
+  @override
+  String get financeCopy14 => 'Amount';
+
+  @override
+  String get financeCopy15 => 'Wallet';
+
+  @override
+  String get financeCopy16 => 'Essential Needs';
+
+  @override
+  String get financeCopy17 => 'Business Investment';
+
+  @override
+  String get financeCopy18 => 'Self-Growth';
+
+  @override
+  String get financeCopy19 => 'Charity & Family';
+
+  @override
+  String get financeCopy20 => 'Lifestyle & Wants';
+
+  @override
+  String get financeCopy21 => 'Internal Transfer';
+
+  @override
+  String get financeCopy22 => 'Receivable';
+
+  @override
+  String get financeCopy23 => 'Add your first wallet';
+
+  @override
+  String get financeCopy24 =>
+      'Add your first wallet to see your money at a glance.';
+
+  @override
+  String get financeCopy25 => 'Add wallet';
+
+  @override
+  String get financeCopy26 => 'Couldn\'t load your finance view';
+
+  @override
+  String get financeCopy27 => 'Check your connection and try again.';
+
+  @override
+  String get financeCopy28 => 'Wallets';
+
+  @override
+  String get financeCopy29 => 'Total balance';
+
+  @override
+  String get financeCopy30 => 'Each currency is shown separately.';
+
+  @override
+  String get financeCopy31 => 'Log expense';
+
+  @override
+  String get financeCopy32 => 'Add income';
+
+  @override
+  String get financeCopy33 => 'Transfer';
+
+  @override
+  String get financeCopy34 => 'Refresh';
+
+  @override
+  String get financeCopy35 => 'Review transactions';
+
+  @override
+  String get financeCopy36 => 'More options';
+
+  @override
+  String get financeCopy37 => 'iOS Shortcuts setup';
+
+  @override
+  String get financeCopy38 => 'Review';
+
+  @override
+  String get financeCopy39 => 'Spending categories';
+
+  @override
+  String financeCopy40(String parts) {
+    return 'Spending by category: $parts';
+  }
+
+  @override
+  String get financeCopy41 => 'No spending in this period yet.';
+
+  @override
+  String get financeCopy42 => 'This month & runway';
+
+  @override
+  String get financeCopy43 => 'Income';
+
+  @override
+  String get financeCopy44 => 'Spending';
+
+  @override
+  String get financeCopy45 => 'Net';
+
+  @override
+  String get financeCopy46 => 'This month';
+
+  @override
+  String get financeCopy47 => 'Runway';
+
+  @override
+  String get financeCopy48 =>
+      'How long your liquid balances cover essential spending at the current monthly pace.';
+
+  @override
+  String get financeCopy49 =>
+      'Add a few essential expenses to estimate your runway.';
+
+  @override
+  String get financeCopy50 => 'Recurring bills';
+
+  @override
+  String get financeCopy51 => 'No bills due in the next 3 days';
+
+  @override
+  String get financeCopy52 => 'Overdue';
+
+  @override
+  String get financeCopy53 => 'Mark paid';
+
+  @override
+  String get financeCopy54 => 'Snooze 1 day';
+
+  @override
+  String get financeCopy55 => 'Add bill';
+
+  @override
+  String get financeCopy56 => 'Weekly';
+
+  @override
+  String get financeCopy57 => 'Monthly';
+
+  @override
+  String get financeCopy58 => 'Custom';
+
+  @override
+  String get financeCopy59 => 'Title';
+
+  @override
+  String get financeCopy60 => 'Next due date';
+
+  @override
+  String get financeCopy61 => 'Remind before (hours)';
+
+  @override
+  String get financeCopy62 => 'Type';
+
+  @override
+  String get financeCopy63 => 'Bill';
+
+  @override
+  String get financeCopy64 => 'Repeat';
+
+  @override
+  String get financeCopy65 => 'Income';
+
+  @override
+  String get financeCopy66 => 'Wallet (optional)';
+
+  @override
+  String get financeCopy67 => 'Save bill';
+
+  @override
+  String get financeCopy68 => 'Couldn\'t save that bill. Try again.';
+
+  @override
+  String get financeCopy69 => 'Delete this bill?';
+
+  @override
+  String get financeCopy70 =>
+      'Upcoming reminders stop and past entries stay in your ledger.';
+
+  @override
+  String get financeCopy71 => 'Bill marked paid';
+
+  @override
+  String get financeCopy72 => 'Enter a title';
+
+  @override
+  String get financeCopy73 => 'Enter hours between 1 and 168';
+
+  @override
+  String get financeCopy74 => 'Bill saved';
+
+  @override
+  String get financeCopy75 => 'Bill deleted';
+
+  @override
+  String get financeCopy76 => 'Snoozed by one day';
+
+  @override
+  String get financeCopy77 => 'Couldn\'t update that bill. Try again.';
+
+  @override
+  String get financeCopy78 => 'Search merchant, party or note…';
+
+  @override
+  String get financeCopy79 => 'Clear search';
+
+  @override
+  String get financeCopy80 => 'No matching transactions';
+
+  @override
+  String get financeCopy81 => 'Try another name or clear the search.';
+
+  @override
+  String get financeCopy82 => 'Searching saved transactions on this device';
+
+  @override
+  String get financeCopy83 => 'All';
+
+  @override
+  String get financeCopy84 => 'Last 30 days';
+
+  @override
+  String get financeCopy85 => 'Any date';
+
+  @override
+  String get financeCopy86 => 'Clear filters';
+
+  @override
+  String get financeCopy87 => 'Load more';
+
+  @override
+  String get financeCopy88 => 'Loading more…';
+
+  @override
+  String get financeCopy89 => 'Transactions';
+
+  @override
+  String get financeCopy90 => 'No transactions yet';
+
+  @override
+  String get financeCopy91 =>
+      'Add an expense or connect SMS alerts to see it here.';
+
+  @override
+  String get financeCopy92 => 'Today';
+
+  @override
+  String get financeCopy93 => 'Yesterday';
+
+  @override
+  String get financeCopy94 => 'Ledger';
+
+  @override
+  String get financeCopy95 => 'Insights';
+
+  @override
+  String get financeCopy96 => 'Bills';
+
+  @override
+  String get financeCopy97 => 'All wallets';
+
+  @override
+  String get financeCopy98 => 'Transaction details';
+
+  @override
+  String get financeCopy99 => 'Edit transaction';
+
+  @override
+  String get financeCopy100 => 'Delete this transaction?';
+
+  @override
+  String get financeCopy101 =>
+      'The wallet balance will be adjusted. This cannot be undone.';
+
+  @override
+  String get financeCopy102 => 'Transaction updated';
+
+  @override
+  String get financeCopy103 => 'Transaction deleted';
+
+  @override
+  String get financeCopy104 => 'Couldn\'t delete that transaction. Try again.';
+
+  @override
+  String get financeCopy105 => 'Couldn\'t update that transaction. Try again.';
+
+  @override
+  String get financeCopy106 => 'Source';
+
+  @override
+  String get financeCopy107 => 'SMS';
+
+  @override
+  String get financeCopy108 => 'Manual';
+
+  @override
+  String get financeCopy109 => 'Quick add';
+
+  @override
+  String get financeCopy110 => 'Not specified';
+
+  @override
+  String get financeCopy111 => 'Original message';
+
+  @override
+  String get financeCopy112 => 'Show original message';
+
+  @override
+  String get financeCopy113 => 'Hide original message';
+
+  @override
+  String financeCopy114(String percent) {
+    return 'Parser confidence $percent%';
+  }
+
+  @override
+  String get financeCopy115 => 'Date';
+
+  @override
+  String get financeCopy116 => 'Merchant';
+
+  @override
+  String get financeCopy117 => 'Counterparty';
+
+  @override
+  String get financeCopy118 => 'Choose date';
+
+  @override
+  String get financeCopy119 => 'Quick expense';
+
+  @override
+  String get financeCopy120 => 'e.g. 50 taxi cash';
+
+  @override
+  String get financeCopy121 => 'Add expense';
+
+  @override
+  String get financeCopy122 => 'Save transaction';
+
+  @override
+  String get financeCopy123 => 'Couldn\'t save that expense. Try again.';
+
+  @override
+  String get financeCopy124 => 'Or describe it in words';
+
+  @override
+  String get financeCopy125 => 'Expense';
+
+  @override
+  String get financeCopy126 => 'Enter an amount';
+
+  @override
+  String get financeCopy127 => 'Enter a valid amount like 120.50';
+
+  @override
+  String get financeCopy128 => 'Amount must be zero or more';
+
+  @override
+  String get financeCopy129 => 'Amount must be greater than zero';
+
+  @override
+  String get financeCopy130 => 'Choose a wallet';
+
+  @override
+  String get financeCopy131 => 'Choose two different wallets';
+
+  @override
+  String get financeCopy132 => 'Choose two wallets with the same currency';
+
+  @override
+  String get financeCopy133 => 'Add a wallet first to record transactions.';
+
+  @override
+  String get financeCopy134 => 'Who was it with?';
+
+  @override
+  String get financeCopy135 => 'Optional note';
+
+  @override
+  String get financeCopy136 => 'Note (optional)';
+
+  @override
+  String get financeCopy137 => 'From wallet';
+
+  @override
+  String get financeCopy138 => 'To wallet';
+
+  @override
+  String get financeCopy139 => 'This wallet uses a different currency.';
+
+  @override
+  String get financeCopy140 => 'We couldn\'t match a wallet for this capture.';
+
+  @override
+  String get financeCopy141 => 'Check the fields and try again.';
+
+  @override
+  String get financeCopy142 => 'We couldn\'t find that item anymore.';
+
+  @override
+  String get financeCopy143 => 'Couldn\'t save. Try again.';
+
+  @override
+  String get financeCopy144 =>
+      'That request was already sent. Refresh and try again.';
+
+  @override
+  String get financeCopy145 =>
+      'Couldn\'t parse that message. Check the text and try again.';
+
+  @override
+  String get financeCopy146 => 'Expense added';
+
+  @override
+  String get financeCopy147 => 'Income added';
+
+  @override
+  String get financeCopy148 => 'Transfer recorded';
+
+  @override
+  String get financeCopy149 => 'Couldn\'t undo. Try again.';
+
+  @override
+  String get financeCopy150 => 'New wallet';
+
+  @override
+  String get financeCopy151 => 'Edit wallet';
+
+  @override
+  String get financeCopy152 => 'Adjust balance';
+
+  @override
+  String get financeCopy153 => 'Wallet name';
+
+  @override
+  String get financeCopy154 => 'Enter a wallet name';
+
+  @override
+  String get financeCopy155 => 'Keep the name under 80 characters';
+
+  @override
+  String get financeCopy156 => 'Wallet type';
+
+  @override
+  String get financeCopy157 => 'Currency';
+
+  @override
+  String get financeCopy158 => 'Opening balance (optional)';
+
+  @override
+  String get financeCopy159 => 'Enter a valid amount like 2500 or 2500.50';
+
+  @override
+  String get financeCopy160 => 'Opening balance cannot be negative';
+
+  @override
+  String get financeCopy161 => 'Actual balance';
+
+  @override
+  String get financeCopy162 => 'Enter the balance you actually have';
+
+  @override
+  String get financeCopy163 => 'Adjustment note (optional)';
+
+  @override
+  String get financeCopy164 =>
+      'We add a balancing entry so your ledger matches reality.';
+
+  @override
+  String get financeCopy165 => 'Save balance';
+
+  @override
+  String get financeCopy166 => 'Balance updated';
+
+  @override
+  String get financeCopy167 => 'Delete wallet';
+
+  @override
+  String get financeCopy168 => 'Delete this wallet?';
+
+  @override
+  String get financeCopy169 =>
+      'Transactions stay in history but the wallet disappears from your list.';
+
+  @override
+  String get financeCopy170 =>
+      'This wallet has transactions, so it cannot be deleted.';
+
+  @override
+  String get financeCopy171 =>
+      'Currency can no longer change after transactions exist.';
+
+  @override
+  String get financeCopy172 => 'Cash';
+
+  @override
+  String get financeCopy173 => 'Bank account';
+
+  @override
+  String get financeCopy174 => 'Mobile wallet';
+
+  @override
+  String get financeCopy175 => 'Credit card';
+
+  @override
+  String get financeCopy176 => 'Investments';
+
+  @override
+  String get financeCopy177 => 'Business';
+
+  @override
+  String get financeCopy178 => 'Couldn\'t add that wallet. Try again.';
+
+  @override
+  String get financeCopy179 => 'Couldn\'t save the wallet. Try again.';
+
+  @override
+  String get financeCopy180 => 'Wallet deleted';
+
+  @override
+  String financeCopy181(String current, String total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get financeCopy182 => 'No transactions waiting for review';
+
+  @override
+  String get financeCopy183 =>
+      'When a capture needs your category, it appears here.';
+
+  @override
+  String get financeCopy184 => 'Open Finance';
+
+  @override
+  String get financeCopy185 => 'Couldn\'t load this transaction';
+
+  @override
+  String get financeCopy186 =>
+      'Showing saved transactions — confirmations will send when online';
+
+  @override
+  String get financeCopy187 => 'Laya suggests';
+
+  @override
+  String get financeCopy188 => 'Spending category';
+
+  @override
+  String get financeCopy189 => 'Merchant / Counterparty';
+
+  @override
+  String get financeCopy190 => 'Confirm';
+
+  @override
+  String get financeCopy191 => 'Skip';
+
+  @override
+  String get financeCopy192 => 'Choose a category to confirm';
+
+  @override
+  String get financeCopy193 =>
+      'Impulse purchase? Take a moment before confirming';
+
+  @override
+  String get financeCopy194 => 'Confirmed';
+
+  @override
+  String get financeCopy195 => 'Saved on your device — will send when online';
+
+  @override
+  String get financeCopy196 => 'Couldn\'t save that category. Try again.';
+
+  @override
+  String get financeCopy197 => 'All caught up';
+
+  @override
+  String get financeCopy198 => 'By category';
+
+  @override
+  String get financeCopy199 => 'Back to Finance';
+
+  @override
+  String get financeCopy200 =>
+      '1–5 choose category · Enter confirm · S skip · U undo';
+
+  @override
+  String get financeCopy201 => 'Unknown merchant';
+
+  @override
+  String get financeCopy202 => 'Set up iOS Shortcuts';
+
+  @override
+  String get financeCopy203 =>
+      'Connect your Egyptian bank, InstaPay and Vodafone Cash alerts in a few taps.';
+
+  @override
+  String get financeCopy204 => 'Apple Pay Tap-to-Pay';
+
+  @override
+  String get financeCopy205 => 'Banque Misr';
+
+  @override
+  String get financeCopy206 => 'CIB';
+
+  @override
+  String get financeCopy207 => 'NBE';
+
+  @override
+  String get financeCopy208 => 'QNB Alahli';
+
+  @override
+  String get financeCopy209 => 'InstaPay';
+
+  @override
+  String get financeCopy210 => 'Vodafone Cash';
+
+  @override
+  String get financeCopy211 => 'Personal Automation for NFC payments';
+
+  @override
+  String get financeCopy212 => 'Bank SMS alerts';
+
+  @override
+  String get financeCopy213 => 'Card and account SMS alerts';
+
+  @override
+  String get financeCopy214 => 'Transfer notifications';
+
+  @override
+  String get financeCopy215 => 'Wallet SMS notifications';
+
+  @override
+  String get financeCopy216 => 'Back to sources';
+
+  @override
+  String get financeCopy217 => 'Back to automation';
+
+  @override
+  String get financeCopy218 => 'Automation';
+
+  @override
+  String get financeCopy219 => 'Preview';
+
+  @override
+  String financeCopy220(String step, String total, String label) {
+    return 'Step $step of $total: $label';
+  }
+
+  @override
+  String get financeCopy221 => 'Choose a source';
+
+  @override
+  String get financeCopy222 => 'Loading template details…';
+
+  @override
+  String get financeCopy223 => 'Couldn\'t refresh template details';
+
+  @override
+  String get financeCopy224 =>
+      'Showing the bundled setup details. Check your connection and try again.';
+
+  @override
+  String get financeCopy225 => 'Personal Automation steps';
+
+  @override
+  String get financeCopy226 =>
+      'Open the Shortcuts app → Automation tab → New Automation → NFC.';
+
+  @override
+  String get financeCopy227 =>
+      'Choose Run Immediately and turn off Ask Before Running.';
+
+  @override
+  String get financeCopy228 =>
+      'Add the “Capture Wallet Transaction” action (records the wallet transaction).';
+
+  @override
+  String get financeCopy229 =>
+      'Return here and tap Analyze message to preview the result.';
+
+  @override
+  String get financeCopy230 =>
+      'Open the Shortcuts app → Automation tab → New Automation → “Message received”.';
+
+  @override
+  String get financeCopy231 =>
+      'Set the sender filter to this source’s sender ID (shown in the source card above).';
+
+  @override
+  String get financeCopy232 =>
+      'Add the “Capture Bank SMS” action (records the bank message), then wire its Message Text field to the incoming message content.';
+
+  @override
+  String get financeCopy233 => 'Sender IDs';
+
+  @override
+  String get financeCopy234 =>
+      'Use these in the message automation’s sender filter.';
+
+  @override
+  String get financeCopy235 => 'Message keywords';
+
+  @override
+  String get financeCopy236 =>
+      'Apple Pay needs no template. Create the NFC automation, then add the Capture Wallet Transaction action.';
+
+  @override
+  String get financeCopy237 => 'Shortcut template';
+
+  @override
+  String get financeCopy238 =>
+      'The template is a JSON configuration with this source’s sender IDs and trigger keywords. Share it to Files so it stays with your notes while you build the automation.';
+
+  @override
+  String get financeCopy239 => 'Share template';
+
+  @override
+  String get financeCopy240 => 'Opening share sheet…';
+
+  @override
+  String financeCopy241(String name) {
+    return 'Opened share options for ⁨$name⁩';
+  }
+
+  @override
+  String get financeCopy242 =>
+      'Couldn\'t open the share sheet on this device. Try again after updating the app.';
+
+  @override
+  String get financeCopy243 => 'Try sharing again';
+
+  @override
+  String get financeCopy244 => 'Continue to preview';
+
+  @override
+  String get financeCopy245 => 'Before you start';
+
+  @override
+  String get financeCopy246 => 'An iPhone with the Shortcuts app';
+
+  @override
+  String get financeCopy247 => 'Bank or wallet SMS alerts enabled';
+
+  @override
+  String get financeCopy248 =>
+      'A few minutes to create one automation per source';
+
+  @override
+  String get financeCopy249 => 'Automatic capture is available on iPhone';
+
+  @override
+  String get financeCopy250 =>
+      'Bank and wallet SMS capture uses iOS Shortcuts, which only runs on iPhone. On this device, you can add expenses manually from Finance.';
+
+  @override
+  String get financeCopy251 => 'What works on this device';
+
+  @override
+  String get financeCopy252 =>
+      'Log expenses and transfers manually from Finance. They sync to all your devices.';
+
+  @override
+  String get financeCopy253 => 'Automatic capture';
+
+  @override
+  String get financeCopy254 => 'Set up automatic capture with iOS Shortcuts';
+
+  @override
+  String get financeCopy255 =>
+      'Available on iPhone — tap to learn what works here';
+
+  @override
+  String get financeCopy256 => 'Preview SMS parser';
+
+  @override
+  String get financeCopy257 =>
+      'Paste an Arabic or English bank, InstaPay or Vodafone Cash SMS.';
+
+  @override
+  String get financeCopy258 =>
+      'Preview only — nothing is added to your transactions.';
+
+  @override
+  String get financeCopy259 => 'Bank or wallet SMS';
+
+  @override
+  String get financeCopy260 =>
+      'e.g. Debited EGP 450.00 from your card at Zayed Coffee';
+
+  @override
+  String get financeCopy261 => 'Analyze message';
+
+  @override
+  String get financeCopy262 => 'Analyzing message…';
+
+  @override
+  String get financeCopy263 => 'Add a message first';
+
+  @override
+  String get financeCopy264 =>
+      'Paste a bank or wallet SMS, then tap Analyze message.';
+
+  @override
+  String get financeCopy265 => 'Counterparty';
+
+  @override
+  String get financeCopy266 => 'Institution';
+
+  @override
+  String get financeCopy267 => 'Wallet guess';
+
+  @override
+  String get financeCopy268 => 'Not matched to a wallet';
+
+  @override
+  String get financeCopy269 => 'Predicted category';
+
+  @override
+  String get financeCopy270 => 'Needs a category';
+
+  @override
+  String get financeCopy271 => 'Couldn’t parse this message';
+
+  @override
+  String get financeCopy272 =>
+      'Make sure the message includes an amount, a currency and a word like “debit” or “transfer”, then try again.';
+
+  @override
+  String get financeCopy273 => 'Couldn’t analyze this message right now';
+
+  @override
+  String get financeCopy274 =>
+      'No internet connection — try again when you\'re back online.';
+
+  @override
+  String get futureSelfCopy1 => 'Future Self';
+
+  @override
+  String get futureSelfCopy2 => 'Ask Coach';
+
+  @override
+  String get futureSelfCopy3 => 'North Star';
+
+  @override
+  String get futureSelfCopy4 => 'Vision';
+
+  @override
+  String get futureSelfCopy5 => 'Anti-Vision';
+
+  @override
+  String get futureSelfCopy6 =>
+      'No vision written yet — one sentence is enough.';
+
+  @override
+  String get futureSelfCopy7 =>
+      'You haven\'t named what you refuse to become yet.';
+
+  @override
+  String get futureSelfCopy8 => 'Identity';
+
+  @override
+  String get futureSelfCopy9 => 'No identity statements yet.';
+
+  @override
+  String get futureSelfCopy10 => 'Active season';
+
+  @override
+  String get futureSelfCopy11 => 'Edit';
+
+  @override
+  String get futureSelfCopy12 => 'Goal Tree';
+
+  @override
+  String get futureSelfCopy13 =>
+      'No goals yet — add the Boss Fight you are working on this season.';
+
+  @override
+  String get futureSelfCopy14 => 'Add your first goal';
+
+  @override
+  String get futureSelfCopy15 => 'Coach';
+
+  @override
+  String get futureSelfCopy16 =>
+      'Ask your coach about your week, or start with a suggestion.';
+
+  @override
+  String get futureSelfCopy17 => 'Message your coach';
+
+  @override
+  String get futureSelfCopy18 => 'Send';
+
+  @override
+  String get futureSelfCopy19 => 'Stop';
+
+  @override
+  String get futureSelfCopy20 => 'Regenerate';
+
+  @override
+  String get futureSelfCopy21 => 'Load earlier messages';
+
+  @override
+  String get futureSelfCopy22 => 'Conversations';
+
+  @override
+  String get futureSelfCopy23 => 'Conversation history';
+
+  @override
+  String get futureSelfCopy24 => 'New conversation';
+
+  @override
+  String get futureSelfCopy25 => 'Untitled conversation';
+
+  @override
+  String get futureSelfCopy26 => 'No saved conversations yet.';
+
+  @override
+  String get futureSelfCopy27 => 'Delete conversation';
+
+  @override
+  String get futureSelfCopy28 => 'Close';
+
+  @override
+  String get futureSelfCopy29 => 'Coach is replying…';
+
+  @override
+  String get futureSelfCopy30 => 'Coach is thinking…';
+
+  @override
+  String get futureSelfCopy31 => 'Reply stopped. You can regenerate it.';
+
+  @override
+  String futureSelfCopy32(String season) {
+    return 'Context · Active season: $season';
+  }
+
+  @override
+  String get futureSelfCopy33 => 'Conversation saved';
+
+  @override
+  String get futureSelfCopy34 => 'Loading your Future Self…';
+
+  @override
+  String get futureSelfCopy35 => 'Your Future Self starts with one sentence.';
+
+  @override
+  String get futureSelfCopy36 =>
+      'Write your vision and what you refuse to become — your goals gather here.';
+
+  @override
+  String get futureSelfCopy37 => 'Write your North Star';
+
+  @override
+  String get futureSelfCopy38 => 'Refresh';
+
+  @override
+  String get futureSelfCopy39 => 'Showing saved data — reconnecting…';
+
+  @override
+  String get futureSelfCopy40 => 'Couldn\'t load your Future Self';
+
+  @override
+  String get futureSelfCopy41 =>
+      'Couldn\'t load your data. Check your connection and try again.';
+
+  @override
+  String get futureSelfCopy42 =>
+      'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get futureSelfCopy43 =>
+      'The service is briefly unavailable. Try again in a moment.';
+
+  @override
+  String get futureSelfCopy44 => 'Couldn\'t send';
+
+  @override
+  String get futureSelfCopy45 => 'You\'re offline. Reconnect and send again.';
+
+  @override
+  String get futureSelfCopy46 =>
+      'The coach service is taking a breather. Try again shortly.';
+
+  @override
+  String get futureSelfCopy47 =>
+      'That message couldn\'t be sent. Check it and try again.';
+
+  @override
+  String get futureSelfCopy48 =>
+      'This conversation is no longer available. Start a new one.';
+
+  @override
+  String get futureSelfCopy49 => 'We couldn\'t send your message. Try again.';
+
+  @override
+  String get futureSelfCopy50 => 'You\'ve reached today\'s coach limit.';
+
+  @override
+  String futureSelfCopy51(String time) {
+    return 'Try again at $time.';
+  }
+
+  @override
+  String get futureSelfCopy52 => 'Retry';
+
+  @override
+  String get futureSelfCopy53 => 'Acquisition ROI';
+
+  @override
+  String get futureSelfCopy54 => 'Explore in Knowledge';
+
+  @override
+  String get futureSelfCopy55 => 'Free';
+
+  @override
+  String get futureSelfCopy56 => 'Best value';
+
+  @override
+  String get futureSelfCopy57 => 'Budget check';
+
+  @override
+  String get futureSelfCopy58 => 'Weekly Life Review';
+
+  @override
+  String futureSelfCopy59(String dateLabel) {
+    return 'Week of $dateLabel';
+  }
+
+  @override
+  String get futureSelfCopy60 => 'Ask about this review';
+
+  @override
+  String get futureSelfCopy61 => 'Supervisor Proposal';
+
+  @override
+  String get futureSelfCopy62 => 'Changes only apply after your approval.';
+
+  @override
+  String get futureSelfCopy63 => 'Approved';
+
+  @override
+  String get futureSelfCopy64 => 'Dismissed';
+
+  @override
+  String get futureSelfCopy65 => 'Shifted';
+
+  @override
+  String get futureSelfCopy66 => 'Expired';
+
+  @override
+  String get futureSelfCopy67 => 'Awaiting your approval';
+
+  @override
+  String get futureSelfCopy68 => 'MCP tool approval';
+
+  @override
+  String get futureSelfCopy69 => 'Read-only';
+
+  @override
+  String get futureSelfCopy70 => 'Server';
+
+  @override
+  String get futureSelfCopy71 => 'Tool';
+
+  @override
+  String get futureSelfCopy72 => 'Arguments';
+
+  @override
+  String get futureSelfCopy73 =>
+      'Approval-gated write — nothing runs until you approve.';
+
+  @override
+  String get futureSelfCopy74 => 'Read-only tool — no changes are made.';
+
+  @override
+  String get futureSelfCopy75 => 'Approved.';
+
+  @override
+  String get futureSelfCopy76 => 'Denied. Nothing ran.';
+
+  @override
+  String get futureSelfCopy77 => 'This approval expired. Ask your coach again.';
+
+  @override
+  String get futureSelfCopy78 => 'Confirm';
+
+  @override
+  String get futureSelfCopy79 => 'Deny';
+
+  @override
+  String get futureSelfCopy80 => 'That action didn’t go through. Try again.';
+
+  @override
+  String get futureSelfCopy81 => 'Run weekly review';
+
+  @override
+  String get futureSelfCopy82 => 'Preparing your weekly review…';
+
+  @override
+  String get futureSelfCopy83 => 'Your weekly review is ready.';
+
+  @override
+  String get futureSelfCopy84 => 'Your weekly review is queued.';
+
+  @override
+  String futureSelfCopy85(String percent) {
+    return 'Coach quota is full right now ($percent% used).';
+  }
+
+  @override
+  String get futureSelfCopy86 =>
+      'Weekly review couldn\'t run right now. Try again.';
+
+  @override
+  String futureSelfCopy87(String remaining, String limit) {
+    return 'Coach quota · $remaining of $limit left today';
+  }
+
+  @override
+  String futureSelfCopy88(String percent) {
+    return 'Coach quota · $percent% used today';
+  }
+
+  @override
+  String futureSelfCopy89(String time) {
+    return 'Resets at $time';
+  }
+
+  @override
+  String get futureSelfCopy90 => 'Edit North Star';
+
+  @override
+  String get futureSelfCopy91 => 'Edit Goal Tree';
+
+  @override
+  String get futureSelfCopy92 => 'What do you refuse to become?';
+
+  @override
+  String futureSelfCopy93(String pillarLabel) {
+    return 'Vision · $pillarLabel';
+  }
+
+  @override
+  String get futureSelfCopy94 => 'One per line — \"I am …\"';
+
+  @override
+  String get futureSelfCopy95 => 'e.g. Business Launch Season';
+
+  @override
+  String get futureSelfCopy96 => 'Save';
+
+  @override
+  String get futureSelfCopy97 => 'Saving…';
+
+  @override
+  String get futureSelfCopy98 => 'Cancel';
+
+  @override
+  String get futureSelfCopy99 =>
+      'Add at least one vision, anti-vision or identity line.';
+
+  @override
+  String get futureSelfCopy100 => 'Add between 1 and 3 Boss Fights.';
+
+  @override
+  String get futureSelfCopy101 => 'Give every goal a title.';
+
+  @override
+  String get futureSelfCopy102 => 'Boss Fight';
+
+  @override
+  String get futureSelfCopy103 => 'Daily Lever';
+
+  @override
+  String get futureSelfCopy104 => 'Add Boss Fight';
+
+  @override
+  String get futureSelfCopy105 => 'Add Daily Lever';
+
+  @override
+  String get futureSelfCopy106 => 'Remove';
+
+  @override
+  String get futureSelfCopy107 => 'Goal title';
+
+  @override
+  String get futureSelfCopy108 => 'Supports';
+
+  @override
+  String get futureSelfCopy109 => 'You\'re offline. Reconnect and save again.';
+
+  @override
+  String get futureSelfCopy110 =>
+      'Saving is briefly unavailable. Try again in a moment.';
+
+  @override
+  String get futureSelfCopy111 =>
+      'Some fields weren\'t accepted. Check them and try again.';
+
+  @override
+  String get futureSelfCopy112 => 'Your changes didn\'t save. Try again.';
+
+  @override
+  String get futureSelfCopy113 => 'Unsupported card';
+
+  @override
+  String get futureSelfCopy114 => 'Deen';
+
+  @override
+  String get futureSelfCopy115 => 'Business';
+
+  @override
+  String get futureSelfCopy116 => 'Career';
+
+  @override
+  String get futureSelfCopy117 => 'Health';
+
+  @override
+  String get futureSelfCopy118 => 'Finance';
+
+  @override
+  String get futureSelfCopy119 => 'Family';
+
+  @override
+  String get futureSelfCopy120 => 'Knowledge';
+
+  @override
+  String get futureSelfCopy121 => 'Other';
+
+  @override
+  String get knowledgeCopy1 => 'Knowledge Library';
+
+  @override
+  String get knowledgeCopy2 => 'Owned';
+
+  @override
+  String get knowledgeCopy3 => 'Subscriptions';
+
+  @override
+  String get knowledgeCopy4 => 'Before you buy';
+
+  @override
+  String get knowledgeCopy5 => 'Refresh';
+
+  @override
+  String get knowledgeCopy6 => 'Search & compare';
+
+  @override
+  String get knowledgeCopy7 => 'Loading your library…';
+
+  @override
+  String get knowledgeCopy8 =>
+      'You\'re offline — showing your cached library. It refreshes when you reconnect.';
+
+  @override
+  String get knowledgeCopy9 => 'We couldn\'t load your library.';
+
+  @override
+  String get knowledgeCopy10 => 'Check your connection and try again.';
+
+  @override
+  String get knowledgeCopy11 => 'Try again';
+
+  @override
+  String get knowledgeCopy12 => 'Cancel';
+
+  @override
+  String get knowledgeCopy13 => 'Close';
+
+  @override
+  String get knowledgeCopy14 => 'Undo';
+
+  @override
+  String get knowledgeCopy15 => 'Add a book or course';
+
+  @override
+  String get knowledgeCopy16 => 'Start your library';
+
+  @override
+  String get knowledgeCopy17 =>
+      'Add the books, courses, and skills you already own — we\'ll rank them against your current season.';
+
+  @override
+  String get knowledgeCopy18 => 'Book';
+
+  @override
+  String get knowledgeCopy19 => 'Course';
+
+  @override
+  String get knowledgeCopy20 => 'Playlist';
+
+  @override
+  String get knowledgeCopy21 => 'Article';
+
+  @override
+  String get knowledgeCopy22 => 'Skill';
+
+  @override
+  String knowledgeCopy23(String pct) {
+    return 'Progress $pct%';
+  }
+
+  @override
+  String knowledgeCopy24(String pct) {
+    return 'Goal relevance $pct%';
+  }
+
+  @override
+  String get knowledgeCopy25 => 'Not scored yet';
+
+  @override
+  String get knowledgeCopy26 => 'Convert to action';
+
+  @override
+  String get knowledgeCopy27 => 'Saved as a 7-day experiment';
+
+  @override
+  String get knowledgeCopy28 => 'Saved as a micro-habit';
+
+  @override
+  String get knowledgeCopy29 => 'Saved as a ClickUp task';
+
+  @override
+  String get knowledgeCopy30 => 'Converted';
+
+  @override
+  String get knowledgeCopy31 => 'Search your library';
+
+  @override
+  String get knowledgeCopy32 => 'Clear search';
+
+  @override
+  String get knowledgeCopy33 => 'All';
+
+  @override
+  String get knowledgeCopy34 => 'Filter by type';
+
+  @override
+  String get knowledgeCopy35 => 'Sort';
+
+  @override
+  String get knowledgeCopy36 => 'Goal relevance';
+
+  @override
+  String get knowledgeCopy37 => 'Progress';
+
+  @override
+  String get knowledgeCopy38 => 'Recently updated';
+
+  @override
+  String get knowledgeCopy39 => 'Title (A–Z)';
+
+  @override
+  String get knowledgeCopy40 => 'No matches in your library';
+
+  @override
+  String get knowledgeCopy41 => 'Try a different search or clear the filters.';
+
+  @override
+  String get knowledgeCopy42 => 'Clear filters';
+
+  @override
+  String get knowledgeCopy43 => 'Open details';
+
+  @override
+  String get knowledgeCopy44 => 'Details';
+
+  @override
+  String get knowledgeCopy45 => 'Edit';
+
+  @override
+  String get knowledgeCopy46 => 'Delete';
+
+  @override
+  String get knowledgeCopy47 => 'More actions';
+
+  @override
+  String get knowledgeCopy48 => 'Decrease progress';
+
+  @override
+  String get knowledgeCopy49 => 'Increase progress';
+
+  @override
+  String get knowledgeCopy50 => 'We couldn\'t update your progress. Try again.';
+
+  @override
+  String knowledgeCopy51(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String get knowledgeCopy52 =>
+      'It will be removed from your library. You can undo right after.';
+
+  @override
+  String get knowledgeCopy53 => 'Removed from your library.';
+
+  @override
+  String get knowledgeCopy54 => 'We couldn\'t delete that. Try again.';
+
+  @override
+  String get knowledgeCopy55 => 'We couldn\'t restore that. Try again.';
+
+  @override
+  String get knowledgeCopy56 => 'Edit item';
+
+  @override
+  String get knowledgeCopy57 => 'Save changes';
+
+  @override
+  String get knowledgeCopy58 => 'Saved.';
+
+  @override
+  String get knowledgeCopy59 => 'We couldn\'t save that. Try again.';
+
+  @override
+  String get knowledgeCopy60 => 'Notes';
+
+  @override
+  String get knowledgeCopy61 =>
+      'No notes yet. Add the first insight you want to remember.';
+
+  @override
+  String get knowledgeCopy62 => 'Add a note…';
+
+  @override
+  String get knowledgeCopy63 => 'Save note';
+
+  @override
+  String get knowledgeCopy64 => 'Note added.';
+
+  @override
+  String get knowledgeCopy65 => 'We couldn\'t add that note. Try again.';
+
+  @override
+  String get knowledgeCopy66 => 'We couldn\'t load the notes.';
+
+  @override
+  String get knowledgeCopy67 => 'Experiments';
+
+  @override
+  String knowledgeCopy68(String itemTitle) {
+    return 'Choose how to turn “$itemTitle” into a concrete step.';
+  }
+
+  @override
+  String get knowledgeCopy69 => '7-day experiment';
+
+  @override
+  String get knowledgeCopy70 => 'Micro-habit';
+
+  @override
+  String get knowledgeCopy71 => 'ClickUp task';
+
+  @override
+  String get knowledgeCopy72 => 'Tracked as a 7-day experiment.';
+
+  @override
+  String get knowledgeCopy73 => 'A small daily habit in Health & Habits.';
+
+  @override
+  String get knowledgeCopy74 => 'A task in your private ClickUp list.';
+
+  @override
+  String get knowledgeCopy75 => 'Action title';
+
+  @override
+  String get knowledgeCopy76 => 'What will you do?';
+
+  @override
+  String get knowledgeCopy77 => 'Add a short action title.';
+
+  @override
+  String get knowledgeCopy78 => 'Extra details (optional)';
+
+  @override
+  String get knowledgeCopy79 => 'Convert';
+
+  @override
+  String get knowledgeCopy80 =>
+      'We couldn\'t convert that. Check your connection and try again.';
+
+  @override
+  String get knowledgeCopy81 => 'Add to your library';
+
+  @override
+  String get knowledgeCopy82 => 'ISBN';
+
+  @override
+  String get knowledgeCopy83 => 'URL';
+
+  @override
+  String get knowledgeCopy84 => 'Manual';
+
+  @override
+  String get knowledgeCopy85 => 'ISBN (type or scan)';
+
+  @override
+  String get knowledgeCopy86 => 'Scan barcode';
+
+  @override
+  String get knowledgeCopy87 => 'Couldn\'t read that barcode. Try again.';
+
+  @override
+  String get knowledgeCopy88 => 'Link (https://…)';
+
+  @override
+  String get knowledgeCopy89 => 'Title';
+
+  @override
+  String get knowledgeCopy90 => 'Title';
+
+  @override
+  String get knowledgeCopy91 => 'Author (optional)';
+
+  @override
+  String get knowledgeCopy92 => 'Author';
+
+  @override
+  String get knowledgeCopy93 => 'Link';
+
+  @override
+  String get knowledgeCopy94 => 'Topics (optional)';
+
+  @override
+  String get knowledgeCopy95 => 'Type';
+
+  @override
+  String get knowledgeCopy96 => 'Topics, comma separated (optional)';
+
+  @override
+  String get knowledgeCopy97 => 'Add to library';
+
+  @override
+  String get knowledgeCopy98 =>
+      'We couldn\'t add that. Check your connection and try again.';
+
+  @override
+  String get knowledgeCopy99 => 'Add a title so you can find it later.';
+
+  @override
+  String get knowledgeCopy100 =>
+      'No included courses yet — we\'re still looking.';
+
+  @override
+  String get knowledgeCopy101 => 'Indexing included courses…';
+
+  @override
+  String get knowledgeCopy102 => 'We couldn\'t load the included courses.';
+
+  @override
+  String get knowledgeCopy103 =>
+      'No included courses found for this subscription.';
+
+  @override
+  String get knowledgeCopy104 => 'Included courses';
+
+  @override
+  String knowledgeCopy105(String countText) {
+    return 'Included courses ($countText)';
+  }
+
+  @override
+  String knowledgeCopy106(String minutesText) {
+    return '$minutesText min used in 30 days';
+  }
+
+  @override
+  String knowledgeCopy107(String pct) {
+    return '30-day usage $pct%';
+  }
+
+  @override
+  String knowledgeCopy108(String valueText) {
+    return 'Renews $valueText';
+  }
+
+  @override
+  String get knowledgeCopy109 => 'Renewal date unknown';
+
+  @override
+  String get knowledgeCopy110 => 'weekly';
+
+  @override
+  String get knowledgeCopy111 => 'monthly';
+
+  @override
+  String get knowledgeCopy112 => 'quarterly';
+
+  @override
+  String get knowledgeCopy113 => 'yearly';
+
+  @override
+  String get knowledgeCopy114 => 'weekly';
+
+  @override
+  String get knowledgeCopy115 => 'monthly';
+
+  @override
+  String get knowledgeCopy116 => 'yearly';
+
+  @override
+  String get knowledgeCopy117 => 'Your subscriptions will appear here';
+
+  @override
+  String get knowledgeCopy118 =>
+      'We detect them from your Finance transactions automatically, or you can register one manually now.';
+
+  @override
+  String get knowledgeCopy119 => 'Register a subscription';
+
+  @override
+  String get knowledgeCopy120 => 'Edit subscription';
+
+  @override
+  String get knowledgeCopy121 => 'Platform';
+
+  @override
+  String get knowledgeCopy122 => 'Platform name (e.g. Coursera)';
+
+  @override
+  String get knowledgeCopy123 => 'Cost';
+
+  @override
+  String get knowledgeCopy124 => 'Currency';
+
+  @override
+  String get knowledgeCopy125 => 'Billing cycle';
+
+  @override
+  String get knowledgeCopy126 => 'Cost per cycle (e.g. 299.00)';
+
+  @override
+  String get knowledgeCopy127 => 'Currency (EGP)';
+
+  @override
+  String get knowledgeCopy128 => 'Next renewal date (optional)';
+
+  @override
+  String get knowledgeCopy129 => 'Pick a date';
+
+  @override
+  String get knowledgeCopy130 => 'Clear date';
+
+  @override
+  String get knowledgeCopy131 => 'Register';
+
+  @override
+  String get knowledgeCopy132 => 'Add a platform name.';
+
+  @override
+  String get knowledgeCopy133 => 'Enter a valid cost (e.g. 299.00).';
+
+  @override
+  String get knowledgeCopy134 =>
+      'We couldn\'t register that. Check your connection and try again.';
+
+  @override
+  String get knowledgeCopy135 => 'Mark as cancelled';
+
+  @override
+  String knowledgeCopy136(String platform) {
+    return 'Mark $platform as cancelled?';
+  }
+
+  @override
+  String get knowledgeCopy137 =>
+      'This only updates your library after you cancel with the provider.';
+
+  @override
+  String get knowledgeCopy138 => 'Mark as cancelled';
+
+  @override
+  String get knowledgeCopy139 =>
+      'We couldn\'t save that subscription. Try again.';
+
+  @override
+  String get knowledgeCopy140 => 'Subscription updated.';
+
+  @override
+  String get knowledgeCopy141 => 'Cancelled';
+
+  @override
+  String get knowledgeCopy142 => 'Sync from Finance';
+
+  @override
+  String get knowledgeCopy143 => 'Syncing…';
+
+  @override
+  String knowledgeCopy144(String detected, String created) {
+    return 'Finance checked — $detected detected, $created new.';
+  }
+
+  @override
+  String get knowledgeCopy145 => 'We couldn\'t sync with Finance. Try again.';
+
+  @override
+  String knowledgeCopy146(String date) {
+    return 'Last synced $date';
+  }
+
+  @override
+  String get knowledgeCopy147 => 'Course added to your Owned shelf.';
+
+  @override
+  String get knowledgeCopy148 => 'Couldn\'t add the course. Try again.';
+
+  @override
+  String knowledgeCopy149(String minutesText) {
+    return '$minutesText min';
+  }
+
+  @override
+  String knowledgeCopy150(String minutesText) {
+    return 'Used $minutesText min in the last 30 days.';
+  }
+
+  @override
+  String get knowledgeCopy151 => 'Queue included course';
+
+  @override
+  String knowledgeCopy152(String valueText) {
+    return 'Cancelling saves you $valueText a year.';
+  }
+
+  @override
+  String get knowledgeCopy153 => 'How to cancel';
+
+  @override
+  String get knowledgeCopy154 => 'Couldn\'t queue the course. Try again.';
+
+  @override
+  String get knowledgeCopy155 => 'Included course added to your Owned shelf.';
+
+  @override
+  String knowledgeCopy156(String platform) {
+    return 'How to cancel $platform';
+  }
+
+  @override
+  String knowledgeCopy157(String platform, String valueText) {
+    return 'To cancel, open the $platform app or website. Cancelling saves you $valueText a year.';
+  }
+
+  @override
+  String get knowledgeCopy158 =>
+      'What do you need to learn or buy? We check what you own and already pay for first.';
+
+  @override
+  String get knowledgeCopy159 =>
+      'We check your library first, then your subscriptions, then free web options — and only then paid options.';
+
+  @override
+  String get knowledgeCopy160 => 'e.g. persuasion, pricing, chess';
+
+  @override
+  String get knowledgeCopy161 => 'Search';
+
+  @override
+  String get knowledgeCopy162 =>
+      'Searching your library, subscriptions, and the web…';
+
+  @override
+  String get knowledgeCopy163 => 'Try';
+
+  @override
+  String get knowledgeCopy164 => 'We couldn\'t finish that search.';
+
+  @override
+  String get knowledgeCopy165 => 'Search is unavailable right now.';
+
+  @override
+  String get knowledgeCopy166 => 'You\'re offline.';
+
+  @override
+  String get knowledgeCopy167 => 'You\'ve reached today\'s search limit.';
+
+  @override
+  String get knowledgeCopy168 => 'That search is too long.';
+
+  @override
+  String get knowledgeCopy169 =>
+      'The web search service is temporarily down. Your library and subscriptions still work — try again later.';
+
+  @override
+  String get knowledgeCopy170 => 'Reconnect, then try the search again.';
+
+  @override
+  String get knowledgeCopy171 =>
+      'Try again tomorrow, or check your library directly.';
+
+  @override
+  String get knowledgeCopy172 => 'Shorten it to 200 characters or fewer.';
+
+  @override
+  String knowledgeCopy173(String query) {
+    return 'Nothing matched “$query” yet.';
+  }
+
+  @override
+  String get knowledgeCopy174 => 'Try a broader topic like \'pricing\'.';
+
+  @override
+  String get knowledgeCopy175 =>
+      'Web results are limited right now — showing what we could check.';
+
+  @override
+  String get knowledgeCopy176 => 'Value-first result';
+
+  @override
+  String get knowledgeCopy177 => 'what you already own';
+
+  @override
+  String get knowledgeCopy178 => 'included in your subscriptions';
+
+  @override
+  String get knowledgeCopy179 => 'best free alternative';
+
+  @override
+  String get knowledgeCopy180 => 'best-value paid option';
+
+  @override
+  String get knowledgeCopy181 => 'Resolved';
+
+  @override
+  String knowledgeCopy182(String valueText) {
+    return 'Start here — $valueText';
+  }
+
+  @override
+  String get knowledgeCopy183 => 'Owned';
+
+  @override
+  String get knowledgeCopy184 => 'Included in your subscriptions';
+
+  @override
+  String get knowledgeCopy185 => 'Best free alternative';
+
+  @override
+  String get knowledgeCopy186 => 'Best paid option';
+
+  @override
+  String knowledgeCopy187(String provider, String valueText) {
+    return 'Included in $provider (you already pay $valueText)';
+  }
+
+  @override
+  String knowledgeCopy188(String price) {
+    return 'Price: $price';
+  }
+
+  @override
+  String knowledgeCopy189(String valueText) {
+    return 'Self-Growth budget remaining: $valueText';
+  }
+
+  @override
+  String get knowledgeCopy190 => 'Within this month\'s budget';
+
+  @override
+  String get knowledgeCopy191 => 'This would exceed this month\'s budget';
+
+  @override
+  String get knowledgeCopy192 =>
+      'No purchase needed — your library and subscriptions already cover this.';
+
+  @override
+  String get knowledgeCopy193 => 'Copy link';
+
+  @override
+  String get knowledgeCopy194 => 'Link copied.';
+
+  @override
+  String get knowledgeCopy195 => 'Add to library';
+
+  @override
+  String get knowledgeCopy196 =>
+      'Couldn\'t add that to your library. Try again.';
+
+  @override
+  String get knowledgeCopy197 => 'Added to your library.';
+
+  @override
+  String get knowledgeCopy198 => 'No link available';
+
+  @override
+  String get memoryInspectorCopy1 => 'Memory';
+
+  @override
+  String get memoryInspectorCopy2 =>
+      'Review, pin, edit or forget what Laya remembers';
+
+  @override
+  String get memoryInspectorCopy3 => 'Loading your memory…';
+
+  @override
+  String get memoryInspectorCopy4 => 'Refreshing…';
+
+  @override
+  String get memoryInspectorCopy5 => 'Search your memory';
+
+  @override
+  String get memoryInspectorCopy6 => 'Clear search';
+
+  @override
+  String get memoryInspectorCopy7 => 'Current';
+
+  @override
+  String get memoryInspectorCopy8 => 'Historical';
+
+  @override
+  String get memoryInspectorCopy9 => 'All';
+
+  @override
+  String get memoryInspectorCopy10 => 'Deen';
+
+  @override
+  String get memoryInspectorCopy11 => 'Business';
+
+  @override
+  String get memoryInspectorCopy12 => 'Career';
+
+  @override
+  String get memoryInspectorCopy13 => 'Health';
+
+  @override
+  String get memoryInspectorCopy14 => 'Finance';
+
+  @override
+  String get memoryInspectorCopy15 => 'Family';
+
+  @override
+  String get memoryInspectorCopy16 => 'Growth';
+
+  @override
+  String get memoryInspectorCopy17 => 'No memories yet.';
+
+  @override
+  String get memoryInspectorCopy18 =>
+      'Laya remembers facts as you use LifeOS — they\'ll appear here.';
+
+  @override
+  String get memoryInspectorCopy19 => 'Refresh';
+
+  @override
+  String memoryInspectorCopy20(String valueText) {
+    return 'No results for \"$valueText\".';
+  }
+
+  @override
+  String get memoryInspectorCopy21 =>
+      'Try a different pillar or a shorter word.';
+
+  @override
+  String get memoryInspectorCopy22 =>
+      'You\'re offline — showing your cached memory. It syncs when you reconnect.';
+
+  @override
+  String get memoryInspectorCopy23 => 'We couldn\'t load your memory.';
+
+  @override
+  String get memoryInspectorCopy24 => 'Check your connection and try again.';
+
+  @override
+  String get memoryInspectorCopy25 => 'Retry';
+
+  @override
+  String get memoryInspectorCopy26 => 'We couldn\'t finish that action.';
+
+  @override
+  String get memoryInspectorCopy27 => 'Pin';
+
+  @override
+  String get memoryInspectorCopy28 => 'Unpin';
+
+  @override
+  String get memoryInspectorCopy29 => 'Pinned';
+
+  @override
+  String get memoryInspectorCopy30 => 'Edit';
+
+  @override
+  String get memoryInspectorCopy31 => 'Delete';
+
+  @override
+  String get memoryInspectorCopy32 => 'Chat';
+
+  @override
+  String get memoryInspectorCopy33 => 'Room Mic';
+
+  @override
+  String get memoryInspectorCopy34 => 'Call';
+
+  @override
+  String get memoryInspectorCopy35 => 'Smart Glasses';
+
+  @override
+  String get memoryInspectorCopy36 => 'MCP Tool';
+
+  @override
+  String get memoryInspectorCopy37 => 'Usage Data';
+
+  @override
+  String memoryInspectorCopy38(String percent) {
+    return 'Importance $percent%';
+  }
+
+  @override
+  String memoryInspectorCopy39(String start) {
+    return 'Since $start';
+  }
+
+  @override
+  String memoryInspectorCopy40(String start, String valueText) {
+    return 'Valid $start → $valueText';
+  }
+
+  @override
+  String get memoryInspectorCopy41 => 'Superseded';
+
+  @override
+  String memoryInspectorCopy42(String successor) {
+    return 'Replaced by: $successor';
+  }
+
+  @override
+  String get memoryInspectorCopy43 => 'Replaced by a newer fact';
+
+  @override
+  String memoryInspectorCopy44(String used, String limit) {
+    return 'Core memory $used / $limit tokens';
+  }
+
+  @override
+  String memoryInspectorCopy45(String used) {
+    return 'Core memory $used tokens';
+  }
+
+  @override
+  String get memoryInspectorCopy46 => 'Core memory is full';
+
+  @override
+  String get memoryInspectorCopy47 => 'Edit memory';
+
+  @override
+  String get memoryInspectorCopy48 => 'Fact';
+
+  @override
+  String get memoryInspectorCopy49 => 'Pillar';
+
+  @override
+  String get memoryInspectorCopy50 => 'No pillar';
+
+  @override
+  String get memoryInspectorCopy51 => 'Importance (0–100%)';
+
+  @override
+  String get memoryInspectorCopy52 => 'Save';
+
+  @override
+  String get memoryInspectorCopy53 => 'Cancel';
+
+  @override
+  String get memoryInspectorCopy54 => 'Close';
+
+  @override
+  String get memoryInspectorCopy55 => 'Enter an importance between 0 and 100%.';
+
+  @override
+  String get memoryInspectorCopy56 => 'Write the fact first.';
+
+  @override
+  String get memoryInspectorCopy57 => 'Forget this memory?';
+
+  @override
+  String get memoryInspectorCopy58 =>
+      'We\'ll delete this fact permanently. This can\'t be undone.';
+
+  @override
+  String get memoryInspectorCopy59 => 'Forget memory';
+
+  @override
+  String get memoryInspectorCopy60 =>
+      'Your pinned core memory is full (800 tokens). Unpin a fact first.';
+
+  @override
+  String get memoryInspectorCopy61 => 'We couldn\'t update the pin. Try again.';
+
+  @override
+  String get memoryInspectorCopy62 =>
+      'We couldn\'t delete the memory. Try again.';
+
+  @override
+  String get memoryInspectorCopy63 => 'We couldn\'t save the edit. Try again.';
+
+  @override
+  String get memoryInspectorCopy64 => 'Memory forgotten';
+
+  @override
+  String get memoryInspectorCopy65 => 'Undo';
+
+  @override
+  String get memoryInspectorCopy66 => 'Memory restored';
+
+  @override
+  String get memoryInspectorCopy67 => 'We couldn\'t restore the memory.';
+
+  @override
+  String get memoryInspectorCopy68 => 'Pin updated';
+
+  @override
+  String get memoryInspectorCopy69 => 'Changes saved';
+
+  @override
+  String get memoryInspectorCopy70 => 'Fact details';
+
+  @override
+  String get memoryInspectorCopy71 =>
+      'Select a fact to see its source, history and actions.';
+
+  @override
+  String get memoryInspectorCopy72 => 'Source';
+
+  @override
+  String get memoryInspectorCopy73 => 'Excerpt';
+
+  @override
+  String get memoryInspectorCopy74 => 'From';
+
+  @override
+  String get memoryInspectorCopy75 => 'Captured on';
+
+  @override
+  String get memoryInspectorCopy76 => 'With';
+
+  @override
+  String get memoryInspectorCopy77 => 'History';
+
+  @override
+  String get memoryInspectorCopy78 => 'No earlier version of this fact.';
+
+  @override
+  String get memoryInspectorCopy79 => 'History isn\'t available right now.';
+
+  @override
+  String get memoryInspectorCopy80 => 'Supersedes';
+
+  @override
+  String get memoryInspectorCopy81 => 'Superseded by';
+
+  @override
+  String get memoryInspectorCopy82 => 'Current';
+
+  @override
+  String get memoryInspectorCopy83 => 'Historical';
+
+  @override
+  String get memoryInspectorCopy84 => 'Version';
+
+  @override
+  String get memoryInspectorCopy85 => 'A newer fact';
+
+  @override
+  String memoryInspectorCopy86(String shown, String total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get memoryInspectorCopy87 => 'Load more';
+
+  @override
+  String get memoryInspectorCopy88 => 'Loading more…';
+
+  @override
+  String get memoryInspectorCopy89 =>
+      'We couldn\'t load more facts. Try again.';
+
+  @override
+  String get memoryInspectorCopy90 => 'Select';
+
+  @override
+  String get memoryInspectorCopy91 => 'Done';
+
+  @override
+  String memoryInspectorCopy92(String countText) {
+    return '$countText selected';
+  }
+
+  @override
+  String get memoryInspectorCopy93 => 'Pin selected';
+
+  @override
+  String get memoryInspectorCopy94 => 'Unpin selected';
+
+  @override
+  String get memoryInspectorCopy95 => 'Delete selected';
+
+  @override
+  String get memoryInspectorCopy96 => 'Forget selected memories?';
+
+  @override
+  String memoryInspectorCopy97(String countText) {
+    return 'We\'ll delete $countText facts permanently. This can\'t be undone.';
+  }
+
+  @override
+  String memoryInspectorCopy98(String countText) {
+    return '$countText facts updated';
+  }
+
+  @override
+  String get memoryInspectorCopy99 => 'We couldn\'t finish the bulk action.';
+
+  @override
+  String get memoryInspectorCopy100 => 'Clear';
+
+  @override
+  String get memoryInspectorCopy101 =>
+      'Check the highlighted fields and try again.';
+
+  @override
+  String get memoryInspectorCopy102 => 'This fact no longer exists.';
+
+  @override
+  String get memoryInspectorCopy103 => 'The fact text is too long.';
+
+  @override
+  String get horizonCopy1 => 'Horizon';
+
+  @override
+  String get horizonCopy2 => 'Today';
+
+  @override
+  String get horizonCopy3 => 'Refresh';
+
+  @override
+  String get horizonCopy4 => 'Try again';
+
+  @override
+  String get horizonCopy5 => 'Connected';
+
+  @override
+  String get horizonCopy6 => 'Not connected';
+
+  @override
+  String get horizonCopy7 => 'Checking…';
+
+  @override
+  String get horizonCopy8 => 'Reconnect';
+
+  @override
+  String get horizonCopy9 => 'Manage calendars';
+
+  @override
+  String get horizonCopy10 => 'Calendars & connections';
+
+  @override
+  String get horizonCopy11 => 'Start from today’s Horizon';
+
+  @override
+  String get horizonCopy12 =>
+      'Connect Google Calendar to see your busy blocks, prayer anchors, and today’s Highlight on one timeline.';
+
+  @override
+  String get horizonCopy13 =>
+      'Connect Google Calendar or allow Apple Calendar to see your busy blocks, prayer anchors, and today’s Highlight on one timeline.';
+
+  @override
+  String get horizonCopy14 => 'Connect a calendar';
+
+  @override
+  String get horizonCopy15 => 'Your day is clear';
+
+  @override
+  String get horizonCopy16 =>
+      'No blocks are scheduled today. Your prayer anchors and Highlight still shape the day.';
+
+  @override
+  String get horizonCopy17 => 'Horizon couldn’t load';
+
+  @override
+  String get horizonCopy18 =>
+      'We couldn’t load your Horizon just now. Check your connection and try again.';
+
+  @override
+  String get horizonCopy19 => 'Offline — showing your last saved data';
+
+  @override
+  String horizonCopy20(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get horizonCopy21 => 'Loading your Horizon';
+
+  @override
+  String get horizonCopy22 => 'Today’s Highlight';
+
+  @override
+  String get horizonCopy23 => 'No Highlight locked yet.';
+
+  @override
+  String get horizonCopy24 => 'Prayer anchors';
+
+  @override
+  String get horizonCopy25 => 'Fajr';
+
+  @override
+  String get horizonCopy26 => 'Dhuhr';
+
+  @override
+  String get horizonCopy27 => 'Jumu’ah';
+
+  @override
+  String get horizonCopy28 => 'Asr';
+
+  @override
+  String get horizonCopy29 => 'Maghrib';
+
+  @override
+  String get horizonCopy30 => 'Isha';
+
+  @override
+  String get horizonCopy31 => 'Sleep';
+
+  @override
+  String get horizonCopy32 => 'Choose your city to see prayer anchors.';
+
+  @override
+  String get horizonCopy33 => 'Choose city';
+
+  @override
+  String get horizonCopy34 => 'Change city';
+
+  @override
+  String get horizonCopy35 =>
+      'Couldn’t load prayer times right now. Try again.';
+
+  @override
+  String horizonCopy36(String name, String time) {
+    return 'Next · $name $time';
+  }
+
+  @override
+  String horizonCopy37(String span) {
+    return '$span awake left';
+  }
+
+  @override
+  String get horizonCopy38 => 'Today’s timeline';
+
+  @override
+  String get horizonCopy39 =>
+      'Nothing is scheduled today. Add a block or enjoy the open space.';
+
+  @override
+  String get horizonCopy40 =>
+      'Nothing is scheduled yet. Connect a calendar to bring in your blocks.';
+
+  @override
+  String get horizonCopy41 => 'All day';
+
+  @override
+  String get horizonCopy42 => 'Now';
+
+  @override
+  String get horizonCopy43 => 'LifeOS block';
+
+  @override
+  String get horizonCopy44 => 'External event';
+
+  @override
+  String get horizonCopy45 => 'Busy';
+
+  @override
+  String get horizonCopy46 => 'Proposed block';
+
+  @override
+  String get horizonCopy47 => 'Event details';
+
+  @override
+  String get horizonCopy48 => 'Location';
+
+  @override
+  String get horizonCopy49 => 'Notes';
+
+  @override
+  String get horizonCopy50 => 'Time';
+
+  @override
+  String get horizonCopy51 => 'Type';
+
+  @override
+  String get horizonCopy52 => 'Close';
+
+  @override
+  String get horizonCopy53 => 'Work';
+
+  @override
+  String get horizonCopy54 => 'Private';
+
+  @override
+  String get horizonCopy55 =>
+      'ClickUp tasks appear here after a workspace is connected.';
+
+  @override
+  String get horizonCopy56 => 'Hide done';
+
+  @override
+  String get horizonCopy57 => 'Show done';
+
+  @override
+  String horizonCopy58(String title) {
+    return 'Mark done: $title';
+  }
+
+  @override
+  String get horizonCopy59 => 'Task marked done.';
+
+  @override
+  String get horizonCopy60 => 'Couldn’t complete the task. Try again.';
+
+  @override
+  String get horizonCopy61 => 'Log 25 min focus';
+
+  @override
+  String get horizonCopy62 => 'Focus time logged.';
+
+  @override
+  String get horizonCopy63 => 'Couldn’t log focus time. Try again.';
+
+  @override
+  String get horizonCopy64 => 'Overdue';
+
+  @override
+  String horizonCopy65(String valueText) {
+    return 'Due $valueText';
+  }
+
+  @override
+  String get horizonCopy66 => 'Screen time ledger';
+
+  @override
+  String get horizonCopy67 => 'Deep work';
+
+  @override
+  String get horizonCopy68 => 'Maintenance work';
+
+  @override
+  String get horizonCopy69 => 'Drift';
+
+  @override
+  String get horizonCopy70 =>
+      'No tracked sessions yet today. Sessions you run in Today appear here.';
+
+  @override
+  String get horizonCopy71 => 'Focus session running';
+
+  @override
+  String get horizonCopy72 => 'Focus score';
+
+  @override
+  String get horizonCopy73 => 'Auto-Block Rules';
+
+  @override
+  String get horizonCopy74 =>
+      'Choose which protected windows LifeOS may hold on your calendar for you. Everything else keeps asking for your approval first.';
+
+  @override
+  String horizonCopy75(String valueText) {
+    return 'Auto-blocked events carry the $valueText tag so you can tell them apart at a glance.';
+  }
+
+  @override
+  String get horizonCopy76 =>
+      'Hold your locked Highlight window so meetings don’t land on it.';
+
+  @override
+  String get horizonCopy77 => 'Prayer time buffers';
+
+  @override
+  String get horizonCopy78 => 'Keep a quiet buffer around each prayer anchor.';
+
+  @override
+  String get horizonCopy79 => 'Wind-down protection';
+
+  @override
+  String get horizonCopy80 => 'Keep the time before sleep free of new blocks.';
+
+  @override
+  String horizonCopy81(String valueText) {
+    return '$valueText min buffer';
+  }
+
+  @override
+  String get horizonCopy82 => 'Reduce buffer by 5 minutes';
+
+  @override
+  String get horizonCopy83 => 'Add 5 minutes to buffer';
+
+  @override
+  String get horizonCopy84 => 'Couldn’t load Auto-Block Rules. Try again.';
+
+  @override
+  String get horizonCopy85 => 'Couldn’t save this rule. Try again.';
+
+  @override
+  String get horizonCopy86 =>
+      'Auto-Block Rules aren’t available on this server yet. Your calendar stays on propose-and-ask.';
+
+  @override
+  String get horizonCopy87 => 'Google Calendar';
+
+  @override
+  String get horizonCopy88 =>
+      'Connect Google Calendar to see your events and busy blocks here.';
+
+  @override
+  String get horizonCopy89 => 'Connect Google Calendar';
+
+  @override
+  String get horizonCopy90 => 'Opening Google…';
+
+  @override
+  String get horizonCopy91 =>
+      'Finish signing in in your browser, then return here.';
+
+  @override
+  String get horizonCopy92 => 'Cancel';
+
+  @override
+  String get horizonCopy93 => 'Check connection';
+
+  @override
+  String horizonCopy94(String valueText) {
+    return 'Connected as $valueText';
+  }
+
+  @override
+  String horizonCopy95(String time) {
+    return 'Last sync $time';
+  }
+
+  @override
+  String get horizonCopy96 => 'Not synced yet';
+
+  @override
+  String get horizonCopy97 =>
+      'Your Google connection expired. Reconnect to keep syncing.';
+
+  @override
+  String get horizonCopy98 => 'Disconnect Google Calendar';
+
+  @override
+  String get horizonCopy99 => 'Disconnect Google Calendar?';
+
+  @override
+  String get horizonCopy100 =>
+      'LifeOS stops syncing your Google events. Blocks LifeOS already wrote to Google Calendar stay there.';
+
+  @override
+  String get horizonCopy101 => 'Keep connected';
+
+  @override
+  String get horizonCopy102 => 'Disconnect';
+
+  @override
+  String get horizonCopy103 => 'Google Calendar disconnected.';
+
+  @override
+  String get horizonCopy104 => 'Google Calendar connected.';
+
+  @override
+  String get horizonCopy105 =>
+      'Couldn’t disconnect Google Calendar. Try again.';
+
+  @override
+  String get horizonCopy106 => 'Apple Calendar';
+
+  @override
+  String get horizonCopy107 =>
+      'See your Apple Calendar busy blocks next to your day.';
+
+  @override
+  String get horizonCopy108 => 'Allow Apple Calendar access';
+
+  @override
+  String get horizonCopy109 => 'Apple Calendar is connected.';
+
+  @override
+  String get horizonCopy110 =>
+      'We couldn’t access Apple Calendar. Turn on access in Settings to sync your events.';
+
+  @override
+  String get horizonCopy111 => 'Open Settings';
+
+  @override
+  String get horizonCopy112 =>
+      'Apple Calendar sync is available on iPhone only for now.';
+
+  @override
+  String get horizonCopy113 =>
+      'You did not grant access. Connect again whenever you are ready.';
+
+  @override
+  String get horizonCopy114 =>
+      'This connection request is no longer valid. Start again.';
+
+  @override
+  String get horizonCopy115 => 'The connection request expired. Start again.';
+
+  @override
+  String get horizonCopy116 =>
+      'Google Calendar isn’t configured on this server yet. Contact support or try again later.';
+
+  @override
+  String get horizonCopy117 => 'Google didn’t complete the sign-in. Try again.';
+
+  @override
+  String get horizonCopy118 => 'Check your connection, then try again.';
+
+  @override
+  String get horizonCopy119 => 'Couldn’t open the browser. Try again.';
+
+  @override
+  String get horizonCopy120 => 'Couldn’t connect Google Calendar. Try again.';
+
+  @override
+  String get settingsCopy1 => 'Settings';
+
+  @override
+  String get settingsCopy2 => 'Account';
+
+  @override
+  String get settingsCopy3 => 'Focus & Grace';
+
+  @override
+  String get settingsCopy4 => 'Appearance & Language';
+
+  @override
+  String get settingsCopy5 => 'Connectors';
+
+  @override
+  String get settingsCopy6 => 'Privacy & Security';
+
+  @override
+  String get settingsCopy7 => 'Data & Memory';
+
+  @override
+  String get settingsCopy8 => 'About';
+
+  @override
+  String get settingsCopy9 => 'Danger zone';
+
+  @override
+  String get settingsCopy10 => 'Not available';
+
+  @override
+  String settingsCopy11(String valueText) {
+    return 'Signed in as $valueText';
+  }
+
+  @override
+  String get settingsCopy12 => 'Sign out';
+
+  @override
+  String get settingsCopy13 => 'Sign out of LifeOS?';
+
+  @override
+  String get settingsCopy14 =>
+      'You\'ll need to sign in again on this device. Your synced data stays safe in your account.';
+
+  @override
+  String get settingsCopy15 => 'Sign out';
+
+  @override
+  String get settingsCopy16 => 'Cancel';
+
+  @override
+  String get settingsCopy17 => 'Couldn\'t sign out. Try again.';
+
+  @override
+  String get settingsCopy18 =>
+      'Your identity, active devices and signed-in session.';
+
+  @override
+  String get settingsCopy19 => 'Grace Mode';
+
+  @override
+  String get settingsCopy20 =>
+      'Soften focus limits and blocking for one day without losing your momentum.';
+
+  @override
+  String get settingsCopy21 => 'On for today';
+
+  @override
+  String get settingsCopy22 => 'Off';
+
+  @override
+  String get settingsCopy23 => 'Grace Mode is on for today.';
+
+  @override
+  String get settingsCopy24 => 'Grace Mode is off.';
+
+  @override
+  String get settingsCopy25 => 'Couldn\'t update Grace Mode. Try again.';
+
+  @override
+  String get settingsCopy26 => 'Undo';
+
+  @override
+  String get settingsCopy27 => 'Prayer Auto-Pause';
+
+  @override
+  String get settingsCopy28 =>
+      'Pause Laser Mode automatically when prayer time begins.';
+
+  @override
+  String get settingsCopy29 => 'On';
+
+  @override
+  String get settingsCopy30 => 'Couldn\'t update Prayer Auto-Pause. Try again.';
+
+  @override
+  String get settingsCopy31 => 'Prayer times location';
+
+  @override
+  String get settingsCopy32 =>
+      'LifeOS stores this location with your account only to compute prayer times and pause Laser Mode on time. You can change it anytime.';
+
+  @override
+  String get settingsCopy33 => 'No location chosen yet';
+
+  @override
+  String get settingsCopy34 => 'Choose city';
+
+  @override
+  String get settingsCopy35 => 'Change city';
+
+  @override
+  String get settingsCopy36 => 'Prayer location';
+
+  @override
+  String get settingsCopy37 =>
+      'Couldn\'t save your prayer location. Try again.';
+
+  @override
+  String get settingsCopy38 => 'Prayer location saved.';
+
+  @override
+  String get settingsCopy39 =>
+      'Theme and language apply across the app and the Menu Bar popover.';
+
+  @override
+  String get settingsCopy40 => 'Google Calendar';
+
+  @override
+  String get settingsCopy41 => 'Connected';
+
+  @override
+  String get settingsCopy42 => 'Not connected';
+
+  @override
+  String get settingsCopy43 => 'Connect';
+
+  @override
+  String get settingsCopy44 => 'Reconnect';
+
+  @override
+  String get settingsCopy45 => 'Disconnect';
+
+  @override
+  String get settingsCopy46 => 'Couldn\'t load connector status. Try again.';
+
+  @override
+  String get settingsCopy47 => 'Couldn\'t start connecting. Try again.';
+
+  @override
+  String settingsCopy48(String name) {
+    return 'Connect $name';
+  }
+
+  @override
+  String get settingsCopy49 =>
+      'Open this secure link in your browser to finish connecting your account.';
+
+  @override
+  String get settingsCopy50 => 'Copy link';
+
+  @override
+  String get settingsCopy51 => 'Link copied.';
+
+  @override
+  String get settingsCopy52 =>
+      'This connector isn\'t available on your server yet.';
+
+  @override
+  String settingsCopy53(String name) {
+    return 'Disconnect $name?';
+  }
+
+  @override
+  String settingsCopy54(String name) {
+    return 'LifeOS will stop syncing with $name until you reconnect it.';
+  }
+
+  @override
+  String settingsCopy55(String name) {
+    return '$name disconnected.';
+  }
+
+  @override
+  String get settingsCopy56 => 'Biometric App Lock';
+
+  @override
+  String get settingsCopy57 => 'Face ID / Touch ID App Lock';
+
+  @override
+  String get settingsCopy58 => 'Fingerprint App Lock';
+
+  @override
+  String get settingsCopy59 => 'Touch ID App Lock';
+
+  @override
+  String get settingsCopy60 =>
+      'Ask for your biometrics before opening LifeOS on this device.';
+
+  @override
+  String get settingsCopy61 =>
+      'Ask for Face ID or Touch ID before opening LifeOS on this device.';
+
+  @override
+  String get settingsCopy62 =>
+      'Ask for your fingerprint before opening LifeOS on this device.';
+
+  @override
+  String get settingsCopy63 =>
+      'Ask for Touch ID before opening LifeOS on this device.';
+
+  @override
+  String get settingsCopy64 => 'Verify to lock LifeOS on this device.';
+
+  @override
+  String get settingsCopy65 => 'Couldn\'t update App Lock. Try again.';
+
+  @override
+  String get settingsCopy66 => 'Devices';
+
+  @override
+  String get settingsCopy67 =>
+      'Sign in on your phone or Mac. Sign out any device you no longer use.';
+
+  @override
+  String get settingsCopy68 => 'This device';
+
+  @override
+  String settingsCopy69(String valueText) {
+    return 'Last seen $valueText';
+  }
+
+  @override
+  String get settingsCopy70 => 'Rename';
+
+  @override
+  String get settingsCopy71 => 'Rename device';
+
+  @override
+  String get settingsCopy72 => 'Device name';
+
+  @override
+  String get settingsCopy73 => 'Save';
+
+  @override
+  String get settingsCopy74 => 'Enter a device name.';
+
+  @override
+  String get settingsCopy75 => 'Couldn\'t save the device name. Try again.';
+
+  @override
+  String settingsCopy76(String name) {
+    return 'Device renamed to $name.';
+  }
+
+  @override
+  String get settingsCopy77 =>
+      'No devices paired yet. Pair a Mac to see it here.';
+
+  @override
+  String get settingsCopy78 => 'We couldn\'t load your devices.';
+
+  @override
+  String get settingsCopy79 => 'Check your connection and try again.';
+
+  @override
+  String get settingsCopy80 => 'Active';
+
+  @override
+  String get settingsCopy81 => 'Signed out';
+
+  @override
+  String get settingsCopy82 => 'Sign out this device?';
+
+  @override
+  String settingsCopy83(String name) {
+    return 'We\'ll sign «$name» out of your LifeOS account right away.';
+  }
+
+  @override
+  String settingsCopy84(String name) {
+    return '$name signed out.';
+  }
+
+  @override
+  String settingsCopy85(String name) {
+    return 'Couldn\'t sign «$name» out. Try again.';
+  }
+
+  @override
+  String get settingsCopy86 => 'Mac';
+
+  @override
+  String get settingsCopy87 => 'iPhone / iPad';
+
+  @override
+  String get settingsCopy88 => 'Android device';
+
+  @override
+  String get settingsCopy89 => 'Windows device';
+
+  @override
+  String get settingsCopy90 => 'Device';
+
+  @override
+  String get settingsCopy91 => 'Export your data';
+
+  @override
+  String get settingsCopy92 =>
+      'Save a JSON copy of everything in your account.';
+
+  @override
+  String settingsCopy93(String size, String records) {
+    return 'About $size · $records records';
+  }
+
+  @override
+  String get settingsCopy94 => 'Preparing your export…';
+
+  @override
+  String get settingsCopy95 => 'Your copy is ready';
+
+  @override
+  String settingsCopy96(String valueText) {
+    return 'We saved a copy of your data to $valueText';
+  }
+
+  @override
+  String get settingsCopy97 => 'Share';
+
+  @override
+  String get settingsCopy98 => 'Close';
+
+  @override
+  String get settingsCopy99 => 'Couldn\'t open the share sheet. Try again.';
+
+  @override
+  String get settingsCopy100 => 'We couldn\'t export your data. Try again.';
+
+  @override
+  String settingsCopy101(String records) {
+    return 'Your export includes $records records in one JSON file.';
+  }
+
+  @override
+  String get settingsCopy102 => 'Memory';
+
+  @override
+  String get settingsCopy103 =>
+      'Review what Laya remembers and pin, edit or delete it.';
+
+  @override
+  String settingsCopy104(String countText) {
+    return '$countText memories';
+  }
+
+  @override
+  String settingsCopy105(String valueText) {
+    return 'Version $valueText';
+  }
+
+  @override
+  String get settingsCopy106 =>
+      'LifeOS keeps your day anchored to one meaningful Highlight.';
+
+  @override
+  String get settingsCopy107 => 'Delete account forever';
+
+  @override
+  String get settingsCopy108 =>
+      'Permanently deletes your account and every record linked to it.';
+
+  @override
+  String get settingsCopy109 =>
+      'This permanently deletes your account and all of your data. It can\'t be undone.';
+
+  @override
+  String get settingsCopy110 => 'Delete account forever';
+
+  @override
+  String get settingsCopy111 => 'Deleting…';
+
+  @override
+  String get settingsCopy112 => 'We couldn\'t delete your account. Try again.';
+
+  @override
+  String get settingsCopy113 => 'We couldn\'t finish that action.';
+
+  @override
+  String get settingsCopy114 => 'Retry';
+
+  @override
+  String get settingsCopy115 =>
+      'You\'re offline — showing your saved settings. Changes sync when you reconnect.';
+
+  @override
+  String get settingsCopy116 => 'We couldn\'t load your settings. Try again.';
+
+  @override
+  String get settingsCopy117 => 'That device no longer exists.';
+
+  @override
+  String get settingsCopy118 =>
+      'You can\'t sign out the device you\'re using right now.';
+
+  @override
+  String get settingsCopy119 => 'Enter a valid device name.';
+
+  @override
+  String get settingsCopy120 =>
+      'Grace Mode isn\'t available on your server yet.';
+
+  @override
+  String get settingsCopy121 =>
+      'This connector isn\'t configured on your server yet.';
+
+  @override
+  String get settingsCopy122 =>
+      'An export is already being prepared. Try again in a moment.';
+
+  @override
+  String get filmstripCopy1 => 'This month in memories';
+
+  @override
+  String get filmstripCopy2 => 'This week in memories';
+
+  @override
+  String get filmstripCopy3 => 'Week';
+
+  @override
+  String get filmstripCopy4 => 'Month';
+
+  @override
+  String get filmstripCopy5 =>
+      'No memories yet. Close each day with one sentence — they gather here.';
+
+  @override
+  String get filmstripCopy6 =>
+      'No memories yet. Close each day with one sentence — they gather here.';
+
+  @override
+  String get filmstripCopy7 => 'Add today\'s memory';
+
+  @override
+  String get filmstripCopy8 => 'Showing your saved month.';
+
+  @override
+  String get filmstripCopy9 => 'Showing your saved week.';
+
+  @override
+  String get filmstripCopy10 => 'The month didn\'t load.';
+
+  @override
+  String get filmstripCopy11 => 'The week didn\'t load.';
+
+  @override
+  String get filmstripCopy12 => 'Check your connection and try again.';
+
+  @override
+  String get filmstripCopy13 => 'Retry';
+
+  @override
+  String get filmstripCopy14 => 'Today';
+
+  @override
+  String get filmstripCopy15 => 'No memory for this day.';
+
+  @override
+  String get filmstripCopy16 => 'Energy';
+
+  @override
+  String get filmstripCopy17 => 'Focus';
+
+  @override
+  String filmstripCopy18(String label, String valueText) {
+    return '$label $valueText of 5';
+  }
+
+  @override
+  String get filmstripCopy19 => 'Photo attached';
+
+  @override
+  String get filmstripCopy20 => 'Memory photo';
+
+  @override
+  String get filmstripCopy21 => 'Close';
 }

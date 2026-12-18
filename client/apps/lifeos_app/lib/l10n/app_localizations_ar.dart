@@ -1115,8 +1115,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get menubarQuickCaptureTitle => 'إضافة سريعة';
 
   @override
-  String get menubarHotkeyHintSemantics =>
-      'اختصار الالتقاط السريع: Command Shift Space';
+  String get menubarHotkeyHintSemantics => 'اختصار الالتقاط السريع: ⌘⇧Space';
 
   @override
   String get menubarCaptureExpense => 'مصروف';
@@ -2382,4 +2381,3126 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get warRoomProposalSourceLabel8 => 'الجدولة';
+
+  @override
+  String get financeCopy1 => 'المال';
+
+  @override
+  String get financeCopy2 => 'أعد المحاولة';
+
+  @override
+  String get financeCopy3 => 'إلغاء';
+
+  @override
+  String get financeCopy4 => 'حفظ';
+
+  @override
+  String get financeCopy5 => 'جارٍ الحفظ…';
+
+  @override
+  String get financeCopy6 => 'إغلاق';
+
+  @override
+  String get financeCopy7 => 'تراجع';
+
+  @override
+  String get financeCopy8 => 'تعديل';
+
+  @override
+  String get financeCopy9 => 'حذف';
+
+  @override
+  String get financeCopy10 => 'جارٍ تحميل أموالك…';
+
+  @override
+  String get financeCopy11 =>
+      'تُعرض بيانات محفوظة على جهازك — ستتحدّث عند عودة الاتصال';
+
+  @override
+  String get financeCopy12 => 'بحاجة إلى تصنيف';
+
+  @override
+  String get financeCopy13 => 'غير محددة';
+
+  @override
+  String get financeCopy14 => 'المبلغ';
+
+  @override
+  String get financeCopy15 => 'المحفظة';
+
+  @override
+  String get financeCopy16 => 'احتياجات أساسية';
+
+  @override
+  String get financeCopy17 => 'استثمار في العمل';
+
+  @override
+  String get financeCopy18 => 'تطوير ذاتي';
+
+  @override
+  String get financeCopy19 => 'صدقة وعائلة';
+
+  @override
+  String get financeCopy20 => 'ترفيه ورغبات';
+
+  @override
+  String get financeCopy21 => 'تحويل بين حساباتك';
+
+  @override
+  String get financeCopy22 => 'دَين / مستحقات';
+
+  @override
+  String get financeCopy23 => 'أضف أول محفظة';
+
+  @override
+  String get financeCopy24 =>
+      'أضف أول محفظة لتتابع رصيدك وإنفاقك في مكان واحد.';
+
+  @override
+  String get financeCopy25 => 'أضف محفظة';
+
+  @override
+  String get financeCopy26 => 'تعذر تحميل أموالك';
+
+  @override
+  String get financeCopy27 => 'تحقق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get financeCopy28 => 'المحافظ';
+
+  @override
+  String get financeCopy29 => 'إجمالي الرصيد';
+
+  @override
+  String get financeCopy30 => 'كل عملة تظهر منفصلة.';
+
+  @override
+  String get financeCopy31 => 'أضف عملية';
+
+  @override
+  String get financeCopy32 => 'أضف دخلًا';
+
+  @override
+  String get financeCopy33 => 'تحويل';
+
+  @override
+  String get financeCopy34 => 'تحديث';
+
+  @override
+  String get financeCopy35 => 'تصنيف العمليات';
+
+  @override
+  String get financeCopy36 => 'خيارات أكثر';
+
+  @override
+  String get financeCopy37 => 'إعداد اختصارات iOS';
+
+  @override
+  String get financeCopy38 => 'راجع الآن';
+
+  @override
+  String get financeCopy39 => 'فئات الإنفاق';
+
+  @override
+  String financeCopy40(String parts) {
+    return 'الإنفاق حسب الفئة: $parts';
+  }
+
+  @override
+  String get financeCopy41 => 'لا إنفاق مسجل في هذه الفترة بعد.';
+
+  @override
+  String get financeCopy42 => 'هذا الشهر ومدة تغطية المصاريف';
+
+  @override
+  String get financeCopy43 => 'الدخل';
+
+  @override
+  String get financeCopy44 => 'الإنفاق';
+
+  @override
+  String get financeCopy45 => 'الصافي';
+
+  @override
+  String get financeCopy46 => 'هذا الشهر';
+
+  @override
+  String get financeCopy47 => 'مدة تغطية المصاريف';
+
+  @override
+  String get financeCopy48 =>
+      'كم تكفي أرصدتك السائلة لتغطية المصروفات الأساسية بالوتيرة الشهرية الحالية.';
+
+  @override
+  String get financeCopy49 =>
+      'أضف بعض المصروفات الأساسية لنحسب لك مدة تغطية أموالك.';
+
+  @override
+  String get financeCopy50 => 'الفواتير والاشتراكات المتكررة';
+
+  @override
+  String get financeCopy51 =>
+      'لا توجد فواتير مستحقة خلال الأيام الثلاثة القادمة';
+
+  @override
+  String get financeCopy52 => 'متأخرة';
+
+  @override
+  String get financeCopy53 => 'علّمها مدفوعة';
+
+  @override
+  String get financeCopy54 => 'أجّل يومًا';
+
+  @override
+  String get financeCopy55 => 'أضف فاتورة';
+
+  @override
+  String get financeCopy56 => 'أسبوعيًا';
+
+  @override
+  String get financeCopy57 => 'شهريًا';
+
+  @override
+  String get financeCopy58 => 'مخصص';
+
+  @override
+  String get financeCopy59 => 'الاسم';
+
+  @override
+  String get financeCopy60 => 'تاريخ الاستحقاق القادم';
+
+  @override
+  String get financeCopy61 => 'التنبيه قبل (ساعات)';
+
+  @override
+  String get financeCopy62 => 'النوع';
+
+  @override
+  String get financeCopy63 => 'فاتورة';
+
+  @override
+  String get financeCopy64 => 'التكرار';
+
+  @override
+  String get financeCopy65 => 'دخل';
+
+  @override
+  String get financeCopy66 => 'المحفظة (اختياري)';
+
+  @override
+  String get financeCopy67 => 'حفظ الفاتورة';
+
+  @override
+  String get financeCopy68 => 'تعذر حفظ الفاتورة. حاول مجددًا.';
+
+  @override
+  String get financeCopy69 => 'هل تريد حذف هذه الفاتورة؟';
+
+  @override
+  String get financeCopy70 =>
+      'ستتوقف التنبيهات القادمة وتبقى العمليات السابقة في سجلك.';
+
+  @override
+  String get financeCopy71 => 'علّمت الفاتورة مدفوعة';
+
+  @override
+  String get financeCopy72 => 'أدخل اسمًا';
+
+  @override
+  String get financeCopy73 => 'أدخل عدد ساعات بين 1 و168';
+
+  @override
+  String get financeCopy74 => 'حفظت الفاتورة';
+
+  @override
+  String get financeCopy75 => 'حذفت الفاتورة';
+
+  @override
+  String get financeCopy76 => 'أجّلت الفاتورة يومًا';
+
+  @override
+  String get financeCopy77 => 'تعذر تحديث الفاتورة. حاول مجددًا.';
+
+  @override
+  String get financeCopy78 => 'ابحث عن تاجر أو طرف أو ملاحظة…';
+
+  @override
+  String get financeCopy79 => 'مسح البحث';
+
+  @override
+  String get financeCopy80 => 'لا توجد عمليات مطابقة';
+
+  @override
+  String get financeCopy81 => 'جرّب اسمًا آخر أو امسح البحث.';
+
+  @override
+  String get financeCopy82 => 'نبحث في العمليات المحفوظة على جهازك';
+
+  @override
+  String get financeCopy83 => 'الكل';
+
+  @override
+  String get financeCopy84 => 'آخر 30 يومًا';
+
+  @override
+  String get financeCopy85 => 'أي تاريخ';
+
+  @override
+  String get financeCopy86 => 'مسح الفلاتر';
+
+  @override
+  String get financeCopy87 => 'عرض المزيد';
+
+  @override
+  String get financeCopy88 => 'جارٍ تحميل المزيد…';
+
+  @override
+  String get financeCopy89 => 'العمليات';
+
+  @override
+  String get financeCopy90 => 'لا عمليات بعد';
+
+  @override
+  String get financeCopy91 => 'أضف مصروفًا أو اربط تنبيهات الرسائل لتظهر هنا.';
+
+  @override
+  String get financeCopy92 => 'اليوم';
+
+  @override
+  String get financeCopy93 => 'أمس';
+
+  @override
+  String get financeCopy94 => 'السجل';
+
+  @override
+  String get financeCopy95 => 'التحليلات';
+
+  @override
+  String get financeCopy96 => 'الفواتير';
+
+  @override
+  String get financeCopy97 => 'كل المحافظ';
+
+  @override
+  String get financeCopy98 => 'تفاصيل العملية';
+
+  @override
+  String get financeCopy99 => 'تعديل العملية';
+
+  @override
+  String get financeCopy100 => 'هل تريد حذف هذه العملية؟';
+
+  @override
+  String get financeCopy101 =>
+      'سيُعدّل رصيد المحفظة. لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get financeCopy102 => 'حدّثت العملية';
+
+  @override
+  String get financeCopy103 => 'حذفت العملية';
+
+  @override
+  String get financeCopy104 => 'تعذر حذف العملية. حاول مجددًا.';
+
+  @override
+  String get financeCopy105 => 'تعذر تحديث العملية. حاول مجددًا.';
+
+  @override
+  String get financeCopy106 => 'المصدر';
+
+  @override
+  String get financeCopy107 => 'رسالة نصية';
+
+  @override
+  String get financeCopy108 => 'إدخال يدوي';
+
+  @override
+  String get financeCopy109 => 'إضافة سريعة';
+
+  @override
+  String get financeCopy110 => 'غير محددة';
+
+  @override
+  String get financeCopy111 => 'الرسالة الأصلية';
+
+  @override
+  String get financeCopy112 => 'عرض الرسالة الأصلية';
+
+  @override
+  String get financeCopy113 => 'إخفاء الرسالة الأصلية';
+
+  @override
+  String financeCopy114(String percent) {
+    return 'ثقة التحليل $percent٪';
+  }
+
+  @override
+  String get financeCopy115 => 'التاريخ';
+
+  @override
+  String get financeCopy116 => 'التاجر';
+
+  @override
+  String get financeCopy117 => 'الطرف';
+
+  @override
+  String get financeCopy118 => 'اختر التاريخ';
+
+  @override
+  String get financeCopy119 => 'إضافة عملية سريعة';
+
+  @override
+  String get financeCopy120 => 'مثال: 50 تاكسي كاش';
+
+  @override
+  String get financeCopy121 => 'أضف المصروف';
+
+  @override
+  String get financeCopy122 => 'حفظ العملية';
+
+  @override
+  String get financeCopy123 => 'تعذر حفظ العملية. حاول مجددًا.';
+
+  @override
+  String get financeCopy124 => 'أو اكتبه بكلماتك';
+
+  @override
+  String get financeCopy125 => 'مصروف';
+
+  @override
+  String get financeCopy126 => 'أدخل المبلغ';
+
+  @override
+  String get financeCopy127 => 'أدخل مبلغًا صحيحًا مثل 120.50';
+
+  @override
+  String get financeCopy128 => 'يجب ألا يكون المبلغ سالبًا';
+
+  @override
+  String get financeCopy129 => 'يجب أن يكون المبلغ أكبر من صفر';
+
+  @override
+  String get financeCopy130 => 'اختر محفظة';
+
+  @override
+  String get financeCopy131 => 'اختر محفظتين مختلفتين';
+
+  @override
+  String get financeCopy132 => 'اختر محفظتين بالعملة نفسها';
+
+  @override
+  String get financeCopy133 => 'أضف محفظة أولًا لتسجيل العمليات.';
+
+  @override
+  String get financeCopy134 => 'مع من كانت العملية؟';
+
+  @override
+  String get financeCopy135 => 'ملاحظة اختيارية';
+
+  @override
+  String get financeCopy136 => 'ملاحظة (اختياري)';
+
+  @override
+  String get financeCopy137 => 'من محفظة';
+
+  @override
+  String get financeCopy138 => 'إلى محفظة';
+
+  @override
+  String get financeCopy139 => 'هذه المحفظة بعملة مختلفة.';
+
+  @override
+  String get financeCopy140 => 'تعذر تحديد المحفظة لهذه العملية.';
+
+  @override
+  String get financeCopy141 => 'تحقق من الحقول وحاول مجددًا.';
+
+  @override
+  String get financeCopy142 => 'لم نعد نجد هذا العنصر.';
+
+  @override
+  String get financeCopy143 => 'تعذر الحفظ. حاول مجددًا.';
+
+  @override
+  String get financeCopy144 =>
+      'سبق أن أرسلت هذا الطلب. حدّث الصفحة وحاول مجددًا.';
+
+  @override
+  String get financeCopy145 => 'تعذر تحليل الرسالة. تحقق من النص وحاول مجددًا.';
+
+  @override
+  String get financeCopy146 => 'تمت إضافة المصروف';
+
+  @override
+  String get financeCopy147 => 'تمت إضافة الدخل';
+
+  @override
+  String get financeCopy148 => 'سجّلت التحويل';
+
+  @override
+  String get financeCopy149 => 'تعذر التراجع. حاول مجددًا.';
+
+  @override
+  String get financeCopy150 => 'محفظة جديدة';
+
+  @override
+  String get financeCopy151 => 'تعديل المحفظة';
+
+  @override
+  String get financeCopy152 => 'تعديل الرصيد';
+
+  @override
+  String get financeCopy153 => 'اسم المحفظة';
+
+  @override
+  String get financeCopy154 => 'أدخل اسم المحفظة';
+
+  @override
+  String get financeCopy155 => 'اجعل الاسم أقل من 80 حرفًا';
+
+  @override
+  String get financeCopy156 => 'نوع المحفظة';
+
+  @override
+  String get financeCopy157 => 'العملة';
+
+  @override
+  String get financeCopy158 => 'الرصيد الافتتاحي (اختياري)';
+
+  @override
+  String get financeCopy159 => 'أدخل مبلغًا صحيحًا مثل 2500 أو 2500.50';
+
+  @override
+  String get financeCopy160 => 'لا يمكن أن يكون الرصيد الافتتاحي سالبًا';
+
+  @override
+  String get financeCopy161 => 'الرصيد الفعلي';
+
+  @override
+  String get financeCopy162 => 'أدخل الرصيد الموجود فعليًا';
+
+  @override
+  String get financeCopy163 => 'ملاحظة التسوية (اختياري)';
+
+  @override
+  String get financeCopy164 => 'نضيف قيد تسوية ليطابق سجلك الواقع.';
+
+  @override
+  String get financeCopy165 => 'حفظ الرصيد';
+
+  @override
+  String get financeCopy166 => 'حدّثت الرصيد';
+
+  @override
+  String get financeCopy167 => 'حذف المحفظة';
+
+  @override
+  String get financeCopy168 => 'هل تريد حذف هذه المحفظة؟';
+
+  @override
+  String get financeCopy169 =>
+      'تبقى العمليات في السجل لكن المحفظة تختفي من قائمتك.';
+
+  @override
+  String get financeCopy170 => 'هذه المحفظة عليها عمليات، لذلك لا يمكن حذفها.';
+
+  @override
+  String get financeCopy171 =>
+      'لا يمكن تغيير العملة بعد وجود عمليات على المحفظة.';
+
+  @override
+  String get financeCopy172 => 'نقدية';
+
+  @override
+  String get financeCopy173 => 'حساب بنكي';
+
+  @override
+  String get financeCopy174 => 'محفظة إلكترونية';
+
+  @override
+  String get financeCopy175 => 'بطاقة ائتمان';
+
+  @override
+  String get financeCopy176 => 'استثمارات';
+
+  @override
+  String get financeCopy177 => 'أعمال';
+
+  @override
+  String get financeCopy178 =>
+      'لم نتمكن من إضافة المحفظة. تحقق من الاسم ثم حاول مرة أخرى.';
+
+  @override
+  String get financeCopy179 => 'لم نتمكن من حفظ المحفظة. حاول مرة أخرى.';
+
+  @override
+  String get financeCopy180 => 'حذفت المحفظة';
+
+  @override
+  String financeCopy181(String current, String total) {
+    return '$current من $total';
+  }
+
+  @override
+  String get financeCopy182 => 'لا توجد عمليات بانتظار التصنيف';
+
+  @override
+  String get financeCopy183 => 'عندما تحتاج عملية إلى اختيار فئة ستظهر هنا.';
+
+  @override
+  String get financeCopy184 => 'افتح قسم المال';
+
+  @override
+  String get financeCopy185 => 'تعذر تحميل العملية';
+
+  @override
+  String get financeCopy186 =>
+      'تُعرض عمليات محفوظة على جهازك — سنرسل تصنيفاتك عند عودة الاتصال';
+
+  @override
+  String get financeCopy187 => 'تقترح لايا';
+
+  @override
+  String get financeCopy188 => 'فئة الإنفاق';
+
+  @override
+  String get financeCopy189 => 'التاجر / الطرف';
+
+  @override
+  String get financeCopy190 => 'تأكيد';
+
+  @override
+  String get financeCopy191 => 'تخطي';
+
+  @override
+  String get financeCopy192 => 'اختر فئة لتصنيف العملية';
+
+  @override
+  String get financeCopy193 => 'شراء اندفاعي؟ خذ لحظة قبل التأكيد';
+
+  @override
+  String get financeCopy194 => 'أكّدت التصنيف';
+
+  @override
+  String get financeCopy195 =>
+      'حفظت العملية على جهازك — سنرسلها عند عودة الاتصال';
+
+  @override
+  String get financeCopy196 => 'تعذر حفظ الفئة. حاول مجددًا.';
+
+  @override
+  String get financeCopy197 => 'أنجزت كل شيء';
+
+  @override
+  String get financeCopy198 => 'حسب الفئة';
+
+  @override
+  String get financeCopy199 => 'العودة إلى المال';
+
+  @override
+  String get financeCopy200 =>
+      '1–5 لاختيار الفئة · زر الإدخال للتأكيد · مفتاح التخطي · مفتاح التراجع';
+
+  @override
+  String get financeCopy201 => 'تاجر غير معروف';
+
+  @override
+  String get financeCopy202 => 'إعداد التسجيل التلقائي عبر اختصارات iOS';
+
+  @override
+  String get financeCopy203 =>
+      'اربط رسائل بنكك وتنبيهات إنستاباي وفودافون كاش بخطوات بسيطة.';
+
+  @override
+  String get financeCopy204 => 'الدفع عبر Apple';
+
+  @override
+  String get financeCopy205 => 'بنك مصر';
+
+  @override
+  String get financeCopy206 => 'بنك CIB';
+
+  @override
+  String get financeCopy207 => 'البنك الأهلي المصري';
+
+  @override
+  String get financeCopy208 => 'بنك الأهلي';
+
+  @override
+  String get financeCopy209 => 'إنستاباي';
+
+  @override
+  String get financeCopy210 => 'فودافون كاش';
+
+  @override
+  String get financeCopy211 => 'أتمتة شخصية للمدفوعات اللاتلامسية (NFC)';
+
+  @override
+  String get financeCopy212 => 'رسائل البنك النصية';
+
+  @override
+  String get financeCopy213 => 'رسائل البطاقة والحساب';
+
+  @override
+  String get financeCopy214 => 'إشعارات التحويلات';
+
+  @override
+  String get financeCopy215 => 'إشعارات محفظة فودافون كاش';
+
+  @override
+  String get financeCopy216 => 'العودة إلى المصادر';
+
+  @override
+  String get financeCopy217 => 'العودة إلى الأتمتة';
+
+  @override
+  String get financeCopy218 => 'الأتمتة';
+
+  @override
+  String get financeCopy219 => 'المعاينة';
+
+  @override
+  String financeCopy220(String step, String total, String label) {
+    return 'الخطوة $step من $total: $label';
+  }
+
+  @override
+  String get financeCopy221 => 'اختر المصدر';
+
+  @override
+  String get financeCopy222 => 'جارٍ تحميل تفاصيل القوالب…';
+
+  @override
+  String get financeCopy223 => 'تعذر تحديث تفاصيل القوالب';
+
+  @override
+  String get financeCopy224 =>
+      'تُعرض تفاصيل القوالب المضمّنة. تحقق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get financeCopy225 => 'خطوات الأتمتة الشخصية';
+
+  @override
+  String get financeCopy226 =>
+      'افتح تطبيق الاختصارات ← تبويب الأتمتة ← أتمتة جديدة ← NFC.';
+
+  @override
+  String get financeCopy227 =>
+      'اختر «التشغيل الفوري» وأوقف «السؤال قبل التشغيل».';
+
+  @override
+  String get financeCopy228 =>
+      'أضف إجراء «تسجيل عملية المحفظة» (يسجّل عملية المحفظة).';
+
+  @override
+  String get financeCopy229 =>
+      'ارجع إلى هنا واضغط «تحليل الرسالة» لمعاينة النتيجة.';
+
+  @override
+  String get financeCopy230 =>
+      'افتح تطبيق الاختصارات ← تبويب الأتمتة ← أتمتة جديدة ← «عند استلام رسالة».';
+
+  @override
+  String get financeCopy231 =>
+      'اضبط عامل التصفية على معرّف المرسل الخاص بهذه الجهة (يظهر في بطاقة المصدر).';
+
+  @override
+  String get financeCopy232 =>
+      'أضف إجراء «تسجيل رسالة البنك» (يسجّل رسالة البنك) ثم اربط حقل «نص الرسالة» بنص الرسالة الواردة.';
+
+  @override
+  String get financeCopy233 => 'معرّفات المرسل';
+
+  @override
+  String get financeCopy234 =>
+      'استخدمها في عامل تصفية المرسل ضمن أتمتة الرسائل.';
+
+  @override
+  String get financeCopy235 => 'كلمات الرسالة المفتاحية';
+
+  @override
+  String get financeCopy236 =>
+      'لا يحتاج Apple إلى قالب. أنشئ أتمتة NFC ثم أضف إجراء تسجيل عملية المحفظة.';
+
+  @override
+  String get financeCopy237 => 'قالب الاختصار';
+
+  @override
+  String get financeCopy238 =>
+      'القالب ملف إعدادات JSON يحتوي معرّفات مرسل هذه الجهة وكلماتها المفتاحية. شاركه إلى الملفات ليبقى مع ملاحظاتك أثناء إنشاء الأتمتة.';
+
+  @override
+  String get financeCopy239 => 'مشاركة القالب';
+
+  @override
+  String get financeCopy240 => 'جارٍ فتح قائمة المشاركة…';
+
+  @override
+  String financeCopy241(String name) {
+    return 'فُتحت خيارات المشاركة لملف ⁨$name⁩';
+  }
+
+  @override
+  String get financeCopy242 =>
+      'تعذر فتح قائمة المشاركة على هذا الجهاز. جرّب مرة أخرى بعد تحديث التطبيق.';
+
+  @override
+  String get financeCopy243 => 'إعادة محاولة المشاركة';
+
+  @override
+  String get financeCopy244 => 'المتابعة إلى المعاينة';
+
+  @override
+  String get financeCopy245 => 'قبل أن تبدأ';
+
+  @override
+  String get financeCopy246 => 'iPhone عليه تطبيق الاختصارات';
+
+  @override
+  String get financeCopy247 =>
+      'تنبيهات الرسائل النصية مفعّلة من البنك أو المحفظة';
+
+  @override
+  String get financeCopy248 => 'بضع دقائق لإنشاء أتمتة واحدة لكل مصدر';
+
+  @override
+  String get financeCopy249 => 'التسجيل التلقائي متاح على iPhone';
+
+  @override
+  String get financeCopy250 =>
+      'يعتمد التسجيل التلقائي لرسائل البنك والمحافظ على اختصارات iOS، وهي متاحة على iPhone فقط. على هذا الجهاز، يمكنك إضافة المصروفات يدويًا من شاشة المال.';
+
+  @override
+  String get financeCopy251 => 'ما المتاح على هذا الجهاز';
+
+  @override
+  String get financeCopy252 =>
+      'سجّل المصروفات والتحويلات يدويًا من شاشة المال، وستتزامن مع كل أجهزتك.';
+
+  @override
+  String get financeCopy253 => 'التسجيل التلقائي';
+
+  @override
+  String get financeCopy254 => 'فعّل التسجيل التلقائي عبر اختصارات iOS';
+
+  @override
+  String get financeCopy255 => 'متاح على iPhone — اضغط لمعرفة البديل';
+
+  @override
+  String get financeCopy256 => 'معاينة محلل الرسائل';
+
+  @override
+  String get financeCopy257 =>
+      'الصق رسالة من البنك أو إنستاباي أو فودافون كاش (بالعربية أو الإنجليزية).';
+
+  @override
+  String get financeCopy258 => 'معاينة فقط — لا نضيف شيئًا إلى سجل عملياتك.';
+
+  @override
+  String get financeCopy259 => 'رسالة البنك أو المحفظة';
+
+  @override
+  String get financeCopy260 => 'مثال: خصمت بطاقتك 450 جنيهًا لدى مقهى الزمالك';
+
+  @override
+  String get financeCopy261 => 'تحليل الرسالة';
+
+  @override
+  String get financeCopy262 => 'جارٍ تحليل الرسالة…';
+
+  @override
+  String get financeCopy263 => 'أضف رسالة أولًا';
+
+  @override
+  String get financeCopy264 =>
+      'الصق رسالة من البنك أو المحفظة ثم اضغط «تحليل الرسالة».';
+
+  @override
+  String get financeCopy265 => 'الجهة';
+
+  @override
+  String get financeCopy266 => 'الجهة المصرفية';
+
+  @override
+  String get financeCopy267 => 'المحفظة المتوقعة';
+
+  @override
+  String get financeCopy268 => 'غير محددة';
+
+  @override
+  String get financeCopy269 => 'التصنيف المتوقع';
+
+  @override
+  String get financeCopy270 => 'بحاجة إلى تصنيف';
+
+  @override
+  String get financeCopy271 => 'تعذر تحليل هذه الرسالة';
+
+  @override
+  String get financeCopy272 =>
+      'تأكد أن الرسالة تحتوي على مبلغ وعملة وكلمة مثل «خصم» أو «تحويل»، ثم حاول مرة أخرى.';
+
+  @override
+  String get financeCopy273 => 'تعذر تحليل الرسالة الآن';
+
+  @override
+  String get financeCopy274 =>
+      'لا يوجد اتصال بالإنترنت — حاول مرة أخرى عند عودة الاتصال.';
+
+  @override
+  String get futureSelfCopy1 => 'مستقبلك';
+
+  @override
+  String get futureSelfCopy2 => 'اسأل مرشدك';
+
+  @override
+  String get futureSelfCopy3 => 'بوصلتك';
+
+  @override
+  String get futureSelfCopy4 => 'الرؤية';
+
+  @override
+  String get futureSelfCopy5 => 'ما ترفض أن تصير إليه';
+
+  @override
+  String get futureSelfCopy6 => 'لم تكتب رؤيتك بعد — جملة واحدة تكفي.';
+
+  @override
+  String get futureSelfCopy7 => 'لم تحدد ما ترفض أن تصير إليه بعد.';
+
+  @override
+  String get futureSelfCopy8 => 'عبارات الهوية';
+
+  @override
+  String get futureSelfCopy9 => 'لم تضف عبارات هوية بعد.';
+
+  @override
+  String get futureSelfCopy10 => 'الموسم النشط';
+
+  @override
+  String get futureSelfCopy11 => 'تعديل';
+
+  @override
+  String get futureSelfCopy12 => 'شجرة الأهداف';
+
+  @override
+  String get futureSelfCopy13 =>
+      'أضف هدفك الأول — ما المعركة الكبرى التي تعمل عليها هذا الموسم؟';
+
+  @override
+  String get futureSelfCopy14 => 'أضف هدفك الأول';
+
+  @override
+  String get futureSelfCopy15 => 'مرشدك';
+
+  @override
+  String get futureSelfCopy16 =>
+      'اسأل مدرّبك عن أسبوعك، أو ابدأ بأحد الاقتراحات.';
+
+  @override
+  String get futureSelfCopy17 => 'اكتب رسالتك لمدرّبك…';
+
+  @override
+  String get futureSelfCopy18 => 'أرسل';
+
+  @override
+  String get futureSelfCopy19 => 'إيقاف';
+
+  @override
+  String get futureSelfCopy20 => 'أعد الصياغة';
+
+  @override
+  String get futureSelfCopy21 => 'حمّل الرسائل الأقدم';
+
+  @override
+  String get futureSelfCopy22 => 'المحادثات';
+
+  @override
+  String get futureSelfCopy23 => 'سجل المحادثات';
+
+  @override
+  String get futureSelfCopy24 => 'محادثة جديدة';
+
+  @override
+  String get futureSelfCopy25 => 'محادثة بلا عنوان';
+
+  @override
+  String get futureSelfCopy26 => 'لا محادثات محفوظة بعد.';
+
+  @override
+  String get futureSelfCopy27 => 'احذف المحادثة';
+
+  @override
+  String get futureSelfCopy28 => 'إغلاق';
+
+  @override
+  String get futureSelfCopy29 => 'يرد مرشدك الآن…';
+
+  @override
+  String get futureSelfCopy30 => 'يفكّر مرشدك الآن…';
+
+  @override
+  String get futureSelfCopy31 => 'أوقفت الرد. يمكنك إعادة توليده.';
+
+  @override
+  String futureSelfCopy32(String season) {
+    return 'السياق · الموسم النشط: $season';
+  }
+
+  @override
+  String get futureSelfCopy33 => 'المحادثة محفوظة';
+
+  @override
+  String get futureSelfCopy34 => 'جارٍ تحميل مستقبلك…';
+
+  @override
+  String get futureSelfCopy35 => 'مستقبلك يبدأ بجملة واحدة.';
+
+  @override
+  String get futureSelfCopy36 =>
+      'اكتب رؤيتك وما ترفض أن تصير إليه، وستجمع أهدافك هنا.';
+
+  @override
+  String get futureSelfCopy37 => 'اكتب بوصلتك';
+
+  @override
+  String get futureSelfCopy38 => 'تحديث';
+
+  @override
+  String get futureSelfCopy39 =>
+      'أنت غير متصل — نعرض بياناتك المحفوظة ونحاول الاتصال.';
+
+  @override
+  String get futureSelfCopy40 => 'تعذّر تحميل مستقبلك';
+
+  @override
+  String get futureSelfCopy41 =>
+      'تعذّر تحميل بياناتك. تحقّق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy42 =>
+      'أنت غير متصل. تحقّق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy43 =>
+      'الخدمة غير متاحة مؤقتًا. أعد المحاولة بعد قليل.';
+
+  @override
+  String get futureSelfCopy44 => 'تعذّر الإرسال';
+
+  @override
+  String get futureSelfCopy45 => 'أنت غير متصل. أعد الاتصال ثم أرسل رسالتك.';
+
+  @override
+  String get futureSelfCopy46 =>
+      'خدمة المرشد غير متاحة مؤقتًا. أعد المحاولة بعد قليل.';
+
+  @override
+  String get futureSelfCopy47 => 'تعذّر إرسال رسالتك. راجعها ثم أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy48 =>
+      'لم تعد هذه المحادثة متاحة. ابدأ محادثة جديدة.';
+
+  @override
+  String get futureSelfCopy49 =>
+      'عذرًا، لم نتمكن من إرسال رسالتك. أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy50 => 'وصلت إلى حد المرشد اليومي.';
+
+  @override
+  String futureSelfCopy51(String time) {
+    return 'أعد المحاولة عند $time.';
+  }
+
+  @override
+  String get futureSelfCopy52 => 'أعد المحاولة';
+
+  @override
+  String get futureSelfCopy53 => 'هل يستحق الشراء؟';
+
+  @override
+  String get futureSelfCopy54 => 'استكشف في المعرفة';
+
+  @override
+  String get futureSelfCopy55 => 'مجاني';
+
+  @override
+  String get futureSelfCopy56 => 'أفضل خيار مدفوع القيمة';
+
+  @override
+  String get futureSelfCopy57 => 'أثر الشراء على ميزانيتك';
+
+  @override
+  String get futureSelfCopy58 => 'مراجعة أسبوعك';
+
+  @override
+  String futureSelfCopy59(String dateLabel) {
+    return 'أسبوع $dateLabel';
+  }
+
+  @override
+  String get futureSelfCopy60 => 'اسأل عن هذه المراجعة';
+
+  @override
+  String get futureSelfCopy61 => 'مقترح من المشرف';
+
+  @override
+  String get futureSelfCopy62 => 'لن يُضاف شيء إلى تقويمك قبل موافقتك.';
+
+  @override
+  String get futureSelfCopy63 => 'تمت الموافقة';
+
+  @override
+  String get futureSelfCopy64 => 'تجاهلت';
+
+  @override
+  String get futureSelfCopy65 => 'غيّرت الوقت';
+
+  @override
+  String get futureSelfCopy66 => 'انتهت الصلاحية';
+
+  @override
+  String get futureSelfCopy67 => 'بانتظار موافقتك';
+
+  @override
+  String get futureSelfCopy68 => 'طلب موافقة على أداة MCP';
+
+  @override
+  String get futureSelfCopy69 => 'للقراءة فقط';
+
+  @override
+  String get futureSelfCopy70 => 'الخادم';
+
+  @override
+  String get futureSelfCopy71 => 'الأداة';
+
+  @override
+  String get futureSelfCopy72 => 'المدخلات (JSON)';
+
+  @override
+  String get futureSelfCopy73 =>
+      'سينفّذ هذا الإجراء كتابةً في الخارج — راجع التفاصيل ثم وافق أو ارفض.';
+
+  @override
+  String get futureSelfCopy74 => 'أداة للقراءة فقط — لا تُجري أي تغييرات.';
+
+  @override
+  String get futureSelfCopy75 => 'تمت الموافقة.';
+
+  @override
+  String get futureSelfCopy76 => 'رفضت الطلب. لم أنفّذ شيئًا.';
+
+  @override
+  String get futureSelfCopy77 =>
+      'انتهت صلاحية هذا الطلب. اطلبه من مرشدك مرة أخرى.';
+
+  @override
+  String get futureSelfCopy78 => 'تأكيد';
+
+  @override
+  String get futureSelfCopy79 => 'رفض';
+
+  @override
+  String get futureSelfCopy80 => 'تعذّر تنفيذ الإجراء. أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy81 => 'شغّل مراجعة الأسبوع';
+
+  @override
+  String get futureSelfCopy82 => 'نجهّز مراجعة أسبوعك…';
+
+  @override
+  String get futureSelfCopy83 => 'مراجعة أسبوعك جاهزة.';
+
+  @override
+  String get futureSelfCopy84 => 'مراجعة أسبوعك في الانتظار.';
+
+  @override
+  String futureSelfCopy85(String percent) {
+    return 'حصة المرشد ممتلئة الآن (استُخدم $percent٪).';
+  }
+
+  @override
+  String get futureSelfCopy86 =>
+      'تعذّر تشغيل مراجعة الأسبوع الآن. أعد المحاولة.';
+
+  @override
+  String futureSelfCopy87(String remaining, String limit) {
+    return 'حصة المرشد · بقي $remaining من $limit اليوم';
+  }
+
+  @override
+  String futureSelfCopy88(String percent) {
+    return 'حصة المرشد · استُخدم $percent٪ اليوم';
+  }
+
+  @override
+  String futureSelfCopy89(String time) {
+    return 'يتجدد عند $time';
+  }
+
+  @override
+  String get futureSelfCopy90 => 'عدّل بوصلتك';
+
+  @override
+  String get futureSelfCopy91 => 'عدّل شجرة الأهداف';
+
+  @override
+  String get futureSelfCopy92 => 'ما الذي ترفض أن تصير إليه؟';
+
+  @override
+  String futureSelfCopy93(String pillarLabel) {
+    return 'الرؤية · $pillarLabel';
+  }
+
+  @override
+  String get futureSelfCopy94 => 'سطر لكل عبارة — «أنا …»';
+
+  @override
+  String get futureSelfCopy95 => 'مثال: موسم إطلاق العمل';
+
+  @override
+  String get futureSelfCopy96 => 'احفظ';
+
+  @override
+  String get futureSelfCopy97 => 'جارٍ الحفظ…';
+
+  @override
+  String get futureSelfCopy98 => 'إلغاء';
+
+  @override
+  String get futureSelfCopy99 =>
+      'أضف رؤية أو ما ترفض أن تصير إليه أو عبارة هوية واحدة على الأقل.';
+
+  @override
+  String get futureSelfCopy100 => 'أضف من معركة كبرى إلى ثلاث معارك.';
+
+  @override
+  String get futureSelfCopy101 => 'اكتب عنوانًا لكل هدف.';
+
+  @override
+  String get futureSelfCopy102 => 'المعركة الكبرى';
+
+  @override
+  String get futureSelfCopy103 => 'الرافعة اليومية';
+
+  @override
+  String get futureSelfCopy104 => 'أضف معركة كبرى';
+
+  @override
+  String get futureSelfCopy105 => 'أضف رافعة يومية';
+
+  @override
+  String get futureSelfCopy106 => 'احذف';
+
+  @override
+  String get futureSelfCopy107 => 'عنوان الهدف';
+
+  @override
+  String get futureSelfCopy108 => 'تدعم';
+
+  @override
+  String get futureSelfCopy109 => 'أنت غير متصل. أعد الاتصال ثم احفظ.';
+
+  @override
+  String get futureSelfCopy110 =>
+      'الحفظ غير متاح مؤقتًا. أعد المحاولة بعد قليل.';
+
+  @override
+  String get futureSelfCopy111 =>
+      'لم تُقبل بعض الحقول. راجعها ثم أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy112 => 'لم تُحفظ تغييراتك. أعد المحاولة.';
+
+  @override
+  String get futureSelfCopy113 => 'بطاقة غير معروفة';
+
+  @override
+  String get futureSelfCopy114 => 'الدين';
+
+  @override
+  String get futureSelfCopy115 => 'الأعمال';
+
+  @override
+  String get futureSelfCopy116 => 'المسار المهني';
+
+  @override
+  String get futureSelfCopy117 => 'الصحة';
+
+  @override
+  String get futureSelfCopy118 => 'المال';
+
+  @override
+  String get futureSelfCopy119 => 'العائلة';
+
+  @override
+  String get futureSelfCopy120 => 'المعرفة والنمو';
+
+  @override
+  String get futureSelfCopy121 => 'أخرى';
+
+  @override
+  String get knowledgeCopy1 => 'مكتبة المعرفة';
+
+  @override
+  String get knowledgeCopy2 => 'مكتبتي';
+
+  @override
+  String get knowledgeCopy3 => 'اشتراكاتي';
+
+  @override
+  String get knowledgeCopy4 => 'قبل أن تشتري';
+
+  @override
+  String get knowledgeCopy5 => 'تحديث';
+
+  @override
+  String get knowledgeCopy6 => 'ابحث وقارن';
+
+  @override
+  String get knowledgeCopy7 => 'جارٍ تحميل مكتبتك…';
+
+  @override
+  String get knowledgeCopy8 =>
+      'أنت غير متصل — نعرض مكتبتك المحفوظة، وستتحدّث عند عودة الاتصال.';
+
+  @override
+  String get knowledgeCopy9 => 'تعذّر تحميل مكتبتك';
+
+  @override
+  String get knowledgeCopy10 => 'تحقّق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get knowledgeCopy11 => 'أعد المحاولة';
+
+  @override
+  String get knowledgeCopy12 => 'إلغاء';
+
+  @override
+  String get knowledgeCopy13 => 'إغلاق';
+
+  @override
+  String get knowledgeCopy14 => 'تراجع';
+
+  @override
+  String get knowledgeCopy15 => 'أضف كتابًا أو دورة';
+
+  @override
+  String get knowledgeCopy16 => 'ابدأ مكتبتك';
+
+  @override
+  String get knowledgeCopy17 =>
+      'أضف ما تملكه من كتب ودورات ومهارات، وسنرتّبها حسب أولويات موسمك الحالي.';
+
+  @override
+  String get knowledgeCopy18 => 'كتاب';
+
+  @override
+  String get knowledgeCopy19 => 'دورة';
+
+  @override
+  String get knowledgeCopy20 => 'قائمة تشغيل';
+
+  @override
+  String get knowledgeCopy21 => 'مقال';
+
+  @override
+  String get knowledgeCopy22 => 'مهارة';
+
+  @override
+  String knowledgeCopy23(String pct) {
+    return 'التقدّم: $pct';
+  }
+
+  @override
+  String knowledgeCopy24(String pct) {
+    return 'ملاءمة هدفك: $pct';
+  }
+
+  @override
+  String get knowledgeCopy25 => 'لم نحسب مدى ملاءمتها بعد';
+
+  @override
+  String get knowledgeCopy26 => 'حوّلها إلى خطوة عملية';
+
+  @override
+  String get knowledgeCopy27 => 'أضفناها كتجربة لـ7 أيام';
+
+  @override
+  String get knowledgeCopy28 => 'أضفناها كعادة يومية صغيرة';
+
+  @override
+  String get knowledgeCopy29 => 'أضفناها كمهمة في ClickUp';
+
+  @override
+  String get knowledgeCopy30 => 'حوّلت';
+
+  @override
+  String get knowledgeCopy31 => 'ابحث في مكتبتك';
+
+  @override
+  String get knowledgeCopy32 => 'مسح البحث';
+
+  @override
+  String get knowledgeCopy33 => 'الكل';
+
+  @override
+  String get knowledgeCopy34 => 'تصفية حسب النوع';
+
+  @override
+  String get knowledgeCopy35 => 'ترتيب';
+
+  @override
+  String get knowledgeCopy36 => 'ملاءمة الهدف';
+
+  @override
+  String get knowledgeCopy37 => 'التقدّم';
+
+  @override
+  String get knowledgeCopy38 => 'آخر تحديث';
+
+  @override
+  String get knowledgeCopy39 => 'العنوان (أ–ي)';
+
+  @override
+  String get knowledgeCopy40 => 'لا نتائج في مكتبتك';
+
+  @override
+  String get knowledgeCopy41 => 'جرّب بحثًا مختلفًا أو امسح عوامل التصفية.';
+
+  @override
+  String get knowledgeCopy42 => 'مسح عوامل التصفية';
+
+  @override
+  String get knowledgeCopy43 => 'اعرض التفاصيل';
+
+  @override
+  String get knowledgeCopy44 => 'التفاصيل';
+
+  @override
+  String get knowledgeCopy45 => 'تعديل';
+
+  @override
+  String get knowledgeCopy46 => 'حذف';
+
+  @override
+  String get knowledgeCopy47 => 'المزيد من الإجراءات';
+
+  @override
+  String get knowledgeCopy48 => 'أنقص التقدّم';
+
+  @override
+  String get knowledgeCopy49 => 'زد التقدّم';
+
+  @override
+  String get knowledgeCopy50 => 'عذرًا، تعذّر تحديث التقدّم. حاول مرة أخرى.';
+
+  @override
+  String knowledgeCopy51(String title) {
+    return 'حذف «$title»؟';
+  }
+
+  @override
+  String get knowledgeCopy52 =>
+      'سنزيلها من مكتبتك، ويمكنك التراجع فورًا بعد الحذف.';
+
+  @override
+  String get knowledgeCopy53 => 'أزلناها من مكتبتك.';
+
+  @override
+  String get knowledgeCopy54 => 'عذرًا، تعذّر الحذف. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy55 => 'عذرًا، تعذّر التراجع. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy56 => 'عدّل المادة';
+
+  @override
+  String get knowledgeCopy57 => 'احفظ التعديلات';
+
+  @override
+  String get knowledgeCopy58 => 'حفظت.';
+
+  @override
+  String get knowledgeCopy59 => 'عذرًا، تعذّر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy60 => 'ملاحظات';
+
+  @override
+  String get knowledgeCopy61 => 'لا ملاحظات بعد. أضف أول فكرة تريد تذكّرها.';
+
+  @override
+  String get knowledgeCopy62 => 'أضف ملاحظة…';
+
+  @override
+  String get knowledgeCopy63 => 'احفظ الملاحظة';
+
+  @override
+  String get knowledgeCopy64 => 'تمت إضافة الملاحظة.';
+
+  @override
+  String get knowledgeCopy65 => 'عذرًا، تعذّرت إضافة الملاحظة. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy66 => 'تعذّر تحميل الملاحظات.';
+
+  @override
+  String get knowledgeCopy67 => 'التجارب';
+
+  @override
+  String knowledgeCopy68(String itemTitle) {
+    return 'اختر كيف تريد أن تتحوّل «$itemTitle» إلى خطوة عملية.';
+  }
+
+  @override
+  String get knowledgeCopy69 => 'تجربة 7 أيام';
+
+  @override
+  String get knowledgeCopy70 => 'عادة يومية صغيرة';
+
+  @override
+  String get knowledgeCopy71 => 'مهمة ClickUp';
+
+  @override
+  String get knowledgeCopy72 => 'نتتبّعها كتجربة لمدة 7 أيام.';
+
+  @override
+  String get knowledgeCopy73 => 'عادة يومية صغيرة في الصحة والعادات.';
+
+  @override
+  String get knowledgeCopy74 => 'مهمة في قائمة ClickUp الخاصة بك.';
+
+  @override
+  String get knowledgeCopy75 => 'عنوان الخطوة';
+
+  @override
+  String get knowledgeCopy76 => 'ما الذي ستفعله؟';
+
+  @override
+  String get knowledgeCopy77 => 'أضف عنوانًا قصيرًا للخطوة.';
+
+  @override
+  String get knowledgeCopy78 => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get knowledgeCopy79 => 'حوّلها';
+
+  @override
+  String get knowledgeCopy80 =>
+      'عذرًا، تعذّر تحويلها. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy81 => 'أضف إلى مكتبتك';
+
+  @override
+  String get knowledgeCopy82 => 'رقم ISBN';
+
+  @override
+  String get knowledgeCopy83 => 'رابط';
+
+  @override
+  String get knowledgeCopy84 => 'يدوي';
+
+  @override
+  String get knowledgeCopy85 => 'ISBN (اكتبه أو امسح الباركود)';
+
+  @override
+  String get knowledgeCopy86 => 'امسح الباركود';
+
+  @override
+  String get knowledgeCopy87 =>
+      'تعذّرت قراءة الباركود. أعد المحاولة أو أدخل الرقم يدويًا.';
+
+  @override
+  String get knowledgeCopy88 => 'الرابط (مثال: عنوان صفحة الويب)';
+
+  @override
+  String get knowledgeCopy89 => 'العنوان';
+
+  @override
+  String get knowledgeCopy90 => 'العنوان (مطلوب)';
+
+  @override
+  String get knowledgeCopy91 => 'المؤلف (اختياري)';
+
+  @override
+  String get knowledgeCopy92 => 'المؤلف';
+
+  @override
+  String get knowledgeCopy93 => 'الرابط';
+
+  @override
+  String get knowledgeCopy94 => 'الموضوعات (اختياري)';
+
+  @override
+  String get knowledgeCopy95 => 'النوع';
+
+  @override
+  String get knowledgeCopy96 => 'الموضوعات، مفصولة بفواصل (اختياري)';
+
+  @override
+  String get knowledgeCopy97 => 'أضف إلى المكتبة';
+
+  @override
+  String get knowledgeCopy98 =>
+      'عذرًا، تعذّرت الإضافة. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy99 => 'أضف عنوانًا لتجده لاحقًا.';
+
+  @override
+  String get knowledgeCopy100 =>
+      'لم نضف الدورات المشمولة بعد — جارٍ البحث عنها';
+
+  @override
+  String get knowledgeCopy101 => 'نجهّز قائمة الدورات المشمولة…';
+
+  @override
+  String get knowledgeCopy102 => 'تعذّر تحميل الدورات المشمولة.';
+
+  @override
+  String get knowledgeCopy103 => 'لم نعثر على دورات مشمولة لهذا الاشتراك.';
+
+  @override
+  String get knowledgeCopy104 => 'الدورات المشمولة';
+
+  @override
+  String knowledgeCopy105(String countText) {
+    return 'الدورات المشمولة ($countText)';
+  }
+
+  @override
+  String knowledgeCopy106(String minutesText) {
+    return 'استخدمته $minutesText خلال آخر 30 يومًا';
+  }
+
+  @override
+  String knowledgeCopy107(String pct) {
+    return 'نسبة الاستخدام خلال 30 يومًا: $pct';
+  }
+
+  @override
+  String knowledgeCopy108(String valueText) {
+    return 'يتجدّد في $valueText';
+  }
+
+  @override
+  String get knowledgeCopy109 => 'تاريخ التجديد غير معروف';
+
+  @override
+  String get knowledgeCopy110 => 'أسبوعي';
+
+  @override
+  String get knowledgeCopy111 => 'شهري';
+
+  @override
+  String get knowledgeCopy112 => 'ربع سنوي';
+
+  @override
+  String get knowledgeCopy113 => 'سنوي';
+
+  @override
+  String get knowledgeCopy114 => 'أسبوعيًا';
+
+  @override
+  String get knowledgeCopy115 => 'شهريًا';
+
+  @override
+  String get knowledgeCopy116 => 'سنويًا';
+
+  @override
+  String get knowledgeCopy117 => 'ستظهر اشتراكاتك هنا';
+
+  @override
+  String get knowledgeCopy118 =>
+      'نكتشفها من معاملاتك المالية تلقائيًا، أو سجّلها يدويًا الآن.';
+
+  @override
+  String get knowledgeCopy119 => 'سجّل اشتراكًا';
+
+  @override
+  String get knowledgeCopy120 => 'عدّل الاشتراك';
+
+  @override
+  String get knowledgeCopy121 => 'المنصة';
+
+  @override
+  String get knowledgeCopy122 => 'اسم المنصة (مثل Coursera)';
+
+  @override
+  String get knowledgeCopy123 => 'التكلفة';
+
+  @override
+  String get knowledgeCopy124 => 'العملة';
+
+  @override
+  String get knowledgeCopy125 => 'معدّل الفوترة';
+
+  @override
+  String get knowledgeCopy126 => 'التكلفة (مثال: 299.00)';
+
+  @override
+  String get knowledgeCopy127 => 'العملة (مثل جنيه مصري EGP)';
+
+  @override
+  String get knowledgeCopy128 => 'تاريخ التجديد القادم (اختياري)';
+
+  @override
+  String get knowledgeCopy129 => 'اختر التاريخ';
+
+  @override
+  String get knowledgeCopy130 => 'مسح التاريخ';
+
+  @override
+  String get knowledgeCopy131 => 'سجّل الاشتراك';
+
+  @override
+  String get knowledgeCopy132 => 'أضف اسم المنصة.';
+
+  @override
+  String get knowledgeCopy133 => 'أدخل تكلفة صحيحة (مثال: 299.00).';
+
+  @override
+  String get knowledgeCopy134 =>
+      'عذرًا، تعذّر تسجيل الاشتراك. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy135 => 'سجّله كملغى';
+
+  @override
+  String knowledgeCopy136(String platform) {
+    return 'هل تريد وسم اشتراك $platform كملغى؟';
+  }
+
+  @override
+  String get knowledgeCopy137 =>
+      'هذا يحدّث مكتبتك فقط بعد أن تلغي الاشتراك مع المنصة نفسها.';
+
+  @override
+  String get knowledgeCopy138 => 'وسمه كملغى';
+
+  @override
+  String get knowledgeCopy139 => 'عذرًا، تعذّر حفظ الاشتراك. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy140 => 'حدّثت الاشتراك.';
+
+  @override
+  String get knowledgeCopy141 => 'ملغى';
+
+  @override
+  String get knowledgeCopy142 => 'مزامنة من المالية';
+
+  @override
+  String get knowledgeCopy143 => 'جارٍ المزامنة…';
+
+  @override
+  String knowledgeCopy144(String detected, String created) {
+    return 'راجعنا معاملاتك المالية: $detected مرصودة، و$created جديدة.';
+  }
+
+  @override
+  String get knowledgeCopy145 =>
+      'عذرًا، تعذّرت المزامنة مع المالية. حاول مرة أخرى.';
+
+  @override
+  String knowledgeCopy146(String date) {
+    return 'آخر مزامنة: $date';
+  }
+
+  @override
+  String get knowledgeCopy147 => 'تمت إضافة الدورة إلى مكتبتك.';
+
+  @override
+  String get knowledgeCopy148 => 'عذرًا، تعذّرت إضافة الدورة. حاول مرة أخرى.';
+
+  @override
+  String knowledgeCopy149(String minutesText) {
+    return '$minutesText دقيقة';
+  }
+
+  @override
+  String knowledgeCopy150(String minutesText) {
+    return 'استخدمته $minutesText خلال آخر 30 يومًا.';
+  }
+
+  @override
+  String get knowledgeCopy151 => 'أضف أول دورة مشمولة إلى مكتبتك';
+
+  @override
+  String knowledgeCopy152(String valueText) {
+    return 'إلغاء الاشتراك يوفّر لك $valueText سنويًا.';
+  }
+
+  @override
+  String get knowledgeCopy153 => 'كيف تلغي الاشتراك';
+
+  @override
+  String get knowledgeCopy154 => 'عذرًا، تعذّرت إضافة الدورة. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy155 => 'تمت إضافة الدورة إلى مكتبتك.';
+
+  @override
+  String knowledgeCopy156(String platform) {
+    return 'كيف تلغي اشتراك $platform';
+  }
+
+  @override
+  String knowledgeCopy157(String platform, String valueText) {
+    return 'لإلغاء الاشتراك، افتح تطبيق $platform أو موقعه الإلكتروني. إلغاؤه يوفّر لك $valueText سنويًا.';
+  }
+
+  @override
+  String get knowledgeCopy158 =>
+      'ما الذي تريد تعلّمه أو شراءه؟ نبحث أولًا فيما تملكه وما تشترك فيه بالفعل.';
+
+  @override
+  String get knowledgeCopy159 =>
+      'نبدأ بمكتبتك، ثم اشتراكاتك، ثم الخيارات المجانية على الويب، ولا نقترح خيارًا مدفوعًا إلا في النهاية.';
+
+  @override
+  String get knowledgeCopy160 => 'مثال: الإقناع، التسعير، الشطرنج';
+
+  @override
+  String get knowledgeCopy161 => 'ابحث';
+
+  @override
+  String get knowledgeCopy162 => 'نبحث في مكتبتك واشتراكاتك وخيارات الويب…';
+
+  @override
+  String get knowledgeCopy163 => 'جرّب';
+
+  @override
+  String get knowledgeCopy164 => 'تعذّر إكمال البحث';
+
+  @override
+  String get knowledgeCopy165 => 'البحث غير متاح حاليًا.';
+
+  @override
+  String get knowledgeCopy166 => 'أنت غير متصل.';
+
+  @override
+  String get knowledgeCopy167 => 'وصلت إلى حدّ البحث اليومي.';
+
+  @override
+  String get knowledgeCopy168 => 'عبارة البحث طويلة جدًا.';
+
+  @override
+  String get knowledgeCopy169 =>
+      'خدمة البحث على الويب متعطّلة مؤقتًا. مكتبتك واشتراكاتك تعملان كالمعتاد — حاول لاحقًا.';
+
+  @override
+  String get knowledgeCopy170 => 'اتصل بالإنترنت ثم أعد البحث.';
+
+  @override
+  String get knowledgeCopy171 => 'حاول غدًا، أو تصفّح مكتبتك مباشرة.';
+
+  @override
+  String get knowledgeCopy172 => 'اختصره إلى 200 حرف أو أقل.';
+
+  @override
+  String knowledgeCopy173(String query) {
+    return 'لم نعثر على نتيجة لـ«$query» بعد.';
+  }
+
+  @override
+  String get knowledgeCopy174 => 'جرّب موضوعًا أوسع مثل «التسعير».';
+
+  @override
+  String get knowledgeCopy175 =>
+      'نتائج الويب محدودة حاليًا — نعرض ما تمكّنا من التحقق منه.';
+
+  @override
+  String get knowledgeCopy176 => 'أفضل طريق متاح لك';
+
+  @override
+  String get knowledgeCopy177 => 'ما تملكه بالفعل';
+
+  @override
+  String get knowledgeCopy178 => 'ضمن اشتراكاتك';
+
+  @override
+  String get knowledgeCopy179 => 'أفضل بديل مجاني';
+
+  @override
+  String get knowledgeCopy180 => 'أفضل خيار مدفوع القيمة';
+
+  @override
+  String get knowledgeCopy181 => 'جاهز';
+
+  @override
+  String knowledgeCopy182(String valueText) {
+    return 'ابدأ هنا — $valueText';
+  }
+
+  @override
+  String get knowledgeCopy183 => 'في مكتبتك';
+
+  @override
+  String get knowledgeCopy184 => 'ضمن اشتراكاتك';
+
+  @override
+  String get knowledgeCopy185 => 'أفضل بديل مجاني';
+
+  @override
+  String get knowledgeCopy186 => 'أفضل خيار مدفوع';
+
+  @override
+  String knowledgeCopy187(String provider, String valueText) {
+    return 'متاح ضمن اشتراكك في $provider (تدفع بالفعل $valueText)';
+  }
+
+  @override
+  String knowledgeCopy188(String price) {
+    return 'السعر: $price';
+  }
+
+  @override
+  String knowledgeCopy189(String valueText) {
+    return 'المتبقي من ميزانية التطوير الذاتي: $valueText';
+  }
+
+  @override
+  String get knowledgeCopy190 => 'ضمن ميزانية هذا الشهر';
+
+  @override
+  String get knowledgeCopy191 => 'سيتجاوز هذا ميزانية هذا الشهر';
+
+  @override
+  String get knowledgeCopy192 =>
+      'لا حاجة للشراء — مكتبتك واشتراكاتك تغطي هذا بالفعل.';
+
+  @override
+  String get knowledgeCopy193 => 'انسخ الرابط';
+
+  @override
+  String get knowledgeCopy194 => 'نسخت الرابط.';
+
+  @override
+  String get knowledgeCopy195 => 'أضف إلى مكتبتك';
+
+  @override
+  String get knowledgeCopy196 =>
+      'عذرًا، تعذّرت الإضافة إلى مكتبتك. حاول مرة أخرى.';
+
+  @override
+  String get knowledgeCopy197 => 'تمت إضافة المادة إلى مكتبتك.';
+
+  @override
+  String get knowledgeCopy198 => 'لا يوجد رابط متاح';
+
+  @override
+  String get memoryInspectorCopy1 => 'الذاكرة';
+
+  @override
+  String get memoryInspectorCopy2 =>
+      'راجع ما تتذكّره لايا، وثبّته أو عدّله أو احذفه.';
+
+  @override
+  String get memoryInspectorCopy3 => 'جارٍ تحميل ذاكرتك…';
+
+  @override
+  String get memoryInspectorCopy4 => 'جارٍ التحديث…';
+
+  @override
+  String get memoryInspectorCopy5 => 'ابحث في ذاكرتك';
+
+  @override
+  String get memoryInspectorCopy6 => 'امسح البحث';
+
+  @override
+  String get memoryInspectorCopy7 => 'الحالية';
+
+  @override
+  String get memoryInspectorCopy8 => 'التاريخية';
+
+  @override
+  String get memoryInspectorCopy9 => 'الكل';
+
+  @override
+  String get memoryInspectorCopy10 => 'الدين';
+
+  @override
+  String get memoryInspectorCopy11 => 'الأعمال';
+
+  @override
+  String get memoryInspectorCopy12 => 'المسار المهني';
+
+  @override
+  String get memoryInspectorCopy13 => 'الصحة';
+
+  @override
+  String get memoryInspectorCopy14 => 'المالية';
+
+  @override
+  String get memoryInspectorCopy15 => 'العائلة';
+
+  @override
+  String get memoryInspectorCopy16 => 'النمو';
+
+  @override
+  String get memoryInspectorCopy17 => 'لا ذكريات بعد.';
+
+  @override
+  String get memoryInspectorCopy18 =>
+      'تتذكّر لايا الحقائق أثناء استخدامك LifeOS، وستظهر هنا.';
+
+  @override
+  String get memoryInspectorCopy19 => 'حدّث الصفحة';
+
+  @override
+  String memoryInspectorCopy20(String valueText) {
+    return 'لا نتائج لـ «$valueText».';
+  }
+
+  @override
+  String get memoryInspectorCopy21 => 'جرّب تغيير المحور أو استخدم كلمة أقصر.';
+
+  @override
+  String get memoryInspectorCopy22 =>
+      'أنت غير متصل — نعرض ذاكرتك المحفوظة، وستتزامن عند عودة الاتصال.';
+
+  @override
+  String get memoryInspectorCopy23 => 'تعذّر تحميل ذاكرتك.';
+
+  @override
+  String get memoryInspectorCopy24 => 'تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get memoryInspectorCopy25 => 'أعد المحاولة';
+
+  @override
+  String get memoryInspectorCopy26 => 'تعذّر إكمال الإجراء.';
+
+  @override
+  String get memoryInspectorCopy27 => 'ثبّت';
+
+  @override
+  String get memoryInspectorCopy28 => 'أزل التثبيت';
+
+  @override
+  String get memoryInspectorCopy29 => 'مثبّتة';
+
+  @override
+  String get memoryInspectorCopy30 => 'عدّل';
+
+  @override
+  String get memoryInspectorCopy31 => 'احذف';
+
+  @override
+  String get memoryInspectorCopy32 => 'محادثة';
+
+  @override
+  String get memoryInspectorCopy33 => 'ميكروفون الغرفة';
+
+  @override
+  String get memoryInspectorCopy34 => 'مكالمة';
+
+  @override
+  String get memoryInspectorCopy35 => 'نظارة ذكية';
+
+  @override
+  String get memoryInspectorCopy36 => 'أداة MCP';
+
+  @override
+  String get memoryInspectorCopy37 => 'بيانات الاستخدام';
+
+  @override
+  String memoryInspectorCopy38(String percent) {
+    return 'الأهمية $percent٪';
+  }
+
+  @override
+  String memoryInspectorCopy39(String start) {
+    return 'منذ $start';
+  }
+
+  @override
+  String memoryInspectorCopy40(String start, String valueText) {
+    return 'صالحة من $start إلى $valueText';
+  }
+
+  @override
+  String get memoryInspectorCopy41 => 'مستبدلة';
+
+  @override
+  String memoryInspectorCopy42(String successor) {
+    return 'مستبدلة بحقيقة أحدث: $successor';
+  }
+
+  @override
+  String get memoryInspectorCopy43 => 'مستبدلة بحقيقة أحدث';
+
+  @override
+  String memoryInspectorCopy44(String used, String limit) {
+    return 'الذاكرة الأساسية $used / $limit رمز';
+  }
+
+  @override
+  String memoryInspectorCopy45(String used) {
+    return 'الذاكرة الأساسية $used رمز';
+  }
+
+  @override
+  String get memoryInspectorCopy46 => 'الذاكرة الأساسية ممتلئة';
+
+  @override
+  String get memoryInspectorCopy47 => 'عدّل الذاكرة';
+
+  @override
+  String get memoryInspectorCopy48 => 'الحقيقة';
+
+  @override
+  String get memoryInspectorCopy49 => 'المحور';
+
+  @override
+  String get memoryInspectorCopy50 => 'بلا محور';
+
+  @override
+  String get memoryInspectorCopy51 => 'درجة الأهمية (0–100٪)';
+
+  @override
+  String get memoryInspectorCopy52 => 'احفظ';
+
+  @override
+  String get memoryInspectorCopy53 => 'إلغاء';
+
+  @override
+  String get memoryInspectorCopy54 => 'إغلاق';
+
+  @override
+  String get memoryInspectorCopy55 => 'أدخل درجة أهمية بين ٠ و١٠٠٪.';
+
+  @override
+  String get memoryInspectorCopy56 => 'اكتب الحقيقة أولاً.';
+
+  @override
+  String get memoryInspectorCopy57 => 'هل تريد نسيان هذه الذاكرة؟';
+
+  @override
+  String get memoryInspectorCopy58 =>
+      'سنحذف هذه الحقيقة نهائيًا، ولا يمكن التراجع.';
+
+  @override
+  String get memoryInspectorCopy59 => 'انسَ الذاكرة';
+
+  @override
+  String get memoryInspectorCopy60 =>
+      'ذاكرتك الأساسية المثبّتة ممتلئة (800 رمز). أزل تثبيت حقيقة أولاً.';
+
+  @override
+  String get memoryInspectorCopy61 => 'تعذّر تحديث التثبيت. حاول مرة أخرى.';
+
+  @override
+  String get memoryInspectorCopy62 => 'تعذّر حذف الذاكرة. حاول مرة أخرى.';
+
+  @override
+  String get memoryInspectorCopy63 => 'تعذّر حفظ التعديل. حاول مرة أخرى.';
+
+  @override
+  String get memoryInspectorCopy64 => 'نسيت هذه الذاكرة';
+
+  @override
+  String get memoryInspectorCopy65 => 'تراجع';
+
+  @override
+  String get memoryInspectorCopy66 => 'تمت استعادة الذاكرة';
+
+  @override
+  String get memoryInspectorCopy67 => 'تعذّر استعادة الذاكرة.';
+
+  @override
+  String get memoryInspectorCopy68 => 'حدّثت التثبيت';
+
+  @override
+  String get memoryInspectorCopy69 => 'حفظت التغييرات';
+
+  @override
+  String get memoryInspectorCopy70 => 'تفاصيل الحقيقة';
+
+  @override
+  String get memoryInspectorCopy71 =>
+      'اختر حقيقة لعرض مصدرها وسجلها وإجراءاتها.';
+
+  @override
+  String get memoryInspectorCopy72 => 'المصدر';
+
+  @override
+  String get memoryInspectorCopy73 => 'مقتطف';
+
+  @override
+  String get memoryInspectorCopy74 => 'من';
+
+  @override
+  String get memoryInspectorCopy75 => 'سُجّلت على';
+
+  @override
+  String get memoryInspectorCopy76 => 'مع';
+
+  @override
+  String get memoryInspectorCopy77 => 'السجل';
+
+  @override
+  String get memoryInspectorCopy78 => 'لا توجد نسخة أقدم من هذه الحقيقة.';
+
+  @override
+  String get memoryInspectorCopy79 => 'السجل غير متاح حاليًا.';
+
+  @override
+  String get memoryInspectorCopy80 => 'تستبدل';
+
+  @override
+  String get memoryInspectorCopy81 => 'استُبدلت بـ';
+
+  @override
+  String get memoryInspectorCopy82 => 'حالية';
+
+  @override
+  String get memoryInspectorCopy83 => 'تاريخية';
+
+  @override
+  String get memoryInspectorCopy84 => 'نسخة';
+
+  @override
+  String get memoryInspectorCopy85 => 'حقيقة أحدث';
+
+  @override
+  String memoryInspectorCopy86(String shown, String total) {
+    return 'عرض $shown من $total';
+  }
+
+  @override
+  String get memoryInspectorCopy87 => 'حمّل المزيد';
+
+  @override
+  String get memoryInspectorCopy88 => 'جارٍ تحميل المزيد…';
+
+  @override
+  String get memoryInspectorCopy89 =>
+      'تعذّر تحميل المزيد من الحقائق. حاول مرة أخرى.';
+
+  @override
+  String get memoryInspectorCopy90 => 'تحديد';
+
+  @override
+  String get memoryInspectorCopy91 => 'تم';
+
+  @override
+  String memoryInspectorCopy92(String countText) {
+    return 'حدّدت $countText';
+  }
+
+  @override
+  String get memoryInspectorCopy93 => 'ثبّت المحدد';
+
+  @override
+  String get memoryInspectorCopy94 => 'أزل تثبيت المحدد';
+
+  @override
+  String get memoryInspectorCopy95 => 'احذف المحدد';
+
+  @override
+  String get memoryInspectorCopy96 => 'هل تريد نسيان الذكريات المحددة؟';
+
+  @override
+  String memoryInspectorCopy97(String countText) {
+    return 'سنحذف $countText حقائق نهائيًا، ولا يمكن التراجع.';
+  }
+
+  @override
+  String memoryInspectorCopy98(String countText) {
+    return 'حدّثت $countText من الحقائق';
+  }
+
+  @override
+  String get memoryInspectorCopy99 => 'تعذّر إكمال الإجراء الجماعي.';
+
+  @override
+  String get memoryInspectorCopy100 => 'امسح';
+
+  @override
+  String get memoryInspectorCopy101 => 'تحقّق من الحقول وحاول مرة أخرى.';
+
+  @override
+  String get memoryInspectorCopy102 => 'لم تعد هذه الحقيقة موجودة.';
+
+  @override
+  String get memoryInspectorCopy103 => 'نص الحقيقة طويل جدًا.';
+
+  @override
+  String get horizonCopy1 => 'الأفق';
+
+  @override
+  String get horizonCopy2 => 'اليوم';
+
+  @override
+  String get horizonCopy3 => 'حدّث';
+
+  @override
+  String get horizonCopy4 => 'أعد المحاولة';
+
+  @override
+  String get horizonCopy5 => 'متصل';
+
+  @override
+  String get horizonCopy6 => 'غير متصل';
+
+  @override
+  String get horizonCopy7 => 'جارٍ التحقق…';
+
+  @override
+  String get horizonCopy8 => 'أعد الربط';
+
+  @override
+  String get horizonCopy9 => 'أدر التقاويم';
+
+  @override
+  String get horizonCopy10 => 'التقاويم والاتصالات';
+
+  @override
+  String get horizonCopy11 => 'ابدأ من أفق اليوم';
+
+  @override
+  String get horizonCopy12 =>
+      'اربط تقويم Google لعرض مواعيدك المشغولة ومواقيت الصلاة وإنجاز اليوم في خط زمني واحد.';
+
+  @override
+  String get horizonCopy13 =>
+      'اربط تقويم Google أو اسمح لتقويم Apple لعرض مواعيدك المشغولة ومواقيت الصلاة وإنجاز اليوم في خط زمني واحد.';
+
+  @override
+  String get horizonCopy14 => 'اربط تقويمًا';
+
+  @override
+  String get horizonCopy15 => 'يومك خالٍ من المواعيد';
+
+  @override
+  String get horizonCopy16 =>
+      'لا مواعيد مجدولة اليوم. تبقى مواقيت الصلاة وإنجاز اليوم أساس يومك.';
+
+  @override
+  String get horizonCopy17 => 'تعذّر تحميل الأفق';
+
+  @override
+  String get horizonCopy18 =>
+      'تعذّر تحميل بيانات الأفق الآن. تحقق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get horizonCopy19 => 'غير متصل — نعرض آخر بيانات محفوظة';
+
+  @override
+  String horizonCopy20(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String get horizonCopy21 => 'جارٍ تحميل أفقك';
+
+  @override
+  String get horizonCopy22 => 'إنجاز اليوم';
+
+  @override
+  String get horizonCopy23 => 'لم تثبّت إنجاز اليوم بعد.';
+
+  @override
+  String get horizonCopy24 => 'مواقيت الصلاة';
+
+  @override
+  String get horizonCopy25 => 'الفجر';
+
+  @override
+  String get horizonCopy26 => 'الظهر';
+
+  @override
+  String get horizonCopy27 => 'الجمعة';
+
+  @override
+  String get horizonCopy28 => 'العصر';
+
+  @override
+  String get horizonCopy29 => 'المغرب';
+
+  @override
+  String get horizonCopy30 => 'العشاء';
+
+  @override
+  String get horizonCopy31 => 'النوم';
+
+  @override
+  String get horizonCopy32 => 'اختر مدينتك لعرض مواقيت الصلاة.';
+
+  @override
+  String get horizonCopy33 => 'اختر المدينة';
+
+  @override
+  String get horizonCopy34 => 'غيّر المدينة';
+
+  @override
+  String get horizonCopy35 => 'تعذّر تحميل مواعيد الصلاة الآن. أعد المحاولة.';
+
+  @override
+  String horizonCopy36(String name, String time) {
+    return 'التالي · $name $time';
+  }
+
+  @override
+  String horizonCopy37(String span) {
+    return 'باقٍ $span';
+  }
+
+  @override
+  String get horizonCopy38 => 'الخط الزمني لليوم';
+
+  @override
+  String get horizonCopy39 => 'لا شيء مجدول اليوم. أضف موعدًا أو استمتع بوقتك.';
+
+  @override
+  String get horizonCopy40 => 'لا شيء مجدول بعد. اربط تقويمًا لإضافة مواعيدك.';
+
+  @override
+  String get horizonCopy41 => 'طوال اليوم';
+
+  @override
+  String get horizonCopy42 => 'الآن';
+
+  @override
+  String get horizonCopy43 => 'فترة LifeOS';
+
+  @override
+  String get horizonCopy44 => 'موعد خارجي';
+
+  @override
+  String get horizonCopy45 => 'مشغول';
+
+  @override
+  String get horizonCopy46 => 'فترة مقترحة';
+
+  @override
+  String get horizonCopy47 => 'تفاصيل الموعد';
+
+  @override
+  String get horizonCopy48 => 'المكان';
+
+  @override
+  String get horizonCopy49 => 'ملاحظات';
+
+  @override
+  String get horizonCopy50 => 'الوقت';
+
+  @override
+  String get horizonCopy51 => 'النوع';
+
+  @override
+  String get horizonCopy52 => 'أغلق';
+
+  @override
+  String get horizonCopy53 => 'العمل';
+
+  @override
+  String get horizonCopy54 => 'الخاص';
+
+  @override
+  String get horizonCopy55 => 'ستظهر مهام ClickUp هنا بعد ربط مساحة العمل.';
+
+  @override
+  String get horizonCopy56 => 'أخفِ المنجز';
+
+  @override
+  String get horizonCopy57 => 'أظهر المنجز';
+
+  @override
+  String horizonCopy58(String title) {
+    return 'أنجز المهمة: $title';
+  }
+
+  @override
+  String get horizonCopy59 => 'سجّلنا إنجاز المهمة.';
+
+  @override
+  String get horizonCopy60 => 'تعذّر إكمال المهمة. أعد المحاولة.';
+
+  @override
+  String get horizonCopy61 => 'سجّل تركيز ٢٥ دقيقة';
+
+  @override
+  String get horizonCopy62 => 'سجّلنا وقت التركيز.';
+
+  @override
+  String get horizonCopy63 => 'تعذّر تسجيل وقت التركيز. أعد المحاولة.';
+
+  @override
+  String get horizonCopy64 => 'متأخرة';
+
+  @override
+  String horizonCopy65(String valueText) {
+    return 'تستحق $valueText';
+  }
+
+  @override
+  String get horizonCopy66 => 'سجل وقت الشاشة';
+
+  @override
+  String get horizonCopy67 => 'عمل عميق';
+
+  @override
+  String get horizonCopy68 => 'أعمال المتابعة';
+
+  @override
+  String get horizonCopy69 => 'تشتت';
+
+  @override
+  String get horizonCopy70 =>
+      'لم نسجّل أي جلسات اليوم بعد. تظهر هنا الجلسات التي تبدأها من «اليوم».';
+
+  @override
+  String get horizonCopy71 => 'جلسة تركيز جارية';
+
+  @override
+  String get horizonCopy72 => 'درجة التركيز';
+
+  @override
+  String get horizonCopy73 => 'قواعد الحجب التلقائي';
+
+  @override
+  String get horizonCopy74 =>
+      'اختر الفترات المحمية التي يحجزها LifeOS في تقويمك تلقائيًا بعد تفعيلها. وما عداها يبقى بانتظار موافقتك أولًا.';
+
+  @override
+  String horizonCopy75(String valueText) {
+    return 'تحمل الفترات المحجوبة تلقائيًا وسم $valueText لتميّزها بنظرة سريعة.';
+  }
+
+  @override
+  String get horizonCopy76 =>
+      'احجز فترة إنجاز اليوم المثبّت حتى لا تقع الاجتماعات عليها.';
+
+  @override
+  String get horizonCopy77 => 'هوامش الصلاة';
+
+  @override
+  String get horizonCopy78 => 'احفظ هامشًا هادئًا حول كل صلاة.';
+
+  @override
+  String get horizonCopy79 => 'حماية وقت ما قبل النوم';
+
+  @override
+  String get horizonCopy80 =>
+      'أبقِ الفترة قبل النوم خالية من المواعيد الجديدة.';
+
+  @override
+  String horizonCopy81(String valueText) {
+    return 'هامش $valueText دقيقة';
+  }
+
+  @override
+  String get horizonCopy82 => 'قلّل الهامش ٥ دقائق';
+
+  @override
+  String get horizonCopy83 => 'زد الهامش ٥ دقائق';
+
+  @override
+  String get horizonCopy84 => 'تعذّر تحميل قواعد الحجب التلقائي. أعد المحاولة.';
+
+  @override
+  String get horizonCopy85 => 'تعذّر حفظ هذه القاعدة. أعد المحاولة.';
+
+  @override
+  String get horizonCopy86 =>
+      'قواعد الحجب التلقائي غير متاحة على هذا الخادم بعد. يبقى تقويمك على وضع الاقتراح والموافقة.';
+
+  @override
+  String get horizonCopy87 => 'تقويم Google';
+
+  @override
+  String get horizonCopy88 =>
+      'اربط تقويم Google لعرض أحداثك ومواعيدك المشغولة هنا.';
+
+  @override
+  String get horizonCopy89 => 'اربط تقويم Google';
+
+  @override
+  String get horizonCopy90 => 'جارٍ فتح Google…';
+
+  @override
+  String get horizonCopy91 => 'أكمل تسجيل الدخول في المتصفح ثم عُد إلى هنا.';
+
+  @override
+  String get horizonCopy92 => 'إلغاء';
+
+  @override
+  String get horizonCopy93 => 'تحقق من الاتصال';
+
+  @override
+  String horizonCopy94(String valueText) {
+    return 'متصل بالحساب $valueText';
+  }
+
+  @override
+  String horizonCopy95(String time) {
+    return 'آخر مزامنة $time';
+  }
+
+  @override
+  String get horizonCopy96 => 'لم تتم المزامنة بعد';
+
+  @override
+  String get horizonCopy97 =>
+      'انتهت صلاحية ربط Google. أعد الربط لمتابعة المزامنة.';
+
+  @override
+  String get horizonCopy98 => 'افصل تقويم Google';
+
+  @override
+  String get horizonCopy99 => 'هل تريد فصل تقويم Google؟';
+
+  @override
+  String get horizonCopy100 =>
+      'سيتوقف LifeOS عن مزامنة أحداث Google. الفترات التي كتبها LifeOS في تقويم Google تبقى كما هي.';
+
+  @override
+  String get horizonCopy101 => 'أبقِ الاتصال';
+
+  @override
+  String get horizonCopy102 => 'افصل';
+
+  @override
+  String get horizonCopy103 => 'فصلنا تقويم Google.';
+
+  @override
+  String get horizonCopy104 => 'أصبح تقويم Google متصلاً.';
+
+  @override
+  String get horizonCopy105 => 'تعذّر فصل تقويم Google. أعد المحاولة.';
+
+  @override
+  String get horizonCopy106 => 'تقويم Apple';
+
+  @override
+  String get horizonCopy107 => 'اعرض مواعيد تقويم Apple المشغولة بجانب يومك.';
+
+  @override
+  String get horizonCopy108 => 'اسمح بالوصول إلى تقويم Apple';
+
+  @override
+  String get horizonCopy109 => 'أصبح تقويم Apple متصلاً.';
+
+  @override
+  String get horizonCopy110 =>
+      'لم نتمكن من الوصول إلى تقويم Apple. فعّل الوصول من الإعدادات لمزامنة أحداثك.';
+
+  @override
+  String get horizonCopy111 => 'افتح الإعدادات';
+
+  @override
+  String get horizonCopy112 => 'مزامنة تقويم Apple متاحة على iPhone حاليًا.';
+
+  @override
+  String get horizonCopy113 => 'لم تمنح الوصول. أعد الربط متى شئت.';
+
+  @override
+  String get horizonCopy114 => 'طلب الربط هذا لم يعد صالحًا. ابدأ من جديد.';
+
+  @override
+  String get horizonCopy115 => 'انتهت صلاحية طلب الربط. ابدأ من جديد.';
+
+  @override
+  String get horizonCopy116 =>
+      'لم يُفعّل تقويم Google على هذا الخادم بعد. تواصل مع الدعم أو أعد المحاولة لاحقًا.';
+
+  @override
+  String get horizonCopy117 => 'لم يكمل Google تسجيل الدخول. أعد المحاولة.';
+
+  @override
+  String get horizonCopy118 => 'تحقق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get horizonCopy119 => 'تعذّر فتح المتصفح. أعد المحاولة.';
+
+  @override
+  String get horizonCopy120 => 'تعذّر ربط تقويم Google. أعد المحاولة.';
+
+  @override
+  String get settingsCopy1 => 'الإعدادات';
+
+  @override
+  String get settingsCopy2 => 'الحساب';
+
+  @override
+  String get settingsCopy3 => 'التركيز والتسامح';
+
+  @override
+  String get settingsCopy4 => 'المظهر واللغة';
+
+  @override
+  String get settingsCopy5 => 'التوصيلات';
+
+  @override
+  String get settingsCopy6 => 'الخصوصية والأمان';
+
+  @override
+  String get settingsCopy7 => 'البيانات والذاكرة';
+
+  @override
+  String get settingsCopy8 => 'حول';
+
+  @override
+  String get settingsCopy9 => 'منطقة الخطر';
+
+  @override
+  String get settingsCopy10 => 'غير متاح';
+
+  @override
+  String settingsCopy11(String valueText) {
+    return 'مسجّل الدخول باسم $valueText';
+  }
+
+  @override
+  String get settingsCopy12 => 'تسجيل الخروج';
+
+  @override
+  String get settingsCopy13 => 'هل تريد تسجيل الخروج من LifeOS؟';
+
+  @override
+  String get settingsCopy14 =>
+      'ستحتاج إلى تسجيل الدخول مرة أخرى على هذا الجهاز. تبقى بياناتك المتزامنة محفوظة في حسابك.';
+
+  @override
+  String get settingsCopy15 => 'سجّل الخروج';
+
+  @override
+  String get settingsCopy16 => 'إلغاء';
+
+  @override
+  String get settingsCopy17 => 'تعذّر تسجيل الخروج. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy18 => 'هويتك وأجهزتك النشطة وجلستك الحالية.';
+
+  @override
+  String get settingsCopy19 => 'وضع التسامح';
+
+  @override
+  String get settingsCopy20 =>
+      'خفّف قيود التركيز والحجب ليوم واحد دون أن تفقد زخمك.';
+
+  @override
+  String get settingsCopy21 => 'مفعّل لهذا اليوم';
+
+  @override
+  String get settingsCopy22 => 'متوقف';
+
+  @override
+  String get settingsCopy23 => 'وضع التسامح مفعّل لهذا اليوم.';
+
+  @override
+  String get settingsCopy24 => 'أوقفنا وضع التسامح.';
+
+  @override
+  String get settingsCopy25 => 'تعذّر تحديث وضع التسامح. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy26 => 'تراجع';
+
+  @override
+  String get settingsCopy27 => 'الإيقاف التلقائي عند الصلاة';
+
+  @override
+  String get settingsCopy28 => 'أوقف وضع الليزر تلقائيًا عند دخول وقت الصلاة.';
+
+  @override
+  String get settingsCopy29 => 'مفعّل';
+
+  @override
+  String get settingsCopy30 =>
+      'تعذّر تحديث الإيقاف التلقائي عند الصلاة. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy31 => 'موقع مواقيت الصلاة';
+
+  @override
+  String get settingsCopy32 =>
+      'يحفظ LifeOS هذا الموقع مع حسابك فقط لحساب مواقيت الصلاة وإيقاف وضع الليزر في وقتها. يمكنك تغييره في أي وقت.';
+
+  @override
+  String get settingsCopy33 => 'لم نحدّد الموقع بعد';
+
+  @override
+  String get settingsCopy34 => 'اختر مدينة';
+
+  @override
+  String get settingsCopy35 => 'غيّر المدينة';
+
+  @override
+  String get settingsCopy36 => 'موقع مواقيت الصلاة';
+
+  @override
+  String get settingsCopy37 => 'تعذّر حفظ موقع مواقيت الصلاة. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy38 => 'حفظنا موقع مواقيت الصلاة.';
+
+  @override
+  String get settingsCopy39 =>
+      'يُطبَّق المظهر واللغة على التطبيق وعلى نافذة شريط القوائم.';
+
+  @override
+  String get settingsCopy40 => 'تقويم Google';
+
+  @override
+  String get settingsCopy41 => 'متصل';
+
+  @override
+  String get settingsCopy42 => 'غير متصل';
+
+  @override
+  String get settingsCopy43 => 'اربط';
+
+  @override
+  String get settingsCopy44 => 'أعد الربط';
+
+  @override
+  String get settingsCopy45 => 'افصل';
+
+  @override
+  String get settingsCopy46 => 'تعذّر تحميل حالة التوصيلات. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy47 => 'تعذّر بدء الربط. حاول مرة أخرى.';
+
+  @override
+  String settingsCopy48(String name) {
+    return 'اربط $name';
+  }
+
+  @override
+  String get settingsCopy49 =>
+      'افتح هذا الرابط الآمن في متصفحك لإكمال ربط حسابك.';
+
+  @override
+  String get settingsCopy50 => 'انسخ الرابط';
+
+  @override
+  String get settingsCopy51 => 'نسخنا الرابط.';
+
+  @override
+  String get settingsCopy52 => 'هذه التوصيلة غير متاحة على خادمك بعد.';
+
+  @override
+  String settingsCopy53(String name) {
+    return 'هل تريد فصل $name؟';
+  }
+
+  @override
+  String settingsCopy54(String name) {
+    return 'سيتوقف LifeOS عن المزامنة مع $name حتى تعيد ربطه.';
+  }
+
+  @override
+  String settingsCopy55(String name) {
+    return 'فصلنا $name.';
+  }
+
+  @override
+  String get settingsCopy56 => 'قفل التطبيق بالبصمة';
+
+  @override
+  String get settingsCopy57 => 'قفل التطبيق ببصمة الوجه أو الإصبع';
+
+  @override
+  String get settingsCopy58 => 'قفل التطبيق ببصمة الإصبع';
+
+  @override
+  String get settingsCopy59 => 'قفل التطبيق ببصمة الإصبع';
+
+  @override
+  String get settingsCopy60 => 'اطلب التحقق ببصمتك لفتح LifeOS على هذا الجهاز.';
+
+  @override
+  String get settingsCopy61 =>
+      'اطلب التحقق ببصمة الوجه أو الإصبع لفتح LifeOS على هذا الجهاز.';
+
+  @override
+  String get settingsCopy62 =>
+      'اطلب التحقق ببصمة إصبعك لفتح LifeOS على هذا الجهاز.';
+
+  @override
+  String get settingsCopy63 =>
+      'اطلب التحقق ببصمة إصبعك لفتح LifeOS على هذا الجهاز.';
+
+  @override
+  String get settingsCopy64 => 'تحقّق لتفعيل قفل LifeOS على هذا الجهاز.';
+
+  @override
+  String get settingsCopy65 => 'تعذّر تحديث قفل التطبيق. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy66 => 'الأجهزة';
+
+  @override
+  String get settingsCopy67 =>
+      'سجّل الدخول من هاتفك أو جهاز Mac، واخرج من أي جهاز لم تعد تستخدمه.';
+
+  @override
+  String get settingsCopy68 => 'هذا الجهاز';
+
+  @override
+  String settingsCopy69(String valueText) {
+    return 'آخر ظهور $valueText';
+  }
+
+  @override
+  String get settingsCopy70 => 'أعد التسمية';
+
+  @override
+  String get settingsCopy71 => 'إعادة تسمية الجهاز';
+
+  @override
+  String get settingsCopy72 => 'اسم الجهاز';
+
+  @override
+  String get settingsCopy73 => 'احفظ';
+
+  @override
+  String get settingsCopy74 => 'أدخل اسمًا للجهاز.';
+
+  @override
+  String get settingsCopy75 => 'تعذّر حفظ اسم الجهاز. حاول مرة أخرى.';
+
+  @override
+  String settingsCopy76(String name) {
+    return 'أصبح اسم الجهاز $name.';
+  }
+
+  @override
+  String get settingsCopy77 =>
+      'لا توجد أجهزة مقترنة بعد. اربط جهاز Mac ليظهر هنا.';
+
+  @override
+  String get settingsCopy78 => 'تعذّر تحميل أجهزة حسابك.';
+
+  @override
+  String get settingsCopy79 => 'تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get settingsCopy80 => 'نشط';
+
+  @override
+  String get settingsCopy81 => 'غير نشط (خرج من الحساب)';
+
+  @override
+  String get settingsCopy82 => 'هل تريد تسجيل الخروج من هذا الجهاز؟';
+
+  @override
+  String settingsCopy83(String name) {
+    return 'سنسجّل خروج «$name» من حسابك في LifeOS فورًا.';
+  }
+
+  @override
+  String settingsCopy84(String name) {
+    return 'خرج $name من حسابك.';
+  }
+
+  @override
+  String settingsCopy85(String name) {
+    return 'تعذّر تسجيل خروج «$name». حاول مرة أخرى.';
+  }
+
+  @override
+  String get settingsCopy86 => 'جهاز Mac';
+
+  @override
+  String get settingsCopy87 => 'أجهزة iPhone و iPad';
+
+  @override
+  String get settingsCopy88 => 'جهاز Android';
+
+  @override
+  String get settingsCopy89 => 'جهاز Windows';
+
+  @override
+  String get settingsCopy90 => 'جهاز';
+
+  @override
+  String get settingsCopy91 => 'صدّر بياناتك';
+
+  @override
+  String get settingsCopy92 => 'احفظ نسخة JSON من كل بيانات حسابك.';
+
+  @override
+  String settingsCopy93(String size, String records) {
+    return 'نحو $size · $records سجل';
+  }
+
+  @override
+  String get settingsCopy94 => 'نجهّز نسختك…';
+
+  @override
+  String get settingsCopy95 => 'نسختك جاهزة';
+
+  @override
+  String settingsCopy96(String valueText) {
+    return 'حفظنا نسخة بياناتك في $valueText';
+  }
+
+  @override
+  String get settingsCopy97 => 'مشاركة';
+
+  @override
+  String get settingsCopy98 => 'إغلاق';
+
+  @override
+  String get settingsCopy99 => 'تعذّر فتح قائمة المشاركة. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy100 => 'تعذّر تصدير بياناتك. حاول مرة أخرى.';
+
+  @override
+  String settingsCopy101(String records) {
+    return 'تشمل نسختك $records سجلًا في ملف JSON واحد.';
+  }
+
+  @override
+  String get settingsCopy102 => 'الذاكرة';
+
+  @override
+  String get settingsCopy103 =>
+      'راجع ما تتذكّره لايا وثبّته أو عدّله أو احذفه.';
+
+  @override
+  String settingsCopy104(String countText) {
+    return '$countText ذكرى';
+  }
+
+  @override
+  String settingsCopy105(String valueText) {
+    return 'الإصدار $valueText';
+  }
+
+  @override
+  String get settingsCopy106 =>
+      'يبقي LifeOS يومك مرتكزًا على إنجاز واحد ذي معنى.';
+
+  @override
+  String get settingsCopy107 => 'حذف الحساب نهائياً؟';
+
+  @override
+  String get settingsCopy108 => 'يحذف حسابك وكل السجلات المرتبطة به نهائياً.';
+
+  @override
+  String get settingsCopy109 =>
+      'سيحذف هذا حسابك وكل بياناتك نهائياً، ولا يمكن التراجع.';
+
+  @override
+  String get settingsCopy110 => 'احذف الحساب نهائياً';
+
+  @override
+  String get settingsCopy111 => 'جارٍ الحذف…';
+
+  @override
+  String get settingsCopy112 => 'تعذّر حذف حسابك. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy113 => 'تعذّر إكمال الإجراء.';
+
+  @override
+  String get settingsCopy114 => 'أعد المحاولة';
+
+  @override
+  String get settingsCopy115 =>
+      'أنت غير متصل — نعرض إعداداتك المحفوظة، وستتزامن التغييرات عند عودة الاتصال.';
+
+  @override
+  String get settingsCopy116 => 'تعذّر تحميل إعداداتك. حاول مرة أخرى.';
+
+  @override
+  String get settingsCopy117 => 'هذا الجهاز لم يعد موجودًا.';
+
+  @override
+  String get settingsCopy118 =>
+      'لا يمكنك تسجيل الخروج من الجهاز الذي تستخدمه الآن.';
+
+  @override
+  String get settingsCopy119 => 'أدخل اسمًا صالحًا للجهاز.';
+
+  @override
+  String get settingsCopy120 => 'وضع التسامح غير متاح على خادمك بعد.';
+
+  @override
+  String get settingsCopy121 => 'هذه التوصيلة غير مهيأة على خادمك بعد.';
+
+  @override
+  String get settingsCopy122 => 'نجهّز نسخة تصدير بالفعل. حاول بعد لحظات.';
+
+  @override
+  String get filmstripCopy1 => 'ذكريات هذا الشهر';
+
+  @override
+  String get filmstripCopy2 => 'ذكريات هذا الأسبوع';
+
+  @override
+  String get filmstripCopy3 => 'أسبوع';
+
+  @override
+  String get filmstripCopy4 => 'شهر';
+
+  @override
+  String get filmstripCopy5 => 'اختم يومك بجملة واحدة، وستجمع ذكريات شهرك هنا.';
+
+  @override
+  String get filmstripCopy6 =>
+      'اختم يومك بجملة واحدة، وستجمع ذكريات أسبوعك هنا.';
+
+  @override
+  String get filmstripCopy7 => 'أضف ذكرى اليوم';
+
+  @override
+  String get filmstripCopy8 => 'أنت غير متصل — نعرض شهرك المحفوظ.';
+
+  @override
+  String get filmstripCopy9 => 'أنت غير متصل — نعرض أسبوعك المحفوظ.';
+
+  @override
+  String get filmstripCopy10 => 'تعذّر تحميل شهرك';
+
+  @override
+  String get filmstripCopy11 => 'تعذّر تحميل أسبوعك';
+
+  @override
+  String get filmstripCopy12 => 'تحقّق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get filmstripCopy13 => 'أعد المحاولة';
+
+  @override
+  String get filmstripCopy14 => 'اليوم';
+
+  @override
+  String get filmstripCopy15 => 'لا ذكرى لهذا اليوم.';
+
+  @override
+  String get filmstripCopy16 => 'الطاقة';
+
+  @override
+  String get filmstripCopy17 => 'التركيز';
+
+  @override
+  String filmstripCopy18(String label, String valueText) {
+    return '$label $valueText من 5';
+  }
+
+  @override
+  String get filmstripCopy19 => 'صورة مرفقة';
+
+  @override
+  String get filmstripCopy20 => 'صورة الذكرى';
+
+  @override
+  String get filmstripCopy21 => 'إغلاق';
 }

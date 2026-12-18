@@ -4296,6 +4296,5760 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Schedule'**
   String get warRoomProposalSourceLabel8;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get financeCopy1;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get financeCopy2;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get financeCopy3;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get financeCopy4;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get financeCopy5;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get financeCopy6;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get financeCopy7;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get financeCopy8;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get financeCopy9;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your money…'**
+  String get financeCopy10;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing cached data — will sync when online'**
+  String get financeCopy11;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Needs category'**
+  String get financeCopy12;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get financeCopy13;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get financeCopy14;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get financeCopy15;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Essential Needs'**
+  String get financeCopy16;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Business Investment'**
+  String get financeCopy17;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Self-Growth'**
+  String get financeCopy18;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Charity & Family'**
+  String get financeCopy19;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Lifestyle & Wants'**
+  String get financeCopy20;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Internal Transfer'**
+  String get financeCopy21;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Receivable'**
+  String get financeCopy22;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first wallet'**
+  String get financeCopy23;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first wallet to see your money at a glance.'**
+  String get financeCopy24;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add wallet'**
+  String get financeCopy25;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your finance view'**
+  String get financeCopy26;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get financeCopy27;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get financeCopy28;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Total balance'**
+  String get financeCopy29;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Each currency is shown separately.'**
+  String get financeCopy30;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Log expense'**
+  String get financeCopy31;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add income'**
+  String get financeCopy32;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get financeCopy33;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get financeCopy34;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Review transactions'**
+  String get financeCopy35;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get financeCopy36;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'iOS Shortcuts setup'**
+  String get financeCopy37;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get financeCopy38;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Spending categories'**
+  String get financeCopy39;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by category: {parts}'**
+  String financeCopy40(String parts);
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No spending in this period yet.'**
+  String get financeCopy41;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This month & runway'**
+  String get financeCopy42;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get financeCopy43;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get financeCopy44;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get financeCopy45;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get financeCopy46;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Runway'**
+  String get financeCopy47;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'How long your liquid balances cover essential spending at the current monthly pace.'**
+  String get financeCopy48;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a few essential expenses to estimate your runway.'**
+  String get financeCopy49;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring bills'**
+  String get financeCopy50;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No bills due in the next 3 days'**
+  String get financeCopy51;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get financeCopy52;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mark paid'**
+  String get financeCopy53;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze 1 day'**
+  String get financeCopy54;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add bill'**
+  String get financeCopy55;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get financeCopy56;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get financeCopy57;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get financeCopy58;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get financeCopy59;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Next due date'**
+  String get financeCopy60;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Remind before (hours)'**
+  String get financeCopy61;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get financeCopy62;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get financeCopy63;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get financeCopy64;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get financeCopy65;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet (optional)'**
+  String get financeCopy66;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save bill'**
+  String get financeCopy67;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that bill. Try again.'**
+  String get financeCopy68;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this bill?'**
+  String get financeCopy69;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming reminders stop and past entries stay in your ledger.'**
+  String get financeCopy70;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bill marked paid'**
+  String get financeCopy71;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title'**
+  String get financeCopy72;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter hours between 1 and 168'**
+  String get financeCopy73;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bill saved'**
+  String get financeCopy74;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bill deleted'**
+  String get financeCopy75;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Snoozed by one day'**
+  String get financeCopy76;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update that bill. Try again.'**
+  String get financeCopy77;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search merchant, party or note…'**
+  String get financeCopy78;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get financeCopy79;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No matching transactions'**
+  String get financeCopy80;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try another name or clear the search.'**
+  String get financeCopy81;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Searching saved transactions on this device'**
+  String get financeCopy82;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get financeCopy83;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get financeCopy84;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get financeCopy85;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get financeCopy86;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get financeCopy87;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more…'**
+  String get financeCopy88;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get financeCopy89;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get financeCopy90;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add an expense or connect SMS alerts to see it here.'**
+  String get financeCopy91;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get financeCopy92;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get financeCopy93;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger'**
+  String get financeCopy94;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get financeCopy95;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get financeCopy96;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'All wallets'**
+  String get financeCopy97;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction details'**
+  String get financeCopy98;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit transaction'**
+  String get financeCopy99;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this transaction?'**
+  String get financeCopy100;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The wallet balance will be adjusted. This cannot be undone.'**
+  String get financeCopy101;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction updated'**
+  String get financeCopy102;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get financeCopy103;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete that transaction. Try again.'**
+  String get financeCopy104;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update that transaction. Try again.'**
+  String get financeCopy105;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get financeCopy106;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get financeCopy107;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get financeCopy108;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Quick add'**
+  String get financeCopy109;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get financeCopy110;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Original message'**
+  String get financeCopy111;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Show original message'**
+  String get financeCopy112;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide original message'**
+  String get financeCopy113;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Parser confidence {percent}%'**
+  String financeCopy114(String percent);
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get financeCopy115;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant'**
+  String get financeCopy116;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Counterparty'**
+  String get financeCopy117;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date'**
+  String get financeCopy118;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Quick expense'**
+  String get financeCopy119;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 50 taxi cash'**
+  String get financeCopy120;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get financeCopy121;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save transaction'**
+  String get financeCopy122;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that expense. Try again.'**
+  String get financeCopy123;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Or describe it in words'**
+  String get financeCopy124;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get financeCopy125;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount'**
+  String get financeCopy126;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount like 120.50'**
+  String get financeCopy127;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be zero or more'**
+  String get financeCopy128;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be greater than zero'**
+  String get financeCopy129;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a wallet'**
+  String get financeCopy130;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different wallets'**
+  String get financeCopy131;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two wallets with the same currency'**
+  String get financeCopy132;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a wallet first to record transactions.'**
+  String get financeCopy133;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Who was it with?'**
+  String get financeCopy134;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Optional note'**
+  String get financeCopy135;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get financeCopy136;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'From wallet'**
+  String get financeCopy137;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'To wallet'**
+  String get financeCopy138;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet uses a different currency.'**
+  String get financeCopy139;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t match a wallet for this capture.'**
+  String get financeCopy140;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check the fields and try again.'**
+  String get financeCopy141;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find that item anymore.'**
+  String get financeCopy142;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get financeCopy143;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'That request was already sent. Refresh and try again.'**
+  String get financeCopy144;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t parse that message. Check the text and try again.'**
+  String get financeCopy145;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Expense added'**
+  String get financeCopy146;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Income added'**
+  String get financeCopy147;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer recorded'**
+  String get financeCopy148;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t undo. Try again.'**
+  String get financeCopy149;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'New wallet'**
+  String get financeCopy150;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit wallet'**
+  String get financeCopy151;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust balance'**
+  String get financeCopy152;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet name'**
+  String get financeCopy153;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a wallet name'**
+  String get financeCopy154;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the name under 80 characters'**
+  String get financeCopy155;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet type'**
+  String get financeCopy156;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get financeCopy157;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance (optional)'**
+  String get financeCopy158;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount like 2500 or 2500.50'**
+  String get financeCopy159;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance cannot be negative'**
+  String get financeCopy160;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Actual balance'**
+  String get financeCopy161;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the balance you actually have'**
+  String get financeCopy162;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment note (optional)'**
+  String get financeCopy163;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We add a balancing entry so your ledger matches reality.'**
+  String get financeCopy164;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save balance'**
+  String get financeCopy165;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Balance updated'**
+  String get financeCopy166;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete wallet'**
+  String get financeCopy167;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this wallet?'**
+  String get financeCopy168;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions stay in history but the wallet disappears from your list.'**
+  String get financeCopy169;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet has transactions, so it cannot be deleted.'**
+  String get financeCopy170;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Currency can no longer change after transactions exist.'**
+  String get financeCopy171;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get financeCopy172;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get financeCopy173;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile wallet'**
+  String get financeCopy174;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Credit card'**
+  String get financeCopy175;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get financeCopy176;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get financeCopy177;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add that wallet. Try again.'**
+  String get financeCopy178;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the wallet. Try again.'**
+  String get financeCopy179;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet deleted'**
+  String get financeCopy180;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String financeCopy181(String current, String total);
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions waiting for review'**
+  String get financeCopy182;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'When a capture needs your category, it appears here.'**
+  String get financeCopy183;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Finance'**
+  String get financeCopy184;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this transaction'**
+  String get financeCopy185;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved transactions — confirmations will send when online'**
+  String get financeCopy186;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Laya suggests'**
+  String get financeCopy187;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Spending category'**
+  String get financeCopy188;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant / Counterparty'**
+  String get financeCopy189;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get financeCopy190;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get financeCopy191;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category to confirm'**
+  String get financeCopy192;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Impulse purchase? Take a moment before confirming'**
+  String get financeCopy193;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get financeCopy194;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on your device — will send when online'**
+  String get financeCopy195;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that category. Try again.'**
+  String get financeCopy196;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get financeCopy197;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get financeCopy198;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Finance'**
+  String get financeCopy199;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'1–5 choose category · Enter confirm · S skip · U undo'**
+  String get financeCopy200;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown merchant'**
+  String get financeCopy201;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Set up iOS Shortcuts'**
+  String get financeCopy202;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Egyptian bank, InstaPay and Vodafone Cash alerts in a few taps.'**
+  String get financeCopy203;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Pay Tap-to-Pay'**
+  String get financeCopy204;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Banque Misr'**
+  String get financeCopy205;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'CIB'**
+  String get financeCopy206;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'NBE'**
+  String get financeCopy207;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'QNB Alahli'**
+  String get financeCopy208;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'InstaPay'**
+  String get financeCopy209;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Vodafone Cash'**
+  String get financeCopy210;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Automation for NFC payments'**
+  String get financeCopy211;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS alerts'**
+  String get financeCopy212;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Card and account SMS alerts'**
+  String get financeCopy213;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer notifications'**
+  String get financeCopy214;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet SMS notifications'**
+  String get financeCopy215;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sources'**
+  String get financeCopy216;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to automation'**
+  String get financeCopy217;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Automation'**
+  String get financeCopy218;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get financeCopy219;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}: {label}'**
+  String financeCopy220(String step, String total, String label);
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source'**
+  String get financeCopy221;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading template details…'**
+  String get financeCopy222;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh template details'**
+  String get financeCopy223;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the bundled setup details. Check your connection and try again.'**
+  String get financeCopy224;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Automation steps'**
+  String get financeCopy225;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Shortcuts app → Automation tab → New Automation → NFC.'**
+  String get financeCopy226;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Run Immediately and turn off Ask Before Running.'**
+  String get financeCopy227;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add the “Capture Wallet Transaction” action (records the wallet transaction).'**
+  String get financeCopy228;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Return here and tap Analyze message to preview the result.'**
+  String get financeCopy229;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Shortcuts app → Automation tab → New Automation → “Message received”.'**
+  String get financeCopy230;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Set the sender filter to this source’s sender ID (shown in the source card above).'**
+  String get financeCopy231;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add the “Capture Bank SMS” action (records the bank message), then wire its Message Text field to the incoming message content.'**
+  String get financeCopy232;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sender IDs'**
+  String get financeCopy233;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Use these in the message automation’s sender filter.'**
+  String get financeCopy234;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Message keywords'**
+  String get financeCopy235;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Pay needs no template. Create the NFC automation, then add the Capture Wallet Transaction action.'**
+  String get financeCopy236;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut template'**
+  String get financeCopy237;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The template is a JSON configuration with this source’s sender IDs and trigger keywords. Share it to Files so it stays with your notes while you build the automation.'**
+  String get financeCopy238;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Share template'**
+  String get financeCopy239;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening share sheet…'**
+  String get financeCopy240;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Opened share options for ⁨{name}⁩'**
+  String financeCopy241(String name);
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the share sheet on this device. Try again after updating the app.'**
+  String get financeCopy242;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try sharing again'**
+  String get financeCopy243;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to preview'**
+  String get financeCopy244;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get financeCopy245;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'An iPhone with the Shortcuts app'**
+  String get financeCopy246;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank or wallet SMS alerts enabled'**
+  String get financeCopy247;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'A few minutes to create one automation per source'**
+  String get financeCopy248;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic capture is available on iPhone'**
+  String get financeCopy249;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank and wallet SMS capture uses iOS Shortcuts, which only runs on iPhone. On this device, you can add expenses manually from Finance.'**
+  String get financeCopy250;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'What works on this device'**
+  String get financeCopy251;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Log expenses and transfers manually from Finance. They sync to all your devices.'**
+  String get financeCopy252;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic capture'**
+  String get financeCopy253;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Set up automatic capture with iOS Shortcuts'**
+  String get financeCopy254;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Available on iPhone — tap to learn what works here'**
+  String get financeCopy255;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Preview SMS parser'**
+  String get financeCopy256;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an Arabic or English bank, InstaPay or Vodafone Cash SMS.'**
+  String get financeCopy257;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Preview only — nothing is added to your transactions.'**
+  String get financeCopy258;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank or wallet SMS'**
+  String get financeCopy259;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Debited EGP 450.00 from your card at Zayed Coffee'**
+  String get financeCopy260;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze message'**
+  String get financeCopy261;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing message…'**
+  String get financeCopy262;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a message first'**
+  String get financeCopy263;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a bank or wallet SMS, then tap Analyze message.'**
+  String get financeCopy264;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Counterparty'**
+  String get financeCopy265;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Institution'**
+  String get financeCopy266;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet guess'**
+  String get financeCopy267;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not matched to a wallet'**
+  String get financeCopy268;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Predicted category'**
+  String get financeCopy269;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a category'**
+  String get financeCopy270;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t parse this message'**
+  String get financeCopy271;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure the message includes an amount, a currency and a word like “debit” or “transfer”, then try again.'**
+  String get financeCopy272;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t analyze this message right now'**
+  String get financeCopy273;
+
+  /// Migrated feature copy (FinanceStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection — try again when you\'re back online.'**
+  String get financeCopy274;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Future Self'**
+  String get futureSelfCopy1;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Coach'**
+  String get futureSelfCopy2;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'North Star'**
+  String get futureSelfCopy3;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Vision'**
+  String get futureSelfCopy4;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-Vision'**
+  String get futureSelfCopy5;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No vision written yet — one sentence is enough.'**
+  String get futureSelfCopy6;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t named what you refuse to become yet.'**
+  String get futureSelfCopy7;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get futureSelfCopy8;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No identity statements yet.'**
+  String get futureSelfCopy9;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Active season'**
+  String get futureSelfCopy10;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get futureSelfCopy11;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Goal Tree'**
+  String get futureSelfCopy12;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet — add the Boss Fight you are working on this season.'**
+  String get futureSelfCopy13;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first goal'**
+  String get futureSelfCopy14;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get futureSelfCopy15;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your coach about your week, or start with a suggestion.'**
+  String get futureSelfCopy16;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Message your coach'**
+  String get futureSelfCopy17;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get futureSelfCopy18;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get futureSelfCopy19;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get futureSelfCopy20;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier messages'**
+  String get futureSelfCopy21;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get futureSelfCopy22;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation history'**
+  String get futureSelfCopy23;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get futureSelfCopy24;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled conversation'**
+  String get futureSelfCopy25;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No saved conversations yet.'**
+  String get futureSelfCopy26;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete conversation'**
+  String get futureSelfCopy27;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get futureSelfCopy28;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach is replying…'**
+  String get futureSelfCopy29;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach is thinking…'**
+  String get futureSelfCopy30;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Reply stopped. You can regenerate it.'**
+  String get futureSelfCopy31;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Context · Active season: {season}'**
+  String futureSelfCopy32(String season);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation saved'**
+  String get futureSelfCopy33;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your Future Self…'**
+  String get futureSelfCopy34;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your Future Self starts with one sentence.'**
+  String get futureSelfCopy35;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Write your vision and what you refuse to become — your goals gather here.'**
+  String get futureSelfCopy36;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Write your North Star'**
+  String get futureSelfCopy37;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get futureSelfCopy38;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved data — reconnecting…'**
+  String get futureSelfCopy39;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your Future Self'**
+  String get futureSelfCopy40;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your data. Check your connection and try again.'**
+  String get futureSelfCopy41;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get futureSelfCopy42;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The service is briefly unavailable. Try again in a moment.'**
+  String get futureSelfCopy43;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send'**
+  String get futureSelfCopy44;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Reconnect and send again.'**
+  String get futureSelfCopy45;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The coach service is taking a breather. Try again shortly.'**
+  String get futureSelfCopy46;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'That message couldn\'t be sent. Check it and try again.'**
+  String get futureSelfCopy47;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation is no longer available. Start a new one.'**
+  String get futureSelfCopy48;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your message. Try again.'**
+  String get futureSelfCopy49;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached today\'s coach limit.'**
+  String get futureSelfCopy50;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again at {time}.'**
+  String futureSelfCopy51(String time);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get futureSelfCopy52;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Acquisition ROI'**
+  String get futureSelfCopy53;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Explore in Knowledge'**
+  String get futureSelfCopy54;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get futureSelfCopy55;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Best value'**
+  String get futureSelfCopy56;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Budget check'**
+  String get futureSelfCopy57;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly Life Review'**
+  String get futureSelfCopy58;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {dateLabel}'**
+  String futureSelfCopy59(String dateLabel);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this review'**
+  String get futureSelfCopy60;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor Proposal'**
+  String get futureSelfCopy61;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Changes only apply after your approval.'**
+  String get futureSelfCopy62;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get futureSelfCopy63;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get futureSelfCopy64;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Shifted'**
+  String get futureSelfCopy65;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get futureSelfCopy66;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting your approval'**
+  String get futureSelfCopy67;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'MCP tool approval'**
+  String get futureSelfCopy68;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get futureSelfCopy69;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get futureSelfCopy70;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Tool'**
+  String get futureSelfCopy71;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Arguments'**
+  String get futureSelfCopy72;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Approval-gated write — nothing runs until you approve.'**
+  String get futureSelfCopy73;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only tool — no changes are made.'**
+  String get futureSelfCopy74;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Approved.'**
+  String get futureSelfCopy75;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Denied. Nothing ran.'**
+  String get futureSelfCopy76;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This approval expired. Ask your coach again.'**
+  String get futureSelfCopy77;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get futureSelfCopy78;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get futureSelfCopy79;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'That action didn’t go through. Try again.'**
+  String get futureSelfCopy80;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Run weekly review'**
+  String get futureSelfCopy81;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your weekly review…'**
+  String get futureSelfCopy82;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly review is ready.'**
+  String get futureSelfCopy83;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly review is queued.'**
+  String get futureSelfCopy84;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach quota is full right now ({percent}% used).'**
+  String futureSelfCopy85(String percent);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly review couldn\'t run right now. Try again.'**
+  String get futureSelfCopy86;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach quota · {remaining} of {limit} left today'**
+  String futureSelfCopy87(String remaining, String limit);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach quota · {percent}% used today'**
+  String futureSelfCopy88(String percent);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Resets at {time}'**
+  String futureSelfCopy89(String time);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit North Star'**
+  String get futureSelfCopy90;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Goal Tree'**
+  String get futureSelfCopy91;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'What do you refuse to become?'**
+  String get futureSelfCopy92;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Vision · {pillarLabel}'**
+  String futureSelfCopy93(String pillarLabel);
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'One per line — \"I am …\"'**
+  String get futureSelfCopy94;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Business Launch Season'**
+  String get futureSelfCopy95;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get futureSelfCopy96;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get futureSelfCopy97;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get futureSelfCopy98;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one vision, anti-vision or identity line.'**
+  String get futureSelfCopy99;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add between 1 and 3 Boss Fights.'**
+  String get futureSelfCopy100;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Give every goal a title.'**
+  String get futureSelfCopy101;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Boss Fight'**
+  String get futureSelfCopy102;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Lever'**
+  String get futureSelfCopy103;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add Boss Fight'**
+  String get futureSelfCopy104;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add Daily Lever'**
+  String get futureSelfCopy105;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get futureSelfCopy106;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Goal title'**
+  String get futureSelfCopy107;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Supports'**
+  String get futureSelfCopy108;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Reconnect and save again.'**
+  String get futureSelfCopy109;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saving is briefly unavailable. Try again in a moment.'**
+  String get futureSelfCopy110;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Some fields weren\'t accepted. Check them and try again.'**
+  String get futureSelfCopy111;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes didn\'t save. Try again.'**
+  String get futureSelfCopy112;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported card'**
+  String get futureSelfCopy113;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Deen'**
+  String get futureSelfCopy114;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get futureSelfCopy115;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Career'**
+  String get futureSelfCopy116;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get futureSelfCopy117;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get futureSelfCopy118;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get futureSelfCopy119;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge'**
+  String get futureSelfCopy120;
+
+  /// Migrated feature copy (FutureSelfStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get futureSelfCopy121;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge Library'**
+  String get knowledgeCopy1;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Owned'**
+  String get knowledgeCopy2;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get knowledgeCopy3;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Before you buy'**
+  String get knowledgeCopy4;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get knowledgeCopy5;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search & compare'**
+  String get knowledgeCopy6;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your library…'**
+  String get knowledgeCopy7;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline — showing your cached library. It refreshes when you reconnect.'**
+  String get knowledgeCopy8;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your library.'**
+  String get knowledgeCopy9;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get knowledgeCopy10;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get knowledgeCopy11;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get knowledgeCopy12;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get knowledgeCopy13;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get knowledgeCopy14;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a book or course'**
+  String get knowledgeCopy15;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Start your library'**
+  String get knowledgeCopy16;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add the books, courses, and skills you already own — we\'ll rank them against your current season.'**
+  String get knowledgeCopy17;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get knowledgeCopy18;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Course'**
+  String get knowledgeCopy19;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get knowledgeCopy20;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Article'**
+  String get knowledgeCopy21;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Skill'**
+  String get knowledgeCopy22;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Progress {pct}%'**
+  String knowledgeCopy23(String pct);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Goal relevance {pct}%'**
+  String knowledgeCopy24(String pct);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not scored yet'**
+  String get knowledgeCopy25;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to action'**
+  String get knowledgeCopy26;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a 7-day experiment'**
+  String get knowledgeCopy27;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a micro-habit'**
+  String get knowledgeCopy28;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a ClickUp task'**
+  String get knowledgeCopy29;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Converted'**
+  String get knowledgeCopy30;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search your library'**
+  String get knowledgeCopy31;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get knowledgeCopy32;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get knowledgeCopy33;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by type'**
+  String get knowledgeCopy34;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get knowledgeCopy35;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Goal relevance'**
+  String get knowledgeCopy36;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get knowledgeCopy37;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Recently updated'**
+  String get knowledgeCopy38;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Title (A–Z)'**
+  String get knowledgeCopy39;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No matches in your library'**
+  String get knowledgeCopy40;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different search or clear the filters.'**
+  String get knowledgeCopy41;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get knowledgeCopy42;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Open details'**
+  String get knowledgeCopy43;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get knowledgeCopy44;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get knowledgeCopy45;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get knowledgeCopy46;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get knowledgeCopy47;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease progress'**
+  String get knowledgeCopy48;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Increase progress'**
+  String get knowledgeCopy49;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t update your progress. Try again.'**
+  String get knowledgeCopy50;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String knowledgeCopy51(String title);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from your library. You can undo right after.'**
+  String get knowledgeCopy52;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from your library.'**
+  String get knowledgeCopy53;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete that. Try again.'**
+  String get knowledgeCopy54;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t restore that. Try again.'**
+  String get knowledgeCopy55;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get knowledgeCopy56;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get knowledgeCopy57;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get knowledgeCopy58;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save that. Try again.'**
+  String get knowledgeCopy59;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get knowledgeCopy60;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet. Add the first insight you want to remember.'**
+  String get knowledgeCopy61;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note…'**
+  String get knowledgeCopy62;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save note'**
+  String get knowledgeCopy63;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Note added.'**
+  String get knowledgeCopy64;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add that note. Try again.'**
+  String get knowledgeCopy65;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the notes.'**
+  String get knowledgeCopy66;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Experiments'**
+  String get knowledgeCopy67;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how to turn “{itemTitle}” into a concrete step.'**
+  String knowledgeCopy68(String itemTitle);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'7-day experiment'**
+  String get knowledgeCopy69;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Micro-habit'**
+  String get knowledgeCopy70;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'ClickUp task'**
+  String get knowledgeCopy71;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked as a 7-day experiment.'**
+  String get knowledgeCopy72;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'A small daily habit in Health & Habits.'**
+  String get knowledgeCopy73;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'A task in your private ClickUp list.'**
+  String get knowledgeCopy74;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Action title'**
+  String get knowledgeCopy75;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'What will you do?'**
+  String get knowledgeCopy76;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a short action title.'**
+  String get knowledgeCopy77;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Extra details (optional)'**
+  String get knowledgeCopy78;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get knowledgeCopy79;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t convert that. Check your connection and try again.'**
+  String get knowledgeCopy80;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add to your library'**
+  String get knowledgeCopy81;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'ISBN'**
+  String get knowledgeCopy82;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get knowledgeCopy83;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get knowledgeCopy84;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'ISBN (type or scan)'**
+  String get knowledgeCopy85;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcode'**
+  String get knowledgeCopy86;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that barcode. Try again.'**
+  String get knowledgeCopy87;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Link (https://…)'**
+  String get knowledgeCopy88;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get knowledgeCopy89;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get knowledgeCopy90;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Author (optional)'**
+  String get knowledgeCopy91;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get knowledgeCopy92;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get knowledgeCopy93;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Topics (optional)'**
+  String get knowledgeCopy94;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get knowledgeCopy95;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Topics, comma separated (optional)'**
+  String get knowledgeCopy96;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add to library'**
+  String get knowledgeCopy97;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add that. Check your connection and try again.'**
+  String get knowledgeCopy98;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a title so you can find it later.'**
+  String get knowledgeCopy99;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No included courses yet — we\'re still looking.'**
+  String get knowledgeCopy100;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Indexing included courses…'**
+  String get knowledgeCopy101;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the included courses.'**
+  String get knowledgeCopy102;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No included courses found for this subscription.'**
+  String get knowledgeCopy103;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Included courses'**
+  String get knowledgeCopy104;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Included courses ({countText})'**
+  String knowledgeCopy105(String countText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{minutesText} min used in 30 days'**
+  String knowledgeCopy106(String minutesText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'30-day usage {pct}%'**
+  String knowledgeCopy107(String pct);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Renews {valueText}'**
+  String knowledgeCopy108(String valueText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Renewal date unknown'**
+  String get knowledgeCopy109;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'weekly'**
+  String get knowledgeCopy110;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'monthly'**
+  String get knowledgeCopy111;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'quarterly'**
+  String get knowledgeCopy112;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'yearly'**
+  String get knowledgeCopy113;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'weekly'**
+  String get knowledgeCopy114;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'monthly'**
+  String get knowledgeCopy115;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'yearly'**
+  String get knowledgeCopy116;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscriptions will appear here'**
+  String get knowledgeCopy117;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We detect them from your Finance transactions automatically, or you can register one manually now.'**
+  String get knowledgeCopy118;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Register a subscription'**
+  String get knowledgeCopy119;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit subscription'**
+  String get knowledgeCopy120;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Platform'**
+  String get knowledgeCopy121;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Platform name (e.g. Coursera)'**
+  String get knowledgeCopy122;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get knowledgeCopy123;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get knowledgeCopy124;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Billing cycle'**
+  String get knowledgeCopy125;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cost per cycle (e.g. 299.00)'**
+  String get knowledgeCopy126;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Currency (EGP)'**
+  String get knowledgeCopy127;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Next renewal date (optional)'**
+  String get knowledgeCopy128;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get knowledgeCopy129;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get knowledgeCopy130;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get knowledgeCopy131;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a platform name.'**
+  String get knowledgeCopy132;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid cost (e.g. 299.00).'**
+  String get knowledgeCopy133;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t register that. Check your connection and try again.'**
+  String get knowledgeCopy134;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as cancelled'**
+  String get knowledgeCopy135;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {platform} as cancelled?'**
+  String knowledgeCopy136(String platform);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This only updates your library after you cancel with the provider.'**
+  String get knowledgeCopy137;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as cancelled'**
+  String get knowledgeCopy138;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save that subscription. Try again.'**
+  String get knowledgeCopy139;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription updated.'**
+  String get knowledgeCopy140;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get knowledgeCopy141;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sync from Finance'**
+  String get knowledgeCopy142;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get knowledgeCopy143;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance checked — {detected} detected, {created} new.'**
+  String knowledgeCopy144(String detected, String created);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t sync with Finance. Try again.'**
+  String get knowledgeCopy145;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {date}'**
+  String knowledgeCopy146(String date);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Course added to your Owned shelf.'**
+  String get knowledgeCopy147;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add the course. Try again.'**
+  String get knowledgeCopy148;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{minutesText} min'**
+  String knowledgeCopy149(String minutesText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Used {minutesText} min in the last 30 days.'**
+  String knowledgeCopy150(String minutesText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Queue included course'**
+  String get knowledgeCopy151;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling saves you {valueText} a year.'**
+  String knowledgeCopy152(String valueText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'How to cancel'**
+  String get knowledgeCopy153;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t queue the course. Try again.'**
+  String get knowledgeCopy154;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Included course added to your Owned shelf.'**
+  String get knowledgeCopy155;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'How to cancel {platform}'**
+  String knowledgeCopy156(String platform);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'To cancel, open the {platform} app or website. Cancelling saves you {valueText} a year.'**
+  String knowledgeCopy157(String platform, String valueText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need to learn or buy? We check what you own and already pay for first.'**
+  String get knowledgeCopy158;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We check your library first, then your subscriptions, then free web options — and only then paid options.'**
+  String get knowledgeCopy159;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. persuasion, pricing, chess'**
+  String get knowledgeCopy160;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get knowledgeCopy161;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Searching your library, subscriptions, and the web…'**
+  String get knowledgeCopy162;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try'**
+  String get knowledgeCopy163;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t finish that search.'**
+  String get knowledgeCopy164;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search is unavailable right now.'**
+  String get knowledgeCopy165;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get knowledgeCopy166;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached today\'s search limit.'**
+  String get knowledgeCopy167;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'That search is too long.'**
+  String get knowledgeCopy168;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The web search service is temporarily down. Your library and subscriptions still work — try again later.'**
+  String get knowledgeCopy169;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect, then try the search again.'**
+  String get knowledgeCopy170;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again tomorrow, or check your library directly.'**
+  String get knowledgeCopy171;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten it to 200 characters or fewer.'**
+  String get knowledgeCopy172;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matched “{query}” yet.'**
+  String knowledgeCopy173(String query);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try a broader topic like \'pricing\'.'**
+  String get knowledgeCopy174;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Web results are limited right now — showing what we could check.'**
+  String get knowledgeCopy175;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Value-first result'**
+  String get knowledgeCopy176;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'what you already own'**
+  String get knowledgeCopy177;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'included in your subscriptions'**
+  String get knowledgeCopy178;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'best free alternative'**
+  String get knowledgeCopy179;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'best-value paid option'**
+  String get knowledgeCopy180;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get knowledgeCopy181;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Start here — {valueText}'**
+  String knowledgeCopy182(String valueText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Owned'**
+  String get knowledgeCopy183;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Included in your subscriptions'**
+  String get knowledgeCopy184;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Best free alternative'**
+  String get knowledgeCopy185;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Best paid option'**
+  String get knowledgeCopy186;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Included in {provider} (you already pay {valueText})'**
+  String knowledgeCopy187(String provider, String valueText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Price: {price}'**
+  String knowledgeCopy188(String price);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Self-Growth budget remaining: {valueText}'**
+  String knowledgeCopy189(String valueText);
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Within this month\'s budget'**
+  String get knowledgeCopy190;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This would exceed this month\'s budget'**
+  String get knowledgeCopy191;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No purchase needed — your library and subscriptions already cover this.'**
+  String get knowledgeCopy192;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get knowledgeCopy193;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get knowledgeCopy194;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add to library'**
+  String get knowledgeCopy195;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add that to your library. Try again.'**
+  String get knowledgeCopy196;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your library.'**
+  String get knowledgeCopy197;
+
+  /// Migrated feature copy (KnowledgeStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No link available'**
+  String get knowledgeCopy198;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get memoryInspectorCopy1;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Review, pin, edit or forget what Laya remembers'**
+  String get memoryInspectorCopy2;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your memory…'**
+  String get memoryInspectorCopy3;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing…'**
+  String get memoryInspectorCopy4;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Search your memory'**
+  String get memoryInspectorCopy5;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get memoryInspectorCopy6;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get memoryInspectorCopy7;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Historical'**
+  String get memoryInspectorCopy8;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get memoryInspectorCopy9;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Deen'**
+  String get memoryInspectorCopy10;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get memoryInspectorCopy11;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Career'**
+  String get memoryInspectorCopy12;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get memoryInspectorCopy13;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get memoryInspectorCopy14;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get memoryInspectorCopy15;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Growth'**
+  String get memoryInspectorCopy16;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet.'**
+  String get memoryInspectorCopy17;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Laya remembers facts as you use LifeOS — they\'ll appear here.'**
+  String get memoryInspectorCopy18;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get memoryInspectorCopy19;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No results for \"{valueText}\".'**
+  String memoryInspectorCopy20(String valueText);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different pillar or a shorter word.'**
+  String get memoryInspectorCopy21;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline — showing your cached memory. It syncs when you reconnect.'**
+  String get memoryInspectorCopy22;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your memory.'**
+  String get memoryInspectorCopy23;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get memoryInspectorCopy24;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get memoryInspectorCopy25;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t finish that action.'**
+  String get memoryInspectorCopy26;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get memoryInspectorCopy27;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get memoryInspectorCopy28;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get memoryInspectorCopy29;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get memoryInspectorCopy30;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get memoryInspectorCopy31;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get memoryInspectorCopy32;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Room Mic'**
+  String get memoryInspectorCopy33;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get memoryInspectorCopy34;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Glasses'**
+  String get memoryInspectorCopy35;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'MCP Tool'**
+  String get memoryInspectorCopy36;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Usage Data'**
+  String get memoryInspectorCopy37;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Importance {percent}%'**
+  String memoryInspectorCopy38(String percent);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Since {start}'**
+  String memoryInspectorCopy39(String start);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Valid {start} → {valueText}'**
+  String memoryInspectorCopy40(String start, String valueText);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Superseded'**
+  String get memoryInspectorCopy41;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by: {successor}'**
+  String memoryInspectorCopy42(String successor);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by a newer fact'**
+  String get memoryInspectorCopy43;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Core memory {used} / {limit} tokens'**
+  String memoryInspectorCopy44(String used, String limit);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Core memory {used} tokens'**
+  String memoryInspectorCopy45(String used);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Core memory is full'**
+  String get memoryInspectorCopy46;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit memory'**
+  String get memoryInspectorCopy47;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Fact'**
+  String get memoryInspectorCopy48;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pillar'**
+  String get memoryInspectorCopy49;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No pillar'**
+  String get memoryInspectorCopy50;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Importance (0–100%)'**
+  String get memoryInspectorCopy51;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get memoryInspectorCopy52;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get memoryInspectorCopy53;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get memoryInspectorCopy54;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an importance between 0 and 100%.'**
+  String get memoryInspectorCopy55;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Write the fact first.'**
+  String get memoryInspectorCopy56;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this memory?'**
+  String get memoryInspectorCopy57;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll delete this fact permanently. This can\'t be undone.'**
+  String get memoryInspectorCopy58;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Forget memory'**
+  String get memoryInspectorCopy59;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your pinned core memory is full (800 tokens). Unpin a fact first.'**
+  String get memoryInspectorCopy60;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t update the pin. Try again.'**
+  String get memoryInspectorCopy61;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete the memory. Try again.'**
+  String get memoryInspectorCopy62;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save the edit. Try again.'**
+  String get memoryInspectorCopy63;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory forgotten'**
+  String get memoryInspectorCopy64;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get memoryInspectorCopy65;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory restored'**
+  String get memoryInspectorCopy66;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t restore the memory.'**
+  String get memoryInspectorCopy67;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pin updated'**
+  String get memoryInspectorCopy68;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get memoryInspectorCopy69;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Fact details'**
+  String get memoryInspectorCopy70;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Select a fact to see its source, history and actions.'**
+  String get memoryInspectorCopy71;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get memoryInspectorCopy72;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Excerpt'**
+  String get memoryInspectorCopy73;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get memoryInspectorCopy74;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Captured on'**
+  String get memoryInspectorCopy75;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'With'**
+  String get memoryInspectorCopy76;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get memoryInspectorCopy77;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier version of this fact.'**
+  String get memoryInspectorCopy78;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'History isn\'t available right now.'**
+  String get memoryInspectorCopy79;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Supersedes'**
+  String get memoryInspectorCopy80;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Superseded by'**
+  String get memoryInspectorCopy81;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get memoryInspectorCopy82;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Historical'**
+  String get memoryInspectorCopy83;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get memoryInspectorCopy84;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'A newer fact'**
+  String get memoryInspectorCopy85;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String memoryInspectorCopy86(String shown, String total);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get memoryInspectorCopy87;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more…'**
+  String get memoryInspectorCopy88;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load more facts. Try again.'**
+  String get memoryInspectorCopy89;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get memoryInspectorCopy90;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get memoryInspectorCopy91;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{countText} selected'**
+  String memoryInspectorCopy92(String countText);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pin selected'**
+  String get memoryInspectorCopy93;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin selected'**
+  String get memoryInspectorCopy94;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get memoryInspectorCopy95;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Forget selected memories?'**
+  String get memoryInspectorCopy96;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll delete {countText} facts permanently. This can\'t be undone.'**
+  String memoryInspectorCopy97(String countText);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{countText} facts updated'**
+  String memoryInspectorCopy98(String countText);
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t finish the bulk action.'**
+  String get memoryInspectorCopy99;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get memoryInspectorCopy100;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check the highlighted fields and try again.'**
+  String get memoryInspectorCopy101;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This fact no longer exists.'**
+  String get memoryInspectorCopy102;
+
+  /// Migrated feature copy (MemoryInspectorStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The fact text is too long.'**
+  String get memoryInspectorCopy103;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Horizon'**
+  String get horizonCopy1;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get horizonCopy2;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get horizonCopy3;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get horizonCopy4;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get horizonCopy5;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get horizonCopy6;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get horizonCopy7;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get horizonCopy8;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Manage calendars'**
+  String get horizonCopy9;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Calendars & connections'**
+  String get horizonCopy10;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Start from today’s Horizon'**
+  String get horizonCopy11;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Calendar to see your busy blocks, prayer anchors, and today’s Highlight on one timeline.'**
+  String get horizonCopy12;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Calendar or allow Apple Calendar to see your busy blocks, prayer anchors, and today’s Highlight on one timeline.'**
+  String get horizonCopy13;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a calendar'**
+  String get horizonCopy14;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your day is clear'**
+  String get horizonCopy15;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No blocks are scheduled today. Your prayer anchors and Highlight still shape the day.'**
+  String get horizonCopy16;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Horizon couldn’t load'**
+  String get horizonCopy17;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load your Horizon just now. Check your connection and try again.'**
+  String get horizonCopy18;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing your last saved data'**
+  String get horizonCopy19;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String horizonCopy20(String time);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your Horizon'**
+  String get horizonCopy21;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s Highlight'**
+  String get horizonCopy22;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No Highlight locked yet.'**
+  String get horizonCopy23;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer anchors'**
+  String get horizonCopy24;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr'**
+  String get horizonCopy25;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Dhuhr'**
+  String get horizonCopy26;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Jumu’ah'**
+  String get horizonCopy27;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Asr'**
+  String get horizonCopy28;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib'**
+  String get horizonCopy29;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Isha'**
+  String get horizonCopy30;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get horizonCopy31;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your city to see prayer anchors.'**
+  String get horizonCopy32;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose city'**
+  String get horizonCopy33;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Change city'**
+  String get horizonCopy34;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load prayer times right now. Try again.'**
+  String get horizonCopy35;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Next · {name} {time}'**
+  String horizonCopy36(String name, String time);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{span} awake left'**
+  String horizonCopy37(String span);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s timeline'**
+  String get horizonCopy38;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is scheduled today. Add a block or enjoy the open space.'**
+  String get horizonCopy39;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is scheduled yet. Connect a calendar to bring in your blocks.'**
+  String get horizonCopy40;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get horizonCopy41;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get horizonCopy42;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS block'**
+  String get horizonCopy43;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'External event'**
+  String get horizonCopy44;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get horizonCopy45;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed block'**
+  String get horizonCopy46;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Event details'**
+  String get horizonCopy47;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get horizonCopy48;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get horizonCopy49;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get horizonCopy50;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get horizonCopy51;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get horizonCopy52;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get horizonCopy53;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get horizonCopy54;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'ClickUp tasks appear here after a workspace is connected.'**
+  String get horizonCopy55;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide done'**
+  String get horizonCopy56;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Show done'**
+  String get horizonCopy57;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done: {title}'**
+  String horizonCopy58(String title);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Task marked done.'**
+  String get horizonCopy59;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t complete the task. Try again.'**
+  String get horizonCopy60;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Log 25 min focus'**
+  String get horizonCopy61;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time logged.'**
+  String get horizonCopy62;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t log focus time. Try again.'**
+  String get horizonCopy63;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get horizonCopy64;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Due {valueText}'**
+  String horizonCopy65(String valueText);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Screen time ledger'**
+  String get horizonCopy66;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Deep work'**
+  String get horizonCopy67;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance work'**
+  String get horizonCopy68;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Drift'**
+  String get horizonCopy69;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No tracked sessions yet today. Sessions you run in Today appear here.'**
+  String get horizonCopy70;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session running'**
+  String get horizonCopy71;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Focus score'**
+  String get horizonCopy72;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Block Rules'**
+  String get horizonCopy73;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which protected windows LifeOS may hold on your calendar for you. Everything else keeps asking for your approval first.'**
+  String get horizonCopy74;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-blocked events carry the {valueText} tag so you can tell them apart at a glance.'**
+  String horizonCopy75(String valueText);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Hold your locked Highlight window so meetings don’t land on it.'**
+  String get horizonCopy76;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer time buffers'**
+  String get horizonCopy77;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a quiet buffer around each prayer anchor.'**
+  String get horizonCopy78;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Wind-down protection'**
+  String get horizonCopy79;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the time before sleep free of new blocks.'**
+  String get horizonCopy80;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{valueText} min buffer'**
+  String horizonCopy81(String valueText);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce buffer by 5 minutes'**
+  String get horizonCopy82;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add 5 minutes to buffer'**
+  String get horizonCopy83;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load Auto-Block Rules. Try again.'**
+  String get horizonCopy84;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save this rule. Try again.'**
+  String get horizonCopy85;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Block Rules aren’t available on this server yet. Your calendar stays on propose-and-ask.'**
+  String get horizonCopy86;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar'**
+  String get horizonCopy87;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Calendar to see your events and busy blocks here.'**
+  String get horizonCopy88;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Calendar'**
+  String get horizonCopy89;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Google…'**
+  String get horizonCopy90;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser, then return here.'**
+  String get horizonCopy91;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get horizonCopy92;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check connection'**
+  String get horizonCopy93;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected as {valueText}'**
+  String horizonCopy94(String valueText);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync {time}'**
+  String horizonCopy95(String time);
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get horizonCopy96;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google connection expired. Reconnect to keep syncing.'**
+  String get horizonCopy97;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Google Calendar'**
+  String get horizonCopy98;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Google Calendar?'**
+  String get horizonCopy99;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS stops syncing your Google events. Blocks LifeOS already wrote to Google Calendar stay there.'**
+  String get horizonCopy100;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Keep connected'**
+  String get horizonCopy101;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get horizonCopy102;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar disconnected.'**
+  String get horizonCopy103;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar connected.'**
+  String get horizonCopy104;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t disconnect Google Calendar. Try again.'**
+  String get horizonCopy105;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Calendar'**
+  String get horizonCopy106;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'See your Apple Calendar busy blocks next to your day.'**
+  String get horizonCopy107;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Apple Calendar access'**
+  String get horizonCopy108;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Calendar is connected.'**
+  String get horizonCopy109;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t access Apple Calendar. Turn on access in Settings to sync your events.'**
+  String get horizonCopy110;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get horizonCopy111;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Calendar sync is available on iPhone only for now.'**
+  String get horizonCopy112;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You did not grant access. Connect again whenever you are ready.'**
+  String get horizonCopy113;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This connection request is no longer valid. Start again.'**
+  String get horizonCopy114;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The connection request expired. Start again.'**
+  String get horizonCopy115;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar isn’t configured on this server yet. Contact support or try again later.'**
+  String get horizonCopy116;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Google didn’t complete the sign-in. Try again.'**
+  String get horizonCopy117;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection, then try again.'**
+  String get horizonCopy118;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the browser. Try again.'**
+  String get horizonCopy119;
+
+  /// Migrated feature copy (HorizonStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect Google Calendar. Try again.'**
+  String get horizonCopy120;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsCopy1;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsCopy2;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Focus & Grace'**
+  String get settingsCopy3;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & Language'**
+  String get settingsCopy4;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connectors'**
+  String get settingsCopy5;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & Security'**
+  String get settingsCopy6;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Data & Memory'**
+  String get settingsCopy7;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsCopy8;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Danger zone'**
+  String get settingsCopy9;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get settingsCopy10;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {valueText}'**
+  String settingsCopy11(String valueText);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsCopy12;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of LifeOS?'**
+  String get settingsCopy13;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll need to sign in again on this device. Your synced data stays safe in your account.'**
+  String get settingsCopy14;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsCopy15;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get settingsCopy16;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign out. Try again.'**
+  String get settingsCopy17;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your identity, active devices and signed-in session.'**
+  String get settingsCopy18;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Grace Mode'**
+  String get settingsCopy19;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Soften focus limits and blocking for one day without losing your momentum.'**
+  String get settingsCopy20;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'On for today'**
+  String get settingsCopy21;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsCopy22;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Grace Mode is on for today.'**
+  String get settingsCopy23;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Grace Mode is off.'**
+  String get settingsCopy24;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update Grace Mode. Try again.'**
+  String get settingsCopy25;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get settingsCopy26;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer Auto-Pause'**
+  String get settingsCopy27;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Laser Mode automatically when prayer time begins.'**
+  String get settingsCopy28;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsCopy29;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update Prayer Auto-Pause. Try again.'**
+  String get settingsCopy30;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer times location'**
+  String get settingsCopy31;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS stores this location with your account only to compute prayer times and pause Laser Mode on time. You can change it anytime.'**
+  String get settingsCopy32;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No location chosen yet'**
+  String get settingsCopy33;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose city'**
+  String get settingsCopy34;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Change city'**
+  String get settingsCopy35;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer location'**
+  String get settingsCopy36;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your prayer location. Try again.'**
+  String get settingsCopy37;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer location saved.'**
+  String get settingsCopy38;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and language apply across the app and the Menu Bar popover.'**
+  String get settingsCopy39;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar'**
+  String get settingsCopy40;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get settingsCopy41;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get settingsCopy42;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get settingsCopy43;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get settingsCopy44;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get settingsCopy45;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load connector status. Try again.'**
+  String get settingsCopy46;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start connecting. Try again.'**
+  String get settingsCopy47;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String settingsCopy48(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Open this secure link in your browser to finish connecting your account.'**
+  String get settingsCopy49;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get settingsCopy50;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get settingsCopy51;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This connector isn\'t available on your server yet.'**
+  String get settingsCopy52;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {name}?'**
+  String settingsCopy53(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS will stop syncing with {name} until you reconnect it.'**
+  String settingsCopy54(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} disconnected.'**
+  String settingsCopy55(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric App Lock'**
+  String get settingsCopy56;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID / Touch ID App Lock'**
+  String get settingsCopy57;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint App Lock'**
+  String get settingsCopy58;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Touch ID App Lock'**
+  String get settingsCopy59;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your biometrics before opening LifeOS on this device.'**
+  String get settingsCopy60;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for Face ID or Touch ID before opening LifeOS on this device.'**
+  String get settingsCopy61;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint before opening LifeOS on this device.'**
+  String get settingsCopy62;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for Touch ID before opening LifeOS on this device.'**
+  String get settingsCopy63;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Verify to lock LifeOS on this device.'**
+  String get settingsCopy64;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update App Lock. Try again.'**
+  String get settingsCopy65;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get settingsCopy66;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on your phone or Mac. Sign out any device you no longer use.'**
+  String get settingsCopy67;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get settingsCopy68;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {valueText}'**
+  String settingsCopy69(String valueText);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get settingsCopy70;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Rename device'**
+  String get settingsCopy71;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Device name'**
+  String get settingsCopy72;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get settingsCopy73;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a device name.'**
+  String get settingsCopy74;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the device name. Try again.'**
+  String get settingsCopy75;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Device renamed to {name}.'**
+  String settingsCopy76(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No devices paired yet. Pair a Mac to see it here.'**
+  String get settingsCopy77;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your devices.'**
+  String get settingsCopy78;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get settingsCopy79;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get settingsCopy80;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get settingsCopy81;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out this device?'**
+  String get settingsCopy82;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll sign «{name}» out of your LifeOS account right away.'**
+  String settingsCopy83(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} signed out.'**
+  String settingsCopy84(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign «{name}» out. Try again.'**
+  String settingsCopy85(String name);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Mac'**
+  String get settingsCopy86;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone / iPad'**
+  String get settingsCopy87;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Android device'**
+  String get settingsCopy88;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Windows device'**
+  String get settingsCopy89;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get settingsCopy90;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Export your data'**
+  String get settingsCopy91;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Save a JSON copy of everything in your account.'**
+  String get settingsCopy92;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'About {size} · {records} records'**
+  String settingsCopy93(String size, String records);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your export…'**
+  String get settingsCopy94;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your copy is ready'**
+  String get settingsCopy95;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We saved a copy of your data to {valueText}'**
+  String settingsCopy96(String valueText);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get settingsCopy97;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get settingsCopy98;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the share sheet. Try again.'**
+  String get settingsCopy99;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t export your data. Try again.'**
+  String get settingsCopy100;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Your export includes {records} records in one JSON file.'**
+  String settingsCopy101(String records);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get settingsCopy102;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Review what Laya remembers and pin, edit or delete it.'**
+  String get settingsCopy103;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{countText} memories'**
+  String settingsCopy104(String countText);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Version {valueText}'**
+  String settingsCopy105(String valueText);
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'LifeOS keeps your day anchored to one meaningful Highlight.'**
+  String get settingsCopy106;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account forever'**
+  String get settingsCopy107;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently deletes your account and every record linked to it.'**
+  String get settingsCopy108;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your account and all of your data. It can\'t be undone.'**
+  String get settingsCopy109;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account forever'**
+  String get settingsCopy110;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get settingsCopy111;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete your account. Try again.'**
+  String get settingsCopy112;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t finish that action.'**
+  String get settingsCopy113;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get settingsCopy114;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline — showing your saved settings. Changes sync when you reconnect.'**
+  String get settingsCopy115;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your settings. Try again.'**
+  String get settingsCopy116;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'That device no longer exists.'**
+  String get settingsCopy117;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t sign out the device you\'re using right now.'**
+  String get settingsCopy118;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid device name.'**
+  String get settingsCopy119;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Grace Mode isn\'t available on your server yet.'**
+  String get settingsCopy120;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This connector isn\'t configured on your server yet.'**
+  String get settingsCopy121;
+
+  /// Migrated feature copy (SettingsStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'An export is already being prepared. Try again in a moment.'**
+  String get settingsCopy122;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This month in memories'**
+  String get filmstripCopy1;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'This week in memories'**
+  String get filmstripCopy2;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get filmstripCopy3;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get filmstripCopy4;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet. Close each day with one sentence — they gather here.'**
+  String get filmstripCopy5;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet. Close each day with one sentence — they gather here.'**
+  String get filmstripCopy6;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Add today\'s memory'**
+  String get filmstripCopy7;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing your saved month.'**
+  String get filmstripCopy8;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Showing your saved week.'**
+  String get filmstripCopy9;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The month didn\'t load.'**
+  String get filmstripCopy10;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'The week didn\'t load.'**
+  String get filmstripCopy11;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get filmstripCopy12;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get filmstripCopy13;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get filmstripCopy14;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'No memory for this day.'**
+  String get filmstripCopy15;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get filmstripCopy16;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get filmstripCopy17;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {valueText} of 5'**
+  String filmstripCopy18(String label, String valueText);
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Photo attached'**
+  String get filmstripCopy19;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Memory photo'**
+  String get filmstripCopy20;
+
+  /// Migrated feature copy (FilmstripStrings).
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get filmstripCopy21;
 }
 
 class _AppLocalizationsDelegate

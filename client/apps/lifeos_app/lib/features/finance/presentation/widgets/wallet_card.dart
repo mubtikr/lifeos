@@ -27,13 +27,13 @@ class WalletCard extends StatelessWidget {
   const WalletCard({
     required this.account,
     required this.typeLabel,
+    required this.editLabel,
+    required this.adjustLabel,
+    required this.deleteLabel,
     this.onTap,
     this.onEdit,
     this.onAdjust,
     this.onDelete,
-    this.editLabel,
-    this.adjustLabel,
-    this.deleteLabel,
     this.menuTooltip,
     this.selected = false,
     super.key,
@@ -58,13 +58,13 @@ class WalletCard extends StatelessWidget {
   final VoidCallback? onDelete;
 
   /// Overflow label: edit.
-  final String? editLabel;
+  final String editLabel;
 
   /// Overflow label: adjust balance.
-  final String? adjustLabel;
+  final String adjustLabel;
 
   /// Overflow label: delete.
-  final String? deleteLabel;
+  final String deleteLabel;
 
   /// Overflow menu tooltip.
   final String? menuTooltip;
@@ -149,17 +149,17 @@ class WalletCard extends StatelessWidget {
               if (onEdit != null)
                 PopupMenuItem(
                   value: 'edit',
-                  child: Text(editLabel ?? 'Edit'),
+                  child: Text(editLabel),
                 ),
               if (onAdjust != null)
                 PopupMenuItem(
                   value: 'adjust',
-                  child: Text(adjustLabel ?? 'Adjust balance'),
+                  child: Text(adjustLabel),
                 ),
               if (onDelete != null)
                 PopupMenuItem(
                   value: 'delete',
-                  child: Text(deleteLabel ?? 'Delete'),
+                  child: Text(deleteLabel),
                 ),
             ],
           ),

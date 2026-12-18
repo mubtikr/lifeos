@@ -7,22 +7,28 @@
 /// calm impulse copy, and active-voice plurals for hours/days/transactions.
 library;
 
+import 'package:lifeos_app/core/l10n/l10n_locale.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Exact Finance copy in both supported languages.
 class FinanceStrings {
-  const FinanceStrings._(this.isArabic);
+  const FinanceStrings._(this._l10n, this.isArabic);
 
   /// Resolves the copy for the active [context] locale.
-  factory FinanceStrings.of(BuildContext context) => FinanceStrings._(
-    Localizations.localeOf(context).languageCode == 'ar',
-  );
+  factory FinanceStrings.of(BuildContext context) {
+    final locale = normalizedLocale(Localizations.localeOf(context));
+    return FinanceStrings._(
+      lookupAppLocalizations(locale),
+      locale.languageCode == 'ar',
+    );
+  }
+
+  final AppLocalizations _l10n;
 
   /// Whether Arabic copy is active (RTL).
   final bool isArabic;
-
-  String _t(String en, String ar) => isArabic ? ar : en;
 
   /// Arabic plural picker (1 / 2 / 3–10 / 11+).
   String _arPlural(
@@ -40,68 +46,59 @@ class FinanceStrings {
   }
 
   /// Screen title.
-  String get title => _t('Finance', 'المال');
+  String get title => _l10n.financeCopy1;
 
   /// Shared calm retry label.
-  String get retry => _t('Try again', 'أعد المحاولة');
+  String get retry => _l10n.financeCopy2;
 
   /// Shared cancel label.
-  String get cancel => _t('Cancel', 'إلغاء');
+  String get cancel => _l10n.financeCopy3;
 
   /// Shared save label.
-  String get save => _t('Save', 'حفظ');
+  String get save => _l10n.financeCopy4;
 
   /// Busy/saving label.
-  String get saving => _t('Saving…', 'جارٍ الحفظ…');
+  String get saving => _l10n.financeCopy5;
 
   /// Shared close label.
-  String get close => _t('Close', 'إغلاق');
+  String get close => _l10n.financeCopy6;
 
   /// Shared undo label.
-  String get undo => _t('Undo', 'تراجع');
+  String get undo => _l10n.financeCopy7;
 
   /// Shared edit label.
-  String get edit => _t('Edit', 'تعديل');
+  String get edit => _l10n.financeCopy8;
 
   /// Shared delete label.
-  String get delete => _t('Delete', 'حذف');
+  String get delete => _l10n.financeCopy9;
 
   /// Shared loading line.
-  String get loading => _t('Loading your money…', 'جارٍ تحميل أموالك…');
+  String get loading => _l10n.financeCopy10;
 
   /// Offline/Cached indicator copy.
-  String get offlineBanner => _t(
-    'Showing cached data — will sync when online',
-    'تُعرض بيانات محفوظة على جهازك — ستتحدّث عند عودة الاتصال',
-  );
+  String get offlineBanner => _l10n.financeCopy11;
 
   /// Fallback label when a bucket is unknown / needs a category.
-  String get needsReview => _t('Needs category', 'بحاجة إلى تصنيف');
+  String get needsReview => _l10n.financeCopy12;
 
   /// Wallet fallback when an account could not be resolved.
-  String get walletUnresolved => _t('Not set', 'غير محددة');
+  String get walletUnresolved => _l10n.financeCopy13;
 
   /// Amount field label.
-  String get amountLabel => _t('Amount', 'المبلغ');
+  String get amountLabel => _l10n.financeCopy14;
 
   /// Wallet field label.
-  String get walletLabel => _t('Wallet', 'المحفظة');
+  String get walletLabel => _l10n.financeCopy15;
 
   /// Bucket display label (Chapter 2 unified taxonomy).
   String bucketLabel(IntentBucket bucket) => switch (bucket) {
-    IntentBucket.essentialNeed => _t('Essential Needs', 'احتياجات أساسية'),
-    IntentBucket.businessInvestment => _t(
-      'Business Investment',
-      'استثمار في العمل',
-    ),
-    IntentBucket.selfGrowth => _t('Self-Growth', 'تطوير ذاتي'),
-    IntentBucket.charityFamily => _t('Charity & Family', 'صدقة وعائلة'),
-    IntentBucket.lifestyleWant => _t('Lifestyle & Wants', 'ترفيه ورغبات'),
-    IntentBucket.internalTransfer => _t(
-      'Internal Transfer',
-      'تحويل بين حساباتك',
-    ),
-    IntentBucket.debtReimbursable => _t('Receivable', 'دَين / مستحقات'),
+    IntentBucket.essentialNeed => _l10n.financeCopy16,
+    IntentBucket.businessInvestment => _l10n.financeCopy17,
+    IntentBucket.selfGrowth => _l10n.financeCopy18,
+    IntentBucket.charityFamily => _l10n.financeCopy19,
+    IntentBucket.lifestyleWant => _l10n.financeCopy20,
+    IntentBucket.internalTransfer => _l10n.financeCopy21,
+    IntentBucket.debtReimbursable => _l10n.financeCopy22,
   };
 
   /// Maps an API problem `code` to calm localized copy.
@@ -120,64 +117,49 @@ class FinanceStrings {
   // ---------------------------------------------------------------- Dashboard
 
   /// Dashboard empty-state title.
-  String get dashboardEmptyTitle => _t(
-    'Add your first wallet',
-    'أضف أول محفظة',
-  );
+  String get dashboardEmptyTitle => _l10n.financeCopy23;
 
   /// Dashboard empty-state guidance.
-  String get dashboardEmptyMessage => _t(
-    'Add your first wallet to see your money at a glance.',
-    'أضف أول محفظة لتتابع رصيدك وإنفاقك في مكان واحد.',
-  );
+  String get dashboardEmptyMessage => _l10n.financeCopy24;
 
   /// Add-wallet CTA.
-  String get addWallet => _t('Add wallet', 'أضف محفظة');
+  String get addWallet => _l10n.financeCopy25;
 
   /// Dashboard error title.
-  String get dashboardErrorTitle => _t(
-    "Couldn't load your finance view",
-    'تعذر تحميل أموالك',
-  );
+  String get dashboardErrorTitle => _l10n.financeCopy26;
 
   /// Dashboard error guidance.
-  String get dashboardErrorMessage => _t(
-    'Check your connection and try again.',
-    'تحقق من اتصالك ثم أعد المحاولة.',
-  );
+  String get dashboardErrorMessage => _l10n.financeCopy27;
 
   /// Wallets section title.
-  String get walletsTitle => _t('Wallets', 'المحافظ');
+  String get walletsTitle => _l10n.financeCopy28;
 
   /// Hero total label.
-  String get totalBalanceLabel => _t('Total balance', 'إجمالي الرصيد');
+  String get totalBalanceLabel => _l10n.financeCopy29;
 
   /// Hero total caption when multiple currencies exist.
-  String get perCurrencyNote => _t(
-    'Each currency is shown separately.',
-    'كل عملة تظهر منفصلة.',
-  );
+  String get perCurrencyNote => _l10n.financeCopy30;
 
   /// Primary action: open the unified add sheet (expense default).
-  String get manualEntry => _t('Log expense', 'أضف عملية');
+  String get manualEntry => _l10n.financeCopy31;
 
   /// Secondary action: add income.
-  String get addIncome => _t('Add income', 'أضف دخلًا');
+  String get addIncome => _l10n.financeCopy32;
 
   /// Secondary action: transfer.
-  String get transferAction => _t('Transfer', 'تحويل');
+  String get transferAction => _l10n.financeCopy33;
 
   /// Refresh tooltip.
-  String get refreshTooltip => _t('Refresh', 'تحديث');
+  String get refreshTooltip => _l10n.financeCopy34;
 
   /// Inbox button tooltip.
-  String get inboxTooltip => _t('Review transactions', 'تصنيف العمليات');
+  String get inboxTooltip => _l10n.financeCopy35;
 
   /// Overflow menu tooltip.
-  String get overflowTooltip => _t('More options', 'خيارات أكثر');
+  String get overflowTooltip => _l10n.financeCopy36;
 
   /// Overflow entry: shortcuts setup.
-  String get shortcutsSetup => _t('iOS Shortcuts setup', 'إعداد اختصارات iOS');
+  String get shortcutsSetup => _l10n.financeCopy37;
 
   /// Finance pending-triage banner copy.
   String pendingTriageBanner(int count) {
@@ -196,41 +178,34 @@ class FinanceStrings {
   }
 
   /// Banner review action.
-  String get reviewNow => _t('Review', 'راجع الآن');
+  String get reviewNow => _l10n.financeCopy38;
 
   /// Intent ring section title.
-  String get intentRingTitle => _t('Spending categories', 'فئات الإنفاق');
+  String get intentRingTitle => _l10n.financeCopy39;
 
   /// Accessibility summary for the ring chart.
-  String intentRingSemantics(String parts) => _t(
-    'Spending by category: $parts',
-    'الإنفاق حسب الفئة: $parts',
-  );
+  String intentRingSemantics(String parts) => _l10n.financeCopy40(parts);
 
   /// Empty ring copy when nothing has been spent.
-  String get noSpendingYet => _t(
-    'No spending in this period yet.',
-    'لا إنفاق مسجل في هذه الفترة بعد.',
-  );
+  String get noSpendingYet => _l10n.financeCopy41;
 
   /// Cashflow vs runway section title.
-  String get cashflowTitle =>
-      _t('This month & runway', 'هذا الشهر ومدة تغطية المصاريف');
+  String get cashflowTitle => _l10n.financeCopy42;
 
   /// Income row label.
-  String get cashflowIncome => _t('Income', 'الدخل');
+  String get cashflowIncome => _l10n.financeCopy43;
 
   /// Spending row label.
-  String get cashflowExpense => _t('Spending', 'الإنفاق');
+  String get cashflowExpense => _l10n.financeCopy44;
 
   /// Net cashflow label.
-  String get cashflowNet => _t('Net', 'الصافي');
+  String get cashflowNet => _l10n.financeCopy45;
 
   /// This-month stat heading.
-  String get thisMonthLabel => _t('This month', 'هذا الشهر');
+  String get thisMonthLabel => _l10n.financeCopy46;
 
   /// Runway row label.
-  String get runwayLabel => _t('Runway', 'مدة تغطية المصاريف');
+  String get runwayLabel => _l10n.financeCopy47;
 
   /// Runway months value with localized plural, e.g. `9.5 months`.
   String runwayMonths(String months) {
@@ -250,28 +225,16 @@ class FinanceStrings {
   }
 
   /// Runway explanation copy.
-  String get runwayExplanation => _t(
-    'How long your liquid balances cover essential spending at the current '
-        'monthly pace.',
-    'كم تكفي أرصدتك السائلة لتغطية المصروفات الأساسية بالوتيرة الشهرية '
-        'الحالية.',
-  );
+  String get runwayExplanation => _l10n.financeCopy48;
 
   /// Runway unavailable copy.
-  String get runwayNoData => _t(
-    'Add a few essential expenses to estimate your runway.',
-    'أضف بعض المصروفات الأساسية لنحسب لك مدة تغطية أموالك.',
-  );
+  String get runwayNoData => _l10n.financeCopy49;
 
   /// Recurring bills section title.
-  String get billsTitle =>
-      _t('Recurring bills', 'الفواتير والاشتراكات المتكررة');
+  String get billsTitle => _l10n.financeCopy50;
 
   /// Recurring bills empty copy.
-  String get billsEmpty => _t(
-    'No bills due in the next 3 days',
-    'لا توجد فواتير مستحقة خلال الأيام الثلاثة القادمة',
-  );
+  String get billsEmpty => _l10n.financeCopy51;
 
   /// Bill due-in copy with pluralized hours.
   String billDueIn(int hours) {
@@ -291,25 +254,25 @@ class FinanceStrings {
   }
 
   /// Overdue bill copy.
-  String get billOverdue => _t('Overdue', 'متأخرة');
+  String get billOverdue => _l10n.financeCopy52;
 
   /// Mark-paid action.
-  String get billMarkPaid => _t('Mark paid', 'علّمها مدفوعة');
+  String get billMarkPaid => _l10n.financeCopy53;
 
   /// Snooze action.
-  String get billSnooze => _t('Snooze 1 day', 'أجّل يومًا');
+  String get billSnooze => _l10n.financeCopy54;
 
   /// Add bill action.
-  String get billAdd => _t('Add bill', 'أضف فاتورة');
+  String get billAdd => _l10n.financeCopy55;
 
   /// Weekly cadence.
-  String get cadenceWeekly => _t('Weekly', 'أسبوعيًا');
+  String get cadenceWeekly => _l10n.financeCopy56;
 
   /// Monthly cadence.
-  String get cadenceMonthly => _t('Monthly', 'شهريًا');
+  String get cadenceMonthly => _l10n.financeCopy57;
 
   /// Custom cadence.
-  String get cadenceCustom => _t('Custom', 'مخصص');
+  String get cadenceCustom => _l10n.financeCopy58;
 
   /// Cadence label helper.
   String cadenceLabel(String cadence) => switch (cadence) {
@@ -319,105 +282,79 @@ class FinanceStrings {
   };
 
   /// Bill form title label.
-  String get billTitleLabel => _t('Title', 'الاسم');
+  String get billTitleLabel => _l10n.financeCopy59;
 
   /// Bill form amount label.
-  String get billAmountLabel => _t('Amount', 'المبلغ');
+  String get billAmountLabel => _l10n.financeCopy14;
 
   /// Bill form next-due label.
-  String get billNextDueLabel => _t('Next due date', 'تاريخ الاستحقاق القادم');
+  String get billNextDueLabel => _l10n.financeCopy60;
 
   /// Bill form alert-lead label.
-  String get billAlertLeadLabel =>
-      _t('Remind before (hours)', 'التنبيه قبل (ساعات)');
+  String get billAlertLeadLabel => _l10n.financeCopy61;
 
   /// Bill form type heading.
-  String get billTypeLabel => _t('Type', 'النوع');
+  String get billTypeLabel => _l10n.financeCopy62;
 
   /// Bill form type: bill.
-  String get billTypeBill => _t('Bill', 'فاتورة');
+  String get billTypeBill => _l10n.financeCopy63;
 
   /// Bill form cadence heading.
-  String get billCadenceLabel => _t('Repeat', 'التكرار');
+  String get billCadenceLabel => _l10n.financeCopy64;
 
   /// Bill form type: income.
-  String get billTypeIncome => _t('Income', 'دخل');
+  String get billTypeIncome => _l10n.financeCopy65;
 
   /// Bill form account label.
-  String get billAccountLabel => _t('Wallet (optional)', 'المحفظة (اختياري)');
+  String get billAccountLabel => _l10n.financeCopy66;
 
   /// Save bill CTA.
-  String get billSave => _t('Save bill', 'حفظ الفاتورة');
+  String get billSave => _l10n.financeCopy67;
 
   /// Bill save failure.
-  String get billSaveFailed => _t(
-    "Couldn't save that bill. Try again.",
-    'تعذر حفظ الفاتورة. حاول مجددًا.',
-  );
+  String get billSaveFailed => _l10n.financeCopy68;
 
   /// Bill delete confirmation title.
-  String get billDeleteConfirmTitle =>
-      _t('Delete this bill?', 'هل تريد حذف هذه الفاتورة؟');
+  String get billDeleteConfirmTitle => _l10n.financeCopy69;
 
   /// Bill delete confirmation message.
-  String get billDeleteConfirmMessage => _t(
-    'Upcoming reminders stop and past entries stay in your ledger.',
-    'ستتوقف التنبيهات القادمة وتبقى العمليات السابقة في سجلك.',
-  );
+  String get billDeleteConfirmMessage => _l10n.financeCopy70;
 
   /// Bill marked paid feedback.
-  String get billPaid => _t('Bill marked paid', 'تم تعليم الفاتورة مدفوعة');
+  String get billPaid => _l10n.financeCopy71;
 
   /// Bill title required validation.
-  String get billTitleRequired => _t('Enter a title', 'أدخل اسمًا');
+  String get billTitleRequired => _l10n.financeCopy72;
 
   /// Bill alert lead validation.
-  String get billAlertLeadInvalid => _t(
-    'Enter hours between 1 and 168',
-    'أدخل عدد ساعات بين 1 و168',
-  );
+  String get billAlertLeadInvalid => _l10n.financeCopy73;
 
   /// Bill saved feedback.
-  String get billSaved => _t('Bill saved', 'تم حفظ الفاتورة');
+  String get billSaved => _l10n.financeCopy74;
 
   /// Bill deleted feedback.
-  String get billDeleted => _t('Bill deleted', 'تم حذف الفاتورة');
+  String get billDeleted => _l10n.financeCopy75;
 
   /// Bill snoozed feedback.
-  String get billSnoozed => _t('Snoozed by one day', 'تم التأجيل يومًا');
+  String get billSnoozed => _l10n.financeCopy76;
 
   /// Bill action failure.
-  String get billActionFailed => _t(
-    "Couldn't update that bill. Try again.",
-    'تعذر تحديث الفاتورة. حاول مجددًا.',
-  );
+  String get billActionFailed => _l10n.financeCopy77;
 
   /// Search field hint.
-  String get searchHint => _t(
-    'Search merchant, party or note…',
-    'ابحث عن تاجر أو طرف أو ملاحظة…',
-  );
+  String get searchHint => _l10n.financeCopy78;
 
   /// Clear search label.
-  String get searchClear => _t('Clear search', 'مسح البحث');
+  String get searchClear => _l10n.financeCopy79;
 
   /// Empty search results title.
-  String get searchEmptyTitle => _t(
-    'No matching transactions',
-    'لا توجد عمليات مطابقة',
-  );
+  String get searchEmptyTitle => _l10n.financeCopy80;
 
   /// Empty search results guidance.
-  String get searchEmptyMessage => _t(
-    'Try another name or clear the search.',
-    'جرّب اسمًا آخر أو امسح البحث.',
-  );
+  String get searchEmptyMessage => _l10n.financeCopy81;
 
   /// Offline local-search note.
-  String get searchOfflineNote => _t(
-    'Searching saved transactions on this device',
-    'نبحث في العمليات المحفوظة على جهازك',
-  );
+  String get searchOfflineNote => _l10n.financeCopy82;
 
   /// Result count line with plural.
   String searchResultsCount(int count) {
@@ -434,114 +371,96 @@ class FinanceStrings {
   }
 
   /// Filter chip: all.
-  String get filterAll => _t('All', 'الكل');
+  String get filterAll => _l10n.financeCopy83;
 
   /// Filter chip: needs category.
-  String get filterNeedsReview => _t('Needs category', 'بحاجة إلى تصنيف');
+  String get filterNeedsReview => _l10n.financeCopy12;
 
   /// Filter chip: this month.
-  String get filterThisMonth => _t('This month', 'هذا الشهر');
+  String get filterThisMonth => _l10n.financeCopy46;
 
   /// Filter chip: last 30 days.
-  String get filterLast30Days => _t('Last 30 days', 'آخر 30 يومًا');
+  String get filterLast30Days => _l10n.financeCopy84;
 
   /// Filter chip: any date.
-  String get filterAnyDate => _t('Any date', 'أي تاريخ');
+  String get filterAnyDate => _l10n.financeCopy85;
 
   /// Clear filters action.
-  String get filterClear => _t('Clear filters', 'مسح الفلاتر');
+  String get filterClear => _l10n.financeCopy86;
 
   /// Load more button.
-  String get loadMore => _t('Load more', 'عرض المزيد');
+  String get loadMore => _l10n.financeCopy87;
 
   /// Loading more line.
-  String get loadingMore => _t('Loading more…', 'جارٍ تحميل المزيد…');
+  String get loadingMore => _l10n.financeCopy88;
 
   /// Transactions section title.
-  String get transactionsTitle => _t('Transactions', 'العمليات');
+  String get transactionsTitle => _l10n.financeCopy89;
 
   /// No transactions copy.
-  String get transactionsEmptyTitle => _t(
-    'No transactions yet',
-    'لا عمليات بعد',
-  );
+  String get transactionsEmptyTitle => _l10n.financeCopy90;
 
   /// No transactions guidance.
-  String get transactionsEmptyMessage => _t(
-    'Add an expense or connect SMS alerts to see it here.',
-    'أضف مصروفًا أو اربط تنبيهات الرسائل لتظهر هنا.',
-  );
+  String get transactionsEmptyMessage => _l10n.financeCopy91;
 
   /// Date group label: today.
-  String get dateToday => _t('Today', 'اليوم');
+  String get dateToday => _l10n.financeCopy92;
 
   /// Date group label: yesterday.
-  String get dateYesterday => _t('Yesterday', 'أمس');
+  String get dateYesterday => _l10n.financeCopy93;
 
   /// Leads tab.
-  String get ledgerTab => _t('Ledger', 'السجل');
+  String get ledgerTab => _l10n.financeCopy94;
 
   /// Insights tab.
-  String get insightsTab => _t('Insights', 'التحليلات');
+  String get insightsTab => _l10n.financeCopy95;
 
   /// Bills tab.
-  String get billsTab => _t('Bills', 'الفواتير');
+  String get billsTab => _l10n.financeCopy96;
 
   /// All wallets filter label.
-  String get allWalletsLabel => _t('All wallets', 'كل المحافظ');
+  String get allWalletsLabel => _l10n.financeCopy97;
 
   // ------------------------------------------------------- Transaction detail
 
   /// Transaction detail sheet title.
-  String get transactionDetailTitle =>
-      _t('Transaction details', 'تفاصيل العملية');
+  String get transactionDetailTitle => _l10n.financeCopy98;
 
   /// Edit transaction title.
-  String get editTransactionTitle => _t('Edit transaction', 'تعديل العملية');
+  String get editTransactionTitle => _l10n.financeCopy99;
 
   /// Delete transaction action.
-  String get deleteTransaction => _t('Delete', 'حذف');
+  String get deleteTransaction => _l10n.financeCopy9;
 
   /// Delete confirmation title.
-  String get deleteTransactionConfirmTitle =>
-      _t('Delete this transaction?', 'هل تريد حذف هذه العملية؟');
+  String get deleteTransactionConfirmTitle => _l10n.financeCopy100;
 
   /// Delete confirmation message.
-  String get deleteTransactionConfirmMessage => _t(
-    'The wallet balance will be adjusted. This cannot be undone.',
-    'سيُعدّل رصيد المحفظة. لا يمكن التراجع عن هذا الإجراء.',
-  );
+  String get deleteTransactionConfirmMessage => _l10n.financeCopy101;
 
   /// Transaction updated feedback.
-  String get transactionUpdated =>
-      _t('Transaction updated', 'تم تحديث العملية');
+  String get transactionUpdated => _l10n.financeCopy102;
 
   /// Transaction deleted feedback.
-  String get transactionDeleted => _t('Transaction deleted', 'تم حذف العملية');
+  String get transactionDeleted => _l10n.financeCopy103;
 
   /// Transaction delete failure.
-  String get transactionDeleteFailed => _t(
-    "Couldn't delete that transaction. Try again.",
-    'تعذر حذف العملية. حاول مجددًا.',
-  );
+  String get transactionDeleteFailed => _l10n.financeCopy104;
 
   /// Transaction update failure.
-  String get transactionUpdateFailed => _t(
-    "Couldn't update that transaction. Try again.",
-    'تعذر تحديث العملية. حاول مجددًا.',
-  );
+  String get transactionUpdateFailed => _l10n.financeCopy105;
 
   /// Source field label.
-  String get sourceLabel => _t('Source', 'المصدر');
+  String get sourceLabel => _l10n.financeCopy106;
 
   /// Source kind: SMS.
-  String get sourceSms => _t('SMS', 'رسالة نصية');
+  String get sourceSms => _l10n.financeCopy107;
 
   /// Source kind: manual.
-  String get sourceManual => _t('Manual', 'إدخال يدوي');
+  String get sourceManual => _l10n.financeCopy108;
 
   /// Source kind: quick add.
-  String get sourceQuickAdd => _t('Quick add', 'إضافة سريعة');
+  String get sourceQuickAdd => _l10n.financeCopy109;
 
   /// Source kind label helper.
   String sourceKindLabel(String? kind) => switch (kind) {
@@ -552,292 +471,231 @@ class FinanceStrings {
   };
 
   /// Unknown source.
-  String get sourceUnknown => _t('Not specified', 'غير محددة');
+  String get sourceUnknown => _l10n.financeCopy110;
 
   /// Original SMS label.
-  String get originalMessage => _t('Original message', 'الرسالة الأصلية');
+  String get originalMessage => _l10n.financeCopy111;
 
   /// Show original message action.
-  String get showOriginalMessage =>
-      _t('Show original message', 'عرض الرسالة الأصلية');
+  String get showOriginalMessage => _l10n.financeCopy112;
 
   /// Hide original message action.
-  String get hideOriginalMessage =>
-      _t('Hide original message', 'إخفاء الرسالة الأصلية');
+  String get hideOriginalMessage => _l10n.financeCopy113;
 
   /// Parser confidence line.
-  String confidenceLabel(int percent) => _t(
-    'Parser confidence $percent%',
-    'ثقة التحليل $percent٪',
-  );
+  String confidenceLabel(int percent) =>
+      _l10n.financeCopy114((percent).toString());
 
   /// Date field label.
-  String get dateLabel => _t('Date', 'التاريخ');
+  String get dateLabel => _l10n.financeCopy115;
 
   /// Merchant field label.
-  String get merchantLabel => _t('Merchant', 'التاجر');
+  String get merchantLabel => _l10n.financeCopy116;
 
   /// Counterparty field label.
-  String get counterpartyLabel => _t('Counterparty', 'الطرف');
+  String get counterpartyLabel => _l10n.financeCopy117;
 
   /// Pick date action.
-  String get pickDate => _t('Choose date', 'اختر التاريخ');
+  String get pickDate => _l10n.financeCopy118;
 
   // ------------------------------------------------------------ Manual entry
 
   /// Quick manual entry sheet title.
-  String get manualEntryTitle => _t('Quick expense', 'إضافة عملية سريعة');
+  String get manualEntryTitle => _l10n.financeCopy119;
 
   /// Quick manual entry hint (natural-language mode).
-  String get manualEntryHint => _t('e.g. 50 taxi cash', 'مثال: 50 تاكسي كاش');
+  String get manualEntryHint => _l10n.financeCopy120;
 
   /// Quick manual entry submit (natural-language mode).
-  String get manualEntrySubmit => _t('Add expense', 'أضف المصروف');
+  String get manualEntrySubmit => _l10n.financeCopy121;
 
   /// Structured save CTA.
-  String get saveTransaction => _t('Save transaction', 'حفظ العملية');
+  String get saveTransaction => _l10n.financeCopy122;
 
   /// Quick manual entry failure copy.
-  String get manualEntryFailed => _t(
-    "Couldn't save that expense. Try again.",
-    'تعذر حفظ العملية. حاول مجددًا.',
-  );
+  String get manualEntryFailed => _l10n.financeCopy123;
 
   /// Natural-language section label.
-  String get quickAddLabel => _t('Or describe it in words', 'أو اكتبه بكلماتك');
+  String get quickAddLabel => _l10n.financeCopy124;
 
   /// Segmented: expense.
-  String get segmentedExpense => _t('Expense', 'مصروف');
+  String get segmentedExpense => _l10n.financeCopy125;
 
   /// Segmented: income.
-  String get segmentedIncome => _t('Income', 'دخل');
+  String get segmentedIncome => _l10n.financeCopy65;
 
   /// Segmented: transfer.
-  String get segmentedTransfer => _t('Transfer', 'تحويل');
+  String get segmentedTransfer => _l10n.financeCopy33;
 
   /// Amount validation: required.
-  String get amountRequired => _t('Enter an amount', 'أدخل المبلغ');
+  String get amountRequired => _l10n.financeCopy126;
 
   /// Amount validation: invalid format.
-  String get amountInvalid => _t(
-    'Enter a valid amount like 120.50',
-    'أدخل مبلغًا صحيحًا مثل 120.50',
-  );
+  String get amountInvalid => _l10n.financeCopy127;
 
   /// Amount validation: negative.
-  String get amountNegative =>
-      _t('Amount must be zero or more', 'يجب ألا يكون المبلغ سالبًا');
+  String get amountNegative => _l10n.financeCopy128;
 
   /// Amount validation: must be positive.
-  String get amountPositive =>
-      _t('Amount must be greater than zero', 'يجب أن يكون المبلغ أكبر من صفر');
+  String get amountPositive => _l10n.financeCopy129;
 
   /// Wallet required validation.
-  String get accountRequired => _t('Choose a wallet', 'اختر محفظة');
+  String get accountRequired => _l10n.financeCopy130;
 
   /// Transfer needs two different wallets.
-  String get transferAccountsRequired =>
-      _t('Choose two different wallets', 'اختر محفظتين مختلفتين');
+  String get transferAccountsRequired => _l10n.financeCopy131;
 
   /// Transfer currency mismatch.
-  String get transferCurrencyMismatch => _t(
-    'Choose two wallets with the same currency',
-    'اختر محفظتين بالعملة نفسها',
-  );
+  String get transferCurrencyMismatch => _l10n.financeCopy132;
 
   /// No wallets guidance.
-  String get noWalletsForEntry => _t(
-    'Add a wallet first to record transactions.',
-    'أضف محفظة أولًا لتسجيل العمليات.',
-  );
+  String get noWalletsForEntry => _l10n.financeCopy133;
 
   /// Party field hint.
-  String get partyHint => _t('Who was it with?', 'مع من كانت العملية؟');
+  String get partyHint => _l10n.financeCopy134;
 
   /// Optional note hint.
-  String get noteHint => _t('Optional note', 'ملاحظة اختيارية');
+  String get noteHint => _l10n.financeCopy135;
 
   /// Note field label.
-  String get noteLabel => _t('Note (optional)', 'ملاحظة (اختياري)');
+  String get noteLabel => _l10n.financeCopy136;
 
   /// Transfer from label.
-  String get transferFromLabel => _t('From wallet', 'من محفظة');
+  String get transferFromLabel => _l10n.financeCopy137;
 
   /// Transfer to label.
-  String get transferToLabel => _t('To wallet', 'إلى محفظة');
+  String get transferToLabel => _l10n.financeCopy138;
 
   /// Currency mismatch copy.
-  String get currencyMismatch =>
-      _t('This wallet uses a different currency.', 'هذه المحفظة بعملة مختلفة.');
+  String get currencyMismatch => _l10n.financeCopy139;
 
   /// Account unresolved error copy.
-  String get accountUnresolved => _t(
-    "We couldn't match a wallet for this capture.",
-    'تعذر تحديد المحفظة لهذه العملية.',
-  );
+  String get accountUnresolved => _l10n.financeCopy140;
 
   /// Generic invalid request copy.
-  String get invalidRequest =>
-      _t('Check the fields and try again.', 'تحقق من الحقول وحاول مجددًا.');
+  String get invalidRequest => _l10n.financeCopy141;
 
   /// Not found copy.
-  String get notFound =>
-      _t("We couldn't find that item anymore.", 'لم نعد نجد هذا العنصر.');
+  String get notFound => _l10n.financeCopy142;
 
   /// Generic save failure copy.
-  String get saveFailed =>
-      _t("Couldn't save. Try again.", 'تعذر الحفظ. حاول مجددًا.');
+  String get saveFailed => _l10n.financeCopy143;
 
   /// Idempotency conflict copy.
-  String get conflictRetry => _t(
-    'That request was already sent. Refresh and try again.',
-    'تم إرسال الطلب سابقًا. حدّث الصفحة وحاول مجددًا.',
-  );
+  String get conflictRetry => _l10n.financeCopy144;
 
   /// Unparseable SMS copy.
-  String get unparseableSms => _t(
-    "Couldn't parse that message. Check the text and try again.",
-    'تعذر تحليل الرسالة. تحقق من النص وحاول مجددًا.',
-  );
+  String get unparseableSms => _l10n.financeCopy145;
 
   /// Added expense feedback.
-  String get addedExpense => _t('Expense added', 'تمت إضافة المصروف');
+  String get addedExpense => _l10n.financeCopy146;
 
   /// Added income feedback.
-  String get addedIncome => _t('Income added', 'تمت إضافة الدخل');
+  String get addedIncome => _l10n.financeCopy147;
 
   /// Added transfer feedback.
-  String get addedTransfer => _t('Transfer recorded', 'تم تسجيل التحويل');
+  String get addedTransfer => _l10n.financeCopy148;
 
   /// Undo failure copy.
-  String get undoFailed =>
-      _t("Couldn't undo. Try again.", 'تعذر التراجع. حاول مجددًا.');
+  String get undoFailed => _l10n.financeCopy149;
 
   // -------------------------------------------------------------- Wallet form
 
   /// New wallet sheet title.
-  String get newWalletTitle => _t('New wallet', 'محفظة جديدة');
+  String get newWalletTitle => _l10n.financeCopy150;
 
   /// Edit wallet sheet title.
-  String get editWalletTitle => _t('Edit wallet', 'تعديل المحفظة');
+  String get editWalletTitle => _l10n.financeCopy151;
 
   /// Adjust balance sheet title.
-  String get adjustBalanceTitle => _t('Adjust balance', 'تعديل الرصيد');
+  String get adjustBalanceTitle => _l10n.financeCopy152;
 
   /// Wallet name field hint.
-  String get walletNameHint => _t('Wallet name', 'اسم المحفظة');
+  String get walletNameHint => _l10n.financeCopy153;
 
   /// Wallet name field label.
-  String get walletNameLabel => _t('Wallet name', 'اسم المحفظة');
+  String get walletNameLabel => _l10n.financeCopy153;
 
   /// Wallet name required validation.
-  String get walletNameRequired =>
-      _t('Enter a wallet name', 'أدخل اسم المحفظة');
+  String get walletNameRequired => _l10n.financeCopy154;
 
   /// Wallet name too long validation.
-  String get walletNameTooLong => _t(
-    'Keep the name under 80 characters',
-    'اجعل الاسم أقل من 80 حرفًا',
-  );
+  String get walletNameTooLong => _l10n.financeCopy155;
 
   /// Wallet type field label.
-  String get walletTypeLabel => _t('Wallet type', 'نوع المحفظة');
+  String get walletTypeLabel => _l10n.financeCopy156;
 
   /// Currency field label.
-  String get currencyLabel => _t('Currency', 'العملة');
+  String get currencyLabel => _l10n.financeCopy157;
 
   /// Opening balance field label.
-  String get openingBalanceLabel =>
-      _t('Opening balance (optional)', 'الرصيد الافتتاحي (اختياري)');
+  String get openingBalanceLabel => _l10n.financeCopy158;
 
   /// Opening balance hint.
   String get openingBalanceHint => '0.00';
 
   /// Opening balance invalid validation.
-  String get openingBalanceInvalid => _t(
-    'Enter a valid amount like 2500 or 2500.50',
-    'أدخل مبلغًا صحيحًا مثل 2500 أو 2500.50',
-  );
+  String get openingBalanceInvalid => _l10n.financeCopy159;
 
   /// Opening balance negative validation.
-  String get openingBalanceNegative => _t(
-    'Opening balance cannot be negative',
-    'لا يمكن أن يكون الرصيد الافتتاحي سالبًا',
-  );
+  String get openingBalanceNegative => _l10n.financeCopy160;
 
   /// Actual balance field label.
-  String get actualBalanceLabel => _t('Actual balance', 'الرصيد الفعلي');
+  String get actualBalanceLabel => _l10n.financeCopy161;
 
   /// Actual balance invalid validation.
-  String get actualBalanceInvalid => _t(
-    'Enter the balance you actually have',
-    'أدخل الرصيد الموجود فعليًا',
-  );
+  String get actualBalanceInvalid => _l10n.financeCopy162;
 
   /// Adjustment note label.
-  String get adjustBalanceNote =>
-      _t('Adjustment note (optional)', 'ملاحظة التسوية (اختياري)');
+  String get adjustBalanceNote => _l10n.financeCopy163;
 
   /// Adjust balance help copy.
-  String get adjustBalanceHelp => _t(
-    'We add a balancing entry so your ledger matches reality.',
-    'نضيف قيد تسوية ليطابق سجلك الواقع.',
-  );
+  String get adjustBalanceHelp => _l10n.financeCopy164;
 
   /// Save balance action.
-  String get adjustBalanceAction => _t('Save balance', 'حفظ الرصيد');
+  String get adjustBalanceAction => _l10n.financeCopy165;
 
   /// Balance adjusted feedback.
-  String get balanceAdjusted => _t('Balance updated', 'تم تحديث الرصيد');
+  String get balanceAdjusted => _l10n.financeCopy166;
 
   /// Edit action.
-  String get editWalletAction => _t('Edit', 'تعديل');
+  String get editWalletAction => _l10n.financeCopy8;
 
   /// Adjust balance action label.
-  String get adjustBalanceActionLabel => _t('Adjust balance', 'تعديل الرصيد');
+  String get adjustBalanceActionLabel => _l10n.financeCopy152;
 
   /// Delete wallet action.
-  String get deleteWallet => _t('Delete wallet', 'حذف المحفظة');
+  String get deleteWallet => _l10n.financeCopy167;
 
   /// Delete wallet confirmation title.
-  String get deleteWalletConfirmTitle =>
-      _t('Delete this wallet?', 'هل تريد حذف هذه المحفظة؟');
+  String get deleteWalletConfirmTitle => _l10n.financeCopy168;
 
   /// Delete wallet confirmation message.
-  String get deleteWalletConfirmMessage => _t(
-    'Transactions stay in history but the wallet disappears from your list.',
-    'تبقى العمليات في السجل لكن المحفظة تختفي من قائمتك.',
-  );
+  String get deleteWalletConfirmMessage => _l10n.financeCopy169;
 
   /// 409 account_has_transactions message.
-  String get walletDeleteHasTransactions => _t(
-    'This wallet has transactions, so it cannot be deleted.',
-    'هذه المحفظة عليها عمليات، لذلك لا يمكن حذفها.',
-  );
+  String get walletDeleteHasTransactions => _l10n.financeCopy170;
 
   /// 422 currency_immutable message.
-  String get walletCurrencyImmutable => _t(
-    'Currency can no longer change after transactions exist.',
-    'لا يمكن تغيير العملة بعد وجود عمليات على المحفظة.',
-  );
+  String get walletCurrencyImmutable => _l10n.financeCopy171;
 
   /// Wallet cash type label.
-  String get walletTypeCash => _t('Cash', 'نقدية');
+  String get walletTypeCash => _l10n.financeCopy172;
 
   /// Bank wallet type label.
-  String get walletTypeBank => _t('Bank account', 'حساب بنكي');
+  String get walletTypeBank => _l10n.financeCopy173;
 
   /// Mobile wallet type label.
-  String get walletTypeWallet => _t('Mobile wallet', 'محفظة إلكترونية');
+  String get walletTypeWallet => _l10n.financeCopy174;
 
   /// Credit card type label.
-  String get walletTypeCreditCard => _t('Credit card', 'بطاقة ائتمان');
+  String get walletTypeCreditCard => _l10n.financeCopy175;
 
   /// Investment type label.
-  String get walletTypeInvestment => _t('Investments', 'استثمارات');
+  String get walletTypeInvestment => _l10n.financeCopy176;
 
   /// Business type label.
-  String get walletTypeBusiness => _t('Business', 'أعمال');
+  String get walletTypeBusiness => _l10n.financeCopy177;
 
   /// Account type label helper covering all six types.
   String walletTypeLabelFor(String accountType) => switch (accountType) {
@@ -851,110 +709,76 @@ class FinanceStrings {
   };
 
   /// Wallet create failure copy.
-  String get walletCreateFailed => _t(
-    "Couldn't add that wallet. Try again.",
-    'لم نتمكن من إضافة المحفظة. تحقق من الاسم ثم حاول مرة أخرى.',
-  );
+  String get walletCreateFailed => _l10n.financeCopy178;
 
   /// Wallet save failure copy.
-  String get walletSaveFailed => _t(
-    "Couldn't save the wallet. Try again.",
-    'لم نتمكن من حفظ المحفظة. حاول مرة أخرى.',
-  );
+  String get walletSaveFailed => _l10n.financeCopy179;
 
   /// Wallet deleted feedback.
-  String get walletDeleted => _t('Wallet deleted', 'تم حذف المحفظة');
+  String get walletDeleted => _l10n.financeCopy180;
 
   // ------------------------------------------------------------------- Triage
 
   /// Triage sheet title.
-  String get triageTitle => _t('Review transactions', 'تصنيف العمليات');
+  String get triageTitle => _l10n.financeCopy35;
 
   /// Progress label, e.g. `1 of 3`.
   String triageProgress(int current, int total) =>
-      _t('$current of $total', '$current من $total');
+      _l10n.financeCopy181((current).toString(), (total).toString());
 
   /// Triage empty-state title.
-  String get triageEmptyTitle => _t(
-    'No transactions waiting for review',
-    'لا توجد عمليات بانتظار التصنيف',
-  );
+  String get triageEmptyTitle => _l10n.financeCopy182;
 
   /// Triage empty-state guidance.
-  String get triageEmptyMessage => _t(
-    'When a capture needs your category, it appears here.',
-    'عندما تحتاج عملية إلى اختيار فئة ستظهر هنا.',
-  );
+  String get triageEmptyMessage => _l10n.financeCopy183;
 
   /// Triage empty-state action.
-  String get triageEmptyAction => _t('Open Finance', 'افتح قسم المال');
+  String get triageEmptyAction => _l10n.financeCopy184;
 
   /// Triage error title.
-  String get triageErrorTitle => _t(
-    "Couldn't load this transaction",
-    'تعذر تحميل العملية',
-  );
+  String get triageErrorTitle => _l10n.financeCopy185;
 
   /// Triage error guidance.
-  String get triageErrorMessage => _t(
-    'Check your connection and try again.',
-    'تحقق من اتصالك ثم أعد المحاولة.',
-  );
+  String get triageErrorMessage => _l10n.financeCopy27;
 
   /// Triage offline copy.
-  String get triageOfflineBanner => _t(
-    'Showing saved transactions — confirmations will send when online',
-    'تُعرض عمليات محفوظة على جهازك — سنرسل تصنيفاتك عند عودة الاتصال',
-  );
+  String get triageOfflineBanner => _l10n.financeCopy186;
 
   /// Predicted bucket caption.
-  String get predictedBucket => _t('Laya suggests', 'تقترح لايا');
+  String get predictedBucket => _l10n.financeCopy187;
 
   /// Bucket selector caption.
-  String get bucketSelectorLabel => _t('Spending category', 'فئة الإنفاق');
+  String get bucketSelectorLabel => _l10n.financeCopy188;
 
   /// Merchant/counterparty label.
-  String get partyLabel => _t(
-    'Merchant / Counterparty',
-    'التاجر / الطرف',
-  );
+  String get partyLabel => _l10n.financeCopy189;
 
   /// Confirm CTA.
-  String get confirm => _t('Confirm', 'تأكيد');
+  String get confirm => _l10n.financeCopy190;
 
   /// Close action.
-  String get dismiss => _t('Close', 'إغلاق');
+  String get dismiss => _l10n.financeCopy6;
 
   /// Skip action (explicit button + swipe).
-  String get skip => _t('Skip', 'تخطي');
+  String get skip => _l10n.financeCopy191;
 
   /// Hint shown when no category is selected yet.
-  String get chooseCategoryHint =>
-      _t('Choose a category to confirm', 'اختر فئة لتصنيف العملية');
+  String get chooseCategoryHint => _l10n.financeCopy192;
 
   /// Impulse warning pill copy (calm, truthful).
-  String get impulseWarning => _t(
-    'Impulse purchase? Take a moment before confirming',
-    'شراء اندفاعي؟ خذ لحظة قبل التأكيد',
-  );
+  String get impulseWarning => _l10n.financeCopy193;
 
   /// Saved confirmation feedback.
-  String get confirmed => _t('Confirmed', 'تم التصنيف');
+  String get confirmed => _l10n.financeCopy194;
 
   /// Offline queued confirmation feedback.
-  String get savedOffline => _t(
-    'Saved on your device — will send when online',
-    'تم الحفظ على جهازك — سنرسلها عند عودة الاتصال',
-  );
+  String get savedOffline => _l10n.financeCopy195;
 
   /// Triage confirm failure copy.
-  String get triageConfirmFailed => _t(
-    "Couldn't save that category. Try again.",
-    'تعذر حفظ الفئة. حاول مجددًا.',
-  );
+  String get triageConfirmFailed => _l10n.financeCopy196;
 
   /// Finish summary title.
-  String get triageCompletedTitle => _t('All caught up', 'أنجزت كل شيء');
+  String get triageCompletedTitle => _l10n.financeCopy197;
 
   /// Finish summary message with localized plural.
   String triageCompletedMessage(int count) {
@@ -974,390 +798,246 @@ class FinanceStrings {
   }
 
   /// Finish summary by-bucket heading.
-  String get triageReviewSummary => _t('By category', 'حسب الفئة');
+  String get triageReviewSummary => _l10n.financeCopy198;
 
   /// Finish summary action.
-  String get triageDoneAction => _t('Back to Finance', 'العودة إلى المال');
+  String get triageDoneAction => _l10n.financeCopy199;
 
   /// Keyboard shortcuts hint (desktop).
-  String get triageKeyboardHint => _t(
-    '1–5 choose category · Enter confirm · S skip · U undo',
-    '1–5 اختيار الفئة · Enter تأكيد · S تخطي · U تراجع',
-  );
+  String get triageKeyboardHint => _l10n.financeCopy200;
 
   /// Unknown party fallback.
-  String get unknownParty => _t('Unknown merchant', 'تاجر غير معروف');
+  String get unknownParty => _l10n.financeCopy201;
 
   // ------------------------------------------------------------------- Wizard
   // Wizard + sandbox copy is owned by T-P5-07 / T-W2-04; values stay verbatim
   // so the off-limits wizard surface and its tests keep compiling/passing.
 
   /// Wizard screen title.
-  String get wizardTitle => _t(
-    'Set up iOS Shortcuts',
-    'إعداد التسجيل التلقائي عبر اختصارات iOS',
-  );
+  String get wizardTitle => _l10n.financeCopy202;
 
   /// Wizard intro copy.
-  String get wizardIntro => _t(
-    'Connect your Egyptian bank, InstaPay and Vodafone Cash alerts in a '
-        'few taps.',
-    'اربط رسائل بنكك وتنبيهات إنستاباي وفودافون كاش بخطوات بسيطة.',
-  );
+  String get wizardIntro => _l10n.financeCopy203;
 
   /// Wizard source name fallback (metadata display names win when present).
   String sourceName(String type) => switch (type) {
-    'apple_pay' => _t('Apple Pay Tap-to-Pay', 'الدفع عبر Apple Pay'),
-    'banque_misr' => _t('Banque Misr', 'بنك مصر'),
-    'cib' => _t('CIB', 'CIB'),
-    'nbe' => _t('NBE', 'البنك الأهلي المصري'),
-    'qnb' => _t('QNB Alahli', 'بنك QNB الأهلي'),
-    'instapay' => _t('InstaPay', 'إنستاباي'),
-    'vodafone_cash' => _t('Vodafone Cash', 'فودافون كاش'),
+    'apple_pay' => _l10n.financeCopy204,
+    'banque_misr' => _l10n.financeCopy205,
+    'cib' => _l10n.financeCopy206,
+    'nbe' => _l10n.financeCopy207,
+    'qnb' => _l10n.financeCopy208,
+    'instapay' => _l10n.financeCopy209,
+    'vodafone_cash' => _l10n.financeCopy210,
     _ => type,
   };
 
   /// Wizard source summary line.
   String sourceSummary(String type) => switch (type) {
-    'apple_pay' => _t(
-      'Personal Automation for NFC payments',
-      'أتمتة شخصية للمدفوعات اللاتلامسية (NFC)',
-    ),
-    'banque_misr' => _t('Bank SMS alerts', 'رسائل البنك النصية'),
-    'cib' => _t('Card and account SMS alerts', 'رسائل البطاقة والحساب'),
-    'nbe' => _t('Bank SMS alerts', 'رسائل البنك النصية'),
-    'qnb' => _t('Bank SMS alerts', 'رسائل البنك النصية'),
-    'instapay' => _t('Transfer notifications', 'إشعارات التحويلات'),
-    'vodafone_cash' => _t(
-      'Wallet SMS notifications',
-      'إشعارات محفظة فودافون كاش',
-    ),
+    'apple_pay' => _l10n.financeCopy211,
+    'banque_misr' => _l10n.financeCopy212,
+    'cib' => _l10n.financeCopy213,
+    'nbe' => _l10n.financeCopy212,
+    'qnb' => _l10n.financeCopy212,
+    'instapay' => _l10n.financeCopy214,
+    'vodafone_cash' => _l10n.financeCopy215,
     _ => '',
   };
 
   /// Back-to-sources action.
-  String get wizardAllSources => _t('Back to sources', 'العودة إلى المصادر');
+  String get wizardAllSources => _l10n.financeCopy216;
 
   /// Back-to-automation action from the preview step.
-  String get wizardBackToAutomation =>
-      _t('Back to automation', 'العودة إلى الأتمتة');
+  String get wizardBackToAutomation => _l10n.financeCopy217;
 
   /// Step progress labels.
-  String get wizardStepSource => _t('Source', 'المصدر');
+  String get wizardStepSource => _l10n.financeCopy106;
 
   /// Step 2 label.
-  String get wizardStepAutomation => _t('Automation', 'الأتمتة');
+  String get wizardStepAutomation => _l10n.financeCopy218;
 
   /// Step 3 label.
-  String get wizardStepTest => _t('Preview', 'المعاينة');
+  String get wizardStepTest => _l10n.financeCopy219;
 
   /// Accessibility label for one progress step.
-  String wizardStepSemantics(int step, int total, String label) => _t(
-    'Step $step of $total: $label',
-    'الخطوة $step من $total: $label',
-  );
+  String wizardStepSemantics(int step, int total, String label) =>
+      _l10n.financeCopy220(
+        (step).toString(),
+        (total).toString(),
+        label,
+      );
 
   /// Source list heading.
-  String get wizardChooseSource => _t('Choose a source', 'اختر المصدر');
+  String get wizardChooseSource => _l10n.financeCopy221;
 
   /// Template metadata loading line.
-  String get wizardLoadingTemplates => _t(
-    'Loading template details…',
-    'جارٍ تحميل تفاصيل القوالب…',
-  );
+  String get wizardLoadingTemplates => _l10n.financeCopy222;
 
   /// Template metadata failure title (bundled fallback stays visible).
-  String get templatesErrorTitle => _t(
-    "Couldn't refresh template details",
-    'تعذر تحديث تفاصيل القوالب',
-  );
+  String get templatesErrorTitle => _l10n.financeCopy223;
 
   /// Template metadata failure guidance.
-  String get templatesErrorMessage => _t(
-    'Showing the bundled setup details. Check your connection and try again.',
-    'تُعرض تفاصيل القوالب المضمّنة. تحقق من اتصالك ثم أعد المحاولة.',
-  );
+  String get templatesErrorMessage => _l10n.financeCopy224;
 
   /// Step list heading.
-  String get wizardStepsTitle =>
-      _t('Personal Automation steps', 'خطوات الأتمتة الشخصية');
+  String get wizardStepsTitle => _l10n.financeCopy225;
 
   /// Numbered wizard instruction for the given source/step index.
   List<String> wizardSteps(String type) {
     if (type == 'apple_pay') {
       return [
-        _t(
-          'Open the Shortcuts app → Automation tab → New Automation → NFC.',
-          'افتح تطبيق الاختصارات ← تبويب الأتمتة ← أتمتة جديدة ← NFC.',
-        ),
-        _t(
-          'Choose Run Immediately and turn off Ask Before Running.',
-          'اختر «التشغيل الفوري» وأوقف «السؤال قبل التشغيل».',
-        ),
-        _t(
-          'Add the “Capture Wallet Transaction” action (records the wallet '
-              'transaction).',
-          'أضف إجراء «Capture Wallet Transaction» (تسجيل عملية المحفظة).',
-        ),
-        _t(
-          'Return here and tap Analyze message to preview the result.',
-          'ارجع إلى هنا واضغط «تحليل الرسالة» لمعاينة النتيجة.',
-        ),
+        _l10n.financeCopy226,
+        _l10n.financeCopy227,
+        _l10n.financeCopy228,
+        _l10n.financeCopy229,
       ];
     }
     return [
-      _t(
-        'Open the Shortcuts app → Automation tab → New Automation → '
-            '“Message received”.',
-        'افتح تطبيق الاختصارات ← تبويب الأتمتة ← أتمتة جديدة ← '
-            '«عند استلام رسالة».',
-      ),
-      _t(
-        'Set the sender filter to this source’s sender ID (shown in the '
-            'source card above).',
-        'اضبط عامل التصفية على معرّف المرسل الخاص بهذه الجهة '
-            '(يظهر في بطاقة المصدر).',
-      ),
-      _t(
-        'Choose Run Immediately and turn off Ask Before Running.',
-        'اختر «التشغيل الفوري» وأوقف «السؤال قبل التشغيل».',
-      ),
-      _t(
-        'Add the “Capture Bank SMS” action (records the bank message), then '
-            'wire its Message Text field to the incoming message content.',
-        'أضف إجراء «Capture Bank SMS» (تسجيل رسالة البنك) ثم اربط حقل '
-            '«نص الرسالة» (Message Text) بنص الرسالة الواردة.',
-      ),
-      _t(
-        'Return here and tap Analyze message to preview the result.',
-        'ارجع إلى هنا واضغط «تحليل الرسالة» لمعاينة النتيجة.',
-      ),
+      _l10n.financeCopy230,
+      _l10n.financeCopy231,
+      _l10n.financeCopy227,
+      _l10n.financeCopy232,
+      _l10n.financeCopy229,
     ];
   }
 
   /// Sender IDs section label.
-  String get wizardSenderIdsTitle => _t('Sender IDs', 'معرّفات المرسل');
+  String get wizardSenderIdsTitle => _l10n.financeCopy233;
 
   /// Sender IDs helper.
-  String get wizardSenderHint => _t(
-    'Use these in the message automation’s sender filter.',
-    'استخدمها في عامل تصفية المرسل ضمن أتمتة الرسائل.',
-  );
+  String get wizardSenderHint => _l10n.financeCopy234;
 
   /// Trigger keywords section label.
-  String get wizardKeywordsTitle =>
-      _t('Message keywords', 'كلمات الرسالة المفتاحية');
+  String get wizardKeywordsTitle => _l10n.financeCopy235;
 
   /// Apple Pay no-template explanation.
-  String get wizardApplePayExplanation => _t(
-    'Apple Pay needs no template. Create the NFC automation, then add the '
-        'Capture Wallet Transaction action.',
-    'لا يحتاج Apple Pay إلى قالب. أنشئ أتمتة NFC ثم أضف إجراء '
-        'Capture Wallet Transaction.',
-  );
+  String get wizardApplePayExplanation => _l10n.financeCopy236;
 
   /// Template share card title.
-  String get wizardTemplateTitle => _t('Shortcut template', 'قالب الاختصار');
+  String get wizardTemplateTitle => _l10n.financeCopy237;
 
   /// Template share card body (honest: JSON configuration, not .shortcut).
-  String get wizardTemplateBody => _t(
-    'The template is a JSON configuration with this source’s sender IDs and '
-        'trigger keywords. Share it to Files so it stays with your notes while '
-        'you build the automation.',
-    'القالب ملف إعدادات JSON يحتوي معرّفات مرسل هذه الجهة وكلماتها '
-        'المفتاحية. شاركه إلى الملفات ليبقى مع ملاحظاتك أثناء إنشاء الأتمتة.',
-  );
+  String get wizardTemplateBody => _l10n.financeCopy238;
 
   /// 1-tap template share button.
-  String get shareTemplate => _t('Share template', 'مشاركة القالب');
+  String get shareTemplate => _l10n.financeCopy239;
 
   /// Template share button label while the host call is in flight.
-  String get sharingTemplate =>
-      _t('Opening share sheet…', 'جارٍ فتح قائمة المشاركة…');
+  String get sharingTemplate => _l10n.financeCopy240;
 
   /// Template shared feedback with the shared file name (bidi-isolated).
-  String templateShared(String name) => _t(
-    'Opened share options for \u2068$name\u2069',
-    'فُتحت خيارات المشاركة لملف \u2068$name\u2069',
-  );
+  String templateShared(String name) => _l10n.financeCopy241(name);
 
   /// Template share failure copy.
-  String get templateShareFailed => _t(
-    "Couldn't open the share sheet on this device. Try again after updating "
-        'the app.',
-    'تعذر فتح قائمة المشاركة على هذا الجهاز. جرّب مرة أخرى بعد تحديث التطبيق.',
-  );
+  String get templateShareFailed => _l10n.financeCopy242;
 
   /// Template share retry label.
-  String get templateShareRetry =>
-      _t('Try sharing again', 'إعادة محاولة المشاركة');
+  String get templateShareRetry => _l10n.financeCopy243;
 
   /// Continue to the parser preview step.
-  String get wizardContinueToPreview =>
-      _t('Continue to preview', 'المتابعة إلى المعاينة');
+  String get wizardContinueToPreview => _l10n.financeCopy244;
 
   /// Desktop side explanation title.
-  String get wizardSideTitle => _t('Before you start', 'قبل أن تبدأ');
+  String get wizardSideTitle => _l10n.financeCopy245;
 
   /// Desktop side explanation bullet 1.
-  String get wizardSideBullet1 =>
-      _t('An iPhone with the Shortcuts app', 'iPhone عليه تطبيق الاختصارات');
+  String get wizardSideBullet1 => _l10n.financeCopy246;
 
   /// Desktop side explanation bullet 2.
-  String get wizardSideBullet2 => _t(
-    'Bank or wallet SMS alerts enabled',
-    'تنبيهات الرسائل النصية مفعّلة من البنك أو المحفظة',
-  );
+  String get wizardSideBullet2 => _l10n.financeCopy247;
 
   /// Desktop side explanation bullet 3.
-  String get wizardSideBullet3 => _t(
-    'A few minutes to create one automation per source',
-    'بضع دقائق لإنشاء أتمتة واحدة لكل مصدر',
-  );
+  String get wizardSideBullet3 => _l10n.financeCopy248;
 
   /// Platform gate title (non-iOS).
-  String get wizardUnavailableTitle => _t(
-    'Automatic capture is available on iPhone',
-    'التسجيل التلقائي متاح على iPhone',
-  );
+  String get wizardUnavailableTitle => _l10n.financeCopy249;
 
   /// Platform gate explanation (non-iOS, no iOS steps).
-  String get wizardUnavailableMessage => _t(
-    'Bank and wallet SMS capture uses iOS Shortcuts, which only runs on '
-        'iPhone. On this device, you can add expenses manually from Finance.',
-    'يعتمد التسجيل التلقائي لرسائل البنك والمحافظ على اختصارات iOS، وهي '
-        'متاحة على iPhone فقط. على هذا الجهاز، يمكنك إضافة المصروفات يدويًا '
-        'من شاشة المال.',
-  );
+  String get wizardUnavailableMessage => _l10n.financeCopy250;
 
   /// Platform gate alternatives heading.
-  String get wizardUnavailableAlternativeTitle =>
-      _t('What works on this device', 'ما المتاح على هذا الجهاز');
+  String get wizardUnavailableAlternativeTitle => _l10n.financeCopy251;
 
   /// Platform gate alternatives body.
-  String get wizardUnavailableAlternative => _t(
-    'Log expenses and transfers manually from Finance. They sync to all your '
-        'devices.',
-    'سجّل المصروفات والتحويلات يدويًا من شاشة المال، وستتزامن مع كل أجهزتك.',
-  );
+  String get wizardUnavailableAlternative => _l10n.financeCopy252;
 
   /// Entry card title.
-  String get wizardEntryTitle => _t('Automatic capture', 'التسجيل التلقائي');
+  String get wizardEntryTitle => _l10n.financeCopy253;
 
   /// Entry card subtitle when iOS Shortcuts is supported.
-  String get wizardEntrySubtitleIos => _t(
-    'Set up automatic capture with iOS Shortcuts',
-    'فعّل التسجيل التلقائي عبر اختصارات iOS',
-  );
+  String get wizardEntrySubtitleIos => _l10n.financeCopy254;
 
   /// Entry card subtitle on non-iOS platforms.
-  String get wizardEntrySubtitleUnavailable => _t(
-    'Available on iPhone — tap to learn what works here',
-    'متاح على iPhone — اضغط لمعرفة البديل',
-  );
+  String get wizardEntrySubtitleUnavailable => _l10n.financeCopy255;
 
   /// Sandbox box title.
-  String get sandboxTitle => _t('Preview SMS parser', 'معاينة محلل الرسائل');
+  String get sandboxTitle => _l10n.financeCopy256;
 
   /// Sandbox helper text (shown once).
-  String get sandboxHint => _t(
-    'Paste an Arabic or English bank, InstaPay or Vodafone Cash SMS.',
-    'الصق رسالة من البنك أو إنستاباي أو فودافون كاش (بالعربية أو الإنجليزية).',
-  );
+  String get sandboxHint => _l10n.financeCopy257;
 
   /// Truthful dry-run note.
-  String get sandboxDryRunNote => _t(
-    'Preview only — nothing is added to your transactions.',
-    'معاينة فقط — لا نضيف شيئًا إلى سجل عملياتك.',
-  );
+  String get sandboxDryRunNote => _l10n.financeCopy258;
 
   /// Sandbox text field label.
-  String get sandboxFieldLabel => _t(
-    'Bank or wallet SMS',
-    'رسالة البنك أو المحفظة',
-  );
+  String get sandboxFieldLabel => _l10n.financeCopy259;
 
   /// Sandbox text field example placeholder.
-  String get sandboxHintExample => _t(
-    'e.g. Debited EGP 450.00 from your card at Zayed Coffee',
-    'مثال: تم خصم مبلغ 450 جنيه من بطاقتك لدى Zayed Coffee',
-  );
+  String get sandboxHintExample => _l10n.financeCopy260;
 
   /// Sandbox test button.
-  String get sandboxTest => _t('Analyze message', 'تحليل الرسالة');
+  String get sandboxTest => _l10n.financeCopy261;
 
   /// Sandbox testing line.
-  String get sandboxTesting => _t('Analyzing message…', 'جارٍ تحليل الرسالة…');
+  String get sandboxTesting => _l10n.financeCopy262;
 
   /// Empty input validation title.
-  String get sandboxEmptyTitle => _t('Add a message first', 'أضف رسالة أولًا');
+  String get sandboxEmptyTitle => _l10n.financeCopy263;
 
   /// Empty input validation guidance.
-  String get sandboxEmptyMessage => _t(
-    'Paste a bank or wallet SMS, then tap Analyze message.',
-    'الصق رسالة من البنك أو المحفظة ثم اضغط «تحليل الرسالة».',
-  );
+  String get sandboxEmptyMessage => _l10n.financeCopy264;
 
   /// Sandbox amount label.
-  String get sandboxAmountLabel => _t('Amount', 'المبلغ');
+  String get sandboxAmountLabel => _l10n.financeCopy14;
 
   /// Sandbox direction label (debit).
-  String get sandboxDirectionDebit => _t('Expense', 'مصروف');
+  String get sandboxDirectionDebit => _l10n.financeCopy125;
 
   /// Sandbox direction label (credit).
-  String get sandboxDirectionCredit => _t('Income', 'دخل');
+  String get sandboxDirectionCredit => _l10n.financeCopy65;
 
   /// Sandbox merchant label.
-  String get sandboxMerchantLabel => _t('Merchant', 'التاجر');
+  String get sandboxMerchantLabel => _l10n.financeCopy116;
 
   /// Sandbox counterparty label.
-  String get sandboxCounterpartyLabel => _t('Counterparty', 'الجهة');
+  String get sandboxCounterpartyLabel => _l10n.financeCopy265;
 
   /// Sandbox institution label.
-  String get sandboxInstitutionLabel => _t('Institution', 'الجهة المصرفية');
+  String get sandboxInstitutionLabel => _l10n.financeCopy266;
 
   /// Sandbox wallet guess label.
-  String get sandboxAccountLabel => _t('Wallet guess', 'المحفظة المتوقعة');
+  String get sandboxAccountLabel => _l10n.financeCopy267;
 
   /// Wallet fallback when none matched (never "Needs Review").
-  String get sandboxAccountUnmatched =>
-      _t('Not matched to a wallet', 'غير محددة');
+  String get sandboxAccountUnmatched => _l10n.financeCopy268;
 
   /// Sandbox predicted category label.
-  String get sandboxBucketLabel => _t('Predicted category', 'التصنيف المتوقع');
+  String get sandboxBucketLabel => _l10n.financeCopy269;
 
   /// Predicted category fallback.
-  String get sandboxUnclassified => _t('Needs a category', 'بحاجة إلى تصنيف');
+  String get sandboxUnclassified => _l10n.financeCopy270;
 
   /// Server rejected the message as unparseable title.
-  String get sandboxUnparseableTitle => _t(
-    'Couldn’t parse this message',
-    'تعذر تحليل هذه الرسالة',
-  );
+  String get sandboxUnparseableTitle => _l10n.financeCopy271;
 
   /// Server rejected the message as unparseable guidance.
-  String get sandboxUnparseableMessage => _t(
-    'Make sure the message includes an amount, a currency and a word like '
-        '“debit” or “transfer”, then try again.',
-    'تأكد أن الرسالة تحتوي على مبلغ وعملة وكلمة مثل «خصم» أو «تحويل»، ثم حاول '
-        'مرة أخرى.',
-  );
+  String get sandboxUnparseableMessage => _l10n.financeCopy272;
 
   /// Sandbox generic failure title.
-  String get sandboxFailedTitle => _t(
-    'Couldn’t analyze this message right now',
-    'تعذر تحليل الرسالة الآن',
-  );
+  String get sandboxFailedTitle => _l10n.financeCopy273;
 
   /// Sandbox generic failure guidance.
-  String get sandboxFailedMessage => _t(
-    'Check your connection and try again.',
-    'تحقق من اتصالك ثم أعد المحاولة.',
-  );
+  String get sandboxFailedMessage => _l10n.financeCopy27;
 
   /// Sandbox offline copy.
-  String get sandboxOffline => _t(
-    "No internet connection — try again when you're back online.",
-    'لا يوجد اتصال بالإنترنت — حاول مرة أخرى عند عودة الاتصال.',
-  );
+  String get sandboxOffline => _l10n.financeCopy274;
 }
