@@ -36,7 +36,7 @@ final class TodayHomeProvider
   TodayHome create() => TodayHome();
 }
 
-String _$todayHomeHash() => r'd5e8f37d2e8a66fb4058f39eedacff0c3cc9221b';
+String _$todayHomeHash() => r'a4e466c70a41e2aaacb9a82c7526a4665d143a3b';
 
 /// Builds Today Home's face from the cache.
 

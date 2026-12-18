@@ -37,7 +37,7 @@ final class RegimenStackControllerProvider
 }
 
 String _$regimenStackControllerHash() =>
-    r'7db1ba20176e30245380c6dd22aa885c269cf1ee';
+    r'c91c27769f423600981f516a8473e8ed27daf047';
 
 /// Loads and mutates the Regimen & Labs section.
 

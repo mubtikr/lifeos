@@ -20,15 +20,8 @@ class FilmstripCacheStore {
   final ScopedCacheStore _cache;
 
   /// Reads the cached week starting at [start], or null on a miss.
-  Future<FilmstripResponse?> readWeek(DateTime start) async {
-    final raw = await _cache.read('filmstrip.week.${dayString(start)}');
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      return FilmstripResponse.fromJson(jsonDecode(raw));
-    } on FormatException {
-      return null;
-    }
-  }
+  Future<FilmstripResponse?> readWeek(DateTime start) =>
+      readRange(range: 'week', start: start);
 
   /// Caches the week starting at [start].
   ///
@@ -37,10 +30,31 @@ class FilmstripCacheStore {
   /// 2026-12-06). The payload is rebuilt with civil-day strings so the offline
   /// week matches the live one (D12).
   Future<void> writeWeek(DateTime start, FilmstripResponse response) =>
-      _cache.write(
-        'filmstrip.week.${dayString(start)}',
-        jsonEncode(_cacheJson(response)),
-      );
+      writeRange(range: 'week', start: start, response: response);
+
+  /// Reads the cached [range] (`week` or `month`) starting at [start].
+  Future<FilmstripResponse?> readRange({
+    required String range,
+    required DateTime start,
+  }) async {
+    final raw = await _cache.read('filmstrip.$range.${dayString(start)}');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return FilmstripResponse.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Caches the [range] response starting at [start] with civil-day strings.
+  Future<void> writeRange({
+    required String range,
+    required DateTime start,
+    required FilmstripResponse response,
+  }) => _cache.write(
+    'filmstrip.$range.${dayString(start)}',
+    jsonEncode(_cacheJson(response)),
+  );
 
   Map<String, Object?> _cacheJson(FilmstripResponse response) => {
     'range': response.range,

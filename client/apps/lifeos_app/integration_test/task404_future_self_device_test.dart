@@ -58,12 +58,9 @@ class _FakeGateway implements FutureSelfGateway {
   _FakeGateway({this.reply});
 
   final CoachMessageView? reply;
+  int _calls = 0;
 
-  @override
-  Future<FutureSelfSnapshot> fetchSnapshot() async => _snapshot();
-
-  @override
-  Future<CoachMessageView> sendCoachMessage(String message) async =>
+  CoachMessageView _response() =>
       reply ??
       const CoachMessageView(
         id: 'coach-device-1',
@@ -77,6 +74,59 @@ class _FakeGateway implements FutureSelfGateway {
           ),
         ],
       );
+
+  @override
+  Future<FutureSelfSnapshot> fetchSnapshot() async => _snapshot();
+
+  @override
+  Future<CoachMessageView> sendCoachMessage(String message) async =>
+      _response();
+
+  @override
+  Stream<CoachStreamEvent> streamCoachTurn(CoachTurnRequest request) async* {
+    _calls += 1;
+    yield CoachDoneEvent(message: _response());
+  }
+
+  @override
+  Future<List<CoachThreadSummary>> fetchThreads() async => const [];
+
+  @override
+  Future<CoachMessagePage> fetchThreadMessages(
+    String threadId, {
+    String? cursor,
+  }) async => CoachMessagePage(threadId: threadId, messages: const []);
+
+  @override
+  Future<CoachMessagePage?> fetchLatestThread() async => null;
+
+  @override
+  Future<void> deleteThread(String threadId) async {}
+
+  @override
+  Future<CoachQuotaView?> fetchQuota() async => null;
+
+  @override
+  Future<void> saveProfile(ProfileUpdate update) async {}
+
+  @override
+  Future<void> saveGoals(GoalsUpdate update) async {}
+
+  @override
+  Future<void> confirmMcpApproval(String approvalId) async {}
+
+  @override
+  Future<void> denyMcpApproval(String approvalId) async {}
+
+  @override
+  Future<WeeklyReviewRunResult> runWeeklyReview() async =>
+      WeeklyReviewRunResult(
+        completed: true,
+        message: 'Weekly review ready ($_calls).',
+      );
+
+  @override
+  Future<WeeklyReviewRunResult?> fetchLatestWeeklyReview() async => null;
 }
 
 FutureSelfSnapshot _snapshot() => const FutureSelfSnapshot(

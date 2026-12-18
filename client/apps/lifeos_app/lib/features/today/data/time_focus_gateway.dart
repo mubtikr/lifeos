@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:api_client/api.dart';
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/dio_client.dart';
+import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
 
 /// A typed gateway failure: controllers map these to calm states and never
 /// throw into the widget tree (Doc 06 §3.2).
@@ -152,6 +153,22 @@ class TimeFocusGateway {
       final response = await _dio.get<Object>(
         '$_base/memory-anchors',
         queryParameters: const {'range': 'week'},
+      );
+      return FilmstripResponse.fromJson(response.data) ??
+          (throw const GatewayUnknown());
+    });
+  }
+
+  /// `GET /api/v1/memory-anchors?range=month[&date=YYYY-MM-DD]` — month
+  /// slots for the Memory Filmstrip range toggle (T-W5-02).
+  Future<FilmstripResponse> monthlyFilmstrip({DateTime? date}) async {
+    return _guard(() async {
+      final response = await _dio.get<Object>(
+        '$_base/memory-anchors',
+        queryParameters: {
+          'range': 'month',
+          if (date != null) 'date': dayString(date),
+        },
       );
       return FilmstripResponse.fromJson(response.data) ??
           (throw const GatewayUnknown());

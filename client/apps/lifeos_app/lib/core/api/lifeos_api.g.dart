@@ -143,7 +143,7 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$dioHash() => r'5b76e36c2d95203ba6d7c325e5868eb5833a148d';
+String _$dioHash() => r'be9440dacfa49584da7c76daa030a28c32cdf379';
 
 /// Authenticated session profile gateway provider.
 

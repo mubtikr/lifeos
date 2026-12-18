@@ -68,13 +68,25 @@ Future<HttpServer> _startServer({void Function(String path)? onPath}) async {
       body = [
         {'title': 'The Effective Executive', 'item_type': 'book'},
       ];
-    } else if (path == '/api/v1/memory/facts') {
-      body = [
-        {
-          'fact_text': 'User prefers focused mornings before 10:00',
-          'pillar_key': 'highlight',
-        },
-      ];
+    } else if (path == '/api/v1/memory-anchors') {
+      body = {
+        'from': '2026-12-11',
+        'to': '2026-12-17',
+        'range': 'week',
+        'slots': [
+          {
+            'date': '2026-12-17',
+            'anchor': {
+              'id': 'anchor-1',
+              'date': '2026-12-17',
+              'sentence': 'User prefers focused mornings before 10:00',
+              'updated_at': '2026-12-17T22:00:00Z',
+              'version': 1,
+            },
+          },
+          {'date': '2026-12-16', 'anchor': null},
+        ],
+      };
     } else if (path == '/api/v1/connectors/external-tasks') {
       body = {
         'tasks': [
@@ -243,9 +255,15 @@ Future<HttpServer> _startEmptyServer() async {
         path == '/api/v1/ai/weekly-review/latest') {
       status = 404;
       body = {'detail': 'not found'};
-    } else if (path == '/api/v1/knowledge/items' ||
-        path == '/api/v1/memory/facts') {
+    } else if (path == '/api/v1/knowledge/items') {
       body = <Object>[];
+    } else if (path == '/api/v1/memory-anchors') {
+      body = {
+        'from': '2026-12-11',
+        'to': '2026-12-17',
+        'range': 'week',
+        'slots': <Object>[],
+      };
     } else if (path == '/api/v1/connectors/external-tasks') {
       body = {'tasks': <Object>[]};
     }

@@ -157,18 +157,37 @@ class WarRoomGateway {
 
   Future<List<WarRoomLinkedNote>> _memoryNotes() async {
     try {
-      final response = await _dio.get<Object>('$_base/memory/facts');
+      final response = await _dio.get<Object>(
+        '$_base/memory-anchors',
+        queryParameters: const {'range': 'week'},
+      );
       final data = response.data;
-      if (data is! List) return const [];
-      return [
-        for (final entry in data)
-          if (entry is Map)
-            WarRoomLinkedNote(
-              title: entry['fact_text'] as String? ?? '',
-              subtitle: entry['pillar_key'] as String? ?? 'memory',
-              source: 'memory',
-            ),
-      ];
+      if (data is! Map) return const [];
+      final slots = data['slots'];
+      if (slots is! List) return const [];
+      final notes = <WarRoomLinkedNote>[];
+      for (final slot in slots) {
+        if (slot is! Map) continue;
+        final anchor = slot['anchor'];
+        if (anchor is! Map) continue;
+        final sentence = anchor['sentence'];
+        if (sentence is! String || sentence.trim().isEmpty) continue;
+        final anchorDate = anchor['date'];
+        final slotDate = slot['date'];
+        final subtitle = anchorDate is String
+            ? anchorDate
+            : slotDate is String
+            ? slotDate
+            : 'memory';
+        notes.add(
+          WarRoomLinkedNote(
+            title: sentence,
+            subtitle: subtitle,
+            source: 'memory',
+          ),
+        );
+      }
+      return notes;
     } on Object {
       return const [];
     }

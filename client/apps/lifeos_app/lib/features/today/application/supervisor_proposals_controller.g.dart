@@ -38,7 +38,7 @@ final class SupervisorProposalsProvider
 }
 
 String _$supervisorProposalsHash() =>
-    r'5012a10150ed1ffed9b1d78ca4bebe847113d6a1';
+    r'95a358605b4f977f48b5498a4aeb1e2c3671617b';
 
 /// Loads the pending proposals and owns approve / shift / dismiss / rebalance.
 

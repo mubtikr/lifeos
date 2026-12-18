@@ -1,4 +1,4 @@
-/// Future Self tab state (TASK-404; Doc 01 §8-9).
+/// Future Self tab state (TASK-404; Doc 01 §8-9; T-P2-02 / T-W5-02).
 ///
 /// Sealed states keep the mandatory faces explicit: loading obsidian shimmer,
 /// empty, populated, offline/cached and calm error.
@@ -39,16 +39,24 @@ sealed class FutureSelfData extends FutureSelfState {
     required this.snapshot,
     required this.thread,
     required this.offline,
+    this.threadId,
+    this.nextCursor,
   });
 
   /// North Star + Goal Tree payload.
   final FutureSelfSnapshot snapshot;
 
-  /// Cached coach chat thread.
+  /// Cached or loaded coach chat thread.
   final List<CoachMessageView> thread;
 
   /// True when the cached payload is being served while offline.
   final bool offline;
+
+  /// Server thread id of [thread], when known.
+  final String? threadId;
+
+  /// Pagination cursor for older messages, when more exist.
+  final String? nextCursor;
 }
 
 /// The designed, online state.
@@ -58,6 +66,8 @@ final class FutureSelfPopulated extends FutureSelfData {
     required super.snapshot,
     required super.thread,
     super.offline = false,
+    super.threadId,
+    super.nextCursor,
   });
 }
 
@@ -67,13 +77,28 @@ final class FutureSelfOffline extends FutureSelfData {
   const FutureSelfOffline({
     required super.snapshot,
     required super.thread,
+    super.threadId,
+    super.nextCursor,
   }) : super(offline: true);
 }
 
 /// Nothing could be loaded and nothing was cached.
 final class FutureSelfError extends FutureSelfState {
   /// Creates the error face.
-  const FutureSelfError();
+  const FutureSelfError({
+    this.kind = FutureSelfFailureKind.server,
+    this.retryAfterSeconds,
+    this.resetsAt,
+  });
+
+  /// Classified failure used to pick distinct calm copy.
+  final FutureSelfFailureKind kind;
+
+  /// Seconds until a quota-limited request may be retried.
+  final int? retryAfterSeconds;
+
+  /// Instant when quota resets, when supplied by the server.
+  final DateTime? resetsAt;
 }
 
 class _CachedFutureSelf {
@@ -96,18 +121,43 @@ class FutureSelfController extends _$FutureSelfController {
     final cache = await ref.watch(futureSelfCacheStoreProvider.future);
     final cached = await _readCache(cache);
     try {
-      final snapshot = await ref
-          .read(futureSelfGatewayProvider)
-          .fetchSnapshot();
-      final thread = cached?.thread ?? const <CoachMessageView>[];
+      final gateway = ref.read(futureSelfGatewayProvider);
+      final snapshot = await gateway.fetchSnapshot();
+      var thread = cached?.thread ?? const <CoachMessageView>[];
+      String? threadId;
+      String? nextCursor;
+      try {
+        final latest = await gateway.fetchLatestThread();
+        if (latest != null) {
+          threadId = latest.threadId;
+          nextCursor = latest.nextCursor;
+          if (latest.messages.isNotEmpty) {
+            thread = List.unmodifiable(latest.messages);
+          }
+        }
+      } on FutureSelfFailure {
+        // History endpoints roll out with T-P2-01; a missing/failed thread
+        // fetch must never block the North Star + Goal Tree face.
+      }
       await _writeCache(cache, snapshot, thread);
       if (snapshot.isEmpty) return const FutureSelfEmpty();
-      return FutureSelfPopulated(snapshot: snapshot, thread: thread);
+      return FutureSelfPopulated(
+        snapshot: snapshot,
+        thread: thread,
+        threadId: threadId,
+        nextCursor: nextCursor,
+      );
     } on FutureSelfFailure catch (failure) {
       if (failure.kind != FutureSelfFailureKind.offline) {
-        return const FutureSelfError();
+        return FutureSelfError(
+          kind: failure.kind,
+          retryAfterSeconds: failure.retryAfterSeconds,
+          resetsAt: failure.resetsAt,
+        );
       }
-      if (cached == null) return const FutureSelfError();
+      if (cached == null) {
+        return const FutureSelfError(kind: FutureSelfFailureKind.offline);
+      }
       if (cached.snapshot.isEmpty) return const FutureSelfEmpty(offline: true);
       return FutureSelfOffline(
         snapshot: cached.snapshot,
@@ -164,4 +214,29 @@ class FutureSelfController extends _$FutureSelfController {
 
   /// Re-runs the load (Retry / Refresh actions).
   void refresh() => ref.invalidateSelf();
+
+  /// Saves North Star edits through `PUT /identity/profile`.
+  ///
+  /// Returns null on success (and refreshes the snapshot) or the classified
+  /// failure so the editor can show calm inline copy without losing input.
+  Future<FutureSelfFailure?> saveProfile(ProfileUpdate update) async {
+    try {
+      await ref.read(futureSelfGatewayProvider).saveProfile(update);
+      ref.invalidateSelf();
+      return null;
+    } on FutureSelfFailure catch (failure) {
+      return failure;
+    }
+  }
+
+  /// Replaces the season goal tree through `PUT /identity/goals`.
+  Future<FutureSelfFailure?> saveGoals(GoalsUpdate update) async {
+    try {
+      await ref.read(futureSelfGatewayProvider).saveGoals(update);
+      ref.invalidateSelf();
+      return null;
+    } on FutureSelfFailure catch (failure) {
+      return failure;
+    }
+  }
 }
