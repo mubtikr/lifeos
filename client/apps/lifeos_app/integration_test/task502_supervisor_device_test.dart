@@ -245,7 +245,7 @@ void main() {
     await _settle(tester);
 
     final cards =
-        find.byType(LifeOsCard).evaluate().length +
+        find.byType(LifeOsSurface).evaluate().length +
         find.byType(HeroHighlightCard).evaluate().length;
     expect(cards, lessThanOrEqualTo(4));
     expect(find.byType(PendingTriageBanner), findsOneWidget);

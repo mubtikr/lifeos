@@ -481,7 +481,7 @@ class _PriorityBreakdown extends StatelessWidget {
           color: LifeOsTheme.mutedText(theme.brightness),
         ),
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,7 +575,7 @@ class _BriefingCard extends StatelessWidget {
     final trimmed = message?.trim();
     final hasMessage = trimmed != null && trimmed.isNotEmpty;
     final generated = generatedAt;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -686,7 +686,7 @@ class _LinkedNotesCardState extends State<_LinkedNotesCard> {
     final notes = widget.notes;
     final visible = _expanded ? notes : notes.take(_collapsedLimit).toList();
     final hidden = notes.length - _collapsedLimit;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -908,7 +908,7 @@ class _ReviewStudioCard extends StatelessWidget {
         ? strings.formatReviewWeek(parsedWeek)
         : strings.reviewWeek(review.weekStart);
     final quota = quotaUsedPct;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1065,7 +1065,7 @@ class _SupervisorQueueCard extends ConsumerWidget {
       ),
     };
 
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

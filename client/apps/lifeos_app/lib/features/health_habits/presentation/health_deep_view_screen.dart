@@ -157,7 +157,7 @@ class _HealthError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.screenErrorTitle,
         message: strings.screenErrorMessage,
@@ -175,7 +175,7 @@ class _HealthEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.screenEmptyTitle,
         message: strings.screenEmptyMessage,
@@ -212,8 +212,7 @@ class _HealthDataViewState extends ConsumerState<_HealthDataView> {
   }
 
   void _snack(String message, {SnackBarAction? action}) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message), action: action));
   }
@@ -467,13 +466,11 @@ class _HealthDataViewState extends ConsumerState<_HealthDataView> {
       trends: data.trends,
       status: data.wearableStatus,
       ingestToken: data.ingestToken,
-      tokenBusy: false,
       onConnect: _connectWearable,
       onCreateToken: _createToken,
       onRevokeToken: _revokeToken,
-      onClearToken: () => ref
-          .read(healthHabitsControllerProvider.notifier)
-          .clearIngestToken(),
+      onClearToken: () =>
+          ref.read(healthHabitsControllerProvider.notifier).clearIngestToken(),
       onRetry: retry,
     );
     final habits = BuildingHabitsCard(
@@ -509,9 +506,8 @@ class _HealthDataViewState extends ConsumerState<_HealthDataView> {
           ConditionsEditorCard(
             face: face,
             conditions: data.conditions,
-            onAdd: () => _openConditionEditor(),
-            onEdit: (condition) =>
-                _openConditionEditor(condition: condition),
+            onAdd: _openConditionEditor,
+            onEdit: (condition) => _openConditionEditor(condition: condition),
             onDelete: _deleteCondition,
             onToggleActive: _toggleCondition,
             onRetry: retry,

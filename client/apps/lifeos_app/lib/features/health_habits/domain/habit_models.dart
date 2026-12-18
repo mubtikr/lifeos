@@ -216,7 +216,7 @@ class HabitCard {
       todayDate ??= json['today_date'] as String?;
       todayLoggedAt ??= json['today_logged_at'] as String?;
 
-      UnlockCriteriaView? unlock = base.unlockExplanation;
+      var unlock = base.unlockExplanation;
       final unlockRaw = json['unlock'] ?? json['unlock_explanation'];
       if (unlockRaw is Map) {
         final parsedUnlock = UnlockCriteriaView.tryFromJson(unlockRaw);
@@ -246,7 +246,7 @@ class HabitCard {
       final archivedRaw = json['archived'];
       final active = activeRaw is bool
           ? activeRaw
-          : (archivedRaw is bool ? !archivedRaw : true);
+          : (archivedRaw is! bool || !archivedRaw);
 
       return base.copyWith(
         unlockExplanation: unlock,

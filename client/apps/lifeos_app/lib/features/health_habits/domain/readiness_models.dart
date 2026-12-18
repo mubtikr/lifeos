@@ -31,9 +31,7 @@ enum ReadinessComponentKind {
       'sleep_duration' || 'sleepduration' => sleepDuration,
       'sleep_architecture' || 'sleeparchitecture' => sleepArchitecture,
       'hrv_anomaly' || 'hrvanomaly' || 'hrv' => hrvAnomaly,
-      'resting_heart_rate' ||
-      'restingheartrate' ||
-      'rhr' => restingHeartRate,
+      'resting_heart_rate' || 'restingheartrate' || 'rhr' => restingHeartRate,
       'subjective_calibration' ||
       'subjectivecalibration' ||
       'subjective' => subjectiveCalibration,

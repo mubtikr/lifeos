@@ -82,7 +82,7 @@ class _ZakatHawlCardState extends State<ZakatHawlCard> {
     final dark = theme.brightness == Brightness.dark;
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final report = widget.report;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

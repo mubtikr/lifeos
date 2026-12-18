@@ -26,7 +26,7 @@ class NorthStarCard extends StatelessWidget {
     final muted = LifeOsTheme.mutedText(theme.brightness);
     final identity = snapshot.identityStatements;
     final season = snapshot.activeSeasonName.trim();
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -189,7 +189,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         LoadingShimmer(height: 96),
       ],
       AsyncData(value: TodayHomeError()) => [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: strings.errorTitle,
             message: strings.errorMessage,
@@ -248,7 +248,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           wide: wide,
         ),
       AsyncError() => [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: strings.errorTitle,
             message: strings.errorMessage,
@@ -306,7 +306,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 : null,
           )
         : null;
-    final nextUpCard = LifeOsCard(
+    final nextUpCard = LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

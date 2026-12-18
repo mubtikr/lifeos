@@ -69,9 +69,7 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
     _haptic();
     final strings = HealthStrings.of(context);
     final controller = ref.read(regimenStackControllerProvider.notifier);
-    final ok = skip
-        ? await controller.skip(slot)
-        : await controller.take(slot);
+    final ok = skip ? await controller.skip(slot) : await controller.take(slot);
     if (!mounted) return;
     if (!ok) {
       _snack(strings.doseErrorSnack);
@@ -274,7 +272,7 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
   }
 
   Widget _error(HealthStrings strings) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.regimenErrorTitle,
         message: strings.regimenErrorMessage,
@@ -285,7 +283,7 @@ class _RegimenLabsSectionState extends ConsumerState<RegimenLabsSection> {
   }
 
   Widget _empty(HealthStrings strings) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.regimenEmptyTitle,
         message: strings.regimenEmptyMessage,

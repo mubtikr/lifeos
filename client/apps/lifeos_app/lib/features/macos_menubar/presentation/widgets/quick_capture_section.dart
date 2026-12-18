@@ -62,7 +62,7 @@ class QuickCaptureSection extends StatelessWidget {
         icon: Icons.menu_book_outlined,
       ),
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       key: const ValueKey<String>('menubar-quick-capture'),
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Column(

@@ -47,7 +47,7 @@ class CashflowRunwayBar extends StatelessWidget {
       0.0,
       1.0,
     );
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

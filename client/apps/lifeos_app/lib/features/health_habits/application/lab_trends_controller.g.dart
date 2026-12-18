@@ -8,15 +8,15 @@ part of 'lab_trends_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Loads the Doctor Summary Markdown for the export sheet.
+/// Loads the Doctor Summary for the export sheet.
 
 @ProviderFor(LabSummaryController)
 final labSummaryControllerProvider = LabSummaryControllerProvider._();
 
-/// Loads the Doctor Summary Markdown for the export sheet.
+/// Loads the Doctor Summary for the export sheet.
 final class LabSummaryControllerProvider
     extends $AsyncNotifierProvider<LabSummaryController, LabSummaryState> {
-  /// Loads the Doctor Summary Markdown for the export sheet.
+  /// Loads the Doctor Summary for the export sheet.
   LabSummaryControllerProvider._()
     : super(
         from: null,
@@ -37,9 +37,9 @@ final class LabSummaryControllerProvider
 }
 
 String _$labSummaryControllerHash() =>
-    r'b5a837bb3675c435af5d55f1dd1a5d86e14c5886';
+    r'b4b936b2a6f8c32d4abed43c60d37d8c69641a6e';
 
-/// Loads the Doctor Summary Markdown for the export sheet.
+/// Loads the Doctor Summary for the export sheet.
 
 abstract class _$LabSummaryController extends $AsyncNotifier<LabSummaryState> {
   FutureOr<LabSummaryState> build();

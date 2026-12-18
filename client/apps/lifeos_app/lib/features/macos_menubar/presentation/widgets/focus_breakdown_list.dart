@@ -32,7 +32,7 @@ class FocusBreakdownList extends StatelessWidget {
       ),
       (strings.drift, breakdown.driftSec, LifeOSTokens.statusWarning),
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

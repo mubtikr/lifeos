@@ -557,7 +557,8 @@ class CachedRegimenRepository implements RegimenRepository {
       return summary;
     } on Object {
       final raw =
-          await cache.read(_summaryKeyFor(lang)) ?? await cache.read(_summaryKey);
+          await cache.read(_summaryKeyFor(lang)) ??
+          await cache.read(_summaryKey);
       if (raw != null && raw.isNotEmpty) {
         try {
           final decoded = jsonDecode(raw);

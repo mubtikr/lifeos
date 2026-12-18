@@ -259,7 +259,7 @@ class _WarRoomCommandPaletteState extends State<WarRoomCommandPalette> {
       onKeyEvent: _onKey,
       child: SizedBox(
         width: WarRoomLayout.paletteWidth,
-        child: LifeOsCard(
+        child: LifeOsSurface(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
           child: Column(
             mainAxisSize: MainAxisSize.min,

@@ -26,7 +26,9 @@ class ManagedDevice {
     final flag = json['is_current'] ?? json['current'];
     final isCurrent =
         (flag is bool && flag) ||
-        (currentDeviceId != null && currentDeviceId.isNotEmpty && currentDeviceId == id);
+        (currentDeviceId != null &&
+            currentDeviceId.isNotEmpty &&
+            currentDeviceId == id);
     return ManagedDevice(
       deviceId: id,
       platform: (json['platform'] ?? '').toString(),

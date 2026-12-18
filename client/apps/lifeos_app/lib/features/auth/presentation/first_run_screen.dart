@@ -85,7 +85,7 @@ class FirstRunScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: LifeOSTokens.spaceLg),
-                  LifeOsCard(
+                  LifeOsSurface(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

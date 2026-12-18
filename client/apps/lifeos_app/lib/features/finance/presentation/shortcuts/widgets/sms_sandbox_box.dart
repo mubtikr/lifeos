@@ -50,7 +50,7 @@ class _SmsSandboxBoxState extends ConsumerState<SmsSandboxBox> {
     final controller = ref.read(shortcutsWizardControllerProvider.notifier);
     final busy = state.sandboxPhase == SandboxPhase.testing;
 
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

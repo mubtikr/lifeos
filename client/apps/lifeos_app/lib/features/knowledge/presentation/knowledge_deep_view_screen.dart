@@ -603,7 +603,7 @@ class _KnowledgeDeepViewScreenState
 
   Widget _searchEntry(KnowledgeStrings strings) {
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Material(
         color: Colors.transparent,
@@ -674,7 +674,7 @@ class _KnowledgeDeepViewScreenState
   }) {
     final controller = ref.read(knowledgeLibraryControllerProvider.notifier);
     if (data.items.isEmpty) {
-      return LifeOsCard(
+      return LifeOsSurface(
         key: const ValueKey<String>('owned-empty'),
         child: EmptyStateView(
           title: strings.ownedEmptyTitle,
@@ -692,7 +692,7 @@ class _KnowledgeDeepViewScreenState
         children: [
           controls,
           const SizedBox(height: LifeOSTokens.spaceSm),
-          LifeOsCard(
+          LifeOsSurface(
             key: const ValueKey<String>('owned-no-matches'),
             child: EmptyStateView(
               title: strings.noMatchesTitle,
@@ -758,7 +758,7 @@ class _KnowledgeDeepViewScreenState
         const SizedBox(width: LifeOSTokens.spaceSm),
         Expanded(
           flex: 4,
-          child: LifeOsCard(
+          child: LifeOsSurface(
             key: const ValueKey<String>('owned-detail-pane'),
             padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
             child: ItemDetailView(
@@ -908,7 +908,7 @@ class _KnowledgeDeepViewScreenState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LifeOsCard(
+          LifeOsSurface(
             key: const ValueKey<String>('subscriptions-empty'),
             child: EmptyStateView(
               title: strings.subscriptionsEmptyTitle,
@@ -1040,7 +1040,7 @@ class _KnowledgeDeepViewScreenState
   Widget _searchIdle(KnowledgeStrings strings) {
     final theme = Theme.of(context);
     final steps = strings.waterfallSteps;
-    return LifeOsCard(
+    return LifeOsSurface(
       key: const ValueKey<String>('value-idle'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1068,7 +1068,7 @@ class _KnowledgeDeepViewScreenState
   Widget _searchLoading(KnowledgeStrings strings, String query) {
     final theme = Theme.of(context);
     final stages = strings.searchStages;
-    return LifeOsCard(
+    return LifeOsSurface(
       key: const ValueKey<String>('value-loading'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1098,7 +1098,7 @@ class _KnowledgeDeepViewScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LifeOsCard(
+        LifeOsSurface(
           key: const ValueKey<String>('value-no-results'),
           child: EmptyStateView(
             title: strings.noResultsTitle(query),
@@ -1108,7 +1108,7 @@ class _KnowledgeDeepViewScreenState
           ),
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsCard(
+        LifeOsSurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [_exampleChips(strings)],
@@ -1123,7 +1123,7 @@ class _KnowledgeDeepViewScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LifeOsCard(
+        LifeOsSurface(
           key: ValueKey<String>('value-error-${kind.name}'),
           child: ErrorStateView(
             title: strings.searchErrorTitle(kind),
@@ -1281,7 +1281,7 @@ class _KnowledgeError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.errorTitle,
         message: strings.errorMessage,

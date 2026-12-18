@@ -107,8 +107,9 @@ class _MemoryInspectorScreenState extends ConsumerState<MemoryInspectorScreen> {
     required String fallback,
   }) {
     final strings = MemoryInspectorStrings.of(context);
-    if (outcome == MemoryActionOutcome.coreBudget)
+    if (outcome == MemoryActionOutcome.coreBudget) {
       return strings.coreBudgetError;
+    }
     final failure = _controller.lastFailure;
     if (failure != null &&
         (failure.code != null || failure.serverDetail != null)) {
@@ -128,8 +129,11 @@ class _MemoryInspectorScreenState extends ConsumerState<MemoryInspectorScreen> {
     if (outcome == MemoryActionOutcome.coreBudget) {
       final data = _data;
       if (data != null && data.budget.limitTokens > 0) {
-        message =
-            '$message\n${strings.budget(data.budget.usedTokens, data.budget.limitTokens)}';
+        final budget = strings.budget(
+          data.budget.usedTokens,
+          data.budget.limitTokens,
+        );
+        message = '$message\n$budget';
       }
     }
     _showSnack(message);
@@ -533,11 +537,11 @@ class _MemoryInspectorScreenState extends ConsumerState<MemoryInspectorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LinearProgressIndicator(
-            key: const ValueKey<String>('memory-refreshing'),
+          const LinearProgressIndicator(
+            key: ValueKey<String>('memory-refreshing'),
             minHeight: 2,
             backgroundColor: Colors.transparent,
-            valueColor: const AlwaysStoppedAnimation<Color>(
+            valueColor: AlwaysStoppedAnimation<Color>(
               LifeOSTokens.pillarHighlight,
             ),
           ),
@@ -584,7 +588,7 @@ class _MemoryInspectorScreenState extends ConsumerState<MemoryInspectorScreen> {
         controller: _listController,
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
         children: [
-          LifeOsCard(
+          LifeOsSurface(
             key: const ValueKey<String>('memory-empty-state'),
             child: EmptyStateView(
               title: data.hasQuery
@@ -986,7 +990,7 @@ class _ErrorView extends StatelessWidget {
         LifeOSTokens.spaceLg,
       ),
       children: [
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: strings.errorTitle,
             message: strings.errorMessage,

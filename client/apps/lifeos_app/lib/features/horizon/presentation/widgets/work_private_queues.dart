@@ -155,7 +155,7 @@ class _QueueCard extends StatelessWidget {
             for (final task in tasks)
               if (!task.isDone) task,
           ];
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

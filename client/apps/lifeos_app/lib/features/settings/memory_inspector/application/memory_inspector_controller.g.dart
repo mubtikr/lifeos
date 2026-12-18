@@ -41,7 +41,7 @@ final class MemoryInspectorControllerProvider
 }
 
 String _$memoryInspectorControllerHash() =>
-    r'89664ca4db67e5c0ba85b744b61a9aea31de6e5c';
+    r'838c202dd861a9a494c679c772ab8ddbae40faf8';
 
 /// Loads and mutates the AI Memory Inspector.
 

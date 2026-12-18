@@ -74,7 +74,7 @@ class BuildingHabitsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -170,9 +170,7 @@ class BuildingHabitsCard extends StatelessWidget {
               onCheckIn: onCheckIn,
               dimmed: true,
               todayIso: todayIso,
-              onUndo: onUndo == null
-                  ? null
-                  : () => onUndo!(maintenance[i]),
+              onUndo: onUndo == null ? null : () => onUndo!(maintenance[i]),
               onEdit: onEdit == null ? null : () => onEdit!(maintenance[i]),
               onPause: onPause == null ? null : () => onPause!(maintenance[i]),
               onResume: onResume == null

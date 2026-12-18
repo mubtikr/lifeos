@@ -179,7 +179,7 @@ class _EmptyFace extends StatelessWidget {
           OfflineBanner(message: strings.offlineBanner),
           const SizedBox(height: LifeOSTokens.spaceSm),
         ],
-        LifeOsCard(
+        LifeOsSurface(
           child: EmptyStateView(
             title: strings.emptyTitle,
             message: strings.emptyMessage,
@@ -238,7 +238,7 @@ class _ErrorFace extends StatelessWidget {
       children: [
         Text(strings.screenTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: strings.errorTitle,
             message: strings.snapshotErrorFor(

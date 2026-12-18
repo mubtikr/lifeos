@@ -36,7 +36,8 @@ class SafeSpacingTimelineCard extends StatefulWidget {
   final VoidCallback onRetry;
 
   @override
-  State<SafeSpacingTimelineCard> createState() => _SafeSpacingTimelineCardState();
+  State<SafeSpacingTimelineCard> createState() =>
+      _SafeSpacingTimelineCardState();
 }
 
 class _SafeSpacingTimelineCardState extends State<SafeSpacingTimelineCard> {
@@ -49,7 +50,7 @@ class _SafeSpacingTimelineCardState extends State<SafeSpacingTimelineCard> {
     final face = widget.face;
     final canCollapse =
         face == HealthCardFace.populated || face == HealthCardFace.offline;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -64,7 +65,9 @@ class _SafeSpacingTimelineCardState extends State<SafeSpacingTimelineCard> {
               ),
               if (canCollapse)
                 LifeOsTextButton(
-                  label: _expanded ? strings.timelineHide : strings.timelineShow,
+                  label: _expanded
+                      ? strings.timelineHide
+                      : strings.timelineShow,
                   onPressed: () => setState(() => _expanded = !_expanded),
                 ),
             ],
@@ -86,10 +89,10 @@ class _SafeSpacingTimelineCardState extends State<SafeSpacingTimelineCard> {
                 color: LifeOsTheme.secondaryText(theme.brightness),
               ),
             ),
-            HealthCardFace.populated ||
-            HealthCardFace.offline => _expanded
-                ? SafeSpacingTimeline(stack: widget.stack)
-                : const SizedBox.shrink(),
+            HealthCardFace.populated || HealthCardFace.offline =>
+              _expanded
+                  ? SafeSpacingTimeline(stack: widget.stack)
+                  : const SizedBox.shrink(),
           },
         ],
       ),

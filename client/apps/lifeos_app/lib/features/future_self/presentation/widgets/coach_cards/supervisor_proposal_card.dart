@@ -78,7 +78,7 @@ class SupervisorProposalCard extends ConsumerWidget {
           card.proposedStart != null && card.proposedEnd != null
           ? supervisorStrings.slotLabel(card.proposedStart!, card.proposedEnd!)
           : null;
-      return LifeOsCard(
+      return LifeOsSurface(
         key: const ValueKey<String>('supervisor-proposal-card'),
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
         child: Column(
@@ -114,7 +114,7 @@ class SupervisorProposalCard extends ConsumerWidget {
     final rationale = (proposal.rationale?.trim().isNotEmpty ?? false)
         ? proposal.rationale
         : (card.summary.trim().isNotEmpty ? card.summary : null);
-    return LifeOsCard(
+    return LifeOsSurface(
       key: const ValueKey<String>('supervisor-proposal-card'),
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(

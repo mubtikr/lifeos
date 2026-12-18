@@ -64,7 +64,7 @@ class _TriageTransactionCardState extends State<TriageTransactionCard> {
         ? strings.sourceKindLabel(tx.sourceKind)
         : '${strings.sourceKindLabel(tx.sourceKind)} · '
               '${strings.confidenceLabel(confidence)}';
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

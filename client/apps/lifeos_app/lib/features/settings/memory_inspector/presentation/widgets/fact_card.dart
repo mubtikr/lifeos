@@ -87,7 +87,7 @@ class FactCard extends StatelessWidget {
           width: 2,
         ),
       ),
-      child: LifeOsCard(
+      child: LifeOsSurface(
         key: ValueKey<String>('memory-fact-${fact.id}'),
         child: Material(
           type: MaterialType.transparency,

@@ -8,12 +8,16 @@ import 'package:lifeos_app/features/spiritual/application/prayer_horizon_control
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
+import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
+import 'package:lifeos_app/features/today/application/today_controller.dart';
+import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
-import 'package:lifeos_app/today_home_shell.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'health_habits/task304b_support.dart';
+import 'supervisor_support.dart';
+import 'task103b_support.dart';
 
 class _FakeHorizon extends PrayerHorizon {
   _FakeHorizon(this.value);
@@ -262,6 +266,12 @@ void main() {
           regimenStackControllerProvider.overrideWith(
             () => FixedRegimenStackController(emptyRegimenState()),
           ),
+          todayHomeProvider.overrideWith(
+            () => FakeTodayHome(samplePopulatedDay()),
+          ),
+          supervisorProposalsProvider.overrideWith(
+            () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
+          ),
         ],
         child: MaterialApp(
           theme: LifeOsTheme.build(Brightness.dark),
@@ -270,12 +280,12 @@ void main() {
             ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const TodayHomeShell(),
+          home: Scaffold(body: TodayScreen(now: fixtureNow)),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(TemporalHorizonCard), findsOneWidget);
-    expect(find.byType(LifeOsCard).evaluate().length, lessThanOrEqualTo(4));
+    expect(find.byType(LifeOsSurface).evaluate().length, lessThanOrEqualTo(4));
   });
 }

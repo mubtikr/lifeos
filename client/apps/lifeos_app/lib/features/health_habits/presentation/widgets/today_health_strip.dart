@@ -53,10 +53,12 @@ class TodayHealthStrip extends StatelessWidget {
     final readinessLine = switch (readiness) {
       ManualReadiness(:final clampedSubjective) =>
         strings.readinessManualCaption(clampedSubjective),
-      ComputedReadiness(:final clampedScore) =>
-        strings.readinessScore(clampedScore),
-      CalibratingReadiness(:final clampedDay) =>
-        strings.calibratingBadge(clampedDay),
+      ComputedReadiness(:final clampedScore) => strings.readinessScore(
+        clampedScore,
+      ),
+      CalibratingReadiness(:final clampedDay) => strings.calibratingBadge(
+        clampedDay,
+      ),
       null => null,
     };
     final taken = regimen?.dosesTaken ?? 0;
@@ -67,7 +69,7 @@ class TodayHealthStrip extends StatelessWidget {
     final habitsTotalCount = aggregate != null && habitsTotal == 0
         ? aggregate!.habitsTotal
         : habitsTotal;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

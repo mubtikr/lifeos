@@ -3,6 +3,7 @@ library;
 
 import 'package:api_client/api.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/local_auth_service.dart';
@@ -12,7 +13,6 @@ import 'package:lifeos_app/features/auth/presentation/widgets/permission_pre_pro
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
 import 'package:lifeos_app/features/settings/domain/settings_models.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';

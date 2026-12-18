@@ -41,7 +41,7 @@ class HorizonDayTimeline extends StatelessWidget {
     final nowIndex = showNowLine
         ? timed.indexWhere((entry) => entry.end.isAfter(reference))
         : -1;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

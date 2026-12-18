@@ -70,7 +70,7 @@ sealed class MemoryInspectorData extends MemoryInspectorState {
     this.stats,
     this.bulkSelection = const <String>{},
     this.bulkMode = false,
-  }) : _total = total;
+  }) : _totalCount = total;
 
   /// Facts in backend order (hybrid rank or recency).
   final List<MemoryFactView> facts;
@@ -84,10 +84,10 @@ sealed class MemoryInspectorData extends MemoryInspectorState {
   /// Active search query, '' when listing.
   final String query;
 
-  final int _total;
+  final int _totalCount;
 
   /// Total matching facts across all pages (falls back to the loaded count).
-  int get total => _total > 0 ? _total : facts.length;
+  int get total => _totalCount > 0 ? _totalCount : facts.length;
 
   /// Facet counts from the envelope.
   final MemoryFacets facets;
@@ -298,7 +298,6 @@ class MemoryInspectorController extends _$MemoryInspectorController {
         query: _query,
         scope: _scope,
         pillarKey: _pillar,
-        limit: pageSize,
         sort: _sort,
       );
       final stats = await _safeStats(repository);
@@ -369,7 +368,6 @@ class MemoryInspectorController extends _$MemoryInspectorController {
         query: _query,
         scope: _scope,
         pillarKey: _pillar,
-        limit: pageSize,
         sort: _sort,
       );
       if (generation != _generation) return;
@@ -478,7 +476,6 @@ class MemoryInspectorController extends _$MemoryInspectorController {
         scope: _scope,
         pillarKey: _pillar,
         cursor: cursor,
-        limit: pageSize,
         sort: _sort,
       );
       final latest = state.value;

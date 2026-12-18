@@ -180,7 +180,7 @@ class WalletCard extends StatelessWidget {
       return Semantics(
         button: true,
         selected: selected,
-        child: LifeOsCard(
+        child: LifeOsSurface(
           padding: EdgeInsets.zero,
           child: Material(
             color: Colors.transparent,
@@ -198,7 +198,7 @@ class WalletCard extends StatelessWidget {
         ),
       );
     }
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsetsDirectional.symmetric(

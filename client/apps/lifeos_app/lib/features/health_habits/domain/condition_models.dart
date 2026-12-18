@@ -175,8 +175,8 @@ class ConditionSchemaOption {
       if (wire == null || wire.trim().isEmpty) return null;
       return ConditionSchemaOption(
         wire: wire.trim(),
-        labelEn:
-            (map['label_en'] ?? map['name_en'] ?? map['label'])?.toString(),
+        labelEn: (map['label_en'] ?? map['name_en'] ?? map['label'])
+            ?.toString(),
         labelAr: (map['label_ar'] ?? map['name_ar'])?.toString(),
         unit: map['unit']?.toString(),
       );

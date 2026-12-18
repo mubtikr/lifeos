@@ -466,7 +466,10 @@ void main() {
       );
       await tester.tap(find.text('Copy summary'));
       await tester.pumpAndSettle();
-      expect(find.text('Summary copied — paste it into any app'), findsOneWidget);
+      expect(
+        find.text('Summary copied — paste it into any app'),
+        findsOneWidget,
+      );
     });
   });
 

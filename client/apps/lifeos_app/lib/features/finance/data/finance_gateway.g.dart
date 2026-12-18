@@ -8,17 +8,17 @@ part of 'finance_gateway.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Application-wide finance gateway (authenticated Dio, TASK-204B plan D2).
+/// Application-wide finance gateway (authenticated Dio).
 
 @ProviderFor(financeGateway)
 final financeGatewayProvider = FinanceGatewayProvider._();
 
-/// Application-wide finance gateway (authenticated Dio, TASK-204B plan D2).
+/// Application-wide finance gateway (authenticated Dio).
 
 final class FinanceGatewayProvider
     extends $FunctionalProvider<FinanceGateway, FinanceGateway, FinanceGateway>
     with $Provider<FinanceGateway> {
-  /// Application-wide finance gateway (authenticated Dio, TASK-204B plan D2).
+  /// Application-wide finance gateway (authenticated Dio).
   FinanceGatewayProvider._()
     : super(
         from: null,

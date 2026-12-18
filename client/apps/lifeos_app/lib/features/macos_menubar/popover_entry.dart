@@ -1,17 +1,16 @@
 /// Second Flutter engine entrypoint for the macOS Menu Bar Popover
-/// (TASK-106, Doc 01 §6A.23).
+/// (TASK-106, Doc 01 §6A.23; T-P7-04 second-engine bootstrap).
 ///
-/// Runs as its own `MaterialApp` (no go_router) so the popover stays
+/// Runs as its own `SecondEngineApp` (no go_router) so the popover stays
 /// self-contained inside the feature's Allowed PR Scope while following the
 /// persisted theme and language choices from Settings before the first frame
 /// (Doc 09 v3.7-1, T-W7-03).
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/core/shell/second_engine_app.dart';
 import 'package:lifeos_app/features/macos_menubar/presentation/macos_menubar_screen.dart';
 import 'package:lifeos_app/features/settings/data/persisted_appearance.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
-import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Entrypoint passed to the second `FlutterViewController` engine.
@@ -37,21 +36,9 @@ class MenubarPopoverApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) =>
-          AppLocalizations.of(context).menubarWindowTitle,
-      debugShowCheckedModeBanner: false,
-      theme: LifeOsTheme.build(Brightness.light),
-      darkTheme: LifeOsTheme.build(Brightness.dark),
-      themeMode: appearance.themeMode,
-      locale: appearance.resolveLocale(
-        WidgetsBinding.instance.platformDispatcher.locales,
-      ),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+    return SecondEngineApp(
+      appearance: appearance,
+      titleFor: (l10n) => l10n.menubarWindowTitle,
       home: const MacOsMenubarScreen(),
     );
   }

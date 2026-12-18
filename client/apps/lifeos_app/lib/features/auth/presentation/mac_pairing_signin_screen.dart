@@ -306,7 +306,7 @@ class _MacPairingSignInScreenState
               style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
             ),
             const SizedBox(height: LifeOSTokens.spaceMd),
-            LifeOsCard(
+            LifeOsSurface(
               child: Column(
                 children: [
                   if (expired)

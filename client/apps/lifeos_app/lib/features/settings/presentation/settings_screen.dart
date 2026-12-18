@@ -241,8 +241,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   void _snack(String message, {String? actionLabel, VoidCallback? onAction}) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
@@ -487,7 +486,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final strings = SettingsStrings.of(context);
     if (value) {
       setState(() => _biometricBusy = true);
-      bool confirmed = false;
+      var confirmed = false;
       try {
         confirmed = await ref
             .read(localAuthGateProvider)
@@ -592,7 +591,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (dialogContext.mounted) {
                   Navigator.of(dialogContext).pop();
                 }
-                _snack(SettingsStrings.of(context).linkCopied);
+                _snack(strings.linkCopied);
               },
               child: Text(strings.copyLink),
             ),
@@ -741,7 +740,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _card({required Widget child, EdgeInsetsGeometry? padding}) =>
-      LifeOsCard(
+      LifeOsSurface(
         padding:
             padding ?? const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
         child: Material(type: MaterialType.transparency, child: child),
@@ -871,7 +870,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: theme.textTheme.bodySmall?.copyWith(color: secondary),
               ),
               value: _grace,
-              onChanged: _graceBusy ? null : (value) => _setGrace(value),
+              onChanged: _graceBusy ? null : _setGrace,
             ),
           ],
         ),
@@ -893,7 +892,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               value: _prayer,
               onChanged: _prayerBusy || _prayerFailed
                   ? null
-                  : (value) => _setPrayerAutoPause(value),
+                  : _setPrayerAutoPause,
             ),
             if (_prayerFailed)
               Align(
@@ -1299,15 +1298,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final retry = error.onRetry;
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: LifeOSTokens.spaceSm),
-      child: LifeOsCard(
+      child: LifeOsSurface(
         child: ErrorStateView(
           key: const ValueKey<String>('settings-error'),
           title: strings.errorTitle,
           message: error.message,
           retryLabel: retry != null ? strings.retry : strings.close,
-          onRetry: retry != null
-              ? () => retry()
-              : () => setState(() => _error = null),
+          onRetry: retry ?? () => setState(() => _error = null),
         ),
       ),
     );

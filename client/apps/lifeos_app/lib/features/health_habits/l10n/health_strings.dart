@@ -66,7 +66,8 @@ class HealthStrings {
   String get close => _t('Close', 'إغلاق');
 
   /// Shared loading line.
-  String get loading => _t('Loading your health…', 'جارٍ تحميل بياناتك الصحية…');
+  String get loading =>
+      _t('Loading your health…', 'جارٍ تحميل بياناتك الصحية…');
 
   /// Offline/Cached indicator copy.
   String get offlineBanner => _t(
@@ -169,7 +170,8 @@ class HealthStrings {
   );
 
   /// Compact safety rules empty line.
-  String get safetyRulesEmpty => _t('No active safety rules', 'لا قواعد سلامة نشطة');
+  String get safetyRulesEmpty =>
+      _t('No active safety rules', 'لا قواعد سلامة نشطة');
 
   /// Safety section title.
   String get safetySectionTitle =>
@@ -178,7 +180,8 @@ class HealthStrings {
   // ---------------------------------------------------------- Readiness card
 
   /// Readiness section title.
-  String get readinessTitle => _t('Today’s energy readiness', 'جاهزية الطاقة اليوم');
+  String get readinessTitle =>
+      _t('Today’s energy readiness', 'جاهزية الطاقة اليوم');
 
   /// Readiness empty title.
   String get readinessEmptyTitle =>
@@ -342,7 +345,8 @@ class HealthStrings {
   );
 
   /// iOS connect CTA.
-  String get trendsConnectCta => _t('Connect Apple Health', 'اربط Apple Health');
+  String get trendsConnectCta =>
+      _t('Connect Apple Health', 'اربط Apple Health');
 
   /// Other-platform empty title.
   String get trendsOtherTitle => _t('Available on iPhone', 'متاح على الآيفون');
@@ -448,7 +452,10 @@ class HealthStrings {
   /// Next-stage caption.
   String nextStageLabel(HabitStage? stage) => stage == null
       ? _t('Next stage: none yet', 'لا مرحلة تالية بعد')
-      : _t('Next stage: ${stageLabel(stage)}', 'المرحلة التالية: ${stageLabel(stage)}');
+      : _t(
+          'Next stage: ${stageLabel(stage)}',
+          'المرحلة التالية: ${stageLabel(stage)}',
+        );
 
   /// Ladder rung / stage label.
   String stageLabel(HabitStage stage) => switch (stage) {
@@ -507,7 +514,8 @@ class HealthStrings {
   );
 
   /// Habit check-in undone snackbar.
-  String get habitUndoneSnack => _t('Habit check-in undone', 'أُلغي تسجيل العادة');
+  String get habitUndoneSnack =>
+      _t('Habit check-in undone', 'أُلغي تسجيل العادة');
 
   /// Habit added to incubator snackbar.
   String get habitAddedToIncubator =>
@@ -520,8 +528,7 @@ class HealthStrings {
   String get habitPausedSnack => _t('Habit paused', 'أُوقفت العادة مؤقتاً');
 
   /// Habit resumed snackbar.
-  String get habitResumedSnack =>
-      _t('Habit resumed', 'أُعيد تفعيل العادة');
+  String get habitResumedSnack => _t('Habit resumed', 'أُعيد تفعيل العادة');
 
   /// Habit deleted snackbar.
   String get habitDeletedSnack => _t('Habit deleted', 'حُذفت العادة');
@@ -684,8 +691,7 @@ class HealthStrings {
   String get conditionEditorTitleNew => _t('Add condition', 'أضف حالة');
 
   /// Editor sheet title (edit).
-  String get conditionEditorTitleEdit =>
-      _t('Edit condition', 'عدّل الحالة');
+  String get conditionEditorTitleEdit => _t('Edit condition', 'عدّل الحالة');
 
   /// Condition name label.
   String get conditionNameLabel => _t('Condition name', 'اسم الحالة');
@@ -734,8 +740,8 @@ class HealthStrings {
   /// Mandatory non-diagnostic wellness disclaimer (Doc 06 §5.3-4).
   String get disclaimer => _t(
     'Educational tracking only — this is not a diagnosis or medical advice. '
-        'Always consult your doctor or pharmacist before changing any condition '
-        'or medication.',
+        'Always consult your doctor or pharmacist before changing any '
+        'condition or medication.',
     'للاطلاع التعليمي فقط — هذا ليس تشخيصاً ولا نصيحة طبية. استشر طبيبك أو '
         'صيدليك قبل تغيير أي حالة أو دواء.',
   );
@@ -749,7 +755,8 @@ class HealthStrings {
   );
 
   /// Connected state.
-  String get wearableConnected => _t('Connected to Apple Health', 'متصل بـ Apple Health');
+  String get wearableConnected =>
+      _t('Connected to Apple Health', 'متصل بـ Apple Health');
 
   /// Connected with last-sync clock.
   String wearableLastSynced(String clock) => _t(
@@ -762,10 +769,12 @@ class HealthStrings {
       _t('We need Apple Health permission', 'نحتاج إذن Apple Health');
 
   /// Connect CTA.
-  String get wearableConnectCta => _t('Connect Apple Health', 'اربط Apple Health');
+  String get wearableConnectCta =>
+      _t('Connect Apple Health', 'اربط Apple Health');
 
   /// Other-platform title.
-  String get wearableOtherTitle => _t('Available on iPhone', 'متاح على الآيفون');
+  String get wearableOtherTitle =>
+      _t('Available on iPhone', 'متاح على الآيفون');
 
   /// Other-platform message.
   String get wearableOtherMessage => _t(
@@ -801,7 +810,8 @@ class HealthStrings {
   );
 
   /// Ingest token title.
-  String get wearableTokenTitle => _t('Data ingest token', 'رمز إرسال البيانات');
+  String get wearableTokenTitle =>
+      _t('Data ingest token', 'رمز إرسال البيانات');
 
   /// Create token CTA.
   String get wearableTokenCta => _t('Create token', 'أنشئ رمزاً');
@@ -830,8 +840,10 @@ class HealthStrings {
       _t('Couldn’t update the token', 'تعذر تحديث الرمز');
 
   /// Wearable error title.
-  String get wearableErrorTitle =>
-      _t('Couldn’t read wearable status', 'تعذر قراءة حالة الجهاز القابل للارتداء');
+  String get wearableErrorTitle => _t(
+    'Couldn’t read wearable status',
+    'تعذر قراءة حالة الجهاز القابل للارتداء',
+  );
 
   // -------------------------------------------------------- Add habit sheet
 
@@ -852,8 +864,10 @@ class HealthStrings {
   String get anchorHint => _t('e.g. Fajr', 'مثال: بعد الفجر');
 
   /// Seed action label.
-  String get seedActionLabel =>
-      _t('Tiny version (under two minutes)', 'النسخة المصغّرة (أقل من دقيقتين)');
+  String get seedActionLabel => _t(
+    'Tiny version (under two minutes)',
+    'النسخة المصغّرة (أقل من دقيقتين)',
+  );
 
   /// Target action label.
   String get targetActionLabel =>
@@ -863,8 +877,10 @@ class HealthStrings {
   String get habitNameError => _t('Enter a habit name', 'أدخل اسم العادة');
 
   /// Anchor validation error.
-  String get anchorError =>
-      _t('Describe the moment the habit follows', 'صف اللحظة التي تليها العادة');
+  String get anchorError => _t(
+    'Describe the moment the habit follows',
+    'صف اللحظة التي تليها العادة',
+  );
 
   /// Seed action validation error.
   String get seedError => _t('Describe the tiny version', 'صف النسخة المصغّرة');
@@ -939,8 +955,10 @@ class HealthStrings {
 
   /// Slot group label for the wire/group key.
   String slotGroupLabel(SlotGroupKey key) => switch (key) {
-    SlotGroupKey.morningFasted =>
-      _t('Morning, empty stomach', 'صباحاً على معدة فارغة'),
+    SlotGroupKey.morningFasted => _t(
+      'Morning, empty stomach',
+      'صباحاً على معدة فارغة',
+    ),
     SlotGroupKey.withLunch => _t('With lunch', 'مع الغداء'),
     SlotGroupKey.beforeSleep => _t('Before sleep', 'قبل النوم'),
     SlotGroupKey.fixedTime => _t('Fixed time', 'وقت محدد'),
@@ -957,8 +975,7 @@ class HealthStrings {
   };
 
   /// Taken timestamp caption (`Taken · 07:05`).
-  String doseTakenAt(String clock) =>
-      _t('Taken · $clock', 'أخذتها · $clock');
+  String doseTakenAt(String clock) => _t('Taken · $clock', 'أخذتها · $clock');
 
   /// Slot pill semantics label.
   String doseSemantics(String name, String statusLabel) =>
@@ -1020,8 +1037,10 @@ class HealthStrings {
 
   /// Fasted buffer pill semantics label.
   String fastedBufferSemantics(String name, int minutes) => _t(
-    'Fasted window after $name. Coffee or food is safe after $minutes minutes.',
-    'فاصل الصيام بعد $name. يمكنك شرب القهوة أو تناول الطعام بعد $minutes دقيقة.',
+    'Fasted window after $name. Coffee or food is safe after $minutes '
+        'minutes.',
+    'فاصل الصيام بعد $name. يمكنك شرب القهوة أو تناول الطعام بعد $minutes '
+        'دقيقة.',
   );
 
   /// Regimen & Labs section title.
@@ -1059,14 +1078,15 @@ class HealthStrings {
   /// Doc 03 §3.4-8).
   String get regimenDisclaimer => _t(
     'Educational tracking and standard spacing checks only — always consult '
-        'your doctor or pharmacist before changing any medication or supplement '
-        'dose.',
+        'your doctor or pharmacist before changing any medication or '
+        'supplement dose.',
     'تتبع تعليمي وفحص قياسي للتباعد فقط — استشر طبيبك أو صيدليك دائماً قبل '
         'تغيير جرعة أي دواء أو مكمّل.',
   );
 
   /// Daily stack card title (sub-tab).
-  String get regimenStackCardTitle => _t('My daily medications', 'أدويتي اليومية');
+  String get regimenStackCardTitle =>
+      _t('My daily medications', 'أدويتي اليومية');
 
   /// Add/quiet action for a new regimen.
   String get regimenAddCta => _t('Add', 'أضف');
@@ -1144,9 +1164,7 @@ class HealthStrings {
   String _gapEn(int minutes) {
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
-    final hourPart = hours > 0
-        ? _enCount(hours, 'hour', 'hours')
-        : '';
+    final hourPart = hours > 0 ? _enCount(hours, 'hour', 'hours') : '';
     final restPart = rest > 0 ? _enCount(rest, 'minute', 'minutes') : '';
     if (hourPart.isNotEmpty && restPart.isNotEmpty) {
       return '$hourPart $restPart';
@@ -1236,8 +1254,10 @@ class HealthStrings {
 
   /// Anchor label for a timing-anchor wire value.
   String timingAnchorOptionLabel(String wire) => switch (wire) {
-    'upon_waking_fasted' =>
-      _t('Upon waking (empty stomach)', 'عند الاستيقاظ (على معدة فارغة)'),
+    'upon_waking_fasted' => _t(
+      'Upon waking (empty stomach)',
+      'عند الاستيقاظ (على معدة فارغة)',
+    ),
     'after_fajr' => _t('After Fajr', 'بعد الفجر'),
     'with_breakfast' => _t('With breakfast', 'مع الفطور'),
     'with_main_meal' => _t('With main meal', 'مع الوجبة الرئيسية'),
@@ -1258,8 +1278,10 @@ class HealthStrings {
 
   /// Urgency-tier label for a wire value.
   String regimenTypeOptionLabel(String wire) => switch (wire) {
-    'prescription_critical' =>
-      _t('Essential medication (critical)', 'دواء أساسي (حرج)'),
+    'prescription_critical' => _t(
+      'Essential medication (critical)',
+      'دواء أساسي (حرج)',
+    ),
     'daily_supplement' => _t('Daily supplement', 'مكمل يومي'),
     'temporary_course' => _t('Temporary course', 'علاج مؤقت'),
     'as_needed_prn' => _t('As needed', 'عند الحاجة'),
@@ -1331,8 +1353,8 @@ class HealthStrings {
     final amount = n == 1
         ? 'قرص واحد'
         : (n == 2
-            ? 'قرصان'
-            : (n >= 3 && n <= 10 ? '$pills أقراص' : '$pills قرصاً'));
+              ? 'قرصان'
+              : (n >= 3 && n <= 10 ? '$pills أقراص' : '$pills قرصاً'));
     return 'أعد التعبئة (+$amount)';
   }
 
@@ -1382,7 +1404,8 @@ class HealthStrings {
       _t('Change from previous: $delta', 'التغيّر عن السابق: $delta');
 
   /// Tested date caption.
-  String labTestedLabel(String date) => _t('Tested $date', 'تاريخ التحليل: $date');
+  String labTestedLabel(String date) =>
+      _t('Tested $date', 'تاريخ التحليل: $date');
 
   /// Next-due caption.
   String labNextDue(String date) =>
@@ -1435,8 +1458,7 @@ class HealthStrings {
   String get labSavedSnack => _t('Lab result saved ✓', 'حُفظت نتيجة التحليل ✓');
 
   /// Lab deleted snackbar.
-  String get labDeletedSnack =>
-      _t('Lab result deleted', 'حُذفت نتيجة التحليل');
+  String get labDeletedSnack => _t('Lab result deleted', 'حُذفت نتيجة التحليل');
 
   // ---------------------------------------------------- Doctor Summary
 
@@ -1512,14 +1534,14 @@ class HealthStrings {
   String get regimenNameLabel => _t('Medication name', 'اسم الدواء');
 
   /// Regimen name validation error.
-  String get regimenNameError => _t('Enter the medication name', 'أدخل اسم الدواء');
+  String get regimenNameError =>
+      _t('Enter the medication name', 'أدخل اسم الدواء');
 
   /// Regimen type field label.
   String get regimenTypeFieldLabel => _t('Medication type', 'نوع الدواء');
 
   /// Ingredients field label.
-  String get ingredientsLabel =>
-      _t('Active ingredients', 'المكوّنات الفعّالة');
+  String get ingredientsLabel => _t('Active ingredients', 'المكوّنات الفعّالة');
 
   /// Ingredients hint.
   String get ingredientsHint => _t(
@@ -1547,15 +1569,16 @@ class HealthStrings {
   );
 
   /// Pills remaining field label.
-  String get pillsRemainingLabel =>
-      _t('Pills remaining', 'الأقراص المتبقية');
+  String get pillsRemainingLabel => _t('Pills remaining', 'الأقراص المتبقية');
 
   /// Pack size field label.
   String get packSizeLabel => _t('Pack size', 'حجم العلبة');
 
   /// Refill threshold field label.
-  String get refillThresholdLabel =>
-      _t('Alert me before running out by (days)', 'نبّهني قبل النفاد بـ (أيام)');
+  String get refillThresholdLabel => _t(
+    'Alert me before running out by (days)',
+    'نبّهني قبل النفاد بـ (أيام)',
+  );
 
   /// Pack cost field label.
   String get packCostLabel => _t(
@@ -1586,7 +1609,8 @@ class HealthStrings {
   String get biomarkerError => _t('Choose a test type', 'اختر نوع التحليل');
 
   /// Panel name field label.
-  String get panelNameLabel => _t('Panel name (optional)', 'اسم الباقة (اختياري)');
+  String get panelNameLabel =>
+      _t('Panel name (optional)', 'اسم الباقة (اختياري)');
 
   /// Lab value field label.
   String get labValueLabel => _t('Result', 'النتيجة');
@@ -1678,9 +1702,7 @@ class HealthStrings {
     final month = isArabic
         ? _arMonths[local.month - 1]
         : _enMonths[local.month - 1];
-    return isArabic
-        ? '${local.day} $month'
-        : '${local.day} $month';
+    return isArabic ? '${local.day} $month' : '${local.day} $month';
   }
 
   /// Localized date with year (`1 ديسمبر 2026`).

@@ -3,7 +3,7 @@
 ///
 /// Renders the day stack's grouped slots (Morning Fasted, With Lunch, Before
 /// Sleep) with 1-tap dose pills and a per-group **Take all in slot** action
-/// **inside** the existing Card 4 `LifeOsCard` — never as a new top-level
+/// **inside** the existing Card 4 `LifeOsSurface` — never as a new top-level
 /// card, preserving Today Home's four-card cap. Sections hide themselves while
 /// their module has nothing to show (same self-hiding convention as
 /// `MicroHabitPills`).

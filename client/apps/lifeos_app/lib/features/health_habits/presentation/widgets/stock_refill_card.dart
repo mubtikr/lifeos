@@ -64,7 +64,7 @@ class StockRefillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -258,14 +258,12 @@ class _StockRow extends StatelessWidget {
                     onPressed: actionInFlight
                         ? null
                         : () => regimen!.active
-                        ? onPause(regimen!)
-                        : onResume(regimen!),
+                              ? onPause(regimen!)
+                              : onResume(regimen!),
                   ),
                   LifeOsTextButton(
                     label: strings.deleteRegimenCta,
-                    onPressed: actionInFlight
-                        ? null
-                        : () => onDelete(regimen!),
+                    onPressed: actionInFlight ? null : () => onDelete(regimen!),
                   ),
                 ],
               ],

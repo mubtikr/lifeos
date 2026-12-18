@@ -545,7 +545,7 @@ class _GoogleSection extends StatelessWidget {
       ]);
     }
 
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -626,7 +626,7 @@ class _AppleSection extends StatelessWidget {
         ],
       ]);
     }
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

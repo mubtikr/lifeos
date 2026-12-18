@@ -481,11 +481,7 @@ class DioHealthHabitsGateway implements HealthHabitsGateway {
       if (item is! Map) continue;
       final map = item.cast<String, Object?>();
       final at = DateTime.tryParse(
-        (map['at'] ??
-                map['bucket'] ??
-                map['date'] ??
-                map['timestamp'] ??
-                '')
+        (map['at'] ?? map['bucket'] ?? map['date'] ?? map['timestamp'] ?? '')
             .toString(),
       );
       final rawValue = map['value'] ?? map['avg'] ?? map['average'];

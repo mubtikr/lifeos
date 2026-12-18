@@ -8,15 +8,15 @@ part of 'filmstrip_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Builds the strip from the network with a cached-week fallback.
+/// Builds the strip from the network with a cached-range fallback.
 
 @ProviderFor(Filmstrip)
 final filmstripProvider = FilmstripProvider._();
 
-/// Builds the strip from the network with a cached-week fallback.
+/// Builds the strip from the network with a cached-range fallback.
 final class FilmstripProvider
     extends $AsyncNotifierProvider<Filmstrip, FilmstripState> {
-  /// Builds the strip from the network with a cached-week fallback.
+  /// Builds the strip from the network with a cached-range fallback.
   FilmstripProvider._()
     : super(
         from: null,
@@ -36,9 +36,9 @@ final class FilmstripProvider
   Filmstrip create() => Filmstrip();
 }
 
-String _$filmstripHash() => r'1b18160b476cf23146c9790db0876d543f2b4cbd';
+String _$filmstripHash() => r'20773e5a7219a331a894b43922f259bde4b8366d';
 
-/// Builds the strip from the network with a cached-week fallback.
+/// Builds the strip from the network with a cached-range fallback.
 
 abstract class _$Filmstrip extends $AsyncNotifier<FilmstripState> {
   FutureOr<FilmstripState> build();

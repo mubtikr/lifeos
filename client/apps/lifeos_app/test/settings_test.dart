@@ -52,25 +52,20 @@ class _RecordingGateway implements AccountGateway {
 
 class _FakeSettingsGateway implements SettingsGateway {
   _FakeSettingsGateway({
-    this.email = 'founder@lifeos.app',
     this.devices = const [],
-    this.graceMode = false,
-    this.prayerAutoPause = false,
     this.connectors = const [
       ConnectorStatus(id: 'google-calendar', connected: false),
       ConnectorStatus(id: 'clickup', connected: false),
     ],
-    this.exportSummary,
-    this.memoryCount = 7,
   });
 
-  String? email;
+  String? email = 'founder@lifeos.app';
   List<ManagedDevice> devices;
-  bool graceMode;
-  bool prayerAutoPause;
+  bool graceMode = false;
+  bool prayerAutoPause = false;
   List<ConnectorStatus> connectors;
   ExportSummary? exportSummary;
-  int? memoryCount;
+  int? memoryCount = 7;
   SettingsFailure? graceFailure;
   SettingsFailure? revokeFailure;
   String? authorizeUrl;

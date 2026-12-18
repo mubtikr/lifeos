@@ -42,7 +42,7 @@ class ShortcutsWizardEntryCard extends ConsumerWidget {
     final subtitle = iosSupported
         ? strings.wizardEntrySubtitleIos
         : strings.wizardEntrySubtitleUnavailable;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Semantics(
         button: true,

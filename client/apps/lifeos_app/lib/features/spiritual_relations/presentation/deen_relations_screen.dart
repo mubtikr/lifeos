@@ -121,7 +121,7 @@ class _DeenError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.errorTitle,
         message: strings.errorMessage,
@@ -139,7 +139,7 @@ class _EmptyView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: EmptyStateView(
         title: strings.emptyTitle,
         message: strings.emptyMessage,
@@ -206,7 +206,7 @@ class _DeenDataView extends ConsumerWidget {
           OfflineBanner(message: strings.offlineBanner),
           const SizedBox(height: LifeOSTokens.spaceSm),
         ],
-        LifeOsCard(
+        LifeOsSurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

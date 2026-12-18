@@ -342,7 +342,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         final secondary = LifeOsTheme.secondaryText(theme.brightness);
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          child: LifeOsCard(
+          child: LifeOsSurface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

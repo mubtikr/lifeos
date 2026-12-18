@@ -186,7 +186,7 @@ class _ShortcutsWizardScreenState extends ConsumerState<ShortcutsWizardScreen> {
         const SizedBox(height: LifeOSTokens.spaceSm),
       ],
       if (state.templatesPhase == TemplatesPhase.failed) ...[
-        LifeOsCard(
+        LifeOsSurface(
           child: ErrorStateView(
             title: strings.templatesErrorTitle,
             message: strings.templatesErrorMessage,
@@ -413,7 +413,7 @@ class _SideExplanation extends StatelessWidget {
       strings.wizardSideBullet2,
       strings.wizardSideBullet3,
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -468,7 +468,7 @@ class _UnavailableView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LifeOsCard(
+        LifeOsSurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -506,7 +506,7 @@ class _UnavailableView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsCard(
+        LifeOsSurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -562,7 +562,7 @@ class _SourceCard extends StatelessWidget {
     final subtitle = summary.isNotEmpty
         ? summary
         : (metadata?.senderIds.join(' · ') ?? '');
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Material(
         color: Colors.transparent,

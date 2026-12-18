@@ -29,7 +29,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // T-W6-02 / Doc 01 §8-10: open at a size that clears the 1024x720 War Room
   // minimum once the window frame is accounted for.
   Win32Window::Size size(1280, 800);
-  if (!window.Create(L"lifeos_app", origin, size)) {
+  if (!window.Create(L"LifeOS", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

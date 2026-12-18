@@ -213,9 +213,7 @@ class LabResultView {
     refLow: clearRefLow ? null : (refLow ?? this.refLow),
     refHigh: clearRefHigh ? null : (refHigh ?? this.refHigh),
     testedAt: testedAt ?? this.testedAt,
-    nextDueDate: clearNextDueDate
-        ? null
-        : (nextDueDate ?? this.nextDueDate),
+    nextDueDate: clearNextDueDate ? null : (nextDueDate ?? this.nextDueDate),
     notes: clearNotes ? null : (notes ?? this.notes),
   );
 }
@@ -399,8 +397,7 @@ class LabSummaryRow {
   static LabSummaryRow? tryParse(Object? raw) {
     if (raw is! Map) return null;
     final map = raw.cast<String, Object?>();
-    final key =
-        (map['biomarker_key'] ?? map['key'] ?? map['code'])?.toString();
+    final key = (map['biomarker_key'] ?? map['key'] ?? map['code'])?.toString();
     final label = (map['label'] ?? map['name'] ?? map['biomarker_label'])
         ?.toString();
     if ((key == null || key.trim().isEmpty) &&
@@ -487,6 +484,20 @@ class LabSummaryView {
   factory LabSummaryView.fromDto(LabSummaryResponse dto) =>
       LabSummaryView(markdown: dto.markdown, disclaimer: dto.disclaimer);
 
+  /// Restores a summary from cached JSON.
+  factory LabSummaryView.fromJson(Map<String, Object?> json) => LabSummaryView(
+    markdown: (json['markdown'] as String?) ?? '',
+    disclaimer: (json['disclaimer'] as String?) ?? '',
+    rows: [
+      for (final item in (json['biomarkers'] as List?) ?? const [])
+        if (LabSummaryRow.tryParse(item) case final row?) row,
+    ],
+    patientName: json['patient_name'] as String?,
+    generatedAt: json['generated_at'] as String?,
+    language: json['language'] as String?,
+    title: json['title'] as String?,
+  );
+
   /// Tolerant parse of `GET /api/v1/health/labs/summary` JSON or Markdown.
   static LabSummaryView? tryParseApi(Object? data, {String? language}) {
     if (data is Map) {
@@ -505,8 +516,8 @@ class LabSummaryView {
       final patient = map['patient'];
       if (patient is Map) {
         final p = patient.cast<String, Object?>();
-        patientName =
-            (p['name'] ?? p['full_name'] ?? p['display_name'])?.toString();
+        patientName = (p['name'] ?? p['full_name'] ?? p['display_name'])
+            ?.toString();
       } else if (patient is String) {
         patientName = patient;
       }
@@ -528,20 +539,6 @@ class LabSummaryView {
     }
     return null;
   }
-
-  /// Restores a summary from cached JSON.
-  factory LabSummaryView.fromJson(Map<String, Object?> json) => LabSummaryView(
-    markdown: (json['markdown'] as String?) ?? '',
-    disclaimer: (json['disclaimer'] as String?) ?? '',
-    rows: [
-      for (final item in (json['biomarkers'] as List?) ?? const [])
-        if (LabSummaryRow.tryParse(item) case final row?) row,
-    ],
-    patientName: json['patient_name'] as String?,
-    generatedAt: json['generated_at'] as String?,
-    language: json['language'] as String?,
-    title: json['title'] as String?,
-  );
 
   /// Clinician-ready Markdown table (legacy / fallback body).
   final String markdown;

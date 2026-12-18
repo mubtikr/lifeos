@@ -247,7 +247,7 @@ class _DashboardError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.dashboardErrorTitle,
         message: strings.dashboardErrorMessage,
@@ -267,7 +267,7 @@ class _EmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: LifeOSTokens.spaceSm),
-      child: LifeOsCard(
+      child: LifeOsSurface(
         child: EmptyStateView(
           title: strings.dashboardEmptyTitle,
           message: strings.dashboardEmptyMessage,
@@ -372,7 +372,7 @@ class _DashboardDataView extends ConsumerWidget {
 
   Widget _pendingTriageBanner(BuildContext context) {
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Row(
         children: [
           Expanded(
@@ -471,7 +471,7 @@ class _DashboardDataView extends ConsumerWidget {
           ),
         ],
         if (visible.isEmpty)
-          LifeOsCard(
+          LifeOsSurface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -494,7 +494,7 @@ class _DashboardDataView extends ConsumerWidget {
             ),
           )
         else
-          LifeOsCard(
+          LifeOsSurface(
             child: TransactionList(
               transactions: visible,
               strings: strings,
@@ -641,7 +641,7 @@ class _TotalBalanceCard extends StatelessWidget {
       for (final entry in data.balancesByCurrency.entries)
         if (entry.key != data.activeCurrency) entry,
     ];
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -793,7 +793,7 @@ class _WalletsSection extends ConsumerWidget {
         ),
         const SizedBox(height: LifeOSTokens.spaceXs),
         if (data.accounts.isEmpty)
-          LifeOsCard(
+          LifeOsSurface(
             child: Text(
               strings.dashboardEmptyMessage,
               style: theme.textTheme.bodyMedium?.copyWith(color: secondary),

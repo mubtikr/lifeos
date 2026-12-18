@@ -26,7 +26,7 @@ class BlockerToggleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = LifeOsTheme.mutedText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       key: const ValueKey<String>('menubar-blocker-card'),
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
       child: Semantics(

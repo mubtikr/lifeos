@@ -64,6 +64,7 @@ class _ConditionEditorSheetState extends ConsumerState<ConditionEditorSheet> {
     final value = widget.condition?.severity?.trim();
     return value == null || value.isEmpty ? null : value;
   }
+
   late bool _active = widget.condition?.active ?? true;
   late final Set<String> _selectedRules = {
     ...?widget.condition?.safetyConstraints,

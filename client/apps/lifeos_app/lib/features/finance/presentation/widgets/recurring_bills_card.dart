@@ -45,7 +45,7 @@ class RecurringBillsCard extends StatelessWidget {
     final border = theme.brightness == Brightness.dark
         ? LifeOSTokens.surfacesBorderSubtleDark
         : LifeOSTokens.surfacesBorderSubtleLight;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -93,7 +93,7 @@ class _McpApprovalCardState extends ConsumerState<McpApprovalCard> {
         approvalId != null &&
         approvalId.isNotEmpty;
 
-    return LifeOsCard(
+    return LifeOsSurface(
       key: const ValueKey<String>('mcp-approval-card'),
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(

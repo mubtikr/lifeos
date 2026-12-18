@@ -68,7 +68,7 @@ class _FrictionStatementViewState extends State<FrictionStatementView> {
         const SizedBox(height: LifeOSTokens.spaceXs),
         Text(widget.strings.frictionInstruction, style: secondary),
         const SizedBox(height: LifeOSTokens.spaceXs),
-        LifeOsCard(
+        LifeOsSurface(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
           child: Text(
             widget.strings.frictionTemplate,
@@ -80,7 +80,7 @@ class _FrictionStatementViewState extends State<FrictionStatementView> {
           ),
         ),
         const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsCard(
+        LifeOsSurface(
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: LifeOSTokens.spaceSm,
             vertical: LifeOSTokens.spaceXs,

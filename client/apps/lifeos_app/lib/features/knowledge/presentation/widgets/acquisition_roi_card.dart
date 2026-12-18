@@ -48,7 +48,7 @@ class AcquisitionRoiCard extends StatelessWidget {
     final freeOptions = roi.allFreeOptions;
     final paidOptions = roi.allPaidOptions;
     final reason = roi.resolutionReason?.trim() ?? '';
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

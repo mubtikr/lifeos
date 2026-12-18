@@ -116,7 +116,10 @@ class HabitRow extends StatelessWidget {
                       const SizedBox(height: LifeOSTokens.spaceXs),
                       LifeOsTabularText(
                         strings.consistencyLabel(
-                          habit.progression.consistency14dPct?.format(fractionDigits: 1) ?? '0',
+                          habit.progression.consistency14dPct?.format(
+                                fractionDigits: 1,
+                              ) ??
+                              '0',
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
@@ -292,7 +295,8 @@ class _HistoryStrip extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: switch (entry.value) {
                         HabitCheckInStatus.done => LifeOSTokens.pillarHealth,
-                        HabitCheckInStatus.skipped => LifeOSTokens.statusWarning,
+                        HabitCheckInStatus.skipped =>
+                          LifeOSTokens.statusWarning,
                         HabitCheckInStatus.grace => LifeOSTokens.statusUrgent,
                       },
                     ),

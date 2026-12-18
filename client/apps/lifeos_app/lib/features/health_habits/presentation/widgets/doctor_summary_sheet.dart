@@ -66,9 +66,11 @@ class _DoctorSummarySheetState extends ConsumerState<DoctorSummarySheet> {
   String _plainText(LabSummaryView summary, HealthStrings strings) {
     final buffer = StringBuffer();
     if (summary.hasStructured) {
-      if (summary.patientName != null && summary.patientName!.trim().isNotEmpty) {
+      if (summary.patientName != null &&
+          summary.patientName!.trim().isNotEmpty) {
         buffer.writeln(
-          '${strings.doctorSummaryPatientLabel}: ${summary.patientName!.trim()}',
+          '${strings.doctorSummaryPatientLabel}: '
+          '${summary.patientName!.trim()}',
         );
       }
       if (summary.generatedAt != null) {
@@ -94,7 +96,8 @@ class _DoctorSummarySheetState extends ConsumerState<DoctorSummarySheet> {
             row.panelName ?? '',
             _valueText(row),
             _referenceText(row),
-            row.testedAt == null ? '' : _formatMaybeInstant(row.testedAt!),
+            if (row.testedAt case final testedAt?)
+              _formatMaybeInstant(testedAt),
           ].join(' | '),
         );
       }
@@ -265,7 +268,8 @@ class _DoctorSummarySheetState extends ConsumerState<DoctorSummarySheet> {
                             label: _copied
                                 ? strings.doctorSummaryCopied
                                 : strings.doctorSummaryCopy,
-                            onPressed: () => _copy(_plainText(summary, strings)),
+                            onPressed: () =>
+                                _copy(_plainText(summary, strings)),
                           ),
                           LifeOsTextButton(
                             label: strings.doctorSummaryShare,

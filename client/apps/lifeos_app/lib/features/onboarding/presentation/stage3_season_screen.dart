@@ -214,7 +214,7 @@ class _Stage3SeasonScreenState extends ConsumerState<Stage3SeasonScreen> {
             ..._stepBody(l10n, theme),
             if (isLast) ...[
               const SizedBox(height: LifeOSTokens.spaceSm),
-              LifeOsCard(
+              LifeOsSurface(
                 child: Text(
                   l10n.onboardingCapacityCap,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -272,7 +272,7 @@ class _Stage3SeasonScreenState extends ConsumerState<Stage3SeasonScreen> {
       ],
       1 => [
         for (var index = 0; index < _fights.length; index++)
-          LifeOsCard(
+          LifeOsSurface(
             padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -340,7 +340,7 @@ class _Stage3SeasonScreenState extends ConsumerState<Stage3SeasonScreen> {
       ],
       _ => [
         for (final lever in _levers)
-          LifeOsCard(
+          LifeOsSurface(
             padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

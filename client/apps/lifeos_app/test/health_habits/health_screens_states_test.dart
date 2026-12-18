@@ -103,7 +103,10 @@ void main() {
     ) async {
       await pumpFixed(tester, samplePopulatedState());
       expect(find.text('Today’s energy readiness'), findsOneWidget);
-      expect(find.text('Sleep & heart-rate variability (HRV) trends'), findsOneWidget);
+      expect(
+        find.text('Sleep & heart-rate variability (HRV) trends'),
+        findsOneWidget,
+      );
       expect(find.text('Your habits in progress'), findsOneWidget);
       expect(find.text('Habit incubator'), findsOneWidget);
       expect(
@@ -133,7 +136,10 @@ void main() {
         ),
       );
       expect(find.byType(OfflineBanner), findsOneWidget);
-      expect(find.textContaining('Showing your saved health data'), findsOneWidget);
+      expect(
+        find.textContaining('Showing your saved health data'),
+        findsOneWidget,
+      );
       expect(find.text('Read 1 page'), findsOneWidget);
     });
 

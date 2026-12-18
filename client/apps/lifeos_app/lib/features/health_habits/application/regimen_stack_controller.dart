@@ -487,8 +487,7 @@ class RegimenStackController extends _$RegimenStackController {
   bool lastDoseQueuedOffline = false;
 
   /// Skips one slot's dose with its deterministic idempotency key.
-  Future<bool> skip(RegimenSlotView slot) =>
-      _logDose(slot, skipped: true);
+  Future<bool> skip(RegimenSlotView slot) => _logDose(slot, skipped: true);
 
   Future<bool> _logDose(
     RegimenSlotView slot, {

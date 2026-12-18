@@ -8,16 +8,16 @@ part of 'finance_triage_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Loads the pending queue and persists local confirmations.
+/// Loads the pending queue and persists confirmations/skips.
 
 @ProviderFor(FinanceTriageController)
 final financeTriageControllerProvider = FinanceTriageControllerProvider._();
 
-/// Loads the pending queue and persists local confirmations.
+/// Loads the pending queue and persists confirmations/skips.
 final class FinanceTriageControllerProvider
     extends
         $AsyncNotifierProvider<FinanceTriageController, FinanceTriageState> {
-  /// Loads the pending queue and persists local confirmations.
+  /// Loads the pending queue and persists confirmations/skips.
   FinanceTriageControllerProvider._()
     : super(
         from: null,
@@ -38,9 +38,9 @@ final class FinanceTriageControllerProvider
 }
 
 String _$financeTriageControllerHash() =>
-    r'e5e06291cbb7c564f0ac2911788c520d109862b2';
+    r'28bf528288910edce65e73f6eb0f54b236b9dcf5';
 
-/// Loads the pending queue and persists local confirmations.
+/// Loads the pending queue and persists confirmations/skips.
 
 abstract class _$FinanceTriageController
     extends $AsyncNotifier<FinanceTriageState> {

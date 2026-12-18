@@ -83,8 +83,8 @@ class HealthTodayAggregate {
     DateTime? nextDoseAt;
     if (nextDoseRaw is Map) {
       final next = nextDoseRaw.cast<String, Object?>();
-      nextDoseName =
-          (next['name'] ?? next['regimen_name'] ?? next['title'])?.toString();
+      nextDoseName = (next['name'] ?? next['regimen_name'] ?? next['title'])
+          ?.toString();
       nextDoseAt = parseInstant(
         (next['scheduled_for'] ?? next['at'] ?? next['time'])?.toString(),
       );
@@ -113,8 +113,8 @@ class HealthTodayAggregate {
         if (item is String) {
           alertCodes.add(item);
         } else if (item is Map) {
-          final code =
-              (item['code'] ?? item['type'] ?? item['message_code'])?.toString();
+          final code = (item['code'] ?? item['type'] ?? item['message_code'])
+              ?.toString();
           if (code != null) alertCodes.add(code);
         }
       }
@@ -132,7 +132,9 @@ class HealthTodayAggregate {
           : null,
       habitsDone: habitsDone,
       habitsTotal: habitsTotal,
-      alertCount: alertCodes.isEmpty ? asInt(map['alerts_count'] ?? 0) : alertCodes.length,
+      alertCount: alertCodes.isEmpty
+          ? asInt(map['alerts_count'] ?? 0)
+          : alertCodes.length,
       alertCodes: List.unmodifiable(alertCodes),
       stockDueCount: asInt(map['stock_due_count'] ?? 0),
     );
@@ -181,21 +183,15 @@ class WearableStatusView {
     final map = raw.cast<String, Object?>();
     final connectedRaw = map['connected'] ?? map['is_connected'];
     final status = (map['status'] as String?)?.trim().toLowerCase();
-    final connected =
-        connectedRaw is bool
-            ? connectedRaw
-            : (status == 'connected' ||
-                status == 'active' ||
-                status == 'granted');
+    final connected = connectedRaw is bool
+        ? connectedRaw
+        : (status == 'connected' || status == 'active' || status == 'granted');
     return WearableStatusView(
       connected: connected,
-      provider:
-          (map['provider'] ?? map['source'] ?? map['connection_type'])
-              ?.toString(),
+      provider: (map['provider'] ?? map['source'] ?? map['connection_type'])
+          ?.toString(),
       lastSyncedAt: parseInstant(
-        (map['last_synced_at'] ??
-                map['last_sync_at'] ??
-                map['last_synced'])
+        (map['last_synced_at'] ?? map['last_sync_at'] ?? map['last_synced'])
             ?.toString(),
       ),
       available: map['available'] != false,

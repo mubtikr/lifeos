@@ -243,7 +243,7 @@ class _FlowBody extends ConsumerWidget {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LifeOsCard(
+          LifeOsSurface(
             child: Text(
               strings.grantedBody(
                 bypassReasonLabel(strings, currentShield.reason),

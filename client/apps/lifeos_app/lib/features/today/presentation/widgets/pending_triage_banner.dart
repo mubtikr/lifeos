@@ -46,7 +46,7 @@ class _PendingTriageBannerState extends State<PendingTriageBanner> {
     final supervisorStrings = SupervisorStrings.of(context);
     final theme = Theme.of(context);
     final total = widget.items.length + widget.supervisorCount;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -36,7 +36,7 @@ class WeeklyScorecardCard extends ConsumerWidget {
     );
     final weekStart = card.weekStart;
 
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

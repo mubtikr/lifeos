@@ -471,7 +471,7 @@ class _ModuleCard extends StatelessWidget {
             ],
           );
     final radius = BorderRadius.circular(LifeOsTheme.cardRadius);
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Semantics(
         button: true,
@@ -515,7 +515,7 @@ class _WarRoomCard extends StatelessWidget {
         color: LifeOSTokens.pillarHighlight,
       ),
     );
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Semantics(
         button: true,
@@ -578,7 +578,7 @@ class _MoreSection extends StatelessWidget {
     final border = Theme.of(context).brightness == Brightness.dark
         ? LifeOSTokens.surfacesBorderSubtleDark
         : LifeOSTokens.surfacesBorderSubtleLight;
-    return LifeOsCard(
+    return LifeOsSurface(
       padding: EdgeInsets.zero,
       child: Column(
         children: [

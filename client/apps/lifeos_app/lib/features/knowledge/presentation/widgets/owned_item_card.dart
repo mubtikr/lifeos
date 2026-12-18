@@ -68,7 +68,7 @@ class OwnedItemCard extends StatelessWidget {
         ? LifeOSTokens.surfacesBorderSubtleDark
         : LifeOSTokens.surfacesBorderSubtleLight;
     final hasMenu = onEdit != null || onOpen != null || onDelete != null;
-    final card = LifeOsCard(
+    final card = LifeOsSurface(
       padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

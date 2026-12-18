@@ -180,7 +180,7 @@ class HorizonScreen extends ConsumerWidget {
     HorizonStrings strings, {
     required VoidCallback onRetry,
   }) {
-    return LifeOsCard(
+    return LifeOsSurface(
       child: ErrorStateView(
         title: strings.errorTitle,
         message: strings.errorMessage,
@@ -197,7 +197,7 @@ class HorizonScreen extends ConsumerWidget {
     HorizonTimeline timeline,
   ) {
     final connected = timeline.hasConnectedCalendar;
-    final face = LifeOsCard(
+    final face = LifeOsSurface(
       child: connected
           ? EmptyStateView(
               title: strings.connectedClearTitle,
@@ -620,7 +620,7 @@ class _FocusLedger extends StatelessWidget {
     final accent = dark
         ? LifeOSTokens.pillarHighlight
         : LifeOSTokens.textPrimaryLight;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

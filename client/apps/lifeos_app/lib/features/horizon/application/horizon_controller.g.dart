@@ -36,7 +36,7 @@ final class HorizonControllerProvider
   HorizonController create() => HorizonController();
 }
 
-String _$horizonControllerHash() => r'967ad8a0c3556ae9338f8fce2fd052ba44d322b0';
+String _$horizonControllerHash() => r'38aa000f138a2b56c9b7b2b01d9cb8e5ccd4e8d3';
 
 /// Builds the Horizon timeline from the backend and the offline cache.
 

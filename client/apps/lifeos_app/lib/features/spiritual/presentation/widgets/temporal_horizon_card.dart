@@ -50,7 +50,7 @@ class TemporalHorizonCard extends ConsumerWidget {
       _ => null,
     };
 
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

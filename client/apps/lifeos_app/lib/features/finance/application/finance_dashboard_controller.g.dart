@@ -42,7 +42,7 @@ final class FinanceDashboardControllerProvider
 }
 
 String _$financeDashboardControllerHash() =>
-    r'0992d2fa29b850a1b9126eb5737e74a7def73caf';
+    r'dc9e8a8d4fc2081cbd8794856bf6fb45f64bb97f';
 
 /// Loads and mutates the Finance Deep View.
 

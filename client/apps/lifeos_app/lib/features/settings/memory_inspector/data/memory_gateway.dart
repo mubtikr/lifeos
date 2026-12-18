@@ -439,7 +439,6 @@ class DioMemoryGateway implements MemoryGateway {
             : null;
         return MemoryFailure(
           diagnostic,
-          kind: MemoryFailureKind.server,
           coreBudget: true,
           code: code,
           serverDetail: serverDetail,
@@ -459,7 +458,6 @@ class DioMemoryGateway implements MemoryGateway {
     }
     return MemoryFailure(
       diagnostic,
-      kind: MemoryFailureKind.server,
       code: code,
       serverDetail: serverDetail,
       statusCode: status,

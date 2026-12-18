@@ -185,7 +185,7 @@ class _CoachChatViewState extends ConsumerState<CoachChatView> {
     final canRetryStopped =
         !thread.sending && thread.stopped && last?.role == CoachRole.user;
 
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

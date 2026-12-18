@@ -147,7 +147,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
 
     return Opacity(
       opacity: cancelled ? 0.72 : 1,
-      child: LifeOsCard(
+      child: LifeOsSurface(
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

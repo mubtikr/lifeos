@@ -58,7 +58,7 @@ class WizardStepCard extends StatelessWidget {
     final errorColor = dark
         ? LifeOSTokens.statusUrgent
         : LifeOSTokens.textPrimaryLight;
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

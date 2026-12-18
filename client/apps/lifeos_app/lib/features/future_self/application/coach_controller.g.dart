@@ -44,7 +44,7 @@ final class CoachThreadProvider
   }
 }
 
-String _$coachThreadHash() => r'a71e30ae994d4650be6756c666ec585ef545886d';
+String _$coachThreadHash() => r'bbdb4f4232bcc9f04d5b6090147942468df3d7b1';
 
 /// Drives the interactive coach chat (streaming, threads, retry/regenerate).
 

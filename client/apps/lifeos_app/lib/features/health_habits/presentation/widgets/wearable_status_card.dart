@@ -80,7 +80,7 @@ class _WearableStatusCardState extends State<WearableStatusCard> {
   Widget build(BuildContext context) {
     final strings = HealthStrings.of(context);
     final theme = Theme.of(context);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -125,7 +125,9 @@ class _WearableStatusCardState extends State<WearableStatusCard> {
         Semantics(
           button: true,
           child: LifeOsTextButton(
-            label: _advanced ? strings.lessToggle : strings.wearableAdvancedToggle,
+            label: _advanced
+                ? strings.lessToggle
+                : strings.wearableAdvancedToggle,
             onPressed: () => setState(() => _advanced = !_advanced),
           ),
         ),
@@ -177,7 +179,7 @@ class _WearableStatusCardState extends State<WearableStatusCard> {
             runSpacing: LifeOSTokens.spaceXs,
             children: [
               if (!hasToken &&
-                  widget.status?.available != false &&
+                  (widget.status?.available ?? true) &&
                   widget.onCreateToken != null)
                 LifeOsTextButton(
                   label: strings.wearableTokenCta,

@@ -52,7 +52,7 @@ class IntentRingChart extends StatelessWidget {
       for (final bucket in buckets)
         '${strings.bucketLabel(bucket.bucket)} ${bucket.sharePercent}%',
     ].join(', ');
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

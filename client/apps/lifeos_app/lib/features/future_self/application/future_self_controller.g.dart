@@ -37,7 +37,7 @@ final class FutureSelfControllerProvider
 }
 
 String _$futureSelfControllerHash() =>
-    r'737d25b1777f91e98604798a4766aea25c7e8d32';
+    r'd2a1d8bde66530eb7d8eb5b9d86313b20c40efb1';
 
 /// Loads the Future Self snapshot online-first with encrypted cache fallback.
 

@@ -54,12 +54,12 @@ final class WarRoomGatewayProvider
 
 String _$warRoomGatewayHash() => r'c94b8e45d43a628f8069e1c4831a7a1f3b5b345c';
 
-/// The session-cached repository behind the gateway.
+/// The encrypted-cache-backed repository behind the gateway.
 
 @ProviderFor(warRoomRepository)
 final warRoomRepositoryProvider = WarRoomRepositoryProvider._();
 
-/// The session-cached repository behind the gateway.
+/// The encrypted-cache-backed repository behind the gateway.
 
 final class WarRoomRepositoryProvider
     extends
@@ -69,7 +69,7 @@ final class WarRoomRepositoryProvider
           WarRoomRepository
         >
     with $Provider<WarRoomRepository> {
-  /// The session-cached repository behind the gateway.
+  /// The encrypted-cache-backed repository behind the gateway.
   WarRoomRepositoryProvider._()
     : super(
         from: null,
@@ -104,7 +104,7 @@ final class WarRoomRepositoryProvider
   }
 }
 
-String _$warRoomRepositoryHash() => r'0f0841ff756b947c89e7205a51a5c4bd87b5aefe';
+String _$warRoomRepositoryHash() => r'b89b1e7429e9e2953a5ae4d276755a0489ef87b9';
 
 /// Loads the dashboard, drives section selection, the palette and the review.
 
@@ -134,7 +134,7 @@ final class WarRoomControllerProvider
   WarRoomController create() => WarRoomController();
 }
 
-String _$warRoomControllerHash() => r'b2f4bc70d2633662f88318539a1b43a3f1f31912';
+String _$warRoomControllerHash() => r'2c61158250748df96089d13985f36bcb20faec22';
 
 /// Loads the dashboard, drives section selection, the palette and the review.
 

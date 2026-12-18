@@ -188,7 +188,7 @@ class _DevicesCardState extends ConsumerState<DevicesCard> {
     final strings = SettingsStrings.of(context);
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Material(
         type: MaterialType.transparency,
         child: Column(

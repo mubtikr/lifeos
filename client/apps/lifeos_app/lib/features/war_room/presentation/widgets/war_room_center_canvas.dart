@@ -1878,7 +1878,7 @@ class _MemoryTimeline extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(
               bottom: LifeOSTokens.spaceXs,
             ),
-            child: LifeOsCard(
+            child: LifeOsSurface(
               padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2014,7 +2014,7 @@ class _ClickUpTaskCard extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(
         bottom: LifeOSTokens.spaceXs,
       ),
-      child: LifeOsCard(
+      child: LifeOsSurface(
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

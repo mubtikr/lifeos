@@ -241,7 +241,7 @@ class _RuleCard extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: LifeOSTokens.spaceXs),
-      child: LifeOsCard(
+      child: LifeOsSurface(
         padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

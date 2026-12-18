@@ -61,7 +61,7 @@ class PrayerAnchorRow extends ConsumerWidget {
             unawaited(ref.read(prayerHorizonProvider.notifier).refresh()),
       ),
     };
-    return LifeOsCard(
+    return LifeOsSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

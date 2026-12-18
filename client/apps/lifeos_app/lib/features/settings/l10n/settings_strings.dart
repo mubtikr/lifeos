@@ -65,8 +65,10 @@ class SettingsStrings {
   String get accountEmailUnknown => _t('Not available', 'غير متاح');
 
   /// Account identity caption.
-  String signedInAs(String email) =>
-      _t('Signed in as ${isolateLtr(email)}', 'مسجّل الدخول باسم ${isolateLtr(email)}');
+  String signedInAs(String email) => _t(
+    'Signed in as ${isolateLtr(email)}',
+    'مسجّل الدخول باسم ${isolateLtr(email)}',
+  );
 
   /// Sign out row/button label.
   String get signOut => _t('Sign out', 'تسجيل الخروج');
@@ -108,7 +110,8 @@ class SettingsStrings {
 
   /// Grace mode subtitle.
   String get graceSubtitle => _t(
-    'Soften focus limits and blocking for one day without losing your momentum.',
+    'Soften focus limits and blocking for one day without losing your '
+        'momentum.',
     'خفّف قيود التركيز والحجب ليوم واحد دون أن تفقد زخمك.',
   );
 
@@ -127,8 +130,10 @@ class SettingsStrings {
       _t('Grace Mode is off.', 'أوقفنا وضع التسامح.');
 
   /// Grace update failed.
-  String get graceFailed =>
-      _t("Couldn't update Grace Mode. Try again.", 'تعذّر تحديث وضع التسامح. حاول مرة أخرى.');
+  String get graceFailed => _t(
+    "Couldn't update Grace Mode. Try again.",
+    'تعذّر تحديث وضع التسامح. حاول مرة أخرى.',
+  );
 
   /// Undo action label (snackbar).
   String get undo => _t('Undo', 'تراجع');
@@ -238,8 +243,7 @@ class SettingsStrings {
   );
 
   /// Connect dialog title.
-  String connectDialogTitle(String name) =>
-      _t('Connect $name', 'اربط $name');
+  String connectDialogTitle(String name) => _t('Connect $name', 'اربط $name');
 
   /// Connect dialog instructions.
   String get connectDialogBody => _t(
@@ -265,7 +269,7 @@ class SettingsStrings {
 
   /// Disconnect confirmation body.
   String disconnectDialogBody(String name) => _t(
-    "LifeOS will stop syncing with $name until you reconnect it.",
+    'LifeOS will stop syncing with $name until you reconnect it.',
     'سيتوقف LifeOS عن المزامنة مع $name حتى تعيد ربطه.',
   );
 
@@ -317,8 +321,10 @@ class SettingsStrings {
   );
 
   /// Short biometric prompt reason.
-  String get biometricPromptReason =>
-      _t('Verify to lock LifeOS on this device.', 'تحقّق لتفعيل قفل LifeOS على هذا الجهاز.');
+  String get biometricPromptReason => _t(
+    'Verify to lock LifeOS on this device.',
+    'تحقّق لتفعيل قفل LifeOS على هذا الجهاز.',
+  );
 
   /// Biometric lock enabled caption.
   String get biometricOn => _t('On', 'مفعّل');
@@ -345,15 +351,13 @@ class SettingsStrings {
   String get deviceThisDevice => _t('This device', 'هذا الجهاز');
 
   /// Last seen line.
-  String deviceLastSeen(String when) =>
-      _t('Last seen $when', 'آخر ظهور $when');
+  String deviceLastSeen(String when) => _t('Last seen $when', 'آخر ظهور $when');
 
   /// Rename device action.
   String get renameDevice => _t('Rename', 'أعد التسمية');
 
   /// Rename dialog title.
-  String get renameDialogTitle =>
-      _t('Rename device', 'إعادة تسمية الجهاز');
+  String get renameDialogTitle => _t('Rename device', 'إعادة تسمية الجهاز');
 
   /// Device name field label.
   String get deviceNameLabel => _t('Device name', 'اسم الجهاز');
@@ -362,8 +366,7 @@ class SettingsStrings {
   String get save => _t('Save', 'احفظ');
 
   /// Rename empty validation.
-  String get renameEmpty =>
-      _t('Enter a device name.', 'أدخل اسمًا للجهاز.');
+  String get renameEmpty => _t('Enter a device name.', 'أدخل اسمًا للجهاز.');
 
   /// Rename failure.
   String get renameFailed => _t(
@@ -376,8 +379,10 @@ class SettingsStrings {
       _t('Device renamed to $name.', 'أصبح اسم الجهاز $name.');
 
   /// Devices empty state.
-  String get devicesEmpty =>
-      _t('No devices paired yet. Pair a Mac to see it here.', 'لا توجد أجهزة مقترنة بعد. اربط جهاز Mac ليظهر هنا.');
+  String get devicesEmpty => _t(
+    'No devices paired yet. Pair a Mac to see it here.',
+    'لا توجد أجهزة مقترنة بعد. اربط جهاز Mac ليظهر هنا.',
+  );
 
   /// Devices load error title.
   String get devicesErrorTitle =>
@@ -393,8 +398,7 @@ class SettingsStrings {
   String get deviceActive => _t('Active', 'نشط');
 
   /// Device revoked status.
-  String get deviceRevoked =>
-      _t('Signed out', 'غير نشط (خرج من الحساب)');
+  String get deviceRevoked => _t('Signed out', 'غير نشط (خرج من الحساب)');
 
   /// Revoke title.
   String get deviceRevokeTitle =>
@@ -448,8 +452,7 @@ class SettingsStrings {
   );
 
   /// Export in progress.
-  String get exporting =>
-      _t('Preparing your export…', 'نجهّز نسختك…');
+  String get exporting => _t('Preparing your export…', 'نجهّز نسختك…');
 
   /// Export result title.
   String get exportReadyTitle => _t('Your copy is ready', 'نسختك جاهزة');
@@ -494,8 +497,7 @@ class SettingsStrings {
   );
 
   /// Memory count caption.
-  String memoryCount(int count) =>
-      _t('$count memories', '$count ذكرى');
+  String memoryCount(int count) => _t('$count memories', '$count ذكرى');
 
   // ---------------------------------------------------------------------------
   // About
@@ -515,8 +517,7 @@ class SettingsStrings {
   // ---------------------------------------------------------------------------
 
   /// Delete account title.
-  String get deleteTitle =>
-      _t('Delete account forever', 'حذف الحساب نهائياً؟');
+  String get deleteTitle => _t('Delete account forever', 'حذف الحساب نهائياً؟');
 
   /// Delete account subtitle.
   String get deleteSubtitle => _t(
@@ -557,8 +558,10 @@ class SettingsStrings {
 
   /// Offline banner copy.
   String get offlineBanner => _t(
-    "You're offline — showing your saved settings. Changes sync when you reconnect.",
-    'أنت غير متصل — نعرض إعداداتك المحفوظة، وستتزامن التغييرات عند عودة الاتصال.',
+    "You're offline — showing your saved settings. Changes sync when you "
+        'reconnect.',
+    'أنت غير متصل — نعرض إعداداتك المحفوظة، وستتزامن التغييرات عند عودة '
+        'الاتصال.',
   );
 
   /// Generic load failure.
