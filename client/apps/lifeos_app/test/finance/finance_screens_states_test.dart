@@ -80,6 +80,7 @@ void main() {
         ],
         alerts: [
           RecurringBillAlert(
+            id: 'rec-1',
             title: 'Netflix',
             direction: 'bill',
             amount: dec('165.00'),
@@ -166,12 +167,9 @@ void main() {
         ],
       );
       expect(find.text('Vodafone Cash'), findsWidgets);
-      expect(find.text('CIB Current'), findsOneWidget);
-      expect(find.text('Intent buckets'), findsOneWidget);
-      expect(
-        find.text('Monthly Cashflow vs. Business Runway'),
-        findsOneWidget,
-      );
+      expect(find.text('CIB Current'), findsWidgets);
+      expect(find.text('Spending categories'), findsOneWidget);
+      expect(find.text('This month & runway'), findsOneWidget);
       expect(find.text('Recurring bills'), findsOneWidget);
       expect(find.text('Netflix'), findsOneWidget);
       expect(find.text('ZAYED COFFEE'), findsOneWidget);
@@ -320,7 +318,9 @@ void main() {
         ],
       );
       expect(
-        find.text('Showing cached triage — will sync when online'),
+        find.text(
+          'Showing saved transactions — confirmations will send when online',
+        ),
         findsOneWidget,
       );
       expect(find.text('350.00 EGP'), findsOneWidget);
@@ -342,7 +342,7 @@ void main() {
       );
       expect(find.byType(ImpulseWarningPill), findsOneWidget);
       expect(
-        find.text('Impulse check — pause before spending'),
+        find.text('Impulse purchase? Take a moment before confirming'),
         findsOneWidget,
       );
     });
@@ -435,7 +435,15 @@ void main() {
           confirmations['tx-pending']!.bucket,
           IntentBucket.essentialNeed,
         );
-        expect(find.text('No transactions waiting for review'), findsOneWidget);
+        expect(gateway.updatedTransactions.single.id, 'tx-pending');
+        expect(
+          gateway.updatedTransactions.single.intentBucket,
+          IntentBucket.essentialNeed.wireValue,
+        );
+        expect(find.text('All caught up'), findsOneWidget);
+        expect(find.text('1 transaction categorized'), findsOneWidget);
+        expect(find.text('By category'), findsOneWidget);
+        expect(find.text('Back to Finance'), findsOneWidget);
         expect(host.requests, contains('drain'));
       },
     );
@@ -530,16 +538,7 @@ void main() {
       'AC1: pasting an Arabic Vodafone Cash SMS and tapping Test renders '
       'the exact parsed EGP amount, wallet and predicted bucket',
       (tester) async {
-        final gateway = FakeFinanceGateway()
-          ..accounts = [sampleAccount()]
-          ..captureOutcome = CaptureOutcome(
-            transaction: sampleTransaction(
-              id: 'tx-vf',
-              merchant: 'Vodafone Cash',
-              intentBucket: IntentBucket.essentialNeed,
-            ),
-            replayed: false,
-          );
+        final gateway = FakeFinanceGateway()..accounts = [sampleAccount()];
         final cache = MemoryFinanceCache();
         final host = FakeFinanceCaptureHost();
         final repo = buildRepository(
@@ -561,7 +560,9 @@ void main() {
         expect(find.text('Vodafone Cash'), findsWidgets);
         expect(find.text('Essential Needs'), findsOneWidget);
         expect(find.text('Already captured'), findsNothing);
-        expect(gateway.capturedTexts.single, _arabicVodafoneSms);
+        expect(gateway.capturedTexts, isEmpty);
+        expect(gateway.dryRunCalls.single.sourceKind, 'sms');
+        expect(gateway.dryRunCalls.single.text, _arabicVodafoneSms);
         expect(tester.takeException(), isNull);
       },
     );
@@ -569,16 +570,7 @@ void main() {
     testWidgets(
       'AC1 RTL: the Arabic sandbox result renders cleanly in Arabic locale',
       (tester) async {
-        final gateway = FakeFinanceGateway()
-          ..accounts = [sampleAccount()]
-          ..captureOutcome = CaptureOutcome(
-            transaction: sampleTransaction(
-              id: 'tx-vf',
-              merchant: 'Vodafone Cash',
-              intentBucket: IntentBucket.essentialNeed,
-            ),
-            replayed: true,
-          );
+        final gateway = FakeFinanceGateway()..accounts = [sampleAccount()];
         final repo = buildRepository(
           gateway: gateway,
           cache: MemoryFinanceCache(),
@@ -596,8 +588,10 @@ void main() {
         await tester.tap(find.text('اختبر'));
         await tester.pumpAndSettle();
         expect(find.text('350.00 EGP'), findsOneWidget);
-        expect(find.text('تم التقاطها مسبقًا'), findsOneWidget);
+        expect(find.text('تم التقاطها مسبقًا'), findsNothing);
         expect(find.text('احتياجات أساسية'), findsOneWidget);
+        expect(gateway.capturedTexts, isEmpty);
+        expect(gateway.dryRunCalls, hasLength(1));
         expect(tester.takeException(), isNull);
       },
     );

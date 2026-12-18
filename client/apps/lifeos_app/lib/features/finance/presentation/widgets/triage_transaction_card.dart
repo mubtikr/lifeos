@@ -3,16 +3,18 @@ library;
 
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/features/finance/l10n/finance_dates.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
+import 'package:lifeos_app/features/finance/presentation/widgets/amount_text.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/finance_pill.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/impulse_warning_pill.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Displays parsed amount, source wallet, merchant/counterparty, the Laya
-/// predicted intent bucket pill, the conditional impulse warning pill, the
-/// bucket selector and the optional one-line note.
-class TriageTransactionCard extends StatelessWidget {
+/// Displays parsed amount, source wallet, party, date, source/confidence,
+/// the collapsible original SMS, the Laya predicted intent bucket pill, the
+/// conditional impulse warning pill, the bucket selector and an optional note.
+class TriageTransactionCard extends StatefulWidget {
   /// Creates the parsed transaction card.
   const TriageTransactionCard({
     required this.entry,
@@ -29,8 +31,8 @@ class TriageTransactionCard extends StatelessWidget {
   /// Localized copy.
   final FinanceStrings strings;
 
-  /// Currently selected bucket.
-  final IntentBucket selectedBucket;
+  /// Currently selected bucket, or null before the user chooses one.
+  final IntentBucket? selectedBucket;
 
   /// Bucket selector callback.
   final ValueChanged<IntentBucket> onBucketSelected;
@@ -39,13 +41,29 @@ class TriageTransactionCard extends StatelessWidget {
   final TextEditingController noteController;
 
   @override
+  State<TriageTransactionCard> createState() => _TriageTransactionCardState();
+}
+
+class _TriageTransactionCardState extends State<TriageTransactionCard> {
+  bool _showRaw = false;
+
+  @override
   Widget build(BuildContext context) {
+    final strings = widget.strings;
+    final entry = widget.entry;
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final muted = LifeOsTheme.mutedText(theme.brightness);
     final tx = entry.transaction;
     final predicted = tx.effectiveBucket;
     final party = tx.displayParty ?? strings.unknownParty;
+    final rawText = tx.rawText?.trim();
+    final hasRaw = rawText != null && rawText.isNotEmpty;
+    final confidence = tx.confidencePercent;
+    final sourceLabel = confidence == null
+        ? strings.sourceKindLabel(tx.sourceKind)
+        : '${strings.sourceKindLabel(tx.sourceKind)} · '
+              '${strings.confidenceLabel(confidence)}';
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,33 +73,110 @@ class TriageTransactionCard extends StatelessWidget {
             style: theme.textTheme.labelMedium?.copyWith(color: secondary),
           ),
           const SizedBox(height: LifeOSTokens.spaceXs),
-          LifeOsTabularText(
-            '${tx.amount.format()} ${tx.currency}',
+          AmountText(
+            amount: tx.amount,
+            currency: tx.currency,
             style: theme.textTheme.headlineMedium,
-            maxLines: 1,
-          ),
-          const SizedBox(height: LifeOSTokens.spaceSm),
-          Text(
-            strings.walletLabel,
-            style: theme.textTheme.labelMedium?.copyWith(color: secondary),
-          ),
-          const SizedBox(height: LifeOSTokens.spaceXs),
-          Text(
-            entry.walletLabel ?? strings.needsReview,
-            style: theme.textTheme.bodyLarge,
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           Text(
             strings.partyLabel,
             style: theme.textTheme.labelMedium?.copyWith(color: secondary),
           ),
-          const SizedBox(height: LifeOSTokens.spaceXs),
+          const SizedBox(height: LifeOSTokens.spaceXs / 2),
           Text(
             party,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyLarge,
           ),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.walletLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: secondary,
+                      ),
+                    ),
+                    const SizedBox(height: LifeOSTokens.spaceXs / 2),
+                    Text(
+                      entry.walletLabel ?? strings.walletUnresolved,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: LifeOSTokens.spaceSm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.dateLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: secondary,
+                      ),
+                    ),
+                    const SizedBox(height: LifeOSTokens.spaceXs / 2),
+                    Text(
+                      financeDateLabel(tx.createdAt, arabic: strings.isArabic),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: LifeOSTokens.spaceSm),
+          Text(
+            strings.sourceLabel,
+            style: theme.textTheme.labelMedium?.copyWith(color: secondary),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs / 2),
+          Text(sourceLabel, style: theme.textTheme.bodyMedium),
+          if (hasRaw) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(
+                    LifeOSTokens.spaceTouchTarget,
+                    LifeOSTokens.spaceTouchTarget,
+                  ),
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: LifeOSTokens.spaceXs,
+                  ),
+                ),
+                onPressed: () => setState(() => _showRaw = !_showRaw),
+                child: Text(
+                  _showRaw
+                      ? strings.hideOriginalMessage
+                      : strings.showOriginalMessage,
+                ),
+              ),
+            ),
+            if (_showRaw)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceSm),
+                decoration: BoxDecoration(
+                  color: theme.brightness == Brightness.dark
+                      ? LifeOSTokens.surfacesElevatedDark
+                      : LifeOSTokens.surfacesElevatedLight,
+                  borderRadius: BorderRadius.circular(
+                    LifeOSTokens.radiusCardIos,
+                  ),
+                ),
+                child: Text(rawText, style: theme.textTheme.bodyMedium),
+              ),
+          ],
           const SizedBox(height: LifeOSTokens.spaceSm),
           Text(
             strings.predictedBucket,
@@ -118,16 +213,17 @@ class TriageTransactionCard extends StatelessWidget {
                 FinancePill(
                   label: strings.bucketLabel(bucket),
                   color: bucketColor(bucket),
-                  selected: selectedBucket == bucket,
-                  onTap: () => onBucketSelected(bucket),
+                  selected: widget.selectedBucket == bucket,
+                  onTap: () => widget.onBucketSelected(bucket),
                 ),
             ],
           ),
           const SizedBox(height: LifeOSTokens.spaceSm),
           TextField(
-            controller: noteController,
+            controller: widget.noteController,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
+              labelText: strings.noteLabel,
               hintText: strings.noteHint,
               hintStyle: theme.textTheme.bodyMedium?.copyWith(color: muted),
               isDense: true,

@@ -6,11 +6,12 @@ import 'dart:math' as math;
 import 'package:lifeos_app/features/finance/domain/finance_analytics.dart';
 import 'package:lifeos_app/features/finance/domain/finance_decimal.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
+import 'package:lifeos_app/features/finance/presentation/widgets/amount_text.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/finance_pill.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Donut ring for the five net-spend intent buckets plus a direct-label
+/// Donut ring for the five net-spend intent buckets plus a compact direct-label
 /// legend (ui-ux-pro-max chart guidance: ≤5 donut categories, direct % labels,
 /// never color-alone — the legend carries label, percentage and amount).
 ///
@@ -21,6 +22,7 @@ class IntentRingChart extends StatelessWidget {
   const IntentRingChart({
     required this.buckets,
     required this.strings,
+    required this.currency,
     super.key,
   });
 
@@ -30,6 +32,9 @@ class IntentRingChart extends StatelessWidget {
   /// Localized copy.
   final FinanceStrings strings;
 
+  /// ISO-4217 currency of the active wallet group.
+  final String currency;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -37,10 +42,12 @@ class IntentRingChart extends StatelessWidget {
     final track = dark
         ? LifeOSTokens.surfacesBorderSubtleDark
         : LifeOSTokens.surfacesBorderSubtleLight;
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
     var grand = ExactDecimal.zero;
     for (final bucket in buckets) {
       grand = grand + bucket.total;
     }
+    final hasSpending = grand.isPositive;
     final summaryParts = [
       for (final bucket in buckets)
         '${strings.bucketLabel(bucket.bucket)} ${bucket.sharePercent}%',
@@ -49,72 +56,107 @@ class IntentRingChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            strings.intentRingTitle,
-            style: theme.textTheme.titleMedium,
-          ),
+          Text(strings.intentRingTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: LifeOSTokens.spaceSm),
-          Center(
-            child: RepaintBoundary(
-              child: Semantics(
-                label: strings.intentRingSemantics(summaryParts),
-                child: SizedBox.square(
-                  dimension: _ringSize,
-                  child: CustomPaint(
-                    painter: _IntentRingPainter(
-                      buckets: buckets,
-                      track: track,
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          LifeOsTabularText(
-                            grand.format(),
-                            style: theme.textTheme.titleMedium,
+          Row(
+            children: [
+              RepaintBoundary(
+                child: Semantics(
+                  label: strings.intentRingSemantics(summaryParts),
+                  child: SizedBox.square(
+                    dimension: _ringSize,
+                    child: CustomPaint(
+                      painter: _IntentRingPainter(
+                        buckets: buckets,
+                        track: track,
+                      ),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: LifeOSTokens.spaceSm,
                           ),
-                          Text(
-                            'EGP',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: LifeOsTheme.mutedText(theme.brightness),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                LifeOsTabularText(
+                                  grand.format(),
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                Text(
+                                  currency,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: LifeOsTheme.mutedText(
+                                      theme.brightness,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+              const SizedBox(width: LifeOSTokens.spaceSm),
+              Expanded(
+                child: hasSpending
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final bucket in buckets)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                bottom: LifeOSTokens.spaceXs,
+                              ),
+                              child: Row(
+                                children: [
+                                  _LegendDot(
+                                    color: bucketColor(bucket.bucket),
+                                  ),
+                                  const SizedBox(width: LifeOSTokens.spaceXs),
+                                  Expanded(
+                                    child: Text(
+                                      strings.bucketLabel(bucket.bucket),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ),
+                                  const SizedBox(width: LifeOSTokens.spaceXs),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      LifeOsTabularText(
+                                        '${bucket.sharePercent}%',
+                                        style: theme.textTheme.labelMedium,
+                                      ),
+                                      AmountText(
+                                        amount: bucket.total,
+                                        currency: currency,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(color: secondary),
+                                        textAlign: TextAlign.end,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      )
+                    : Text(
+                        strings.noSpendingYet,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: secondary,
+                        ),
+                      ),
+              ),
+            ],
           ),
-          const SizedBox(height: LifeOSTokens.spaceSm),
-          for (final bucket in buckets)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                bottom: LifeOSTokens.spaceXs,
-              ),
-              child: Row(
-                children: [
-                  _LegendDot(color: bucketColor(bucket.bucket)),
-                  const SizedBox(width: LifeOSTokens.spaceXs),
-                  Expanded(
-                    child: Text(
-                      strings.bucketLabel(bucket.bucket),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                  const SizedBox(width: LifeOSTokens.spaceXs),
-                  LifeOsTabularText(
-                    '${bucket.sharePercent}%  ${bucket.total.format()}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: LifeOsTheme.secondaryText(theme.brightness),
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
@@ -136,8 +178,8 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-/// Token-derived ring diameter (3 × spaceXl).
-const double _ringSize = LifeOSTokens.spaceXl * 3;
+/// Token-derived ring diameter (2 × spaceXl).
+const double _ringSize = LifeOSTokens.spaceXl * 2;
 
 class _IntentRingPainter extends CustomPainter {
   const _IntentRingPainter({required this.buckets, required this.track});

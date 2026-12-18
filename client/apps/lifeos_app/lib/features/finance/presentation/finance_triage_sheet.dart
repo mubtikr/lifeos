@@ -1,210 +1,224 @@
 /// Copilot-Money-style swipeable Finance Triage Bottom Sheet (Doc 01 §5-18).
 ///
-/// Opens through [showFinanceTriageSheet] — the public entry point that the
-/// Today Home triage banner wires to in follow-up F7 (outside Allowed PR
-/// Scope). All five mandatory states render inside the sheet.
+/// Opens through [showFinanceTriageSheet] — server-backed confirm/skip with
+/// an honest offline outbox, progress, undo and desktop keyboard shortcuts.
+/// All five mandatory states render inside the sheet.
 library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/finance/application/finance_triage_controller.dart';
+import 'package:lifeos_app/features/finance/data/finance_repository.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
+import 'package:lifeos_app/features/finance/presentation/widgets/finance_pill.dart';
+import 'package:lifeos_app/features/finance/presentation/widgets/finance_sheet.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/triage_transaction_card.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens the swipeable triage sheet as a calm spring modal bottom sheet.
-Future<void> showFinanceTriageSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const FinanceTriageSheet(),
-    );
+/// Opens the triage sheet as a bottom sheet (or centred dialog on desktop).
+Future<void> showFinanceTriageSheet(
+  BuildContext context, {
+  VoidCallback? onOpenFinance,
+}) => showFinanceSheet<void>(
+  context: context,
+  builder: (context) => FinanceTriageSheet(onOpenFinance: onOpenFinance),
+);
 
 /// The triage sheet body.
 class FinanceTriageSheet extends ConsumerWidget {
   /// Creates the triage sheet.
-  const FinanceTriageSheet({super.key});
+  const FinanceTriageSheet({this.onOpenFinance, super.key});
+
+  /// Optional callback to jump into Finance from the empty face.
+  final VoidCallback? onOpenFinance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = FinanceStrings.of(context);
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final surface = dark
-        ? LifeOSTokens.surfacesSurfaceDark
-        : LifeOSTokens.surfacesSurfaceLight;
-    final border = dark
-        ? LifeOSTokens.surfacesBorderSubtleDark
-        : LifeOSTokens.surfacesBorderSubtleLight;
     final async = ref.watch(financeTriageControllerProvider);
+    final controller = ref.read(financeTriageControllerProvider.notifier);
+    void close() => Navigator.of(context).maybePop();
 
-    final content = switch (async) {
-      AsyncLoading<FinanceTriageState>() => _SheetLoading(strings: strings),
-      AsyncError<FinanceTriageState>() => _SheetError(
+    if (async is! AsyncData<FinanceTriageState>) {
+      return _TriageScaffold(
         strings: strings,
-        onRetry: () => ref.invalidate(financeTriageControllerProvider),
+        onClose: close,
+        children: _loadingBody(strings),
+      );
+    }
+    return switch (async.value) {
+      FinanceTriageLoading() => _TriageScaffold(
+        strings: strings,
+        onClose: close,
+        children: _loadingBody(strings),
       ),
-      AsyncData<FinanceTriageState>(:final value) => switch (value) {
-        FinanceTriageLoading() => _SheetLoading(strings: strings),
-        FinanceTriageError() => _SheetError(
+      FinanceTriageError() => _TriageScaffold(
+        strings: strings,
+        onClose: close,
+        children: [
+          ErrorStateView(
+            title: strings.triageErrorTitle,
+            message: strings.triageErrorMessage,
+            retryLabel: strings.retry,
+            onRetry: controller.refresh,
+          ),
+        ],
+      ),
+      FinanceTriageEmpty() => _TriageScaffold(
+        strings: strings,
+        onClose: close,
+        children: [
+          EmptyStateView(
+            title: strings.triageEmptyTitle,
+            message: strings.triageEmptyMessage,
+            actionLabel: strings.triageEmptyAction,
+            onAction: () {
+              onOpenFinance?.call();
+              close();
+            },
+          ),
+        ],
+      ),
+      FinanceTriageCompleted(
+        :final reviewedCount,
+        :final reviewedByBucket,
+        :final canUndo,
+      ) =>
+        _TriageScaffold(
           strings: strings,
-          onRetry: () => ref.invalidate(financeTriageControllerProvider),
+          onClose: close,
+          children: [
+            _CompletedBody(
+              strings: strings,
+              reviewedCount: reviewedCount,
+              reviewedByBucket: reviewedByBucket,
+              canUndo: canUndo,
+              onDone: close,
+              onUndo: () => _undo(ref, context, strings),
+            ),
+          ],
         ),
-        FinanceTriageEmpty() => _SheetEmpty(strings: strings),
-        FinanceTriagePopulated(:final entries) => _TriageBody(
+      FinanceTriagePopulated(
+        :final entries,
+        :final reviewedCount,
+        :final canUndo,
+      ) =>
+        _TriageDataScaffold(
+          strings: strings,
           entries: entries,
+          reviewedCount: reviewedCount,
+          canUndo: canUndo,
           offline: false,
-          strings: strings,
+          onClose: close,
+          onUndo: () => _undo(ref, context, strings),
         ),
-        FinanceTriageOffline(:final entries) => _TriageBody(
+      FinanceTriageOffline(
+        :final entries,
+        :final reviewedCount,
+        :final canUndo,
+      ) =>
+        _TriageDataScaffold(
+          strings: strings,
           entries: entries,
+          reviewedCount: reviewedCount,
+          canUndo: canUndo,
           offline: true,
-          strings: strings,
+          onClose: close,
+          onUndo: () => _undo(ref, context, strings),
         ),
-      },
     };
+  }
 
-    return Material(
-      color: surface,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadiusDirectional.vertical(
-        top: Radius.circular(LifeOSTokens.radiusSheet),
-      ),
-      child: SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.92,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              LifeOSTokens.spaceSm,
-              LifeOSTokens.spaceXs,
-              LifeOSTokens.spaceSm,
-              LifeOSTokens.spaceMd,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: LifeOSTokens.spaceXl,
-                    height: LifeOSTokens.spaceXs / 2,
-                    decoration: BoxDecoration(
-                      color: border,
-                      borderRadius: BorderRadius.circular(
-                        LifeOSTokens.radiusSheet,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: LifeOSTokens.spaceXs),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        strings.triageTitle,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: LifeOSTokens.spaceXs),
-                content,
-                const SizedBox(height: LifeOSTokens.spaceXs),
-                LifeOsTextButton(
-                  label: strings.dismiss,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Future<void> _undo(
+    WidgetRef ref,
+    BuildContext context,
+    FinanceStrings strings,
+  ) async {
+    final ok = await ref
+        .read(financeTriageControllerProvider.notifier)
+        .undoLastConfirmation();
+    if (!context.mounted) return;
+    if (!ok) showFinanceSnack(context, strings.undoFailed);
   }
 }
 
-class _SheetLoading extends StatelessWidget {
-  const _SheetLoading({required this.strings});
-
-  final FinanceStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          strings.loading,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: LifeOsTheme.secondaryText(Theme.of(context).brightness),
-          ),
-        ),
-        const SizedBox(height: LifeOSTokens.spaceSm),
-        const LoadingShimmer(height: 160),
-        const SizedBox(height: LifeOSTokens.spaceSm),
-        const LoadingShimmer(height: 96),
-      ],
-    );
-  }
-}
-
-class _SheetError extends StatelessWidget {
-  const _SheetError({required this.strings, required this.onRetry});
-
-  final FinanceStrings strings;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return ErrorStateView(
-      title: strings.triageErrorTitle,
-      message: strings.triageErrorMessage,
-      retryLabel: strings.retry,
-      onRetry: onRetry,
-    );
-  }
-}
-
-class _SheetEmpty extends StatelessWidget {
-  const _SheetEmpty({required this.strings});
-
-  final FinanceStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    return EmptyStateView(
-      title: strings.triageEmptyTitle,
-      message: strings.triageEmptyMessage,
-      actionLabel: strings.triageEmptyAction,
-      onAction: () => Navigator.of(context).maybePop(),
-    );
-  }
-}
-
-class _TriageBody extends StatelessWidget {
-  const _TriageBody({
-    required this.entries,
-    required this.offline,
+class _TriageScaffold extends StatelessWidget {
+  const _TriageScaffold({
     required this.strings,
+    required this.onClose,
+    required this.children,
   });
 
-  final List<TriageEntry> entries;
-  final bool offline;
   final FinanceStrings strings;
+  final VoidCallback onClose;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
+    return FinanceSheetFrame(
+      title: strings.triageTitle,
+      closeTooltip: strings.close,
+      onClose: onClose,
+      children: children,
+    );
+  }
+}
+
+class _TriageDataScaffold extends ConsumerWidget {
+  const _TriageDataScaffold({
+    required this.strings,
+    required this.entries,
+    required this.reviewedCount,
+    required this.canUndo,
+    required this.offline,
+    required this.onClose,
+    required this.onUndo,
+  });
+
+  final FinanceStrings strings;
+  final List<TriageEntry> entries;
+  final int reviewedCount;
+  final bool canUndo;
+  final bool offline;
+  final VoidCallback onClose;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final track = dark
+        ? LifeOSTokens.surfacesBorderSubtleDark
+        : LifeOSTokens.surfacesBorderSubtleLight;
+    final total = reviewedCount + entries.length;
+    final progress = total == 0 ? 0.0 : reviewedCount / total;
+    final wide = MediaQuery.sizeOf(context).width >= financeExpandedBreakpoint;
     final entry = entries.first;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FinanceSheetFrame(
+      title: strings.triageTitle,
+      closeTooltip: strings.close,
+      onClose: onClose,
+      trailing: Text(
+        strings.triageProgress(reviewedCount + 1, total),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: LifeOsTheme.secondaryText(theme.brightness),
+        ),
+      ),
       children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(LifeOSTokens.radiusSheet),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: LifeOSTokens.spaceXs / 2,
+            backgroundColor: track,
+            color: LifeOSTokens.pillarFinance,
+            semanticsLabel: strings.triageProgress(reviewedCount, total),
+          ),
+        ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
         if (offline) ...[
           OfflineBanner(message: strings.triageOfflineBanner),
           const SizedBox(height: LifeOSTokens.spaceSm),
@@ -213,6 +227,113 @@ class _TriageBody extends StatelessWidget {
           key: ValueKey(entry.transaction.id),
           entry: entry,
           strings: strings,
+          canUndo: canUndo,
+          onUndo: onUndo,
+        ),
+        if (wide) ...[
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          Text(
+            strings.triageKeyboardHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: LifeOsTheme.mutedText(theme.brightness),
+            ),
+          ),
+        ],
+        const SizedBox(height: LifeOSTokens.spaceXs),
+        LifeOsTextButton(
+          label: strings.dismiss,
+          onPressed: onClose,
+        ),
+      ],
+    );
+  }
+}
+
+List<Widget> _loadingBody(FinanceStrings strings) => [
+  Text(strings.loading),
+  const SizedBox(height: LifeOSTokens.spaceSm),
+  const LoadingShimmer(height: 160),
+  const SizedBox(height: LifeOSTokens.spaceSm),
+  const LoadingShimmer(height: 96),
+];
+
+class _CompletedBody extends StatelessWidget {
+  const _CompletedBody({
+    required this.strings,
+    required this.reviewedCount,
+    required this.reviewedByBucket,
+    required this.canUndo,
+    required this.onDone,
+    required this.onUndo,
+  });
+
+  final FinanceStrings strings;
+  final int reviewedCount;
+  final Map<IntentBucket, int> reviewedByBucket;
+  final bool canUndo;
+  final VoidCallback onDone;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final buckets = reviewedByBucket.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          strings.triageCompletedTitle,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: LifeOSTokens.spaceXs),
+        Text(
+          strings.triageCompletedMessage(reviewedCount),
+          style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
+        ),
+        if (buckets.isNotEmpty) ...[
+          const SizedBox(height: LifeOSTokens.spaceSm),
+          Text(
+            strings.triageReviewSummary,
+            style: theme.textTheme.labelMedium?.copyWith(color: secondary),
+          ),
+          const SizedBox(height: LifeOSTokens.spaceXs),
+          for (final bucket in buckets)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                bottom: LifeOSTokens.spaceXs,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FinancePill(
+                        label: strings.bucketLabel(bucket.key),
+                        color: bucketColor(bucket.key),
+                        selected: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: LifeOSTokens.spaceXs),
+                  LifeOsTabularText(
+                    '${bucket.value}',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        if (canUndo)
+          LifeOsTextButton(
+            label: strings.undo,
+            onPressed: onUndo,
+          ),
+        LifeOsButton(
+          label: strings.triageDoneAction,
+          onPressed: onDone,
         ),
       ],
     );
@@ -223,18 +344,22 @@ class _TriageCardHost extends ConsumerStatefulWidget {
   const _TriageCardHost({
     required this.entry,
     required this.strings,
+    required this.canUndo,
+    required this.onUndo,
     super.key,
   });
 
   final TriageEntry entry;
   final FinanceStrings strings;
+  final bool canUndo;
+  final VoidCallback onUndo;
 
   @override
   ConsumerState<_TriageCardHost> createState() => _TriageCardHostState();
 }
 
 class _TriageCardHostState extends ConsumerState<_TriageCardHost> {
-  late IntentBucket _selected;
+  IntentBucket? _selected;
   final _noteController = TextEditingController();
   bool _busy = false;
   bool _failed = false;
@@ -242,8 +367,10 @@ class _TriageCardHostState extends ConsumerState<_TriageCardHost> {
   @override
   void initState() {
     super.initState();
-    _selected =
-        widget.entry.transaction.effectiveBucket ?? IntentBucket.essentialNeed;
+    final predicted = widget.entry.transaction.effectiveBucket;
+    _selected = predicted != null && IntentBucket.spending.contains(predicted)
+        ? predicted
+        : null;
   }
 
   @override
@@ -253,77 +380,162 @@ class _TriageCardHostState extends ConsumerState<_TriageCardHost> {
   }
 
   Future<void> _confirm() async {
+    final selected = _selected;
+    if (_busy || selected == null) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final sync = await ref
+        .read(financeTriageControllerProvider.notifier)
+        .confirm(
+          transactionId: widget.entry.transaction.id,
+          bucket: selected,
+          note: _noteController.text,
+        );
+    if (!mounted) return;
+    if (sync == null) {
+      setState(() {
+        _busy = false;
+        _failed = true;
+      });
+      return;
+    }
+    await HapticFeedback.selectionClick();
+    if (!mounted) return;
+    showFinanceSnack(
+      context,
+      sync == TriageSync.queuedOffline
+          ? widget.strings.savedOffline
+          : widget.strings.confirmed,
+    );
+  }
+
+  Future<void> _skip() async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _failed = false;
     });
-    final ok = await ref
+    final sync = await ref
         .read(financeTriageControllerProvider.notifier)
-        .confirm(
-          transactionId: widget.entry.transaction.id,
-          bucket: _selected,
-          note: _noteController.text,
-        );
+        .skip(widget.entry.transaction.id);
     if (!mounted) return;
-    if (ok) {
-      await HapticFeedback.selectionClick();
-    } else {
+    if (sync == null) {
       setState(() {
         _busy = false;
         _failed = true;
       });
+      return;
+    }
+    await HapticFeedback.selectionClick();
+    if (!mounted) return;
+    if (sync == TriageSync.queuedOffline) {
+      showFinanceSnack(context, widget.strings.savedOffline);
     }
   }
 
-  void _skip() {
-    ref
-        .read(financeTriageControllerProvider.notifier)
-        .skip(widget.entry.transaction.id);
+  void _selectBucket(IntentBucket bucket) {
+    if (_busy) return;
+    setState(() => _selected = bucket);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final strings = widget.strings;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Dismissible(
-          key: ValueKey('dismiss-${widget.entry.transaction.id}'),
-          onDismissed: (_) => _skip(),
-          background: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              bottom: LifeOSTokens.spaceXs,
+    const buckets = IntentBucket.spending;
+    const digits = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+    ];
+    final shortcuts = <ShortcutActivator, VoidCallback>{
+      for (var i = 0; i < buckets.length && i < digits.length; i++)
+        SingleActivator(digits[i]): () => _selectBucket(buckets[i]),
+      const SingleActivator(LogicalKeyboardKey.enter): _confirm,
+      const SingleActivator(LogicalKeyboardKey.numpadEnter): _confirm,
+      const SingleActivator(LogicalKeyboardKey.keyS): _skip,
+      if (widget.canUndo)
+        const SingleActivator(LogicalKeyboardKey.keyU): widget.onUndo,
+      const SingleActivator(LogicalKeyboardKey.escape): () =>
+          Navigator.of(context).maybePop(),
+    };
+    return CallbackShortcuts(
+      bindings: shortcuts,
+      child: Focus(
+        autofocus: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Dismissible(
+              key: ValueKey('dismiss-${widget.entry.transaction.id}'),
+              direction: DismissDirection.endToStart,
+              confirmDismiss: (_) async {
+                await _skip();
+                return false;
+              },
+              background: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  end: LifeOSTokens.spaceSm,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    strings.skip,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              ),
+              child: TriageTransactionCard(
+                entry: widget.entry,
+                strings: strings,
+                selectedBucket: _selected,
+                onBucketSelected: _selectBucket,
+                noteController: _noteController,
+              ),
             ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(strings.dismiss, style: theme.textTheme.labelLarge),
+            if (_selected == null) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              Text(
+                strings.chooseCategoryHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+              ),
+            ],
+            if (_failed) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              Text(
+                strings.triageConfirmFailed,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: LifeOSTokens.statusUrgent,
+                ),
+              ),
+            ],
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            Row(
+              children: [
+                Expanded(
+                  child: LifeOsButton(
+                    label: strings.confirm,
+                    onPressed: (_busy || _selected == null) ? null : _confirm,
+                  ),
+                ),
+                const SizedBox(width: LifeOSTokens.spaceXs),
+                Expanded(
+                  child: LifeOsTextButton(
+                    label: strings.skip,
+                    onPressed: _busy ? null : _skip,
+                  ),
+                ),
+              ],
             ),
-          ),
-          child: TriageTransactionCard(
-            entry: widget.entry,
-            strings: strings,
-            selectedBucket: _selected,
-            onBucketSelected: (bucket) => setState(() => _selected = bucket),
-            noteController: _noteController,
-          ),
+          ],
         ),
-        if (_failed) ...[
-          const SizedBox(height: LifeOSTokens.spaceXs),
-          Text(
-            strings.triageErrorMessage,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: LifeOSTokens.statusUrgent,
-            ),
-          ),
-        ],
-        const SizedBox(height: LifeOSTokens.spaceSm),
-        LifeOsButton(
-          label: strings.confirm,
-          onPressed: _busy ? null : _confirm,
-        ),
-      ],
+      ),
     );
   }
 }

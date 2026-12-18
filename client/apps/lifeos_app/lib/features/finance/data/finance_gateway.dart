@@ -1,16 +1,17 @@
 /// Finance API gateway over the authenticated Dio transport.
 ///
-/// Mirrors the app's established gateway pattern (`AccountGateway`,
-/// `DeviceGateway` in `core/api/lifeos_api.dart`): the JWT-bearing Dio carries
-/// the session and rotates on 401, while the generated `api_client` DTOs own
-/// the wire deserialization (`*Dto.fromJson` / `*Dto.listFromJson`, never
-/// hand-edited — Doc 07 §1.10). Contract paths already carry `/api/v1`.
+/// Mirrors the app's established gateway pattern: the JWT-bearing Dio carries
+/// the session and rotates on 401 while domain parsing stays tolerant to
+/// absent fields so the client works against rolling backend deployments
+/// (T-P5-01/03/04/05 contracts).
 library;
 
-import 'package:api_client/api.dart';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
+import 'package:lifeos_app/features/finance/domain/finance_analytics.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -20,6 +21,9 @@ part 'finance_gateway.g.dart';
 enum FinanceFailureKind {
   /// The device could not reach the API (no network / timeout).
   offline,
+
+  /// The request conflicts with current server state (HTTP 409).
+  conflict,
 
   /// The API rejected the call or returned an unusable body.
   server,
@@ -31,25 +35,34 @@ enum FinanceFailureKind {
 /// A calm-message failure raised for every transport/contract problem.
 ///
 /// The UI renders its own localized error copy (Doc 01 §8-9.5: never raw
-/// stack traces or HTTP codes); this type carries diagnostic detail only.
+/// stack traces or HTTP codes); [code] carries the RFC 7807 problem `code`
+/// (e.g. `account_has_transactions`) for field-level mapping.
 class FinanceFailure implements Exception {
   /// Creates a finance failure.
   const FinanceFailure(
     this.detail, {
     this.kind = FinanceFailureKind.server,
+    this.code,
+    this.statusCode,
   });
 
   /// Diagnostic detail (never rendered to the user).
   final String detail;
 
-  /// Offline vs server vs unexpected classification.
+  /// Offline vs conflict vs server vs unexpected classification.
   final FinanceFailureKind kind;
 
+  /// RFC 7807 problem `code` when supplied by the API.
+  final String? code;
+
+  /// HTTP status code when the failure came from a response.
+  final int? statusCode;
+
   @override
-  String toString() => 'FinanceFailure($detail)';
+  String toString() => 'FinanceFailure($detail, code: $code)';
 }
 
-/// The finance endpoints the feature consumes (TASK-204B plan §3).
+/// The finance endpoints the feature consumes.
 abstract interface class FinanceGateway {
   /// `POST /api/v1/finance/capture` with an SMS source.
   Future<CaptureOutcome> captureSms({
@@ -63,6 +76,12 @@ abstract interface class FinanceGateway {
     required String idempotencyKey,
   });
 
+  /// `POST /api/v1/finance/capture/dry-run` (no writes).
+  Future<DryRunPreview> captureDryRun({
+    required String sourceKind,
+    required String text,
+  });
+
   /// `GET /api/v1/finance/accounts`.
   Future<List<FinanceAccount>> listAccounts();
 
@@ -74,11 +93,141 @@ abstract interface class FinanceGateway {
     String? openingBalance,
   });
 
+  /// `PATCH /api/v1/finance/accounts/{id}`.
+  Future<FinanceAccount> updateAccount({
+    required String id,
+    String? name,
+    String? accountType,
+    String? currency,
+  });
+
+  /// `DELETE /api/v1/finance/accounts/{id}`.
+  Future<void> deleteAccount(String id);
+
+  /// `POST /api/v1/finance/accounts/{id}/reconcile`.
+  Future<ReconcileOutcome> reconcileAccount({
+    required String id,
+    required String actualBalance,
+    required String idempotencyKey,
+    String? note,
+  });
+
   /// `GET /api/v1/finance/transactions`.
   Future<List<FinanceTransaction>> listTransactions();
 
+  /// `GET /api/v1/finance/transactions` with cursor search/filter params.
+  Future<TransactionPage> searchTransactions({
+    String? q,
+    String? cursor,
+    int? limit,
+    String? accountId,
+    String? intentBucket,
+    String? triageStatus,
+    String? direction,
+    String? from,
+    String? to,
+    String? categoryId,
+  });
+
+  /// `POST /api/v1/finance/transactions` (structured manual entry).
+  Future<FinanceTransaction> createTransaction({
+    required String accountId,
+    required String direction,
+    required String amount,
+    required String currency,
+    required String idempotencyKey,
+    String? merchant,
+    String? counterparty,
+    String? intentBucket,
+    String? primaryCategoryId,
+    String? note,
+    String? occurredAt,
+  });
+
+  /// `PATCH /api/v1/finance/transactions/{id}`.
+  Future<FinanceTransaction> updateTransaction(
+    String id, {
+    String? intentBucket,
+    String? primaryCategoryId,
+    String? merchant,
+    String? counterparty,
+    String? note,
+    String? triageStatus,
+  });
+
+  /// `DELETE /api/v1/finance/transactions/{id}`.
+  Future<void> deleteTransaction(String id);
+
+  /// `POST /api/v1/finance/triage/confirm` (bulk, max 50).
+  Future<TriageBulkResult> confirmTriage(List<TriageConfirmItem> items);
+
+  /// `POST /api/v1/finance/transfers`.
+  Future<TransferOutcome> createTransfer({
+    required String fromAccountId,
+    required String toAccountId,
+    required String amount,
+    required String currency,
+    required String idempotencyKey,
+    String? note,
+    String? occurredAt,
+  });
+
   /// `GET /api/v1/finance/recurring/alerts`.
   Future<List<RecurringBillAlert>> listRecurringAlerts();
+
+  /// `GET /api/v1/finance/recurring`.
+  Future<List<RecurringSchedule>> listRecurring({bool? active});
+
+  /// `POST /api/v1/finance/recurring`.
+  Future<RecurringSchedule> createRecurring({
+    required String title,
+    required String direction,
+    required String amount,
+    required String currency,
+    required String cadence,
+    required String nextDueDate,
+    String? anchorDate,
+    String? accountId,
+    int? alertLeadHours,
+  });
+
+  /// `PATCH /api/v1/finance/recurring/{id}`.
+  Future<RecurringSchedule> updateRecurring(
+    String id, {
+    String? title,
+    String? direction,
+    String? amount,
+    String? currency,
+    String? cadence,
+    String? anchorDate,
+    String? nextDueDate,
+    String? accountId,
+    int? alertLeadHours,
+    bool? active,
+  });
+
+  /// `DELETE /api/v1/finance/recurring/{id}`.
+  Future<void> deleteRecurring(String id);
+
+  /// `POST /api/v1/finance/recurring/{id}/pay`.
+  Future<RecurringPayResult> payRecurring(
+    String id, {
+    required String idempotencyKey,
+    String? accountId,
+    String? amount,
+    String? occurredAt,
+    String? note,
+  });
+
+  /// `GET /api/v1/finance/summary`.
+  Future<FinanceSummary?> fetchSummary({
+    String? currency,
+    String? month,
+    int? runwayMonths,
+  });
+
+  /// `POST /api/v1/finance/shortcuts/events`.
+  Future<void> submitShortcutEvents(List<Map<String, Object?>> events);
 }
 
 /// Dio-backed implementation of [FinanceGateway].
@@ -89,52 +238,74 @@ class DioFinanceGateway implements FinanceGateway {
   final Dio _dio;
   final Future<String> Function() _deviceId;
 
+  Future<Options> _moneyOptions(String idempotencyKey) async => Options(
+    headers: {
+      'Idempotency-Key': idempotencyKey,
+      'X-Device-Id': await _deviceId(),
+    },
+  );
+
   @override
   Future<CaptureOutcome> captureSms({
     required String rawText,
     required String idempotencyKey,
-  }) => _capture(
-    idempotencyKey,
-    {
-      'source': {'source_kind': 'sms', 'raw_text': rawText},
-    },
-  );
+  }) => _capture(idempotencyKey, {
+    'source': {'source_kind': 'sms', 'raw_text': rawText},
+  });
 
   @override
   Future<CaptureOutcome> captureQuickAdd({
     required String text,
     required String idempotencyKey,
-  }) => _capture(
-    idempotencyKey,
-    {
-      'source': {'source_kind': 'quick_add', 'text': text},
-    },
-  );
+  }) => _capture(idempotencyKey, {
+    'source': {'source_kind': 'quick_add', 'text': text},
+  });
 
   Future<CaptureOutcome> _capture(
     String idempotencyKey,
     Map<String, Object?> body,
   ) async {
-    final deviceId = await _deviceId();
     final response = await _guard(
-      () => _dio.post<Object>(
+      () async => _dio.post<Object>(
         '/api/v1/finance/capture',
         data: body,
-        options: Options(
-          headers: {
-            'Idempotency-Key': idempotencyKey,
-            'X-Device-Id': deviceId,
-          },
-        ),
+        options: await _moneyOptions(idempotencyKey),
       ),
     );
-    final parsed = CaptureResponse.fromJson(_asMap(response.data));
-    if (parsed == null) {
-      throw const FinanceFailure('capture returned no body');
+    final map = _asMap(response.data);
+    final transaction = map['transaction'];
+    if (transaction is! Map) {
+      throw const FinanceFailure('capture returned no transaction');
     }
     return CaptureOutcome(
-      transaction: FinanceTransaction.fromDto(parsed.transaction),
-      replayed: parsed.replayed,
+      transaction: FinanceTransaction.fromJson(
+        transaction.cast<String, Object?>(),
+      ),
+      replayed: map['replayed'] as bool? ?? false,
+    );
+  }
+
+  @override
+  Future<DryRunPreview> captureDryRun({
+    required String sourceKind,
+    required String text,
+  }) async {
+    final response = await _guard(
+      () => _dio.post<Object>(
+        '/api/v1/finance/capture/dry-run',
+        data: {
+          'source': {
+            'source_kind': sourceKind,
+            if (sourceKind == 'sms') 'raw_text': text else 'text': text,
+          },
+        },
+      ),
+    );
+    final map = _asMap(response.data);
+    return DryRunPreview.fromJson(
+      map,
+      sourceKind: sourceKind,
+      rawText: text,
     );
   }
 
@@ -144,8 +315,7 @@ class DioFinanceGateway implements FinanceGateway {
       () => _dio.get<Object>('/api/v1/finance/accounts'),
     );
     return [
-      for (final dto in AccountDto.listFromJson(response.data))
-        FinanceAccount.fromDto(dto),
+      for (final map in _asMapList(response.data)) FinanceAccount.fromJson(map),
     ];
   }
 
@@ -163,15 +333,68 @@ class DioFinanceGateway implements FinanceGateway {
           'name': name,
           'account_type': accountType,
           'currency': currency,
-          if (openingBalance != null) 'opening_balance': openingBalance,
+          if (openingBalance != null && openingBalance.trim().isNotEmpty)
+            'opening_balance': openingBalance.trim(),
         },
       ),
     );
-    final parsed = AccountDto.fromJson(_asMap(response.data));
-    if (parsed == null) {
-      throw const FinanceFailure('account create returned no body');
+    return FinanceAccount.fromJson(_asMap(response.data));
+  }
+
+  @override
+  Future<FinanceAccount> updateAccount({
+    required String id,
+    String? name,
+    String? accountType,
+    String? currency,
+  }) async {
+    final response = await _guard(
+      () => _dio.patch<Object>(
+        '/api/v1/finance/accounts/$id',
+        data: {
+          if (name != null) 'name': name,
+          if (accountType != null) 'account_type': accountType,
+          if (currency != null) 'currency': currency,
+        },
+      ),
+    );
+    return FinanceAccount.fromJson(_asMap(response.data));
+  }
+
+  @override
+  Future<void> deleteAccount(String id) async {
+    await _guard(() => _dio.delete<Object>('/api/v1/finance/accounts/$id'));
+  }
+
+  @override
+  Future<ReconcileOutcome> reconcileAccount({
+    required String id,
+    required String actualBalance,
+    required String idempotencyKey,
+    String? note,
+  }) async {
+    final response = await _guard(
+      () async => _dio.post<Object>(
+        '/api/v1/finance/accounts/$id/reconcile',
+        data: {
+          'actual_balance': actualBalance,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+        options: await _moneyOptions(idempotencyKey),
+      ),
+    );
+    final map = _asMap(response.data);
+    final account = map['account'];
+    if (account is! Map) {
+      throw const FinanceFailure('reconcile returned no account');
     }
-    return FinanceAccount.fromDto(parsed);
+    final adjustment = map['adjustment'];
+    return ReconcileOutcome(
+      account: FinanceAccount.fromJson(account.cast<String, Object?>()),
+      adjustment: adjustment is Map
+          ? FinanceTransaction.fromJson(adjustment.cast<String, Object?>())
+          : null,
+    );
   }
 
   @override
@@ -180,9 +403,223 @@ class DioFinanceGateway implements FinanceGateway {
       () => _dio.get<Object>('/api/v1/finance/transactions'),
     );
     return [
-      for (final dto in TransactionDto.listFromJson(response.data))
-        FinanceTransaction.fromDto(dto),
+      for (final map in _asMapList(response.data))
+        FinanceTransaction.fromJson(map),
     ];
+  }
+
+  @override
+  Future<TransactionPage> searchTransactions({
+    String? q,
+    String? cursor,
+    int? limit,
+    String? accountId,
+    String? intentBucket,
+    String? triageStatus,
+    String? direction,
+    String? from,
+    String? to,
+    String? categoryId,
+  }) async {
+    final params = <String, Object?>{
+      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      if (limit != null) 'limit': limit,
+      if (accountId != null && accountId.isNotEmpty) 'account_id': accountId,
+      if (intentBucket != null && intentBucket.isNotEmpty)
+        'intent_bucket': intentBucket,
+      if (triageStatus != null && triageStatus.isNotEmpty)
+        'triage_status': triageStatus,
+      if (direction != null && direction.isNotEmpty) 'direction': direction,
+      if (from != null && from.isNotEmpty) 'from': from,
+      if (to != null && to.isNotEmpty) 'to': to,
+      if (categoryId != null && categoryId.isNotEmpty)
+        'category_id': categoryId,
+    };
+    final response = await _guard(
+      () => _dio.get<Object>(
+        '/api/v1/finance/transactions',
+        queryParameters: params.isEmpty ? null : params,
+      ),
+    );
+    final data = response.data;
+    if (data is Map) {
+      final map = data.cast<String, Object?>();
+      final rawItems = map['items'];
+      final items = rawItems is List
+          ? [
+              for (final item in rawItems)
+                if (item is Map)
+                  FinanceTransaction.fromJson(item.cast<String, Object?>()),
+            ]
+          : const <FinanceTransaction>[];
+      final next = map['next_cursor'];
+      return TransactionPage(
+        items: items,
+        nextCursor: next is String && next.isNotEmpty ? next : null,
+      );
+    }
+    return TransactionPage(
+      items: [
+        for (final map in _asMapList(data)) FinanceTransaction.fromJson(map),
+      ],
+    );
+  }
+
+  @override
+  Future<FinanceTransaction> createTransaction({
+    required String accountId,
+    required String direction,
+    required String amount,
+    required String currency,
+    required String idempotencyKey,
+    String? merchant,
+    String? counterparty,
+    String? intentBucket,
+    String? primaryCategoryId,
+    String? note,
+    String? occurredAt,
+  }) async {
+    final response = await _guard(
+      () async => _dio.post<Object>(
+        '/api/v1/finance/transactions',
+        data: {
+          'account_id': accountId,
+          'direction': direction,
+          'amount': amount,
+          'currency': currency,
+          if (merchant != null && merchant.trim().isNotEmpty)
+            'merchant': merchant.trim(),
+          if (counterparty != null && counterparty.trim().isNotEmpty)
+            'counterparty': counterparty.trim(),
+          if (intentBucket != null && intentBucket.isNotEmpty)
+            'intent_bucket': intentBucket,
+          if (primaryCategoryId != null && primaryCategoryId.isNotEmpty)
+            'primary_category_id': primaryCategoryId,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+          if (occurredAt != null && occurredAt.isNotEmpty)
+            'occurred_at': occurredAt,
+        },
+        options: await _moneyOptions(idempotencyKey),
+      ),
+    );
+    return _parseTransactionEnvelope(response.data);
+  }
+
+  @override
+  Future<FinanceTransaction> updateTransaction(
+    String id, {
+    String? intentBucket,
+    String? primaryCategoryId,
+    String? merchant,
+    String? counterparty,
+    String? note,
+    String? triageStatus,
+  }) async {
+    final response = await _guard(
+      () => _dio.patch<Object>(
+        '/api/v1/finance/transactions/$id',
+        data: {
+          if (intentBucket != null) 'intent_bucket': intentBucket,
+          if (primaryCategoryId != null)
+            'primary_category_id': primaryCategoryId,
+          if (merchant != null) 'merchant': merchant,
+          if (counterparty != null) 'counterparty': counterparty,
+          if (note != null) 'note': note,
+          if (triageStatus != null) 'triage_status': triageStatus,
+        },
+      ),
+    );
+    return _parseTransactionEnvelope(response.data);
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    await _guard(
+      () => _dio.delete<Object>('/api/v1/finance/transactions/$id'),
+    );
+  }
+
+  @override
+  Future<TriageBulkResult> confirmTriage(
+    List<TriageConfirmItem> items,
+  ) async {
+    final response = await _guard(
+      () => _dio.post<Object>(
+        '/api/v1/finance/triage/confirm',
+        data: {
+          'items': [for (final item in items) item.toJson()],
+        },
+      ),
+    );
+    final map = _asMap(response.data);
+    final confirmed = <FinanceTransaction>[];
+    final rawConfirmed = map['confirmed'];
+    if (rawConfirmed is List) {
+      for (final item in rawConfirmed) {
+        if (item is Map) {
+          confirmed.add(
+            FinanceTransaction.fromJson(item.cast<String, Object?>()),
+          );
+        }
+      }
+    }
+    final failed = <TriageBulkFailure>[];
+    final rawFailed = map['failed'];
+    if (rawFailed is List) {
+      for (final item in rawFailed) {
+        if (item is Map) {
+          failed.add(
+            TriageBulkFailure(
+              transactionId: '${item['transaction_id'] ?? item['id'] ?? ''}',
+              code: '${item['code'] ?? 'invalid_request'}',
+            ),
+          );
+        }
+      }
+    }
+    return TriageBulkResult(confirmed: confirmed, failed: failed);
+  }
+
+  @override
+  Future<TransferOutcome> createTransfer({
+    required String fromAccountId,
+    required String toAccountId,
+    required String amount,
+    required String currency,
+    required String idempotencyKey,
+    String? note,
+    String? occurredAt,
+  }) async {
+    final response = await _guard(
+      () async => _dio.post<Object>(
+        '/api/v1/finance/transfers',
+        data: {
+          'from_account_id': fromAccountId,
+          'to_account_id': toAccountId,
+          'amount': amount,
+          'currency': currency,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+          if (occurredAt != null && occurredAt.isNotEmpty)
+            'occurred_at': occurredAt,
+        },
+        options: await _moneyOptions(idempotencyKey),
+      ),
+    );
+    final map = _asMap(response.data);
+    final out = map['out'];
+    final incoming = map['in'];
+    if (out is! Map || incoming is! Map) {
+      throw const FinanceFailure('transfer returned no pair');
+    }
+    return TransferOutcome(
+      outTransaction: FinanceTransaction.fromJson(
+        out.cast<String, Object?>(),
+      ),
+      inTransaction: FinanceTransaction.fromJson(
+        incoming.cast<String, Object?>(),
+      ),
+    );
   }
 
   @override
@@ -191,9 +628,172 @@ class DioFinanceGateway implements FinanceGateway {
       () => _dio.get<Object>('/api/v1/finance/recurring/alerts'),
     );
     return [
-      for (final dto in RecurringAlertDto.listFromJson(response.data))
-        RecurringBillAlert.fromDto(dto),
+      for (final map in _asMapList(response.data))
+        RecurringBillAlert.fromJsonLoose(map),
     ];
+  }
+
+  @override
+  Future<List<RecurringSchedule>> listRecurring({bool? active}) async {
+    final response = await _guard(
+      () => _dio.get<Object>(
+        '/api/v1/finance/recurring',
+        queryParameters: active == null ? null : {'active': active},
+      ),
+    );
+    return [
+      for (final map in _asMapList(response.data))
+        RecurringSchedule.fromJson(map),
+    ];
+  }
+
+  @override
+  Future<RecurringSchedule> createRecurring({
+    required String title,
+    required String direction,
+    required String amount,
+    required String currency,
+    required String cadence,
+    required String nextDueDate,
+    String? anchorDate,
+    String? accountId,
+    int? alertLeadHours,
+  }) async {
+    final response = await _guard(
+      () => _dio.post<Object>(
+        '/api/v1/finance/recurring',
+        data: {
+          'title': title,
+          'direction': direction,
+          'amount': amount,
+          'currency': currency,
+          'cadence': cadence,
+          'next_due_date': nextDueDate,
+          if (anchorDate != null && anchorDate.isNotEmpty)
+            'anchor_date': anchorDate,
+          if (accountId != null && accountId.isNotEmpty)
+            'account_id': accountId,
+          if (alertLeadHours != null) 'alert_lead_hours': alertLeadHours,
+        },
+      ),
+    );
+    return RecurringSchedule.fromJson(_asMap(response.data));
+  }
+
+  @override
+  Future<RecurringSchedule> updateRecurring(
+    String id, {
+    String? title,
+    String? direction,
+    String? amount,
+    String? currency,
+    String? cadence,
+    String? anchorDate,
+    String? nextDueDate,
+    String? accountId,
+    int? alertLeadHours,
+    bool? active,
+  }) async {
+    final response = await _guard(
+      () => _dio.patch<Object>(
+        '/api/v1/finance/recurring/$id',
+        data: {
+          if (title != null) 'title': title,
+          if (direction != null) 'direction': direction,
+          if (amount != null) 'amount': amount,
+          if (currency != null) 'currency': currency,
+          if (cadence != null) 'cadence': cadence,
+          if (anchorDate != null) 'anchor_date': anchorDate,
+          if (nextDueDate != null) 'next_due_date': nextDueDate,
+          if (accountId != null) 'account_id': accountId,
+          if (alertLeadHours != null) 'alert_lead_hours': alertLeadHours,
+          if (active != null) 'active': active,
+        },
+      ),
+    );
+    return RecurringSchedule.fromJson(_asMap(response.data));
+  }
+
+  @override
+  Future<void> deleteRecurring(String id) async {
+    await _guard(() => _dio.delete<Object>('/api/v1/finance/recurring/$id'));
+  }
+
+  @override
+  Future<RecurringPayResult> payRecurring(
+    String id, {
+    required String idempotencyKey,
+    String? accountId,
+    String? amount,
+    String? occurredAt,
+    String? note,
+  }) async {
+    final response = await _guard(
+      () async => _dio.post<Object>(
+        '/api/v1/finance/recurring/$id/pay',
+        data: {
+          if (accountId != null && accountId.isNotEmpty)
+            'account_id': accountId,
+          if (amount != null && amount.isNotEmpty) 'amount': amount,
+          if (occurredAt != null && occurredAt.isNotEmpty)
+            'occurred_at': occurredAt,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+        options: await _moneyOptions(idempotencyKey),
+      ),
+    );
+    final map = _asMap(response.data);
+    final schedule = map['schedule'];
+    final transaction = map['transaction'];
+    if (schedule is! Map) {
+      throw const FinanceFailure('pay returned no schedule');
+    }
+    return RecurringPayResult(
+      schedule: RecurringSchedule.fromJson(schedule.cast<String, Object?>()),
+      transaction: transaction is Map
+          ? FinanceTransaction.fromJson(transaction.cast<String, Object?>())
+          : null,
+    );
+  }
+
+  @override
+  Future<FinanceSummary?> fetchSummary({
+    String? currency,
+    String? month,
+    int? runwayMonths,
+  }) async {
+    final response = await _guard(
+      () => _dio.get<Object>(
+        '/api/v1/finance/summary',
+        queryParameters: {
+          if (currency != null && currency.isNotEmpty) 'currency': currency,
+          if (month != null && month.isNotEmpty) 'month': month,
+          if (runwayMonths != null) 'runway_months': runwayMonths,
+        },
+      ),
+    );
+    final data = response.data;
+    if (data is! Map) return null;
+    return FinanceSummary.fromJson(data.cast<String, Object?>());
+  }
+
+  @override
+  Future<void> submitShortcutEvents(List<Map<String, Object?>> events) async {
+    await _guard(
+      () => _dio.post<Object>(
+        '/api/v1/finance/shortcuts/events',
+        data: {'events': events},
+      ),
+    );
+  }
+
+  FinanceTransaction _parseTransactionEnvelope(Object? data) {
+    final map = _asMap(data);
+    final nested = map['transaction'];
+    if (nested is Map) {
+      return FinanceTransaction.fromJson(nested.cast<String, Object?>());
+    }
+    return FinanceTransaction.fromJson(map);
   }
 
   Future<Response<Object>> _guard(
@@ -207,16 +807,22 @@ class DioFinanceGateway implements FinanceGateway {
         DioExceptionType.connectionTimeout ||
         DioExceptionType.sendTimeout ||
         DioExceptionType.receiveTimeout => FinanceFailureKind.offline,
-        DioExceptionType.badResponse ||
+        DioExceptionType.badResponse => _responseKind(error),
         DioExceptionType.badCertificate ||
         DioExceptionType.cancel ||
         DioExceptionType.transformTimeout => FinanceFailureKind.server,
         DioExceptionType.unknown => FinanceFailureKind.offline,
       };
+      final problem = _problem(error.response?.data);
+      final status = error.response?.statusCode;
       throw FinanceFailure(
-        '${error.type.name}: ${error.message ?? ''}',
+        '${error.type.name}: ${problem.detail ?? error.message ?? ''}',
         kind: kind,
+        code: problem.code,
+        statusCode: status,
       );
+    } on FinanceFailure {
+      rethrow;
     } on Object catch (error) {
       throw FinanceFailure(
         'unexpected: $error',
@@ -225,13 +831,59 @@ class DioFinanceGateway implements FinanceGateway {
     }
   }
 
+  FinanceFailureKind _responseKind(DioException error) {
+    final status = error.response?.statusCode;
+    if (status == 409) return FinanceFailureKind.conflict;
+    return FinanceFailureKind.server;
+  }
+
+  ({String? code, String? detail}) _problem(Object? data) {
+    var decoded = data;
+    if (decoded is String) {
+      try {
+        decoded = jsonDecode(decoded);
+      } on FormatException {
+        return (code: null, detail: decoded is String ? decoded : null);
+      }
+    }
+    if (decoded is Map) {
+      final code = decoded['code'];
+      final detail =
+          decoded['detail'] ?? decoded['message'] ?? decoded['title'];
+      return (
+        code: code is String && code.isNotEmpty ? code : null,
+        detail: detail is String ? detail : null,
+      );
+    }
+    return (code: null, detail: null);
+  }
+
   Map<String, dynamic> _asMap(Object? data) {
     if (data is Map) return data.cast<String, dynamic>();
     throw const FinanceFailure('expected a JSON object body');
   }
+
+  List<Map<String, Object?>> _asMapList(Object? data) {
+    if (data is List) {
+      return [
+        for (final item in data)
+          if (item is Map) item.cast<String, Object?>(),
+      ];
+    }
+    if (data is Map) {
+      final items = data['items'] ?? data['data'];
+      if (items is List) {
+        return [
+          for (final item in items)
+            if (item is Map) item.cast<String, Object?>(),
+        ];
+      }
+    }
+    throw const FinanceFailure('expected a JSON array body');
+  }
 }
 
-/// Application-wide finance gateway (authenticated Dio, TASK-204B plan D2).
+/// Application-wide finance gateway (authenticated Dio).
 @Riverpod(keepAlive: true)
 FinanceGateway financeGateway(Ref ref) {
   final session = ref.watch(authSessionProvider);
