@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/finance/application/finance_dashboard_controller.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_routes.dart';
+import 'package:lifeos_app/features/finance/presentation/shortcuts/widgets/shortcuts_wizard_entry_card.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/cashflow_runway_bar.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/finance_pill.dart';
 import 'package:lifeos_app/features/finance/presentation/widgets/intent_ring_chart.dart';
@@ -71,6 +72,8 @@ class FinanceDeepViewScreen extends ConsumerWidget {
           ),
           children: [
             Text(strings.title, style: theme.textTheme.headlineSmall),
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            const ShortcutsWizardEntryCard(),
             const SizedBox(height: LifeOSTokens.spaceSm),
             body,
           ],

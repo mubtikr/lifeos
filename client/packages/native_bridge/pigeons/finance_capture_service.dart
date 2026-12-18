@@ -5,7 +5,8 @@
 // compiled into the Runner target like HealthBridge, LifeOSWidgets and
 // FocusShieldExtensions. The interface stays platform-neutral so a future
 // Android NotificationListenerService + SMS broadcast receiver host
-// (Doc 03 §4.2-10) implements the same three Doc 07 §3.2-9 methods verbatim.
+// (Doc 03 §4.2-10) implements the same Doc 07 §3.2-9 methods verbatim, plus
+// the share-sheet helper added for T-P5-07 / T-W2-04.
 //
 // Payloads travel as plain JSON strings, mirroring the
 // `updateStatusSnapshot(statusJson)` / `updateHighlightSnapshot(snapshotJson)`
@@ -38,8 +39,13 @@ abstract class FinanceCaptureService {
   List<String> fetchPendingShortcutEvents();
 
   /// Returns the file URL string of the bundled downloadable shortcut
-  /// template configuration for [type]: `banque_misr`, `cib`, `nbe`,
+  /// template configuration for [type]: `banque_misr`, `cib`, `nbe`, `qnb`,
   /// `instapay` or `vodafone_cash`.
   @async
   String exportShortcutTemplateUrl(String type);
+
+  /// Resolves the bundled shortcut template configuration for [type] and
+  /// presents the native share sheet; returns the shared file's name.
+  @async
+  String shareShortcutTemplate(String type);
 }

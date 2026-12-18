@@ -292,22 +292,23 @@ class FinanceStrings {
   /// Wizard screen title.
   String get wizardTitle => _t(
     'Set up iOS Shortcuts',
-    'إعداد اختصارات iOS',
+    'إعداد التسجيل التلقائي عبر اختصارات iOS',
   );
 
   /// Wizard intro copy.
   String get wizardIntro => _t(
     'Connect your Egyptian bank, InstaPay and Vodafone Cash alerts in a '
         'few taps.',
-    'اربط تنبيهات بنكك وأنستاباي وفودافون كاش بخطوات قليلة.',
+    'اربط رسائل بنكك وتنبيهات إنستاباي وفودافون كاش بخطوات بسيطة.',
   );
 
-  /// Wizard source name.
+  /// Wizard source name fallback (metadata display names win when present).
   String sourceName(String type) => switch (type) {
     'apple_pay' => _t('Apple Pay Tap-to-Pay', 'الدفع عبر Apple Pay'),
     'banque_misr' => _t('Banque Misr', 'بنك مصر'),
     'cib' => _t('CIB', 'CIB'),
     'nbe' => _t('NBE', 'البنك الأهلي المصري'),
+    'qnb' => _t('QNB Alahli', 'بنك QNB الأهلي'),
     'instapay' => _t('InstaPay', 'إنستاباي'),
     'vodafone_cash' => _t('Vodafone Cash', 'فودافون كاش'),
     _ => type,
@@ -317,11 +318,12 @@ class FinanceStrings {
   String sourceSummary(String type) => switch (type) {
     'apple_pay' => _t(
       'Personal Automation for NFC payments',
-      'أتمتة شخصية لمدفوعات NFC',
+      'أتمتة شخصية للمدفوعات اللاتلامسية (NFC)',
     ),
-    'banque_misr' => _t('Bank SMS alerts', 'تنبيهات رسائل البنك'),
-    'cib' => _t('Card and account SMS alerts', 'تنبيهات البطاقة والحساب'),
-    'nbe' => _t('Bank SMS alerts', 'تنبيهات رسائل البنك'),
+    'banque_misr' => _t('Bank SMS alerts', 'رسائل البنك النصية'),
+    'cib' => _t('Card and account SMS alerts', 'رسائل البطاقة والحساب'),
+    'nbe' => _t('Bank SMS alerts', 'رسائل البنك النصية'),
+    'qnb' => _t('Bank SMS alerts', 'رسائل البنك النصية'),
     'instapay' => _t('Transfer notifications', 'إشعارات التحويلات'),
     'vodafone_cash' => _t(
       'Wallet SMS notifications',
@@ -331,7 +333,47 @@ class FinanceStrings {
   };
 
   /// Back-to-sources action.
-  String get wizardAllSources => _t('All sources', 'كل المصادر');
+  String get wizardAllSources => _t('Back to sources', 'العودة إلى المصادر');
+
+  /// Back-to-automation action from the preview step.
+  String get wizardBackToAutomation =>
+      _t('Back to automation', 'العودة إلى الأتمتة');
+
+  /// Step progress labels.
+  String get wizardStepSource => _t('Source', 'المصدر');
+
+  /// Step 2 label.
+  String get wizardStepAutomation => _t('Automation', 'الأتمتة');
+
+  /// Step 3 label.
+  String get wizardStepTest => _t('Preview', 'المعاينة');
+
+  /// Accessibility label for one progress step.
+  String wizardStepSemantics(int step, int total, String label) => _t(
+    'Step $step of $total: $label',
+    'الخطوة $step من $total: $label',
+  );
+
+  /// Source list heading.
+  String get wizardChooseSource => _t('Choose a source', 'اختر المصدر');
+
+  /// Template metadata loading line.
+  String get wizardLoadingTemplates => _t(
+    'Loading template details…',
+    'جارٍ تحميل تفاصيل القوالب…',
+  );
+
+  /// Template metadata failure title (bundled fallback stays visible).
+  String get templatesErrorTitle => _t(
+    "Couldn't refresh template details",
+    'تعذر تحديث تفاصيل القوالب',
+  );
+
+  /// Template metadata failure guidance.
+  String get templatesErrorMessage => _t(
+    'Showing the bundled setup details. Check your connection and try again.',
+    'تُعرض تفاصيل القوالب المضمّنة. تحقق من اتصالك ثم أعد المحاولة.',
+  );
 
   /// Step list heading.
   String get wizardStepsTitle =>
@@ -339,102 +381,280 @@ class FinanceStrings {
 
   /// Numbered wizard instruction for the given source/step index.
   List<String> wizardSteps(String type) {
-    final isApplePay = type == 'apple_pay';
-    if (isApplePay) {
+    if (type == 'apple_pay') {
       return [
         _t(
-          'Open Shortcuts → Automation → New Automation → NFC.',
-          'افتح الاختصارات ← الأتمتة ← أتمتة جديدة ← NFC.',
+          'Open the Shortcuts app → Automation tab → New Automation → NFC.',
+          'افتح تطبيق الاختصارات ← تبويب الأتمتة ← أتمتة جديدة ← NFC.',
         ),
         _t(
-          'Choose Run Immediately and disable Ask Before Running.',
-          'اختر التشغيل الفوري وأوقف السؤال قبل التشغيل.',
+          'Choose Run Immediately and turn off Ask Before Running.',
+          'اختر «التشغيل الفوري» وأوقف «السؤال قبل التشغيل».',
         ),
         _t(
-          'Add the Capture Wallet Transaction action.',
-          'أضف إجراء Capture Wallet Transaction.',
+          'Add the “Capture Wallet Transaction” action (records the wallet '
+              'transaction).',
+          'أضف إجراء «Capture Wallet Transaction» (تسجيل عملية المحفظة).',
         ),
         _t(
-          'Return here and tap Test SMS Parser to preview parsing.',
-          'عد إلى هنا واضغط اختبار محلل الرسائل لمعاينة التحليل.',
+          'Return here and tap Analyze message to preview the result.',
+          'ارجع إلى هنا واضغط «تحليل الرسالة» لمعاينة النتيجة.',
         ),
       ];
     }
     return [
       _t(
-        'Open Shortcuts → Automation → New Automation → Message received.',
-        'افتح الاختصارات ← الأتمتة ← أتمتة جديدة ← عند استلام رسالة.',
+        'Open the Shortcuts app → Automation tab → New Automation → '
+            '“Message received”.',
+        'افتح تطبيق الاختصارات ← تبويب الأتمتة ← أتمتة جديدة ← '
+            '«عند استلام رسالة».',
       ),
       _t(
-        'Set the sender filter to this source’s sender ID.',
-        'اضبط مرشح المرسل على رقم مرسل هذه الجهة.',
+        'Set the sender filter to this source’s sender ID (shown in the '
+            'source card above).',
+        'اضبط عامل التصفية على معرّف المرسل الخاص بهذه الجهة '
+            '(يظهر في بطاقة المصدر).',
       ),
       _t(
-        'Choose Run Immediately and disable Ask Before Running.',
-        'اختر التشغيل الفوري وأوقف السؤال قبل التشغيل.',
+        'Choose Run Immediately and turn off Ask Before Running.',
+        'اختر «التشغيل الفوري» وأوقف «السؤال قبل التشغيل».',
       ),
       _t(
-        'Add the Capture Bank SMS action and wire Message Text to the '
-            'message content.',
-        'أضف إجراء Capture Bank SMS واربط نص الرسالة بمحتوى الرسالة.',
+        'Add the “Capture Bank SMS” action (records the bank message), then '
+            'wire its Message Text field to the incoming message content.',
+        'أضف إجراء «Capture Bank SMS» (تسجيل رسالة البنك) ثم اربط حقل '
+            '«نص الرسالة» (Message Text) بنص الرسالة الواردة.',
       ),
       _t(
-        'Return here and tap Test SMS Parser to preview parsing.',
-        'عد إلى هنا واضغط اختبار محلل الرسائل لمعاينة التحليل.',
+        'Return here and tap Analyze message to preview the result.',
+        'ارجع إلى هنا واضغط «تحليل الرسالة» لمعاينة النتيجة.',
       ),
     ];
   }
 
-  /// 1-tap template download button.
-  String get downloadTemplate => _t('Download template', 'تنزيل القالب');
+  /// Sender IDs section label.
+  String get wizardSenderIdsTitle => _t('Sender IDs', 'معرّفات المرسل');
 
-  /// Download success copy with the exported file name.
-  String downloadDone(String name) =>
-      _t('Template saved: $name', 'تم حفظ القالب: $name');
+  /// Sender IDs helper.
+  String get wizardSenderHint => _t(
+    'Use these in the message automation’s sender filter.',
+    'استخدمها في عامل تصفية المرسل ضمن أتمتة الرسائل.',
+  );
 
-  /// Download failure copy.
-  String get downloadFailed => _t(
-    "Couldn't export the template on this device.",
-    'تعذر تصدير القالب على هذا الجهاز.',
+  /// Trigger keywords section label.
+  String get wizardKeywordsTitle =>
+      _t('Message keywords', 'كلمات الرسالة المفتاحية');
+
+  /// Apple Pay no-template explanation.
+  String get wizardApplePayExplanation => _t(
+    'Apple Pay needs no template. Create the NFC automation, then add the '
+        'Capture Wallet Transaction action.',
+    'لا يحتاج Apple Pay إلى قالب. أنشئ أتمتة NFC ثم أضف إجراء '
+        'Capture Wallet Transaction.',
+  );
+
+  /// Template share card title.
+  String get wizardTemplateTitle => _t('Shortcut template', 'قالب الاختصار');
+
+  /// Template share card body (honest: JSON configuration, not .shortcut).
+  String get wizardTemplateBody => _t(
+    'The template is a JSON configuration with this source’s sender IDs and '
+        'trigger keywords. Share it to Files so it stays with your notes while '
+        'you build the automation.',
+    'القالب ملف إعدادات JSON يحتوي معرّفات مرسل هذه الجهة وكلماتها '
+        'المفتاحية. شاركه إلى الملفات ليبقى مع ملاحظاتك أثناء إنشاء الأتمتة.',
+  );
+
+  /// 1-tap template share button.
+  String get shareTemplate => _t('Share template', 'مشاركة القالب');
+
+  /// Template share button label while the host call is in flight.
+  String get sharingTemplate =>
+      _t('Opening share sheet…', 'جارٍ فتح قائمة المشاركة…');
+
+  /// Template shared feedback with the shared file name (bidi-isolated).
+  String templateShared(String name) => _t(
+    'Opened share options for \u2068$name\u2069',
+    'فُتحت خيارات المشاركة لملف \u2068$name\u2069',
+  );
+
+  /// Template share failure copy.
+  String get templateShareFailed => _t(
+    "Couldn't open the share sheet on this device. Try again after updating "
+        'the app.',
+    'تعذر فتح قائمة المشاركة على هذا الجهاز. جرّب مرة أخرى بعد تحديث التطبيق.',
+  );
+
+  /// Template share retry label.
+  String get templateShareRetry =>
+      _t('Try sharing again', 'إعادة محاولة المشاركة');
+
+  /// Continue to the parser preview step.
+  String get wizardContinueToPreview =>
+      _t('Continue to preview', 'المتابعة إلى المعاينة');
+
+  /// Desktop side explanation title.
+  String get wizardSideTitle => _t('Before you start', 'قبل أن تبدأ');
+
+  /// Desktop side explanation bullet 1.
+  String get wizardSideBullet1 =>
+      _t('An iPhone with the Shortcuts app', 'iPhone عليه تطبيق الاختصارات');
+
+  /// Desktop side explanation bullet 2.
+  String get wizardSideBullet2 => _t(
+    'Bank or wallet SMS alerts enabled',
+    'تنبيهات الرسائل النصية مفعّلة من البنك أو المحفظة',
+  );
+
+  /// Desktop side explanation bullet 3.
+  String get wizardSideBullet3 => _t(
+    'A few minutes to create one automation per source',
+    'بضع دقائق لإنشاء أتمتة واحدة لكل مصدر',
+  );
+
+  /// Platform gate title (non-iOS).
+  String get wizardUnavailableTitle => _t(
+    'Automatic capture is available on iPhone',
+    'التسجيل التلقائي متاح على iPhone',
+  );
+
+  /// Platform gate explanation (non-iOS, no iOS steps).
+  String get wizardUnavailableMessage => _t(
+    'Bank and wallet SMS capture uses iOS Shortcuts, which only runs on '
+        'iPhone. On this device, you can add expenses manually from Finance.',
+    'يعتمد التسجيل التلقائي لرسائل البنك والمحافظ على اختصارات iOS، وهي '
+        'متاحة على iPhone فقط. على هذا الجهاز، يمكنك إضافة المصروفات يدويًا '
+        'من شاشة المال.',
+  );
+
+  /// Platform gate alternatives heading.
+  String get wizardUnavailableAlternativeTitle =>
+      _t('What works on this device', 'ما المتاح على هذا الجهاز');
+
+  /// Platform gate alternatives body.
+  String get wizardUnavailableAlternative => _t(
+    'Log expenses and transfers manually from Finance. They sync to all your '
+        'devices.',
+    'سجّل المصروفات والتحويلات يدويًا من شاشة المال، وستتزامن مع كل أجهزتك.',
+  );
+
+  /// Entry card title.
+  String get wizardEntryTitle => _t('Automatic capture', 'التسجيل التلقائي');
+
+  /// Entry card subtitle when iOS Shortcuts is supported.
+  String get wizardEntrySubtitleIos => _t(
+    'Set up automatic capture with iOS Shortcuts',
+    'فعّل التسجيل التلقائي عبر اختصارات iOS',
+  );
+
+  /// Entry card subtitle on non-iOS platforms.
+  String get wizardEntrySubtitleUnavailable => _t(
+    'Available on iPhone — tap to learn what works here',
+    'متاح على iPhone — اضغط لمعرفة البديل',
   );
 
   /// Sandbox box title.
-  String get sandboxTitle => _t('Test SMS Parser', 'اختبار محلل الرسائل');
+  String get sandboxTitle => _t('Preview SMS parser', 'معاينة محلل الرسائل');
 
-  /// Sandbox empty/idle hint.
+  /// Sandbox helper text (shown once).
   String get sandboxHint => _t(
     'Paste an Arabic or English bank, InstaPay or Vodafone Cash SMS.',
-    'الصق رسالة بنك أو إنستاباي أو فودافون كاش بالعربية أو الإنجليزية.',
+    'الصق رسالة من البنك أو إنستاباي أو فودافون كاش (بالعربية أو الإنجليزية).',
+  );
+
+  /// Truthful dry-run note.
+  String get sandboxDryRunNote => _t(
+    'Preview only — nothing is added to your transactions.',
+    'معاينة فقط — لا نضيف شيئًا إلى سجل عملياتك.',
+  );
+
+  /// Sandbox text field label.
+  String get sandboxFieldLabel => _t(
+    'Bank or wallet SMS',
+    'رسالة البنك أو المحفظة',
+  );
+
+  /// Sandbox text field example placeholder.
+  String get sandboxHintExample => _t(
+    'e.g. Debited EGP 450.00 from your card at Zayed Coffee',
+    'مثال: تم خصم مبلغ 450 جنيه من بطاقتك لدى Zayed Coffee',
   );
 
   /// Sandbox test button.
-  String get sandboxTest => _t('Test', 'اختبر');
+  String get sandboxTest => _t('Analyze message', 'تحليل الرسالة');
 
   /// Sandbox testing line.
-  String get sandboxTesting => _t('Testing…', 'جارٍ الاختبار…');
+  String get sandboxTesting => _t('Analyzing message…', 'جارٍ تحليل الرسالة…');
 
-  /// Sandbox predicted bucket label.
-  String get sandboxBucketLabel => _t('Predicted bucket', 'السلة المتوقعة');
+  /// Empty input validation title.
+  String get sandboxEmptyTitle => _t('Add a message first', 'أضف رسالة أولًا');
 
-  /// Sandbox replay chip.
-  String get sandboxAlreadyCaptured =>
-      _t('Already captured', 'تم التقاطها مسبقًا');
-
-  /// Sandbox parse failure title.
-  String get sandboxFailedTitle => _t(
-    "Couldn't parse that message",
-    'تعذر تحليل الرسالة',
+  /// Empty input validation guidance.
+  String get sandboxEmptyMessage => _t(
+    'Paste a bank or wallet SMS, then tap Analyze message.',
+    'الصق رسالة من البنك أو المحفظة ثم اضغط «تحليل الرسالة».',
   );
 
-  /// Sandbox parse failure guidance.
+  /// Sandbox amount label.
+  String get sandboxAmountLabel => _t('Amount', 'المبلغ');
+
+  /// Sandbox direction label (debit).
+  String get sandboxDirectionDebit => _t('Expense', 'مصروف');
+
+  /// Sandbox direction label (credit).
+  String get sandboxDirectionCredit => _t('Income', 'دخل');
+
+  /// Sandbox merchant label.
+  String get sandboxMerchantLabel => _t('Merchant', 'التاجر');
+
+  /// Sandbox counterparty label.
+  String get sandboxCounterpartyLabel => _t('Counterparty', 'الجهة');
+
+  /// Sandbox institution label.
+  String get sandboxInstitutionLabel => _t('Institution', 'الجهة المصرفية');
+
+  /// Sandbox wallet guess label.
+  String get sandboxAccountLabel => _t('Wallet guess', 'المحفظة المتوقعة');
+
+  /// Wallet fallback when none matched (never "Needs Review").
+  String get sandboxAccountUnmatched =>
+      _t('Not matched to a wallet', 'غير محددة');
+
+  /// Sandbox predicted category label.
+  String get sandboxBucketLabel => _t('Predicted category', 'التصنيف المتوقع');
+
+  /// Predicted category fallback.
+  String get sandboxUnclassified => _t('Needs a category', 'بحاجة إلى تصنيف');
+
+  /// Server rejected the message as unparseable title.
+  String get sandboxUnparseableTitle => _t(
+    'Couldn’t parse this message',
+    'تعذر تحليل هذه الرسالة',
+  );
+
+  /// Server rejected the message as unparseable guidance.
+  String get sandboxUnparseableMessage => _t(
+    'Make sure the message includes an amount, a currency and a word like '
+        '“debit” or “transfer”, then try again.',
+    'تأكد أن الرسالة تحتوي على مبلغ وعملة وكلمة مثل «خصم» أو «تحويل»، ثم حاول '
+        'مرة أخرى.',
+  );
+
+  /// Sandbox generic failure title.
+  String get sandboxFailedTitle => _t(
+    'Couldn’t analyze this message right now',
+    'تعذر تحليل الرسالة الآن',
+  );
+
+  /// Sandbox generic failure guidance.
   String get sandboxFailedMessage => _t(
-    'Check the text and try again, or confirm your connection.',
-    'تحقق من النص وحاول مجددًا أو تأكد من اتصالك.',
+    'Check your connection and try again.',
+    'تحقق من اتصالك ثم أعد المحاولة.',
   );
 
   /// Sandbox offline copy.
   String get sandboxOffline => _t(
-    "You're offline — try again when connected",
-    'أنت غير متصل — حاول مجددًا عند الاتصال',
+    "No internet connection — try again when you're back online.",
+    'لا يوجد اتصال بالإنترنت — حاول مرة أخرى عند عودة الاتصال.',
   );
 }

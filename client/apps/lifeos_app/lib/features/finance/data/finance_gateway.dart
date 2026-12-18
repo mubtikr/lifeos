@@ -12,6 +12,7 @@ import 'package:dio/dio.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/auth_session.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'finance_gateway.g.dart';
@@ -37,6 +38,8 @@ class FinanceFailure implements Exception {
   const FinanceFailure(
     this.detail, {
     this.kind = FinanceFailureKind.server,
+    this.statusCode,
+    this.code,
   });
 
   /// Diagnostic detail (never rendered to the user).
@@ -44,6 +47,16 @@ class FinanceFailure implements Exception {
 
   /// Offline vs server vs unexpected classification.
   final FinanceFailureKind kind;
+
+  /// HTTP status code from a rejected response, when available.
+  final int? statusCode;
+
+  /// Machine-readable API error code, when the response supplied one.
+  final String? code;
+
+  /// True when the dry-run rejected the message as unparseable
+  /// (`422 unparseable_sms` per T-P5-05).
+  bool get isUnparseableSms => code == 'unparseable_sms' || statusCode == 422;
 
   @override
   String toString() => 'FinanceFailure($detail)';
@@ -79,6 +92,20 @@ abstract interface class FinanceGateway {
 
   /// `GET /api/v1/finance/recurring/alerts`.
   Future<List<RecurringBillAlert>> listRecurringAlerts();
+
+  /// `POST /api/v1/finance/capture/dry-run` — parser preview without writes.
+  Future<CaptureDryRunPreview> dryRunCapture({
+    required String sourceKind,
+    required String text,
+  });
+
+  /// `GET /api/v1/finance/shortcuts/templates` — template metadata.
+  Future<List<ShortcutTemplate>> listShortcutTemplates();
+
+  /// `POST /api/v1/finance/shortcuts/events` — idempotent review actions.
+  Future<ShortcutEventsResult> submitShortcutEvents(
+    List<ShortcutEvent> events,
+  );
 }
 
 /// Dio-backed implementation of [FinanceGateway].
@@ -196,6 +223,75 @@ class DioFinanceGateway implements FinanceGateway {
     ];
   }
 
+  @override
+  Future<CaptureDryRunPreview> dryRunCapture({
+    required String sourceKind,
+    required String text,
+  }) async {
+    final deviceId = await _deviceId();
+    final response = await _guard(
+      () => _dio.post<Object>(
+        '/api/v1/finance/capture/dry-run',
+        data: {
+          'source': {
+            'source_kind': sourceKind,
+            if (sourceKind == 'sms') 'raw_text': text else 'text': text,
+          },
+        },
+        // Dry-run never writes, so no Idempotency-Key is sent.
+        options: Options(headers: {'X-Device-Id': deviceId}),
+      ),
+    );
+    return CaptureDryRunPreview.fromJson(_asMap(response.data));
+  }
+
+  @override
+  Future<List<ShortcutTemplate>> listShortcutTemplates() async {
+    final response = await _guard(
+      () => _dio.get<Object>('/api/v1/finance/shortcuts/templates'),
+    );
+    final data = response.data;
+    final List<Object?> rawList;
+    if (data is List) {
+      rawList = data;
+    } else if (data is Map) {
+      final wrapped = data['templates'] ?? data['items'] ?? data['data'];
+      rawList = wrapped is List ? wrapped : const [];
+    } else {
+      throw const FinanceFailure('templates returned an unexpected body');
+    }
+    final templates = <ShortcutTemplate>[];
+    for (final item in rawList) {
+      if (item is! Map) continue;
+      final parsed = ShortcutTemplate.tryFromJson(
+        item.cast<String, Object?>(),
+      );
+      if (parsed != null) templates.add(parsed);
+    }
+    return List.unmodifiable(templates);
+  }
+
+  @override
+  Future<ShortcutEventsResult> submitShortcutEvents(
+    List<ShortcutEvent> events,
+  ) async {
+    final deviceId = await _deviceId();
+    final response = await _guard(
+      () => _dio.post<Object>(
+        '/api/v1/finance/shortcuts/events',
+        data: {
+          'events': [for (final event in events) event.toJson()],
+        },
+        options: Options(headers: {'X-Device-Id': deviceId}),
+      ),
+    );
+    final data = response.data;
+    if (data is Map) {
+      return ShortcutEventsResult.fromJson(data.cast<String, Object?>());
+    }
+    return ShortcutEventsResult(applied: events.length);
+  }
+
   Future<Response<Object>> _guard(
     Future<Response<Object>> Function() call,
   ) async {
@@ -213,9 +309,12 @@ class DioFinanceGateway implements FinanceGateway {
         DioExceptionType.transformTimeout => FinanceFailureKind.server,
         DioExceptionType.unknown => FinanceFailureKind.offline,
       };
+      final response = error.response;
       throw FinanceFailure(
         '${error.type.name}: ${error.message ?? ''}',
         kind: kind,
+        statusCode: response?.statusCode,
+        code: _errorCode(response?.data),
       );
     } on Object catch (error) {
       throw FinanceFailure(
@@ -223,6 +322,27 @@ class DioFinanceGateway implements FinanceGateway {
         kind: FinanceFailureKind.unexpected,
       );
     }
+  }
+
+  String? _errorCode(Object? data) {
+    if (data is Map) {
+      for (final key in const ['code', 'error', 'reason']) {
+        final value = data[key];
+        if (value is String && value.trim().isNotEmpty) return value.trim();
+      }
+      final detail = data['detail'];
+      if (detail is Map) return _errorCode(detail);
+      if (detail is String && detail.trim().isNotEmpty) {
+        final trimmed = detail.trim();
+        if (trimmed == 'unparseable_sms' ||
+            trimmed.startsWith('unparseable_sms')) {
+          return 'unparseable_sms';
+        }
+      }
+    } else if (data is String && data.contains('unparseable_sms')) {
+      return 'unparseable_sms';
+    }
+    return null;
   }
 
   Map<String, dynamic> _asMap(Object? data) {

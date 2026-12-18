@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/finance/data/finance_gateway.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 
 /// Records requests and serves canned JSON responses through Dio's adapter.
 class _FakeAdapter implements HttpClientAdapter {
@@ -205,5 +206,141 @@ void main() {
         ),
       ),
     );
+  });
+
+  test(
+    'dryRunCapture posts to dry-run with device header and no key',
+    () async {
+      adapter.payload = {
+        'direction': 'debit',
+        'amount': '350.00',
+        'currency': 'EGP',
+        'merchant': 'Vodafone Cash',
+        'intent_bucket': 'essential_need',
+        'triage_status': 'pending_review',
+        'account_id': 'acc-vf',
+        'account_name': 'Vodafone Cash',
+        'institution': 'vodafone_cash',
+        'account_confidence': 0.92,
+      };
+      final preview = await gateway.dryRunCapture(
+        sourceKind: 'sms',
+        text: 'تم تحويل مبلغ 350 جنيه',
+      );
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.path, '/api/v1/finance/capture/dry-run');
+      expect(request.headers['X-Device-Id'], 'device-123');
+      expect(request.headers.containsKey('Idempotency-Key'), isFalse);
+      expect(request.data, {
+        'source': {
+          'source_kind': 'sms',
+          'raw_text': 'تم تحويل مبلغ 350 جنيه',
+        },
+      });
+      expect(preview.amount!.format(), '350.00');
+      expect(preview.currency, 'EGP');
+      expect(preview.merchant, 'Vodafone Cash');
+      expect(preview.intentBucket, IntentBucket.essentialNeed);
+      expect(preview.accountName, 'Vodafone Cash');
+      expect(preview.institution, 'vodafone_cash');
+      expect(preview.confidence, 0.92);
+      expect(preview.hasErrors, isFalse);
+    },
+  );
+
+  test('dryRunCapture surfaces 422 unparseable_sms failures', () async {
+    adapter
+      ..statusCode = 422
+      ..payload = {'code': 'unparseable_sms', 'message': 'no amount found'};
+    await expectLater(
+      gateway.dryRunCapture(sourceKind: 'sms', text: 'hello there'),
+      throwsA(
+        isA<FinanceFailure>()
+            .having(
+              (failure) => failure.kind,
+              'kind',
+              FinanceFailureKind.server,
+            )
+            .having((failure) => failure.statusCode, 'statusCode', 422)
+            .having((failure) => failure.code, 'code', 'unparseable_sms')
+            .having(
+              (failure) => failure.isUnparseableSms,
+              'unparseable',
+              true,
+            ),
+      ),
+    );
+  });
+
+  test('listShortcutTemplates parses the wrapped template list', () async {
+    adapter.payload = {
+      'templates': [
+        {
+          'type': 'qnb',
+          'display_name_en': 'QNB Alahli',
+          'display_name_ar': 'بنك QNB الأهلي',
+          'sender_ids': ['QNB', 'QNBAhli'],
+          'trigger_keywords_en': ['QNB', 'debited'],
+          'trigger_keywords_ar': ['QNB', 'تم خصم'],
+          'install_url': 'https://example.test/qnb.json',
+        },
+        {'display_name_en': 'Missing type'},
+      ],
+    };
+    final templates = await gateway.listShortcutTemplates();
+    expect(adapter.requests.single.path, '/api/v1/finance/shortcuts/templates');
+    expect(templates, hasLength(1));
+    final qnb = templates.single;
+    expect(qnb.type, 'qnb');
+    expect(qnb.displayNameAr, 'بنك QNB الأهلي');
+    expect(qnb.senderIds, ['QNB', 'QNBAhli']);
+    expect(qnb.triggerKeywordsAr, contains('تم خصم'));
+    expect(qnb.installUrl, 'https://example.test/qnb.json');
+  });
+
+  test('submitShortcutEvents posts review actions and parses counts', () async {
+    adapter.payload = {'applied': 2, 'skipped': 1};
+    const events = [
+      ShortcutEvent(
+        clientEventId: 'evt-1',
+        type: 'review_action',
+        action: 'confirm',
+        transactionId: 'tx-1',
+        occurredAtIso: '2026-12-15T10:00:00Z',
+      ),
+      ShortcutEvent(
+        clientEventId: 'evt-2',
+        type: 'review_action',
+        action: 'edit',
+        transactionId: 'tx-2',
+        occurredAtIso: '2026-12-15T10:01:00Z',
+      ),
+    ];
+    final result = await gateway.submitShortcutEvents(events);
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/api/v1/finance/shortcuts/events');
+    expect(request.headers['X-Device-Id'], 'device-123');
+    expect(request.data, {
+      'events': [
+        {
+          'client_event_id': 'evt-1',
+          'type': 'review_action',
+          'action': 'confirm',
+          'transaction_id': 'tx-1',
+          'occurred_at_iso': '2026-12-15T10:00:00Z',
+        },
+        {
+          'client_event_id': 'evt-2',
+          'type': 'review_action',
+          'action': 'edit',
+          'transaction_id': 'tx-2',
+          'occurred_at_iso': '2026-12-15T10:01:00Z',
+        },
+      ],
+    });
+    expect(result.applied, 2);
+    expect(result.skipped, 1);
   });
 }

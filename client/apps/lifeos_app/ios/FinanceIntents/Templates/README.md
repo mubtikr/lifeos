@@ -1,6 +1,6 @@
-# Finance capture shortcut templates (TASK-204A)
+# Finance capture shortcut templates (TASK-204A, T-P5-07)
 
-Five downloadable shortcut template configurations for the Egyptian finance
+Six downloadable shortcut template configurations for the Egyptian finance
 sources in Doc 03 §4.2 Channel 2:
 
 | File | Source |
@@ -8,12 +8,14 @@ sources in Doc 03 §4.2 Channel 2:
 | `banque_misr.json` | Banque Misr bank SMS alerts |
 | `cib.json` | CIB card / account SMS alerts |
 | `nbe.json` | National Bank of Egypt (NBE) SMS alerts |
+| `qnb.json` | QNB Alahli bank SMS alerts (T-P5-07) |
 | `instapay.json` | InstaPay transfer notifications |
 | `vodafone_cash.json` | Vodafone Cash wallet notifications |
 
-Each configuration is bundled into the Runner app bundle and exported to the
-guided setup wizard (TASK-204B, Doc 01 §9.2) through
-`FinanceCaptureService.exportShortcutTemplateUrl(type)`.
+Each configuration is bundled into the Runner app bundle, exported through
+`FinanceCaptureService.exportShortcutTemplateUrl(type)` and shared through the
+native iOS share sheet via `FinanceCaptureService.shareShortcutTemplate(type)`
+in the guided setup wizard (TASK-204B / T-P5-07 / T-W2-04, Doc 01 §9.2).
 
 ## What the configuration drives
 

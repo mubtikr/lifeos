@@ -1,7 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/finance/data/finance_gateway.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
-import 'package:lifeos_app/features/finance/domain/sandbox_idempotency_key.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:lifeos_app/features/finance/domain/triage_status.dart';
 
 import 'finance_test_support.dart';
@@ -72,16 +74,17 @@ void main() {
     expect(tx.note, 'rent');
   });
 
-  test('testParseSms uses the deterministic sandbox key', () async {
+  test('previewCapture uses only the dry-run endpoint (no capture)', () async {
     final repo = buildRepository(gateway: gateway, cache: cache, host: host);
     const raw = 'تم تحويل مبلغ 350 جنيه لرقم 01012345678 بنجاح';
-    await repo.testParseSms(raw);
-    await repo.testParseSms(raw);
-    expect(gateway.capturedTexts, [raw, raw]);
-    expect(gateway.capturedKeys, [
-      sandboxIdempotencyKey(raw),
-      sandboxIdempotencyKey(raw),
-    ]);
+    final first = await repo.previewCapture(raw);
+    final second = await repo.previewCapture(raw);
+    expect(first.amount!.format(), '350.00');
+    expect(second.intentBucket, IntentBucket.essentialNeed);
+    expect(gateway.dryRunTexts, [raw, raw]);
+    expect(gateway.dryRunSourceKinds, ['sms', 'sms']);
+    expect(gateway.capturedTexts, isEmpty);
+    expect(gateway.capturedKeys, isEmpty);
   });
 
   test('quickAdd uses a fresh unique key per submission', () async {
@@ -96,15 +99,124 @@ void main() {
     );
   });
 
-  test('exportShortcutTemplateUrl and drain delegate to the host', () async {
-    host.pendingEvents = ['event-1'];
+  test('shareShortcutTemplate delegates to the host share sheet', () async {
     final repo = buildRepository(gateway: gateway, cache: cache, host: host);
     expect(
-      await repo.exportShortcutTemplateUrl('vodafone_cash'),
-      'file:///tmp/vodafone_cash.json',
+      await repo.shareShortcutTemplate('vodafone_cash'),
+      'vodafone_cash.json',
     );
-    expect(await repo.drainPendingShortcutEvents(), ['event-1']);
-    expect(host.exportedTypes, ['vodafone_cash']);
+    expect(host.sharedTypes, ['vodafone_cash']);
+  });
+
+  test('registerAppIntents delegates to the host', () async {
+    final repo = buildRepository(gateway: gateway, cache: cache, host: host);
+    expect(await repo.registerAppIntents(), 'ok');
+    expect(host.requests, contains('register'));
+  });
+
+  test(
+    'syncPendingShortcutEvents forwards native review actions and clears the '
+    'outbox on success',
+    () async {
+      host.pendingEvents = [
+        jsonEncode({
+          'client_event_id': 'evt-1',
+          'type': 'review_action',
+          'action': 'confirm',
+          'transaction_id': 'tx-pending',
+          'occurred_at_iso': '2026-12-15T10:00:00Z',
+        }),
+        jsonEncode({
+          'type': 'capture',
+          'transaction_id': 'tx-captured',
+        }),
+      ];
+      final repo = buildRepository(gateway: gateway, cache: cache, host: host);
+      final result = await repo.syncPendingShortcutEvents();
+      expect(result.applied, 1);
+      final sent = gateway.submittedEvents.single;
+      expect(sent, hasLength(1));
+      expect(sent.single.clientEventId, 'evt-1');
+      expect(sent.single.action, 'confirm');
+      expect(sent.single.transactionId, 'tx-pending');
+      expect(await cache.read('shortcut_events_outbox'), '[]');
+    },
+  );
+
+  test(
+    'syncPendingShortcutEvents persists the merged outbox across failures and '
+    'resends only once',
+    () async {
+      host.pendingEvents = [
+        jsonEncode({
+          'type': 'review_action',
+          'action': 'edit',
+          'transaction_id': 'tx-pending',
+          'occurred_at_iso': '2026-12-15T10:05:00Z',
+        }),
+      ];
+      gateway.eventsFailure = const FinanceFailure(
+        'offline',
+        kind: FinanceFailureKind.offline,
+      );
+      final repo = buildRepository(gateway: gateway, cache: cache, host: host);
+      await expectLater(
+        repo.syncPendingShortcutEvents(),
+        throwsA(isA<FinanceFailure>()),
+      );
+      final pending = await cache.read('shortcut_events_outbox');
+      expect(pending, isNotNull);
+      final stored = (jsonDecode(pending!) as List)
+          .cast<Map<String, Object?>>();
+      expect(stored.single['transaction_id'], 'tx-pending');
+
+      // The native queue is empty on the next drain; the persisted outbox is
+      // still forwarded.
+      host.pendingEvents = [];
+      gateway.eventsFailure = null;
+      final result = await repo.syncPendingShortcutEvents();
+      expect(result.applied, 1);
+      expect(gateway.submittedEvents.single.single.action, 'edit');
+      expect(
+        gateway.submittedEvents.single.single.clientEventId,
+        startsWith('native-edit-'),
+      );
+      expect(await cache.read('shortcut_events_outbox'), '[]');
+    },
+  );
+
+  test(
+    'listShortcutTemplates caches the API payload and falls back offline',
+    () async {
+      gateway.templates = const [
+        ShortcutTemplate(
+          type: 'qnb',
+          displayNameEn: 'QNB Alahli',
+          displayNameAr: 'بنك QNB الأهلي',
+          senderIds: ['QNB'],
+          triggerKeywordsEn: ['debited'],
+          triggerKeywordsAr: ['تم خصم'],
+        ),
+      ];
+      final repo = buildRepository(gateway: gateway, cache: cache, host: host);
+      final online = await repo.listShortcutTemplates();
+      expect(online.single.type, 'qnb');
+      expect(online.single.senderIds, ['QNB']);
+      expect(await cache.read('shortcut_templates'), isNotNull);
+
+      gateway.templatesFailure = const FinanceFailure('offline');
+      final offline = await repo.listShortcutTemplates();
+      expect(offline.single.displayNameEn, 'QNB Alahli');
+    },
+  );
+
+  test('listShortcutTemplates rethrows when nothing is cached', () async {
+    gateway.templatesFailure = const FinanceFailure('offline');
+    final repo = buildRepository(gateway: gateway, cache: cache, host: host);
+    await expectLater(
+      repo.listShortcutTemplates(),
+      throwsA(isA<FinanceFailure>()),
+    );
   });
 
   test(

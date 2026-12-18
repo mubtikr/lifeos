@@ -8,15 +8,15 @@ part of 'shortcuts_wizard_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Drives the wizard navigation, template export and the live sandbox.
+/// Drives the wizard steps, template metadata/share flow and dry-run sandbox.
 
 @ProviderFor(ShortcutsWizardController)
 final shortcutsWizardControllerProvider = ShortcutsWizardControllerProvider._();
 
-/// Drives the wizard navigation, template export and the live sandbox.
+/// Drives the wizard steps, template metadata/share flow and dry-run sandbox.
 final class ShortcutsWizardControllerProvider
     extends $NotifierProvider<ShortcutsWizardController, ShortcutsWizardState> {
-  /// Drives the wizard navigation, template export and the live sandbox.
+  /// Drives the wizard steps, template metadata/share flow and dry-run sandbox.
   ShortcutsWizardControllerProvider._()
     : super(
         from: null,
@@ -45,9 +45,9 @@ final class ShortcutsWizardControllerProvider
 }
 
 String _$shortcutsWizardControllerHash() =>
-    r'1e901b4addc18897ad1a542958036a621afcb547';
+    r'7d4e733a7a4df73f2de302d82375747f612cd49e';
 
-/// Drives the wizard navigation, template export and the live sandbox.
+/// Drives the wizard steps, template metadata/share flow and dry-run sandbox.
 
 abstract class _$ShortcutsWizardController
     extends $Notifier<ShortcutsWizardState> {

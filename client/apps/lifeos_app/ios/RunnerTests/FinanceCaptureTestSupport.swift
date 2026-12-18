@@ -156,6 +156,33 @@ final class RecordingReviewNotifier: FinanceReviewNotifying, @unchecked Sendable
   }
 }
 
+final class RecordingSharePresenter: @unchecked Sendable {
+  private let lock = NSLock()
+  private var urls: [URL] = []
+  private var failure: Error?
+
+  var sharedUrls: [URL] {
+    lock.lock()
+    defer { lock.unlock() }
+    return urls
+  }
+
+  func setFailure(_ error: Error?) {
+    lock.lock()
+    failure = error
+    lock.unlock()
+  }
+
+  func record(_ url: URL) throws {
+    lock.lock()
+    defer { lock.unlock() }
+    urls.append(url)
+    if let failure {
+      throw failure
+    }
+  }
+}
+
 func makeCaptureResponse(
   id: String = "tx-1",
   triageStatus: String,

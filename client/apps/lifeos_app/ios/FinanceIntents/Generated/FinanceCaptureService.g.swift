@@ -108,9 +108,12 @@ protocol FinanceCaptureService {
   /// record (including pending review actions recorded from notifications).
   func fetchPendingShortcutEvents() async throws -> [String]
   /// Returns the file URL string of the bundled downloadable shortcut
-  /// template configuration for [type]: `banque_misr`, `cib`, `nbe`,
+  /// template configuration for [type]: `banque_misr`, `cib`, `nbe`, `qnb`,
   /// `instapay` or `vodafone_cash`.
   func exportShortcutTemplateUrl(type: String) async throws -> String
+  /// Resolves the bundled shortcut template configuration for [type] and
+  /// presents the native share sheet; returns the shared file's name.
+  func shareShortcutTemplate(type: String) async throws -> String
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -155,7 +158,7 @@ class FinanceCaptureServiceSetup {
       fetchPendingShortcutEventsChannel.setMessageHandler(nil)
     }
     /// Returns the file URL string of the bundled downloadable shortcut
-    /// template configuration for [type]: `banque_misr`, `cib`, `nbe`,
+    /// template configuration for [type]: `banque_misr`, `cib`, `nbe`, `qnb`,
     /// `instapay` or `vodafone_cash`.
     let exportShortcutTemplateUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.FinanceCaptureService.exportShortcutTemplateUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
@@ -173,6 +176,25 @@ class FinanceCaptureServiceSetup {
       }
     } else {
       exportShortcutTemplateUrlChannel.setMessageHandler(nil)
+    }
+    /// Resolves the bundled shortcut template configuration for [type] and
+    /// presents the native share sheet; returns the shared file's name.
+    let shareShortcutTemplateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.native_bridge.FinanceCaptureService.shareShortcutTemplate\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      shareShortcutTemplateChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let typeArg = args[0] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.shareShortcutTemplate(type: typeArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      shareShortcutTemplateChannel.setMessageHandler(nil)
     }
   }
 }

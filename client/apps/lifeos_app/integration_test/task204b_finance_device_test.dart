@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/finance/application/finance_dashboard_controller.dart';
 import 'package:lifeos_app/features/finance/application/finance_triage_controller.dart';
 import 'package:lifeos_app/features/finance/application/shortcuts_wizard_controller.dart';
@@ -26,6 +27,7 @@ import 'package:lifeos_app/features/finance/data/finance_repository.dart';
 import 'package:lifeos_app/features/finance/domain/finance_decimal.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/domain/intent_bucket.dart';
+import 'package:lifeos_app/features/finance/domain/shortcuts_models.dart';
 import 'package:lifeos_app/features/finance/domain/triage_status.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_deep_view_screen.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_triage_sheet.dart';
@@ -73,6 +75,9 @@ class _MemoryCache implements FinanceCache {
 class _FakeGateway implements FinanceGateway {
   List<FinanceAccount> accounts = [];
   CaptureOutcome? captureOutcome;
+  CaptureDryRunPreview? dryRunPreview;
+  List<ShortcutTemplate> templates = const [];
+  ShortcutEventsResult? eventsResult;
 
   @override
   Future<List<FinanceAccount>> listAccounts() async => accounts;
@@ -90,6 +95,17 @@ class _FakeGateway implements FinanceGateway {
     required String text,
     required String idempotencyKey,
   }) async => captureOutcome!;
+  @override
+  Future<CaptureDryRunPreview> dryRunCapture({
+    required String sourceKind,
+    required String text,
+  }) async => dryRunPreview ?? const CaptureDryRunPreview();
+  @override
+  Future<List<ShortcutTemplate>> listShortcutTemplates() async => templates;
+  @override
+  Future<ShortcutEventsResult> submitShortcutEvents(
+    List<ShortcutEvent> events,
+  ) async => eventsResult ?? ShortcutEventsResult(applied: events.length);
   @override
   Future<FinanceAccount> createAccount({
     required String name,
@@ -110,6 +126,8 @@ class _FakeHost implements FinanceCaptureHost {
   @override
   Future<String> exportShortcutTemplateUrl(String type) async =>
       'file:///tmp/$type.json';
+  @override
+  Future<String> shareShortcutTemplate(String type) async => '$type.json';
 }
 
 ExactDecimal _dec(String raw) => ExactDecimal.parse(raw);
@@ -312,6 +330,9 @@ List<Object> _dash(List<Object> overrides, FinanceDashboardState state) => [
 
 List<Object> _wizard(List<Object> overrides, ShortcutsWizardState state) => [
   ...overrides,
+  platformCapabilitiesProvider.overrideWithValue(
+    const PlatformCapabilities(platform: TargetPlatform.iOS),
+  ),
   shortcutsWizardControllerProvider.overrideWith(() => _FixedWizard(state)),
 ];
 
@@ -448,7 +469,10 @@ void main() {
       brightness: Brightness.light,
       overrides: _wizard(
         const [],
-        const ShortcutsWizardState(selectedSource: 'vodafone_cash'),
+        const ShortcutsWizardState(
+          selectedSource: 'vodafone_cash',
+          step: WizardStep.automation,
+        ),
       ),
     );
     await _render(
@@ -458,7 +482,10 @@ void main() {
       locale: const Locale('ar'),
       overrides: _wizard(
         const [],
-        const ShortcutsWizardState(selectedSource: 'vodafone_cash'),
+        const ShortcutsWizardState(
+          selectedSource: 'vodafone_cash',
+          step: WizardStep.automation,
+        ),
       ),
     );
   });
@@ -468,14 +495,12 @@ void main() {
   ) async {
     final gateway = _FakeGateway()
       ..accounts = [_account()]
-      ..captureOutcome = CaptureOutcome(
-        transaction: _tx(
-          id: 'tx-vf',
-          amount: '350.00',
-          merchant: 'Vodafone Cash',
-          intentBucket: IntentBucket.essentialNeed,
-        ),
-        replayed: false,
+      ..dryRunPreview = CaptureDryRunPreview(
+        direction: 'debit',
+        amount: _dec('350.00'),
+        currency: 'EGP',
+        merchant: 'Vodafone Cash',
+        intentBucket: IntentBucket.essentialNeed,
       );
     final repo = CachedFinanceRepository(
       gateway: gateway,
@@ -487,17 +512,28 @@ void main() {
       _app(
         home: const ShortcutsWizardScreen(),
         overrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            const PlatformCapabilities(platform: TargetPlatform.iOS),
+          ),
           financeRepositoryProvider.overrideWith((ref) async => repo),
         ],
         locale: const Locale('ar'),
       ),
     );
     await _settle(tester, 6);
+    await tester.ensureVisible(find.text('فودافون كاش'));
+    await tester.pump();
+    await tester.tap(find.text('فودافون كاش'));
+    await _settle(tester, 4);
+    await tester.ensureVisible(find.text('المتابعة إلى المعاينة'));
+    await tester.pump();
+    await tester.tap(find.text('المتابعة إلى المعاينة'));
+    await _settle(tester, 4);
     await tester.enterText(find.byType(TextField), _arabicVodafoneSms);
     await tester.pump();
-    await tester.ensureVisible(find.text('اختبر'));
+    await tester.ensureVisible(find.text('تحليل الرسالة'));
     await tester.pump();
-    await tester.tap(find.text('اختبر'));
+    await tester.tap(find.text('تحليل الرسالة'));
     await _settle(tester, 8);
     expect(find.text('350.00 EGP'), findsOneWidget);
     expect(find.text('احتياجات أساسية'), findsOneWidget);
