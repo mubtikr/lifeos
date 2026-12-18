@@ -14,6 +14,8 @@ import 'package:lifeos_app/features/future_self/presentation/future_self_screen.
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
+import 'package:lifeos_app/features/mcp_hub/application/mcp_hub_controller.dart';
+import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/pulse/presentation/pulse_hub_screen.dart';
@@ -31,6 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../future_self/future_self_support.dart';
 import '../health_habits/task304b_support.dart';
+import '../mcp_hub/mcp_hub_support.dart';
 import '../supervisor_support.dart';
 import '../task103b_support.dart';
 
@@ -83,6 +86,8 @@ List<Override> _shellOverrides({
   regimenStackControllerProvider.overrideWith(
     () => FixedRegimenStackController(emptyRegimenState()),
   ),
+  mcpHubGatewayProvider.overrideWithValue(FakeMcpHubGateway.empty()),
+  mcpBoundProgressProvider.overrideWith((ref) async => const []),
   supervisorProposalsProvider.overrideWith(
     () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
   ),

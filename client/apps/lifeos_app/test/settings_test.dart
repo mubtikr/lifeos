@@ -8,6 +8,7 @@ import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
 import 'package:lifeos_app/features/settings/domain/settings_models.dart';
@@ -19,6 +20,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'mcp_hub/mcp_hub_support.dart';
 
 class _StubAuthController extends AuthController {
   static int signOutCalls = 0;
@@ -194,6 +197,7 @@ Widget _harness({
         settingsGateway ?? _FakeSettingsGateway(),
       ),
       localAuthGateProvider.overrideWithValue(_NoBiometrics()),
+      mcpHubGatewayProvider.overrideWithValue(FakeMcpHubGateway.empty()),
     ],
     child: MaterialApp(
       theme: LifeOsTheme.build(Brightness.dark),

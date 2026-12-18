@@ -14,8 +14,9 @@ use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::mcp_hub::dto::{
     CreateBindingRequest, DiscoverResponse, InvokeToolRequest, InvokeToolResponse, McpApprovalDto,
-    McpGoalBindingDto, McpServerDto, McpToolDto, OAuthExchangeRequest, OAuthExchangeResponse,
-    OAuthStartRequest, OAuthStartResponse, RegisterServerRequest,
+    McpGoalBindingDto, McpGoalProgressDto, McpServerDto, McpToolDto, OAuthExchangeRequest,
+    OAuthExchangeResponse, OAuthStartRequest, OAuthStartResponse, RegisterServerRequest,
+    UpdateServerRequest,
 };
 use crate::mcp_hub::error::{mcp_problem, mcp_unavailable};
 use crate::mcp_hub::extract::ApiPath;
@@ -26,7 +27,10 @@ use crate::AppState;
 pub fn mcp_routes() -> Router<AppState> {
     Router::new()
         .route("/mcp/servers", post(register_server).get(list_servers))
-        .route("/mcp/servers/{id}", delete(delete_server))
+        .route(
+            "/mcp/servers/{id}",
+            delete(delete_server).patch(update_server),
+        )
         .route("/mcp/servers/{id}/discover", post(discover_tools))
         .route("/mcp/servers/{id}/tools", get(list_tools))
         .route("/mcp/servers/{id}/invoke", post(invoke_tool))
@@ -37,6 +41,10 @@ pub fn mcp_routes() -> Router<AppState> {
             post(create_binding).get(list_bindings),
         )
         .route("/mcp/goal-bindings/{id}", delete(delete_binding))
+        .route(
+            "/mcp/goal-bindings/{id}/progress",
+            get(goal_progress),
+        )
         .route("/mcp/approvals", get(list_approvals))
         .route("/mcp/approvals/{id}/confirm", post(confirm_approval))
         .route("/mcp/approvals/{id}/deny", post(deny_approval))
@@ -174,6 +182,42 @@ pub async fn delete_server(
             &lifeos_domain::mcp_hub::McpHubError::ServerNotFound,
             instance,
         ),
+        Err(error) => mcp_problem(&error, instance),
+    }
+}
+
+/// `PATCH /api/v1/mcp/servers/{id}`: toggles opt-in `subscriptions/listen`.
+#[utoipa::path(
+    patch,
+    tag = "MCP",
+    operation_id = "mcp_update_server",
+    path = "/api/v1/mcp/servers/{id}",
+    security(("bearer" = [])),
+    params(("id" = uuid::Uuid, Path, description = "MCP server id")),
+    request_body = UpdateServerRequest,
+    responses(
+        (status = 200, body = McpServerDto),
+        (status = 404, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn update_server(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    ApiPath(id): ApiPath<uuid::Uuid>,
+    ApiJson(body): ApiJson<UpdateServerRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.mcp_hub() else {
+        return mcp_unavailable(instance);
+    };
+    match service
+        .set_subscriptions(user.user_id, id, body.subscriptions_enabled)
+        .await
+    {
+        Ok(server) => (StatusCode::OK, Json(McpServerDto::from_ref(&server))).into_response(),
         Err(error) => mcp_problem(&error, instance),
     }
 }
@@ -502,6 +546,41 @@ pub async fn delete_binding(
             &lifeos_domain::mcp_hub::McpHubError::BindingNotFound,
             instance,
         ),
+        Err(error) => mcp_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/mcp/goal-bindings/{id}/progress`: live progress of one bound goal.
+#[utoipa::path(
+    get,
+    tag = "MCP",
+    operation_id = "mcp_goal_progress",
+    path = "/api/v1/mcp/goal-bindings/{id}/progress",
+    security(("bearer" = [])),
+    params(("id" = uuid::Uuid, Path, description = "Binding id")),
+    responses(
+        (status = 200, body = McpGoalProgressDto),
+        (status = 404, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn goal_progress(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    ApiPath(id): ApiPath<uuid::Uuid>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.mcp_hub() else {
+        return mcp_unavailable(instance);
+    };
+    match service.goal_progress(user.user_id, id).await {
+        Ok(progress) => (
+            StatusCode::OK,
+            Json(McpGoalProgressDto::from_progress(&progress)),
+        )
+            .into_response(),
         Err(error) => mcp_problem(&error, instance),
     }
 }

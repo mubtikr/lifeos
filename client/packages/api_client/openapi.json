@@ -12704,6 +12704,74 @@
         ]
       }
     },
+    "/api/v1/mcp/goal-bindings/{id}/progress": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`GET /api/v1/mcp/goal-bindings/{id}/progress`: live progress of one bound goal.",
+        "operationId": "mcp_goal_progress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Binding id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpGoalProgressDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/mcp/servers": {
       "get": {
         "tags": [
@@ -12839,6 +12907,82 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "`PATCH /api/v1/mcp/servers/{id}`: toggles opt-in `subscriptions/listen`.",
+        "operationId": "mcp_update_server",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "MCP server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpServerDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "",
@@ -24771,6 +24915,90 @@
           }
         }
       },
+      "McpGoalProgressDto": {
+        "type": "object",
+        "description": "Live progress view of one bound goal.",
+        "required": [
+          "binding",
+          "server_name",
+          "server_transport",
+          "snapshots",
+          "diagnostic"
+        ],
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/McpGoalBindingDto",
+            "description": "Binding metadata."
+          },
+          "days_since_last_poll": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole days since the last successful poll."
+          },
+          "delta_7d": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Change over the last 7 days, when available."
+          },
+          "diagnostic": {
+            "type": "string",
+            "description": "`no_data` | `awaiting_poll` | `target_reached` | `regressing` |\n`stalled` | `building` | `on_track`."
+          },
+          "metric_current": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Latest metric value as a decimal string."
+          },
+          "metric_target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Goal target as a decimal string."
+          },
+          "server_name": {
+            "type": "string",
+            "description": "Owning server name."
+          },
+          "server_transport": {
+            "type": "string",
+            "description": "Owning server transport."
+          },
+          "snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpMetricSnapshotDto"
+            },
+            "description": "Most recent snapshots in ascending time order."
+          }
+        }
+      },
+      "McpMetricSnapshotDto": {
+        "type": "object",
+        "description": "One historical metric snapshot.",
+        "required": [
+          "recorded_at",
+          "value"
+        ],
+        "properties": {
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Poll instant."
+          },
+          "value": {
+            "type": "string",
+            "description": "Extracted numeric value as a decimal string."
+          }
+        }
+      },
       "McpServerDto": {
         "type": "object",
         "description": "One registered MCP server.",
@@ -30912,6 +31140,19 @@
               "null"
             ],
             "description": "New ring."
+          }
+        }
+      },
+      "UpdateServerRequest": {
+        "type": "object",
+        "description": "`PATCH /api/v1/mcp/servers/{id}` body.",
+        "required": [
+          "subscriptions_enabled"
+        ],
+        "properties": {
+          "subscriptions_enabled": {
+            "type": "boolean",
+            "description": "Opt-in per-server `subscriptions/listen`."
           }
         }
       },

@@ -15,10 +15,10 @@ use tracing::{info, warn};
 use uuid::Uuid;
 
 use super::ports::{
-    ApprovalNotifier, ApprovalStore, GoalBinding, GoalBindingStore, HabitVerifier, IndexedTool,
-    MacServerManifest, MacStdioTunnel, McpAuthMaterial, McpCredentialVault, McpEventPublisher,
-    McpServerStore, McpToolSpec, McpTransport, MetricStore, NewBinding, NewServer, OAuth21Client,
-    ServerRef, ToolEmbedder, ToolIndexStore, TransportKind,
+    ApprovalNotifier, ApprovalStore, GoalBinding, GoalBindingStore, GoalMetricState, HabitVerifier,
+    IndexedTool, MacServerManifest, MacStdioTunnel, McpAuthMaterial, McpCredentialVault,
+    McpEventPublisher, McpServerStore, McpToolSpec, McpTransport, MetricSnapshotRecord, MetricStore,
+    NewBinding, NewServer, OAuth21Client, ServerRef, ToolEmbedder, ToolIndexStore, TransportKind,
 };
 
 /// Runtime tuning for the MCP hub.
@@ -55,6 +55,30 @@ pub enum InvokeOutcome {
         /// Structured card rendered in Future Self / returned to the caller.
         card: Box<CoachCard>,
     },
+}
+
+/// Read-only live progress view of one bound goal.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GoalProgress {
+    /// The binding row.
+    pub binding: GoalBinding,
+    /// Owning server display name.
+    pub server_name: String,
+    /// Owning server transport kind.
+    pub server_transport: TransportKind,
+    /// Latest metric value.
+    pub metric_current: Option<Decimal>,
+    /// Goal target metric value.
+    pub metric_target: Option<Decimal>,
+    /// Most recent snapshots in ascending time order.
+    pub snapshots: Vec<MetricSnapshotRecord>,
+    /// Bottleneck diagnostic code (`no_data`, `awaiting_poll`, `target_reached`,
+    /// `regressing`, `stalled`, `building`, `on_track`).
+    pub diagnostic: String,
+    /// Change over the last 7 days when at least two snapshots exist.
+    pub delta_7d: Option<Decimal>,
+    /// Whole days since the last successful poll.
+    pub days_since_last_poll: Option<i64>,
 }
 
 /// Server registration command (from the HTTP edge).
@@ -596,6 +620,95 @@ impl McpHubService {
         self.ports.bindings.list(user_id).await
     }
 
+    /// Toggles opt-in `subscriptions/listen` for one server.
+    ///
+    /// # Errors
+    ///
+    /// [`McpHubError::ServerNotFound`] or store failures.
+    pub async fn set_subscriptions(
+        &self,
+        user_id: Uuid,
+        server_id: Uuid,
+        enabled: bool,
+    ) -> Result<ServerRef, McpHubError> {
+        self.ports
+            .servers
+            .set_subscriptions(user_id, server_id, enabled)
+            .await?
+            .ok_or(McpHubError::ServerNotFound)
+    }
+
+    /// Returns the live progress view of one bound goal (progress ring,
+    /// historical snapshots and the System 2 bottleneck diagnostic).
+    ///
+    /// # Errors
+    ///
+    /// [`McpHubError::BindingNotFound`], [`McpHubError::ServerNotFound`] or
+    /// store failures.
+    pub async fn goal_progress(
+        &self,
+        user_id: Uuid,
+        binding_id: Uuid,
+    ) -> Result<GoalProgress, McpHubError> {
+        let binding = self
+            .ports
+            .bindings
+            .get(user_id, binding_id)
+            .await?
+            .ok_or(McpHubError::BindingNotFound)?;
+        let server = self.require_server(user_id, binding.server_id).await?;
+        let goal_metrics = self
+            .ports
+            .metrics
+            .goal_metrics(user_id, binding.goal_id)
+            .await?
+            .unwrap_or(GoalMetricState {
+                metric_current: None,
+                metric_target: None,
+            });
+        let snapshots = self
+            .ports
+            .metrics
+            .list_snapshots(user_id, binding.id, 30)
+            .await?;
+        let latest = snapshots.last().map(|snapshot| snapshot.value);
+        let metric_current = latest.or(goal_metrics.metric_current);
+        let now = Utc::now();
+        let days_since_last_poll = snapshots
+            .last()
+            .map(|snapshot| (now - snapshot.recorded_at).num_days().max(0));
+        let delta_7d = if snapshots.len() >= 2 {
+            let latest_snapshot = snapshots[snapshots.len() - 1].value;
+            let cutoff = now - Duration::days(7);
+            let baseline = snapshots
+                .iter()
+                .rev()
+                .skip(1)
+                .find(|snapshot| snapshot.recorded_at <= cutoff)
+                .unwrap_or(&snapshots[0]);
+            Some(latest_snapshot - baseline.value)
+        } else {
+            None
+        };
+        let diagnostic = progress_diagnostic(
+            goal_metrics.metric_target,
+            metric_current,
+            &snapshots,
+            days_since_last_poll,
+        );
+        Ok(GoalProgress {
+            binding,
+            server_name: server.name,
+            server_transport: server.transport,
+            metric_current,
+            metric_target: goal_metrics.metric_target,
+            snapshots,
+            diagnostic: diagnostic.to_owned(),
+            delta_7d,
+            days_since_last_poll,
+        })
+    }
+
     /// All due `(user_id, binding_id)` pairs (used by the apalis scheduler tick).
     ///
     /// # Errors
@@ -809,4 +922,39 @@ fn validate_auth_config(config: &Value) -> Result<(), McpHubError> {
         }
     }
     Ok(())
+}
+
+fn progress_diagnostic(
+    target: Option<Decimal>,
+    current: Option<Decimal>,
+    snapshots: &[MetricSnapshotRecord],
+    days_since_last_poll: Option<i64>,
+) -> &'static str {
+    let Some(current_value) = current else {
+        return "no_data";
+    };
+    if target.is_some_and(|target| target > Decimal::ZERO && current_value >= target) {
+        return "target_reached";
+    }
+    if snapshots.len() >= 2 {
+        let latest = snapshots[snapshots.len() - 1].value;
+        let previous = snapshots[snapshots.len() - 2].value;
+        if latest < previous {
+            return "regressing";
+        }
+        if days_since_last_poll.is_some_and(|days| days >= 3) {
+            return "stalled";
+        }
+        if latest > previous {
+            return "building";
+        }
+        return "on_track";
+    }
+    if snapshots.is_empty() {
+        return "awaiting_poll";
+    }
+    if days_since_last_poll.is_some_and(|days| days >= 3) {
+        return "stalled";
+    }
+    "on_track"
 }

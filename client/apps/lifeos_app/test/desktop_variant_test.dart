@@ -7,6 +7,8 @@ import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
+import 'package:lifeos_app/features/mcp_hub/application/mcp_hub_controller.dart';
+import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
@@ -18,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
 import 'health_habits/task304b_support.dart';
+import 'mcp_hub/mcp_hub_support.dart';
 import 'supervisor_support.dart';
 import 'task103b_support.dart';
 
@@ -65,6 +68,8 @@ Widget _app({
     regimenStackControllerProvider.overrideWith(
       () => FixedRegimenStackController(emptyRegimenState()),
     ),
+    mcpHubGatewayProvider.overrideWithValue(FakeMcpHubGateway.empty()),
+    mcpBoundProgressProvider.overrideWith((ref) async => const []),
     supervisorProposalsProvider.overrideWith(
       () => FixedSupervisorProposals(const SupervisorProposalsEmpty()),
     ),

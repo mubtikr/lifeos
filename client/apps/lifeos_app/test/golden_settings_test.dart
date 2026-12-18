@@ -10,6 +10,7 @@ import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/permission_pre_prompt.dart';
+import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
 import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
 import 'package:lifeos_app/features/settings/domain/settings_models.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
@@ -18,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden_shared.dart';
+import 'mcp_hub/mcp_hub_support.dart';
 
 class _StubAuthController extends AuthController {
   @override
@@ -188,6 +190,9 @@ void main() {
               ),
               deviceGatewayProvider.overrideWithValue(_FakeDeviceGateway()),
               localAuthGateProvider.overrideWithValue(_NoBiometrics()),
+              mcpHubGatewayProvider.overrideWithValue(
+                FakeMcpHubGateway.empty(),
+              ),
             ],
           ),
         );

@@ -10,9 +10,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use lifeos_application::mcp_hub::ports::{
-    ApprovalRecord, ApprovalStore, CachedTool, GoalBinding, GoalBindingStore, HabitVerifier,
-    IndexedTool, McpEventPublisher, McpServerStore, MetricStore, NewBinding, NewServer, ServerRef,
-    ToolIndexStore, TransportKind,
+    ApprovalRecord, ApprovalStore, CachedTool, GoalBinding, GoalBindingStore, GoalMetricState,
+    HabitVerifier, IndexedTool, McpEventPublisher, McpServerStore, MetricSnapshotRecord, MetricStore,
+    NewBinding, NewServer, ServerRef, ToolIndexStore, TransportKind,
 };
 use lifeos_domain::mcp_hub::{ApprovalStatus, McpHubError};
 use lifeos_domain::notifications::{EventPayload, NotificationEvent};
@@ -157,6 +157,28 @@ impl McpServerStore for PgMcpServerStore {
             .await
             .map_err(|error| McpHubError::Store(error.to_string()))?;
         Ok(result.rows_affected() > 0)
+    }
+
+    async fn set_subscriptions(
+        &self,
+        user_id: Uuid,
+        server_id: Uuid,
+        enabled: bool,
+    ) -> Result<Option<ServerRef>, McpHubError> {
+        let sql = format!(
+            "UPDATE mcp_servers SET subscriptions_enabled = $3 \
+             WHERE user_id = $1 AND id = $2 \
+               AND name NOT LIKE '{CONNECTOR_PREFIX_1}' AND name NOT LIKE '{CONNECTOR_PREFIX_2}' \
+             RETURNING {SERVER_COLUMNS}"
+        );
+        let row: Option<ServerRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+            .bind(user_id)
+            .bind(server_id)
+            .bind(enabled)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|error| McpHubError::Store(error.to_string()))?;
+        row.map(ServerRow::into_server).transpose()
     }
 
     async fn list_subscription_servers(&self) -> Result<Vec<ServerRef>, McpHubError> {
@@ -586,6 +608,50 @@ impl MetricStore for PgMetricStore {
             .await
             .map_err(|error| McpHubError::Store(error.to_string()))?;
         Ok(previous)
+    }
+
+    async fn list_snapshots(
+        &self,
+        user_id: Uuid,
+        binding_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<MetricSnapshotRecord>, McpHubError> {
+        let rows: Vec<(DateTime<Utc>, Decimal)> = sqlx::query_as(
+            "SELECT recorded_at, metric_value FROM ( \
+               SELECT recorded_at, metric_value FROM mcp_metric_snapshots \
+               WHERE user_id = $1 AND binding_id = $2 \
+               ORDER BY recorded_at DESC LIMIT $3 \
+             ) recent ORDER BY recorded_at ASC",
+        )
+        .bind(user_id)
+        .bind(binding_id)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| McpHubError::Store(error.to_string()))?;
+        Ok(rows
+            .into_iter()
+            .map(|(recorded_at, value)| MetricSnapshotRecord { recorded_at, value })
+            .collect())
+    }
+
+    async fn goal_metrics(
+        &self,
+        user_id: Uuid,
+        goal_id: Uuid,
+    ) -> Result<Option<GoalMetricState>, McpHubError> {
+        let row: Option<(Option<Decimal>, Option<Decimal>)> = sqlx::query_as(
+            "SELECT metric_current, metric_target FROM goals WHERE id = $1 AND user_id = $2",
+        )
+        .bind(goal_id)
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| McpHubError::Store(error.to_string()))?;
+        Ok(row.map(|(metric_current, metric_target)| GoalMetricState {
+            metric_current,
+            metric_target,
+        }))
     }
 }
 

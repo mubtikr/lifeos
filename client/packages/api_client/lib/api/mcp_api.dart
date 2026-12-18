@@ -352,6 +352,69 @@ class MCPApi {
     return null;
   }
 
+  /// `GET /api/v1/mcp/goal-bindings/{id}/progress`: live progress of one bound goal.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///   Binding id
+  Future<Response> mcpGoalProgressWithHttpInfo(
+    String id,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path =
+        r'/api/v1/mcp/goal-bindings/{id}/progress'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `GET /api/v1/mcp/goal-bindings/{id}/progress`: live progress of one bound goal.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///   Binding id
+  Future<McpGoalProgressDto?> mcpGoalProgress(
+    String id,
+  ) async {
+    final response = await mcpGoalProgressWithHttpInfo(
+      id,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'McpGoalProgressDto',
+      ) as McpGoalProgressDto;
+    }
+    return null;
+  }
+
   /// `POST /api/v1/mcp/servers/{id}/invoke`: read-only tools execute immediately; write tools (`readOnlyHint: false`) halt with a Level 1 Approval Card (202).
   ///
   /// Note: This method returns the HTTP [Response].
@@ -807,6 +870,75 @@ class MCPApi {
   ) async {
     final response = await mcpRegisterServerWithHttpInfo(
       registerServerRequest,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty &&
+        response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'McpServerDto',
+      ) as McpServerDto;
+    }
+    return null;
+  }
+
+  /// `PATCH /api/v1/mcp/servers/{id}`: toggles opt-in `subscriptions/listen`.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///   MCP server id
+  ///
+  /// * [UpdateServerRequest] updateServerRequest (required):
+  Future<Response> mcpUpdateServerWithHttpInfo(
+    String id,
+    UpdateServerRequest updateServerRequest,
+  ) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/v1/mcp/servers/{id}'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody = updateServerRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// `PATCH /api/v1/mcp/servers/{id}`: toggles opt-in `subscriptions/listen`.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///   MCP server id
+  ///
+  /// * [UpdateServerRequest] updateServerRequest (required):
+  Future<McpServerDto?> mcpUpdateServer(
+    String id,
+    UpdateServerRequest updateServerRequest,
+  ) async {
+    final response = await mcpUpdateServerWithHttpInfo(
+      id,
+      updateServerRequest,
     );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));

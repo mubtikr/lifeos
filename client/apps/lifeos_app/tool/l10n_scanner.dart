@@ -350,6 +350,7 @@ const Map<String, int> _featurePairBudget = <String, int>{
   'war_room_strings.dart': 68,
   'health_strings.dart': 258,
   'spiritual_relations_strings.dart': 68,
+  'mcp_hub_strings.dart': 94,
 };
 
 /// Legacy banned-pattern counts tolerated per feature file and rule.
@@ -399,6 +400,7 @@ const Map<String, String> _featureFileOwner = <String, String>{
   'war_room_strings.dart': 'T-P6-09',
   'health_strings.dart': 'T-P6-06',
   'spiritual_relations_strings.dart': 'T-P6-07',
+  'mcp_hub_strings.dart': 'TASK-504B',
 };
 
 /// Legacy Latin tokens tolerated per feature file (owner = file owner).

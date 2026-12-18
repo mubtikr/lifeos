@@ -627,6 +627,10 @@ class ApiClient {
           return McpAuthDto.fromJson(value);
         case 'McpGoalBindingDto':
           return McpGoalBindingDto.fromJson(value);
+        case 'McpGoalProgressDto':
+          return McpGoalProgressDto.fromJson(value);
+        case 'McpMetricSnapshotDto':
+          return McpMetricSnapshotDto.fromJson(value);
         case 'McpServerDto':
           return McpServerDto.fromJson(value);
         case 'McpToolDto':
@@ -959,6 +963,8 @@ class ApiClient {
           return UpdateRegimenRequest.fromJson(value);
         case 'UpdateRelationshipRequest':
           return UpdateRelationshipRequest.fromJson(value);
+        case 'UpdateServerRequest':
+          return UpdateServerRequest.fromJson(value);
         case 'UpdateSubscriptionRequest':
           return UpdateSubscriptionRequest.fromJson(value);
         case 'UpdateTransactionRequest':

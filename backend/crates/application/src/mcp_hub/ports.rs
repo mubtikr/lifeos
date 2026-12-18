@@ -235,6 +235,13 @@ pub trait McpServerStore: Send + Sync {
     ) -> Result<Option<ServerRef>, McpHubError>;
     /// Deletes one server (cascades cache/bindings/approvals).
     async fn delete(&self, user_id: Uuid, server_id: Uuid) -> Result<bool, McpHubError>;
+    /// Toggles opt-in `subscriptions/listen` for one server.
+    async fn set_subscriptions(
+        &self,
+        user_id: Uuid,
+        server_id: Uuid,
+        enabled: bool,
+    ) -> Result<Option<ServerRef>, McpHubError>;
     /// Lists every server with `subscriptions_enabled = TRUE` (runtime context).
     async fn list_subscription_servers(&self) -> Result<Vec<ServerRef>, McpHubError>;
 }
@@ -339,6 +346,24 @@ pub trait GoalBindingStore: Send + Sync {
     async fn due_bindings(&self, now: DateTime<Utc>) -> Result<Vec<GoalBinding>, McpHubError>;
 }
 
+/// One historical metric snapshot row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MetricSnapshotRecord {
+    /// Poll instant.
+    pub recorded_at: DateTime<Utc>,
+    /// Extracted numeric value.
+    pub value: Decimal,
+}
+
+/// Current and target metric values for a bound goal.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GoalMetricState {
+    /// Latest `goals.metric_current`.
+    pub metric_current: Option<Decimal>,
+    /// `goals.metric_target`.
+    pub metric_target: Option<Decimal>,
+}
+
 /// Goal metric + snapshot persistence (transactional).
 #[async_trait]
 pub trait MetricStore: Send + Sync {
@@ -352,6 +377,19 @@ pub trait MetricStore: Send + Sync {
         recorded_at: DateTime<Utc>,
         value: Decimal,
     ) -> Result<Option<Decimal>, McpHubError>;
+    /// Lists the most recent snapshots of one binding in ascending time order.
+    async fn list_snapshots(
+        &self,
+        user_id: Uuid,
+        binding_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<MetricSnapshotRecord>, McpHubError>;
+    /// Reads the goal's current and target metric values.
+    async fn goal_metrics(
+        &self,
+        user_id: Uuid,
+        goal_id: Uuid,
+    ) -> Result<Option<GoalMetricState>, McpHubError>;
 }
 
 /// `mcp_tool_approvals` repository.

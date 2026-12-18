@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/features/future_self/data/future_self_cache_store.dart';
 import 'package:lifeos_app/features/future_self/data/future_self_gateway.dart';
 import 'package:lifeos_app/features/future_self/presentation/future_self_screen.dart';
+import 'package:lifeos_app/features/mcp_hub/application/mcp_hub_controller.dart';
 import 'package:lifeos_app/features/memory_filmstrip/application/filmstrip_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/data/scoped_cache_store.dart';
@@ -33,6 +34,7 @@ Widget _screen({
     supervisorProposalsProvider.overrideWith(
       () => FixedSupervisorProposals(supervisor),
     ),
+    mcpBoundProgressProvider.overrideWith((ref) async => const []),
   ],
 );
 
@@ -55,6 +57,7 @@ Widget _liveScreen({
     ),
     supervisorGatewayProvider.overrideWithValue(supervisorGateway),
     scopedCacheStoreProvider.overrideWith((ref) async => store),
+    mcpBoundProgressProvider.overrideWith((ref) async => const []),
   ],
 );
 

@@ -20,6 +20,7 @@ import 'package:lifeos_app/features/future_self/presentation/widgets/goal_tree_e
 import 'package:lifeos_app/features/future_self/presentation/widgets/goal_tree_view.dart';
 import 'package:lifeos_app/features/future_self/presentation/widgets/north_star_card.dart';
 import 'package:lifeos_app/features/future_self/presentation/widgets/north_star_editor_sheet.dart';
+import 'package:lifeos_app/features/mcp_hub/presentation/widgets/mcp_bound_goal_progress.dart';
 import 'package:lifeos_app/features/memory_filmstrip/presentation/filmstrip_view.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -303,7 +304,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _PopulatedFace extends StatelessWidget {
+class _PopulatedFace extends ConsumerWidget {
   const _PopulatedFace({
     required this.data,
     required this.strings,
@@ -321,7 +322,7 @@ class _PopulatedFace extends StatelessWidget {
   final VoidCallback onEditGoals;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final header = _Header(strings: strings, onAskCoach: onAskCoach);
     final coach = KeyedSubtree(key: coachKey, child: const CoachChatView());
     final northStar = NorthStarCard(
@@ -366,6 +367,7 @@ class _PopulatedFace extends StatelessWidget {
                             northStar,
                             const SizedBox(height: LifeOSTokens.spaceSm),
                             goals,
+                            const McpBoundGoalProgress(),
                             const SizedBox(height: LifeOSTokens.spaceLg),
                             const FilmstripView(),
                           ],
@@ -398,6 +400,7 @@ class _PopulatedFace extends StatelessWidget {
             northStar,
             const SizedBox(height: LifeOSTokens.spaceSm),
             goals,
+            const McpBoundGoalProgress(),
             const SizedBox(height: LifeOSTokens.spaceLg),
             const FilmstripView(),
           ],

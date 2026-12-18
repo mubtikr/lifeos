@@ -2,6 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use lifeos_application::mcp_hub::ports::{ApprovalRecord, CachedTool, GoalBinding, ServerRef};
+use lifeos_application::mcp_hub::service::GoalProgress;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -82,6 +83,13 @@ impl McpServerDto {
             trusted_local: server.trusted_local,
         }
     }
+}
+
+/// `PATCH /api/v1/mcp/servers/{id}` body.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateServerRequest {
+    /// Opt-in per-server `subscriptions/listen`.
+    pub subscriptions_enabled: bool,
 }
 
 /// One cached MCP tool.
@@ -257,6 +265,64 @@ impl McpGoalBindingDto {
             analysis_tools: binding.analysis_tools.clone(),
             poll_interval_min: binding.poll_interval_min,
             habit_id: binding.habit_id,
+        }
+    }
+}
+
+/// One historical metric snapshot.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct McpMetricSnapshotDto {
+    /// Poll instant.
+    pub recorded_at: DateTime<Utc>,
+    /// Extracted numeric value as a decimal string.
+    pub value: String,
+}
+
+/// Live progress view of one bound goal.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct McpGoalProgressDto {
+    /// Binding metadata.
+    pub binding: McpGoalBindingDto,
+    /// Owning server name.
+    pub server_name: String,
+    /// Owning server transport.
+    pub server_transport: String,
+    /// Latest metric value as a decimal string.
+    pub metric_current: Option<String>,
+    /// Goal target as a decimal string.
+    pub metric_target: Option<String>,
+    /// Most recent snapshots in ascending time order.
+    pub snapshots: Vec<McpMetricSnapshotDto>,
+    /// `no_data` | `awaiting_poll` | `target_reached` | `regressing` |
+    /// `stalled` | `building` | `on_track`.
+    pub diagnostic: String,
+    /// Change over the last 7 days, when available.
+    pub delta_7d: Option<String>,
+    /// Whole days since the last successful poll.
+    pub days_since_last_poll: Option<i64>,
+}
+
+impl McpGoalProgressDto {
+    /// Maps a service progress view.
+    #[must_use]
+    pub fn from_progress(progress: &GoalProgress) -> Self {
+        Self {
+            binding: McpGoalBindingDto::from_binding(&progress.binding),
+            server_name: progress.server_name.clone(),
+            server_transport: progress.server_transport.as_str().to_owned(),
+            metric_current: progress.metric_current.map(|value| value.to_string()),
+            metric_target: progress.metric_target.map(|value| value.to_string()),
+            snapshots: progress
+                .snapshots
+                .iter()
+                .map(|snapshot| McpMetricSnapshotDto {
+                    recorded_at: snapshot.recorded_at,
+                    value: snapshot.value.to_string(),
+                })
+                .collect(),
+            diagnostic: progress.diagnostic.clone(),
+            delta_7d: progress.delta_7d.map(|value| value.to_string()),
+            days_since_last_poll: progress.days_since_last_poll,
         }
     }
 }

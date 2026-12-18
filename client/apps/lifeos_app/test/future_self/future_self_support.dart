@@ -10,6 +10,7 @@ import 'package:lifeos_app/features/future_self/application/future_self_controll
 import 'package:lifeos_app/features/future_self/data/future_self_cache_store.dart';
 import 'package:lifeos_app/features/future_self/data/future_self_gateway.dart';
 import 'package:lifeos_app/features/future_self/domain/future_self_models.dart';
+import 'package:lifeos_app/features/mcp_hub/application/mcp_hub_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 
 import '../supervisor_support.dart';
@@ -477,6 +478,7 @@ List<Object> futureSelfOverrides({
   supervisorProposalsProvider.overrideWith(
     () => FixedSupervisorProposals(supervisor),
   ),
+  mcpBoundProgressProvider.overrideWith((ref) async => const []),
 ];
 
 /// A pending proposal whose title matches the `sampleCoachReply` supervisor

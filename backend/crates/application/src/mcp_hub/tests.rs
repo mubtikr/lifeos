@@ -87,6 +87,23 @@ impl McpServerStore for InMemoryServers {
         Ok(servers.len() != before)
     }
 
+    async fn set_subscriptions(
+        &self,
+        user_id: Uuid,
+        server_id: Uuid,
+        enabled: bool,
+    ) -> Result<Option<ServerRef>, McpHubError> {
+        let mut servers = self.servers.lock().unwrap();
+        let Some(server) = servers
+            .iter_mut()
+            .find(|server| server.user_id == user_id && server.id == server_id)
+        else {
+            return Ok(None);
+        };
+        server.subscriptions_enabled = enabled;
+        Ok(Some(server.clone()))
+    }
+
     async fn list_subscription_servers(&self) -> Result<Vec<ServerRef>, McpHubError> {
         Ok(self
             .servers
@@ -350,28 +367,64 @@ impl GoalBindingStore for InMemoryBindings {
 
 #[derive(Default)]
 struct InMemoryMetrics {
-    snapshots: Mutex<Vec<(Uuid, Uuid, Decimal)>>,
+    snapshots: Mutex<Vec<(Uuid, Uuid, Uuid, DateTime<Utc>, Decimal)>>,
     current: Mutex<Option<Decimal>>,
+    target: Mutex<Option<Decimal>>,
 }
 
 #[async_trait]
 impl MetricStore for InMemoryMetrics {
     async fn record_metric(
         &self,
-        _user_id: Uuid,
+        user_id: Uuid,
         goal_id: Uuid,
         binding_id: Uuid,
-        _recorded_at: DateTime<Utc>,
+        recorded_at: DateTime<Utc>,
         value: Decimal,
     ) -> Result<Option<Decimal>, McpHubError> {
         self.snapshots
             .lock()
             .unwrap()
-            .push((goal_id, binding_id, value));
+            .push((user_id, goal_id, binding_id, recorded_at, value));
         let mut current = self.current.lock().unwrap();
         let previous = *current;
         *current = Some(value);
         Ok(previous)
+    }
+
+    async fn list_snapshots(
+        &self,
+        user_id: Uuid,
+        binding_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<MetricSnapshotRecord>, McpHubError> {
+        let snapshots = self.snapshots.lock().unwrap();
+        let mut rows: Vec<MetricSnapshotRecord> = snapshots
+            .iter()
+            .filter(|(row_user, _, row_binding, _, _)| {
+                *row_user == user_id && *row_binding == binding_id
+            })
+            .map(|(_, _, _, recorded_at, value)| MetricSnapshotRecord {
+                recorded_at: *recorded_at,
+                value: *value,
+            })
+            .collect();
+        let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        if rows.len() > limit {
+            rows = rows.split_off(rows.len() - limit);
+        }
+        Ok(rows)
+    }
+
+    async fn goal_metrics(
+        &self,
+        _user_id: Uuid,
+        _goal_id: Uuid,
+    ) -> Result<Option<GoalMetricState>, McpHubError> {
+        Ok(Some(GoalMetricState {
+            metric_current: *self.current.lock().unwrap(),
+            metric_target: *self.target.lock().unwrap(),
+        }))
     }
 }
 
