@@ -53,13 +53,14 @@ class _SafeSpacingTimelineCardState extends State<SafeSpacingTimelineCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: LifeOSTokens.spaceXs,
+            runSpacing: LifeOSTokens.spaceXs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  strings.spacingTimelineTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
+              Text(
+                strings.spacingTimelineTitle,
+                style: theme.textTheme.titleMedium,
               ),
               if (canCollapse)
                 LifeOsTextButton(

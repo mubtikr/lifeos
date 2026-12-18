@@ -21,6 +21,11 @@ void _noop() {}
 void main() {
   setUpAll(loadAppFonts);
 
+  Finder inReadiness(String text) => find.descendant(
+    of: find.byType(ReadinessRingCard),
+    matching: find.text(text),
+  );
+
   Future<void> pumpFixed(
     WidgetTester tester,
     HealthHabitsState state, {
@@ -89,7 +94,7 @@ void main() {
 
     testWidgets('Empty shows purposeful guidance and one CTA', (tester) async {
       await pumpFixed(tester, const HealthHabitsEmpty());
-      expect(find.text('Set up your health baseline'), findsOneWidget);
+      expect(find.text('Start with your health baseline'), findsOneWidget);
       expect(find.text('Add habit'), findsOneWidget);
     });
 
@@ -97,20 +102,20 @@ void main() {
       tester,
     ) async {
       await pumpFixed(tester, samplePopulatedState());
-      expect(find.text('Daily Energy Readiness'), findsOneWidget);
-      expect(find.text('Sleep & HRV trends'), findsOneWidget);
-      expect(find.text('Active building habits'), findsOneWidget);
+      expect(find.text('Today’s energy readiness'), findsOneWidget);
+      expect(find.text('Sleep & heart-rate variability (HRV) trends'), findsOneWidget);
+      expect(find.text('Your habits in progress'), findsOneWidget);
       expect(find.text('Habit incubator'), findsOneWidget);
       expect(
         find.text('Medical conditions & safety constraints'),
         findsOneWidget,
       );
-      expect(find.text('Connected wearable & DIY webhook'), findsOneWidget);
+      expect(find.text('Wearable & custom data ingest'), findsOneWidget);
       expect(
         find.textContaining('Educational tracking only'),
         findsOneWidget,
       );
-      expect(find.text('Subjective · you rated 4/5'), findsOneWidget);
+      expect(inReadiness('Your self-rating · 4 of 5'), findsOneWidget);
       expect(find.byType(OfflineBanner), findsNothing);
     });
 
@@ -128,13 +133,13 @@ void main() {
         ),
       );
       expect(find.byType(OfflineBanner), findsOneWidget);
-      expect(find.textContaining('Showing saved health data'), findsOneWidget);
+      expect(find.textContaining('Showing your saved health data'), findsOneWidget);
       expect(find.text('Read 1 page'), findsOneWidget);
     });
 
     testWidgets('Error shows a calm message and 1-tap retry', (tester) async {
       await pumpFixed(tester, const HealthHabitsError());
-      expect(find.text("Couldn't load your health view"), findsOneWidget);
+      expect(find.text('Couldn’t load your health data'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
     });
 
@@ -148,7 +153,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('الصحة والعادات'), findsOneWidget);
-      expect(find.textContaining('تتبع تعليمي فقط'), findsOneWidget);
+      expect(find.textContaining('للاطلاع التعليمي فقط'), findsOneWidget);
     });
   });
 
@@ -163,8 +168,8 @@ void main() {
         ),
       );
       expect(find.byType(Slider), findsOneWidget);
-      expect(find.text('Subjective · you rated 4/5'), findsOneWidget);
-      expect(find.text('80%'), findsOneWidget);
+      expect(inReadiness('Your self-rating · 4 of 5'), findsOneWidget);
+      expect(inReadiness('80%'), findsOneWidget);
     });
 
     testWidgets('calibrating state shows Day X/7 badge with no score', (
@@ -174,8 +179,14 @@ void main() {
         tester,
         samplePopulatedState(readiness: const CalibratingReadiness(day: 3)),
       );
-      expect(find.text('Calibrating Baseline (Day 3/7)'), findsOneWidget);
-      expect(find.text('Sleep 70% · check-in 30%'), findsOneWidget);
+      expect(
+        inReadiness('Calibrating your baseline (day 3 of 7)'),
+        findsOneWidget,
+      );
+      expect(
+        inReadiness('Sleep weight 70% · morning check-in weight 30%'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('computed state shows score, breakdown and anomaly pills', (
@@ -193,10 +204,13 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Score 84/100'), findsOneWidget);
-      expect(find.text('Sleep duration'), findsOneWidget);
-      expect(find.text('35%'), findsOneWidget);
-      expect(find.text('Short sleep — rest suggested'), findsOneWidget);
+      expect(inReadiness('Today’s readiness 84 of 100'), findsOneWidget);
+      expect(inReadiness('Sleep duration'), findsOneWidget);
+      expect(inReadiness('35%'), findsOneWidget);
+      expect(
+        inReadiness('You slept little — take some rest'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('empty readiness shows an interactive slider, never a '
@@ -225,12 +239,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No energy reading yet'), findsOneWidget);
+      expect(find.text('You haven’t rated your energy yet'), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget);
       // Nothing persisted before the user interacts with the slider.
       expect(committed, isEmpty);
       await tester.drag(find.byType(Slider), const Offset(160, 0));
       await tester.pump();
+      expect(committed, isEmpty);
+      await tester.ensureVisible(find.text('Save rating'));
+      await tester.tap(find.text('Save rating'));
+      await tester.pumpAndSettle();
       expect(committed, isNotEmpty);
       expect(committed.last, greaterThanOrEqualTo(3));
     });
@@ -266,7 +284,7 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(LoadingShimmer), findsWidgets);
-      expect(find.text("Couldn't load safety rules"), findsOneWidget);
+      expect(find.text('Couldn’t load safety constraints'), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pump();
       expect(retried, 1);
@@ -299,14 +317,17 @@ void main() {
       cache.values['readiness.subjective'] = '{"subjective":3}';
       await pumpWithRepository(tester, repository: repository);
       expect(find.byType(Slider), findsOneWidget);
-      expect(find.text('Subjective · you rated 3/5'), findsOneWidget);
+      expect(inReadiness('Your self-rating · 3 of 5'), findsOneWidget);
       await tester.drag(find.byType(Slider), const Offset(200, 0));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Save rating'));
+      await tester.tap(find.text('Save rating'));
       await tester.pump();
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 80));
       }
       expect(cache.values['readiness.subjective'], contains('"subjective":5'));
-      expect(find.text('Subjective · you rated 5/5'), findsOneWidget);
+      expect(inReadiness('Your self-rating · 5 of 5'), findsOneWidget);
     });
 
     testWidgets('habit check-in logs a deterministic idempotency key', (
@@ -345,16 +366,16 @@ void main() {
           incubator,
         ];
         await pumpWithRepository(tester, repository: repository);
-        expect(find.text('Capacity 2/2'), findsOneWidget);
-        await tester.tap(find.text('Activate'));
+        expect(find.text('Active habits 2 of 2'), findsOneWidget);
+        await tester.tap(find.text('Start habit'));
         await tester.pump();
         for (var i = 0; i < 10; i++) {
           await tester.pump(const Duration(milliseconds: 80));
         }
         expect(gateway.activatedIds, ['habit-inc']);
         expect(
-          find.text('Still waiting — a building slot is busy.'),
-          findsOneWidget,
+          find.text('Still waiting — one of the building slots is busy.'),
+          findsNWidgets(2),
         );
         expect(find.text('Meditate 1 minute'), findsOneWidget);
       },
@@ -372,7 +393,7 @@ void main() {
       ];
       await pumpWithRepository(tester, repository: repository);
       expect(
-        find.text('2 days missed — a friction audit is suggested'),
+        find.text('Two days missed — review what is blocking the habit'),
         findsOneWidget,
       );
       expect(find.byType(MomentumRing), findsWidgets);
@@ -393,9 +414,9 @@ void main() {
         repository: repository,
         platform: TargetPlatform.iOS,
       );
-      expect(find.text('HRV (ms)'), findsOneWidget);
+      expect(find.text('Heart-rate variability HRV (ms)'), findsOneWidget);
       expect(find.textContaining('+0%'), findsNothing);
-      expect(find.text('Not enough recent samples yet.'), findsOneWidget);
+      expect(find.text('Not enough readings yet.'), findsOneWidget);
     });
 
     testWidgets('editing a condition preserves a non-preset stored category', (
@@ -487,16 +508,16 @@ void main() {
         platform: TargetPlatform.iOS,
       );
       expect(host.sinceRequests, isNotEmpty);
-      expect(find.text('Sleep (h)'), findsOneWidget);
-      expect(find.text('HRV (ms)'), findsOneWidget);
-      expect(find.text('HealthKit access needed'), findsOneWidget);
+      expect(find.text('Sleep (hours)'), findsOneWidget);
+      expect(find.text('Heart-rate variability HRV (ms)'), findsOneWidget);
+      expect(find.text('We need Apple Health permission'), findsOneWidget);
       await tester.tap(find.text('Connect Apple Health'));
       await tester.pump();
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 80));
       }
       expect(host.permissionCalls, 1);
-      expect(find.text('Connected via Apple Health'), findsOneWidget);
+      expect(find.text('Connected to Apple Health'), findsOneWidget);
       // A later refresh (habit check-in) must keep the granted verdict.
       await tester.tap(find.text('Done').first);
       await tester.pump();
@@ -504,8 +525,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 80));
       }
       expect(gateway.loggedStatuses, ['done']);
-      expect(find.text('Connected via Apple Health'), findsOneWidget);
-      expect(find.text('HealthKit access needed'), findsNothing);
+      expect(find.text('Connected to Apple Health'), findsOneWidget);
+      expect(find.text('We need Apple Health permission'), findsNothing);
     });
 
     testWidgets('non-iOS platform shows guidance faces, never fake trends', (
@@ -516,9 +537,9 @@ void main() {
         repository: repository,
         platform: TargetPlatform.macOS,
       );
-      expect(find.text('Connect on iPhone'), findsWidgets);
+      expect(find.text('Available on iPhone'), findsWidgets);
       expect(host.sinceRequests, isEmpty);
-      expect(find.text('Sleep (h)'), findsNothing);
+      expect(find.text('Sleep (hours)'), findsNothing);
     });
   });
 }

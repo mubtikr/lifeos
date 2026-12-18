@@ -227,29 +227,56 @@ class _ReadinessRingCardState extends State<ReadinessRingCard> {
                           padding: const EdgeInsetsDirectional.only(
                             bottom: LifeOSTokens.spaceXs / 2,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.componentScoreLine(
-                                  component.kind,
-                                  component.score ?? 0,
+                          child:
+                              component.score == null &&
+                                  component.contribution == null
+                              ? Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        strings.componentLabel(component.kind),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(color: muted),
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      width: LifeOSTokens.spaceXs,
+                                    ),
+                                    HealthNumerals(
+                                      '${component.weightPct}%',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: muted),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      component.score == null
+                                          ? strings.componentLabel(
+                                              component.kind,
+                                            )
+                                          : strings.componentScoreLine(
+                                              component.kind,
+                                              component.score!,
+                                            ),
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                    if (component.contribution != null) ...[
+                                      const SizedBox(
+                                        height: LifeOSTokens.spaceXs / 4,
+                                      ),
+                                      HealthNumerals(
+                                        strings.componentContribution(
+                                          component.contribution!,
+                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(color: muted),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                style: theme.textTheme.bodySmall,
-                              ),
-                              const SizedBox(
-                                height: LifeOSTokens.spaceXs / 4,
-                              ),
-                              HealthNumerals(
-                                strings.componentContribution(
-                                  component.contribution ?? 0,
-                                ),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: muted,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                     ],
                   ),

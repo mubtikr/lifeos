@@ -77,10 +77,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(RegimenSlotSection), findsOneWidget);
-    expect(find.text('Today’s regimen'), findsOneWidget);
-    expect(find.text('Morning Fasted'), findsOneWidget);
-    expect(find.text('With Lunch'), findsOneWidget);
-    expect(find.text('Before Sleep'), findsOneWidget);
+    expect(find.text('Today’s medication'), findsOneWidget);
+    expect(find.text('Morning, empty stomach'), findsOneWidget);
+    expect(find.text('With lunch'), findsOneWidget);
+    expect(find.text('Before sleep'), findsOneWidget);
     expect(find.byType(DosePill), findsNWidgets(3));
     expect(_topLevelCards(tester), lessThanOrEqualTo(4));
     // Exactly four top-level cards remain (3 LifeOsCards + the hero).
@@ -100,7 +100,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Today’s regimen'), findsNothing);
+    expect(find.text('Today’s medication'), findsNothing);
     expect(find.byType(DosePill), findsNothing);
     expect(_topLevelCards(tester), lessThanOrEqualTo(4));
   });
@@ -120,7 +120,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Couldn’t load your regimen'), findsOneWidget);
+    expect(find.text('Couldn’t load your medications'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(_topLevelCards(tester), lessThanOrEqualTo(4));
   });
@@ -163,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Levothyroxine · Taken · 07:05'), findsOneWidget);
     // A taken pill is inert: no Take all remains for that group.
-    expect(find.text('Take all'), findsNothing);
+    expect(find.text('Log all'), findsNothing);
   });
 
   testWidgets('Take all in slot fan-outs and fires the light-impact haptic', (
@@ -200,7 +200,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
-    final takeAll = find.text('Take all').first;
+    final takeAll = find.text('Log all').first;
     await tester.ensureVisible(takeAll);
     await tester.tap(takeAll);
     await tester.pump();
@@ -228,8 +228,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('جدول اليوم'), findsOneWidget);
-    expect(find.text('صباحاً فارغ'), findsOneWidget);
-    expect(find.text('خذ الكل'), findsWidgets);
+    expect(find.text('أدويتك اليوم'), findsOneWidget);
+    expect(find.text('صباحاً على معدة فارغة'), findsOneWidget);
+    expect(find.text('سجّل الكل'), findsWidgets);
   });
 }
