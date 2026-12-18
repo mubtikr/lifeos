@@ -1,9 +1,10 @@
-//! Finance use-case layer (TASK-203A): capture pipeline, ledger ports,
-//! recurring scheduler and ledger summaries. No SQL, no HTTP (Doc 06 §2.2).
+//! Finance application layer: capture pipeline, ledger use cases, recurring
+//! schedules, summaries, budgets, categories and shortcut templates/events.
 
 pub mod error;
 pub mod ports;
 pub mod service;
+pub mod shortcuts;
 pub mod summary;
 
 pub use error::FinanceError;

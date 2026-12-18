@@ -6,6 +6,7 @@
 use lifeos_interface::openapi::ApiDoc;
 
 #[test]
+#[allow(clippy::too_many_lines)] // one contract sweep: routes, parameters, and schemas
 fn openapi_document_is_31_and_lists_every_route() {
     let document = ApiDoc::document();
     let value = serde_json::to_value(&document).unwrap();
@@ -58,6 +59,26 @@ fn openapi_document_is_31_and_lists_every_route() {
         "/api/v1/connectors/clickup/discover",
         "/api/v1/connectors/clickup/oauth/start",
         "/api/v1/connectors/clickup/oauth/callback",
+        "/api/v1/finance/capture",
+        "/api/v1/finance/capture/dry-run",
+        "/api/v1/finance/transactions",
+        "/api/v1/finance/transactions/{id}",
+        "/api/v1/finance/triage/confirm",
+        "/api/v1/finance/transfers",
+        "/api/v1/finance/accounts",
+        "/api/v1/finance/accounts/{id}",
+        "/api/v1/finance/accounts/{id}/reconcile",
+        "/api/v1/finance/recurring",
+        "/api/v1/finance/recurring/{id}",
+        "/api/v1/finance/recurring/{id}/pay",
+        "/api/v1/finance/recurring/alerts",
+        "/api/v1/finance/summary",
+        "/api/v1/finance/budgets",
+        "/api/v1/finance/budgets/{intent_bucket}",
+        "/api/v1/finance/categories",
+        "/api/v1/finance/shortcuts/templates",
+        "/api/v1/finance/shortcuts/templates/{template_type}",
+        "/api/v1/finance/shortcuts/events",
     ] {
         assert!(paths.contains_key(path), "missing path {path}");
     }
@@ -93,6 +114,56 @@ fn openapi_document_is_31_and_lists_every_route() {
         value["paths"]["/api/v1/ai/briefing/refresh"]["post"]["responses"]["200"]["content"]
             .is_object(),
         "briefing refresh must declare its response body"
+    );
+
+    let ledger = &value["paths"]["/api/v1/finance/transactions"];
+    assert!(ledger["get"].is_object(), "ledger search is GET");
+    assert!(ledger["post"].is_object(), "manual creation is POST");
+    let ledger_params = ledger["get"]["parameters"].as_array().unwrap();
+    for name in [
+        "q",
+        "cursor",
+        "limit",
+        "account_id",
+        "category_id",
+        "from",
+        "to",
+    ] {
+        assert!(
+            ledger_params
+                .iter()
+                .any(|param| param["name"] == name && param["in"] == "query"),
+            "ledger search must declare query parameter {name}"
+        );
+    }
+    let tx_item = &value["paths"]["/api/v1/finance/transactions/{id}"];
+    assert!(tx_item["patch"].is_object(), "transaction edit is PATCH");
+    assert!(
+        tx_item["delete"].is_object(),
+        "transaction delete is DELETE"
+    );
+    let account_item = &value["paths"]["/api/v1/finance/accounts/{id}"];
+    assert!(account_item["patch"].is_object(), "account edit is PATCH");
+    assert!(
+        account_item["delete"].is_object(),
+        "account delete is DELETE"
+    );
+    assert!(
+        value["paths"]["/api/v1/finance/accounts/{id}/reconcile"]["post"].is_object(),
+        "reconcile is POST"
+    );
+    assert!(
+        value["paths"]["/api/v1/finance/budgets/{intent_bucket}"]["put"].is_object(),
+        "budget upsert is PUT"
+    );
+    assert!(
+        value["paths"]["/api/v1/finance/recurring/{id}/pay"]["post"].is_object(),
+        "recurring pay is POST"
+    );
+    assert_eq!(
+        value["paths"]["/api/v1/finance/capture"]["post"]["responses"]["201"]["content"]
+            ["application/json"]["schema"]["$ref"],
+        "#/components/schemas/CaptureResponse"
     );
     let schemas = value["components"]["schemas"].as_object().unwrap();
     for schema in [
@@ -151,6 +222,18 @@ fn openapi_document_is_31_and_lists_every_route() {
         "ModulesSummaryResponse",
         "QuickCaptureRequest",
         "QuickCaptureResponse",
+        "TransactionDto",
+        "TransactionListResponse",
+        "AccountDto",
+        "ReconcileResponse",
+        "TransferResponse",
+        "DryRunResponse",
+        "RecurringPayResponse",
+        "FinanceSummaryDto",
+        "FinanceBudgetDto",
+        "CategoryDto",
+        "ShortcutTemplateDto",
+        "ShortcutEventsResponse",
     ] {
         assert!(schemas.contains_key(schema), "missing schema {schema}");
     }

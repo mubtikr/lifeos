@@ -65,6 +65,17 @@ pub fn finance_problem(error: &FinanceError, instance: String) -> Response {
         ),
         FinanceError::Validation(_) => (StatusCode::BAD_REQUEST, "Bad Request", "invalid_request"),
         FinanceError::NotFound(_) => (StatusCode::NOT_FOUND, "Not Found", "not_found"),
+        FinanceError::Conflict { .. } => (StatusCode::CONFLICT, "Conflict", "conflict"),
+        FinanceError::Unprocessable { .. } => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Unprocessable Entity",
+            "unprocessable",
+        ),
+        FinanceError::RateLimited => (
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too Many Requests",
+            "rate_limited",
+        ),
         FinanceError::Store(_) => {
             tracing::error!(%error, "finance persistence failure");
             return ProblemDetails::new(
@@ -76,6 +87,14 @@ pub fn finance_problem(error: &FinanceError, instance: String) -> Response {
             )
             .into_response();
         }
+    };
+    let code = if matches!(
+        error,
+        FinanceError::Conflict { .. } | FinanceError::Unprocessable { .. }
+    ) {
+        error.code()
+    } else {
+        code
     };
     ProblemDetails::new(status, title, error.to_string(), instance, code).into_response()
 }

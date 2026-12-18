@@ -7,6 +7,7 @@ use rust_decimal::Decimal;
 
 use super::intent::IntentBucket;
 use super::money::{Currency, Money, MoneyError};
+use super::text::{normalise_digits, normalize_for_search};
 
 /// Wallet hint inferred from the trailing keyword.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +62,9 @@ pub enum QuickAddError {
     /// No description words after the amount.
     #[error("quick-add needs a merchant or description")]
     MissingMerchant,
+    /// Zero is not a valid capture amount.
+    #[error("quick-add amount must be greater than zero")]
+    ZeroAmount,
 }
 
 /// Parses a natural-language quick-add sentence.
@@ -68,7 +72,9 @@ pub fn parse_quick_add(
     input: &str,
     default_currency: Currency,
 ) -> Result<ParsedQuickAdd, QuickAddError> {
-    let mut words = input.split_whitespace();
+    // Arabic-Indic digits (`٥٠ تاكسي كاش`) are normalised before tokenising.
+    let normalised = normalise_digits(input);
+    let mut words = normalised.split_whitespace();
     let amount_word = words.next().ok_or(QuickAddError::MissingAmount)?;
     if !amount_word
         .chars()
@@ -81,13 +87,16 @@ pub fn parse_quick_add(
     if money.amount < Decimal::ZERO {
         return Err(QuickAddError::Money(MoneyError::NegativeAmount));
     }
+    if money.amount.is_zero() {
+        return Err(QuickAddError::ZeroAmount);
+    }
 
     let mut merchant_words: Vec<&str> = Vec::new();
     let mut wallet = WalletHint::Default;
     for word in words {
-        match word.to_lowercase().as_str() {
+        match normalize_for_search(word).as_str() {
             "cash" | "كاش" => wallet = WalletHint::Cash,
-            "card" | "بطاقة" => wallet = WalletHint::Card,
+            "card" | "بطاقه" => wallet = WalletHint::Card,
             "bank" | "بنك" => wallet = WalletHint::Bank,
             _ => merchant_words.push(word),
         }
@@ -109,23 +118,56 @@ pub fn parse_quick_add(
 /// Keyword → intent mapping for quick-add descriptions.
 #[must_use]
 pub fn quick_add_intent(merchant: &str) -> Option<IntentBucket> {
-    let lower = merchant.to_lowercase();
+    let lower = normalize_for_search(merchant);
+    let has_word = |word: &str| lower.split_whitespace().any(|token| token == word);
     if lower.contains("taxi")
         || lower.contains("uber")
         || lower.contains("careem")
         || lower.contains("petrol")
         || lower.contains("fuel")
         || lower.contains("pharmacy")
+        || [
+            "تاكسي",
+            "اوبر",
+            "كريم",
+            "بنزين",
+            "وقود",
+            "صيدليه",
+            "مترو",
+            "كهرباء",
+            "مياه",
+        ]
+        .iter()
+        .any(|needle| lower.contains(needle))
     {
         return Some(IntentBucket::EssentialNeed);
     }
-    if lower.contains("book") || lower.contains("course") || lower.contains("gym") {
+    if lower.contains("book")
+        || lower.contains("course")
+        || lower.contains("gym")
+        || has_word("كتب")
+        || ["كتاب", "كورس", "دوره", "جيم", "رياضه"]
+            .iter()
+            .any(|needle| lower.contains(needle))
+    {
         return Some(IntentBucket::SelfGrowth);
     }
-    if lower.contains("zakat") || lower.contains("sadaqah") || lower.contains("charity") {
+    if lower.contains("zakat")
+        || lower.contains("sadaqah")
+        || lower.contains("charity")
+        || ["صدقه", "زكاه", "تبرع", "زكاة"]
+            .iter()
+            .any(|needle| lower.contains(needle))
+    {
         return Some(IntentBucket::CharityFamily);
     }
-    if lower.contains("lunch") || lower.contains("dinner") || lower.contains("coffee") {
+    if lower.contains("lunch")
+        || lower.contains("dinner")
+        || lower.contains("coffee")
+        || ["قهوه", "غداء", "عشاء", "مطعم", "سينما", "كافيه"]
+            .iter()
+            .any(|needle| lower.contains(needle))
+    {
         return Some(IntentBucket::LifestyleWant);
     }
     None
@@ -165,6 +207,35 @@ mod tests {
         assert_eq!(
             parse_quick_add("50 cash", Currency::default_egp()),
             Err(QuickAddError::MissingMerchant)
+        );
+    }
+
+    #[test]
+    fn parses_arabic_indic_digits_and_keywords() {
+        let parsed = parse_quick_add("٥٠ تاكسي كاش", Currency::default_egp()).unwrap();
+        assert_eq!(parsed.amount, Decimal::from_str("50").unwrap());
+        assert_eq!(parsed.currency, Currency::Egp);
+        assert_eq!(parsed.merchant, "تاكسي");
+        assert_eq!(parsed.wallet, WalletHint::Cash);
+        assert_eq!(parsed.intent_hint, Some(IntentBucket::EssentialNeed));
+
+        let coffee = parse_quick_add("١٢٠ قهوة", Currency::default_egp()).unwrap();
+        assert_eq!(coffee.intent_hint, Some(IntentBucket::LifestyleWant));
+        let zakat = parse_quick_add("200 صدقة", Currency::default_egp()).unwrap();
+        assert_eq!(zakat.intent_hint, Some(IntentBucket::CharityFamily));
+        let course = parse_quick_add("399 كورس", Currency::default_egp()).unwrap();
+        assert_eq!(course.intent_hint, Some(IntentBucket::SelfGrowth));
+    }
+
+    #[test]
+    fn rejects_zero_amounts() {
+        assert_eq!(
+            parse_quick_add("0 taxi cash", Currency::default_egp()),
+            Err(QuickAddError::ZeroAmount)
+        );
+        assert_eq!(
+            parse_quick_add("٠ تاكسي", Currency::default_egp()),
+            Err(QuickAddError::ZeroAmount)
         );
     }
 }

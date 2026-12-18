@@ -1,13 +1,19 @@
 //! SQLx finance adapters implementing the application ports (Doc 06 §2.2).
 
 pub mod account_repo;
+pub mod budget_repo;
+pub mod category_repo;
 pub mod event_publisher;
 pub mod recurring_repo;
+pub mod shortcut_event_repo;
 pub mod transaction_repo;
 
 pub use account_repo::PgAccountRepository;
+pub use budget_repo::PgBudgetRepository;
+pub use category_repo::PgCategoryRepository;
 pub use event_publisher::TracingFinanceEventPublisher;
 pub use recurring_repo::PgRecurringScheduleRepository;
+pub use shortcut_event_repo::PgShortcutEventRepository;
 pub use transaction_repo::PgTransactionRepository;
 
 #[cfg(test)]
@@ -101,7 +107,10 @@ mod tests {
             intent_bucket: None,
             merchant: merchant.map(str::to_owned),
             counterparty: None,
+            primary_category_id: None,
+            note: None,
             raw_source: None,
+            source: "capture".to_owned(),
             triage_status: TriageStatus::Auto,
             impulse_flag: false,
             idempotency_key: key.to_owned(),
