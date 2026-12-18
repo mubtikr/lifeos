@@ -19,7 +19,7 @@ If reality diverges from this file (different provider, existing DB, different p
 
 ## 1. Default layout proposal (validate against reality per Guard 0)
 
-**Deployed reality (2026-12-14):** production runs as **ONE dockercompose application resource** — `docker-compose.yml` with `COMPOSE_PROFILES=smoke` (postgres + valkey + the api build) in the LifeOS project, domain `https://api.lifeos.raqemi.com` routed to the `api` service via `docker_compose_domains`. Object storage = **Garage** (Shared project, `https://s3.raqemi.com`) — used via its public S3 API. The split layout below (native databases + separate backend app + data-stack.yml) remains the reference for when the backend moves to a dedicated server.
+**Deployed reality (2026-12-18):** production runs as **ONE dockercompose application resource** — `lifeos-backend` in the Coolify project **LifeOS** (server `localhost`, `169.58.77.72`), deploying this repo's `docker-compose.yml` with `COMPOSE_PROFILES=smoke` (postgres + valkey + the api build), domain `https://api.lifeos.raqemi.com` routed to the `api` service via `docker_compose_domains`, auto-deploy on `main`. Side services in the same project: `lifeos-laya`, `lifeos-litellm`, `lifeos-searxng` (shared Docker network). Standalone `lifeos-db` (PostgreSQL) and `lifeos-cache` (Redis) also exist in the project but are not used by the backend stack, which owns its compose `postgres` + `valkey`. Object storage = **Garage** (Shared project, `https://s3.raqemi.com`) — used via its public S3 API. Nightly backups = Coolify scheduled task `lifeos-nightly-backup` on `lifeos-backend` running `deploy/backup-postgres.sh` inside the `postgres` compose container → encrypted `daily/<yyyy-mm-dd>/lifeos-<stamp>.sql.gz.enc` in Garage (§6). The split layout below remains the reference for when the backend moves to a dedicated server.
 
 One server, one Coolify project (**LifeOS** → `production`):
 
@@ -28,7 +28,7 @@ One server, one Coolify project (**LifeOS** → `production`):
 | 1 | `lifeos-data` | **Docker Compose** service | `deploy/data-stack.yml` | PostgreSQL 16 + TimescaleDB + pgvector **and** Valkey in one resource; private-network only (no domain). Locally verified: both services go healthy; `CREATE EXTENSION vector/timescaledb` succeed (see DEP-001). |
 | 2 | `lifeos-backend` | **Application** | Git `mubtikr/lifeos`, branch `main`, build pack `dockerfile`, dockerfile path `backend/Dockerfile` | Port `8080`; health checks `GET /health/live` (liveness) + `GET /health/ready` (readiness, verifies DB + Valkey). Domain: `api.<your-domain>`. Auto-deploy on `main` push (Coolify webhook). |
 | 3 | `lifeos-laya` | **Application** | Git same repo, build pack `dockerfile`, dockerfile path `services/laya-service/Dockerfile` | Internal only (no domain) until TASK-405 exposes the War Room; backend reaches it over the shared network. |
-| 4 | *(no resource)* | Backups = scheduled job | backup script **wired by TASK-002** | Nightly encrypted `pg_dump` → **Garage** (S3-compatible, already deployed in the Shared project at `https://s3.raqemi.com`) — nothing to create. |
+| 4 | *(no resource)* | Backups = Coolify scheduled task | `lifeos-nightly-backup` on `lifeos-backend` → runs [`backup-postgres.sh`](./backup-postgres.sh) in the `postgres` compose container | Nightly encrypted `pg_dump` → **Garage** (S3-compatible, already deployed in the Shared project at `https://s3.raqemi.com`) — see §6. |
 
 > TASK-001 creates `backend/Dockerfile` (multi-stage, <40 MB — Doc 06 Gate 7) and the real `docker-compose.yml` for local dev. This runbook only references them.
 
@@ -59,13 +59,39 @@ Later tasks append (each task's PR adds its own vars): APNs key + key id + team 
 1. `lifeos-data` up → run `backend/migrations/` (TASK-002's sqlx migrations) via backend startup or one-shot job.
 2. `lifeos-backend` deploy → `GET /health/ready` must return 200 (DB + Valkey reachable).
 3. `lifeos-laya` deploy → backend `/health/ready` extended check (TASK-201).
-4. Backups job active → verify one R2 object lands.
+4. Backups task active → verify one encrypted Garage object lands (§6).
 
 ## 5. Verification (DEP-001 acceptance)
 
-- [ ] Guard 0 reasoning recorded: live environment findings + each layout decision with its why
-- [ ] All resources green in Coolify; zero unhealthy (`list_unhealthy_resources` = 0)
-- [ ] `/health/live` + `/health/ready` 200 over `https://api.<your-domain>`
-- [ ] WebSocket hub reachable through the proxy (TASK-003)
-- [ ] Nightly backup object present in R2
-- [ ] Rollback path tested once (Coolify "Redeploy previous version")
+- [x] Guard 0 reasoning recorded: live environment findings + each layout decision with its why
+- [x] All resources green in Coolify; zero unhealthy LifeOS resources (`list_unhealthy_resources` reports none in LifeOS)
+- [x] `/health/live` + `/health/ready` 200 over `https://api.lifeos.raqemi.com`
+- [x] WebSocket hub reachable through the proxy (TASK-003)
+- [x] Nightly backup object present in Garage (encrypted, verified round-trip)
+- [x] Rollback path tested once (Coolify `rollback_application` to the previous finished commit → health 200 → roll-forward → health 200)
+
+Evidence date: 2026-12-18.
+
+## 6. Backups — nightly encrypted `pg_dump` → Garage
+
+The production DB is the `postgres` compose service inside `lifeos-backend` (Coolify-native `manage_backup` only targets standalone databases, so backups run as a scheduled task in that container). Timescale backup tooling is intentionally not needed: plain SQL dumps include the Timescale/pgvector schemas for a small single-node DB.
+
+- **Script:** [`deploy/backup-postgres.sh`](./backup-postgres.sh) — `pg_dump --no-owner --no-privileges` → `gzip -9` → verify the `PostgreSQL database dump complete` marker → `openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -md sha256 -pass env:BACKUP_ENCRYPTION_KEY` → `boto3` path-style `put_object`. It prints `backup-ok s3://<bucket>/<key> bytes=<n>` on success.
+- **Wiring:** `docker-compose.yml` forwards `S3_*`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_PREFIX` into the `postgres` service and bind-mounts the script read-only at `/usr/local/bin/lifeos-backup.sh`. The Coolify app env vars `BACKUP_ENCRYPTION_KEY` (`openssl rand -base64 32`, never logged/committed) and `BACKUP_PREFIX=daily` live only in Coolify.
+- **Schedule:** Coolify scheduled task `lifeos-nightly-backup` on `lifeos-backend`, container `postgres`, command `sh /usr/local/bin/lifeos-backup.sh`, cron `0 3 * * *` UTC, timeout 300 s. Run it on demand with `manage_scheduled_task action=execute`.
+- **Object key:** `${BACKUP_PREFIX}/<yyyy-mm-dd>/lifeos-<utc-stamp>.sql.gz.enc` in `S3_BUCKET` (dated prefixes replace Garage versioning).
+
+**Restore** (inside the `postgres` container, `BACKUP_ENCRYPTION_KEY` in env):
+
+```sh
+boto3 ... # download s3://$S3_BUCKET/daily/<date>/lifeos-<stamp>.sql.gz.enc to /tmp/r.enc
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+  -pass env:BACKUP_ENCRYPTION_KEY -in /tmp/r.enc | gzip -dc | psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+```
+
+## 7. Rollback procedure
+
+1. `list_deployments` (or the Coolify Deployments tab) → copy the commit of the last known-good `finished` deployment.
+2. `rollback_application action=rollback uuid=<app> data={commit: "<sha>"} confirm=true` (UI: Redeploy on that deployment).
+3. Wait for the deployment to finish → `GET /health/live` and `GET /health/ready` must return 200 (`{"database":"ok","valkey":"ok"}`).
+4. Roll forward by redeploying the current `main` commit the same way once the fix is on `main`.
