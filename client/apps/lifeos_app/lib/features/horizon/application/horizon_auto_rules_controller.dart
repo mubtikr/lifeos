@@ -133,7 +133,12 @@ class HorizonAutoRulesController
 }
 
 /// The Level 2 Auto-Block Rules provider.
+///
+/// Automatic retries are disabled (the callback returns null): a failed load
+/// lands straight on the panel's calm error face with its own retry button
+/// instead of silently re-fetching behind the user's back for ~40 seconds.
 final horizonAutoRulesProvider =
     AsyncNotifierProvider<HorizonAutoRulesController, HorizonAutoRulesSnapshot>(
       HorizonAutoRulesController.new,
+      retry: (retryCount, error) => null,
     );
