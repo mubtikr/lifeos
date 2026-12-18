@@ -805,6 +805,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   List<Widget> _accountWidgets(SettingsStrings strings) {
     final l10n = AppLocalizations.of(context);
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final secondary = LifeOsTheme.secondaryText(Theme.of(context).brightness);
     final email = _accountEmail;
     return [
       _card(
@@ -838,13 +840,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
             ),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Text(
-              l10n.settingsPairSubtitle,
-              style: TextTheme.of(context).bodySmall?.copyWith(
-                color: LifeOsTheme.secondaryText(Theme.of(context).brightness),
+            if (caps.canScanPairingQr) ...[
+              const Divider(height: 1),
+              _row(
+                key: const ValueKey<String>('settings-pair-mac'),
+                icon: Icons.devices_outlined,
+                title: l10n.authPairDevice,
+                subtitle: l10n.settingsPairSubtitle,
+                onTap: () => context.push('/pair'),
+                trailing: Icon(Icons.chevron_right, color: secondary),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -1358,6 +1364,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
           if (_errorBanner(strings) case final banner?) banner,
           if (_loading) ...[
+            ..._accountWidgets(strings),
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            const DevicesCard(),
+            const SizedBox(height: LifeOSTokens.spaceSm),
             const LoadingShimmer(height: 88),
             const SizedBox(height: LifeOSTokens.spaceSm),
             const LoadingShimmer(height: 128),
@@ -1434,7 +1444,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
+                constraints: const BoxConstraints(maxWidth: 720),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

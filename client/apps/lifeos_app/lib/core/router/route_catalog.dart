@@ -601,7 +601,7 @@ const List<OffRouterSurface> offRouterSurfaces = [
     id: 'knowledge_register_subscription_sheet',
     kind: 'sheet',
     sourceFile: 'features/knowledge/presentation/widgets/register_subscription_sheet.dart',
-    symbol: 'RegisterSubscriptionSheet',
+    symbol: 'showRegisterSubscriptionSheet',
     entry: 'Knowledge Library deep view register subscription action',
     owner: 'TASK-506',
   ),

@@ -37,7 +37,6 @@ class ShortcutsWizardEntryCard extends ConsumerWidget {
     final strings = FinanceStrings.of(context);
     final theme = Theme.of(context);
     final iosSupported = ref.watch(iosShortcutsSupportedProvider);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
     final subtitle = iosSupported
         ? strings.wizardEntrySubtitleIos
@@ -108,8 +107,8 @@ class ShortcutsWizardEntryCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: LifeOSTokens.spaceXs),
-                    Icon(
-                      isRtl ? Icons.chevron_left : Icons.chevron_right,
+                    const Icon(
+                      Icons.chevron_right,
                       color: LifeOSTokens.pillarFinance,
                     ),
                   ],

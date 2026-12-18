@@ -73,7 +73,7 @@ have a visible entry point or an explicit platform gate.
 | `spiritual_relations_add_relative_sheet` | sheet | `AddRelativeSheet` | Deen & Relations deep view add relative action | none | TASK-506 |
 | `spiritual_relations_prayer_log_sheet` | sheet | `PrayerLogSheet` | Deen & Relations deep view prayer log action | none | TASK-506 |
 | `knowledge_quick_intake_sheet` | sheet | `QuickIntakeSheet` | Knowledge Library deep view quick intake action | none | TASK-506 |
-| `knowledge_register_subscription_sheet` | sheet | `RegisterSubscriptionSheet` | Knowledge Library deep view register subscription action | none | TASK-506 |
+| `knowledge_register_subscription_sheet` | sheet | `showRegisterSubscriptionSheet` | Knowledge Library deep view register subscription action | none | TASK-506 |
 | `knowledge_cancel_guidance_sheet` | sheet | `showCancelGuidanceSheet` | Knowledge Library renewal audit card action | none | TASK-506 |
 | `war_room_command_palette` | palette | `WarRoomCommandPalette` | Strategy War Room ⌘K shortcut · header action | none | TASK-405 |
 | `bypass_channel_sheet` | sheet | `BypassChannelSheet` | Laser Mode bypass flow screen | none | TASK-105 |
