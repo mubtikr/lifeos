@@ -61,6 +61,13 @@ pub fn next_due(anchor: NaiveDate, cadence: Cadence, after: NaiveDate) -> Option
     None
 }
 
+/// Advances one paid occurrence to the next due date (custom schedules keep
+/// their current date because they are user-driven).
+#[must_use]
+pub fn advance_due(current: NaiveDate, cadence: Cadence) -> NaiveDate {
+    next_due(current, cadence, current).unwrap_or(current)
+}
+
 /// The instant the 72h pre-charge alert window opens.
 #[must_use]
 pub fn alert_opens_at(next_due: NaiveDate, lead_hours: i16) -> Option<DateTime<Utc>> {
@@ -114,6 +121,22 @@ mod tests {
         assert_eq!(
             next_due(date(2026, 12, 1), Cadence::Custom, date(2026, 12, 15)),
             None
+        );
+    }
+
+    #[test]
+    fn advances_paid_occurrences_by_cadence() {
+        assert_eq!(
+            advance_due(date(2026, 12, 1), Cadence::Weekly),
+            date(2026, 12, 8)
+        );
+        assert_eq!(
+            advance_due(date(2026, 12, 1), Cadence::Monthly),
+            date(2027, 1, 1)
+        );
+        assert_eq!(
+            advance_due(date(2026, 12, 1), Cadence::Custom),
+            date(2026, 12, 1)
         );
     }
 

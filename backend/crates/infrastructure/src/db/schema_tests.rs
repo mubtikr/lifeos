@@ -21,7 +21,7 @@ calendar_auto_rules calendar_proposals commitments daily_highlights daily_readin
 devices entity_categories external_tasks goals habit_logs habits health_conditions \
 health_lab_results health_regimens identity_profiles knowledge_chunks knowledge_experiments \
 knowledge_items laser_sessions laya_feedback_samples life_categories life_pillars \
-finance_recurring_schedules \
+finance_recurring_schedules finance_shortcut_events \
 mcp_goal_bindings mcp_metric_snapshots mcp_servers mcp_tool_approvals mcp_tools_cache meeting_transcripts \
 memory_anchors memory_core_blocks memory_edges memory_episodes memory_facts \
 ai_quota_usage ai_weekly_reviews \
@@ -31,11 +31,12 @@ relationships sensory_devices speaker_profiles subscription_catalog_items subscr
 transactions users";
 
 const FINANCE_TABLES: &str = "accounts asset_goals asset_maintenance_schedules asset_valuations \
-assets budgets finance_recurring_schedules transactions";
+assets budgets finance_recurring_schedules finance_shortcut_events transactions";
 
 /// `table.column` pairs that must be `NUMERIC(18,4)` (Doc 07 §2 Module 4 and
 /// the health_regimens pack cost added for TASK-304A).
-const MONEY_COLUMNS: &str = "accounts.balance transactions.amount transactions.egp_equivalent \
+const MONEY_COLUMNS: &str =
+    "accounts.balance transactions.amount transactions.egp_equivalent transactions.balance_amount \
 budgets.monthly_limit assets.purchase_price assets.market_value_low assets.market_value_median \
 assets.market_value_high asset_valuations.low asset_valuations.median asset_valuations.high \
 asset_goals.target_median_price finance_recurring_schedules.amount \
@@ -119,8 +120,8 @@ fn expected_tables() -> Vec<String> {
     let mut expected = names(TABLE_MANIFEST);
     assert_eq!(
         expected.len(),
-        60,
-        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, the TASK-202 notification tables, the TASK-404 System 2 quota tables and the TASK-504A mcp_tool_approvals table"
+        61,
+        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, finance_shortcut_events, the TASK-202 notification tables, the TASK-404 System 2 quota tables and the TASK-504A mcp_tool_approvals table"
     );
     expected.sort();
     expected

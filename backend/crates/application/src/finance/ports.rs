@@ -76,13 +76,37 @@ pub struct NewAccount {
     pub opening_balance: Decimal,
 }
 
-/// One `transactions` row with its account type joined in.
+/// PATCH input for an account; `None` leaves the stored value unchanged.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AccountUpdate {
+    /// New display name.
+    pub name: Option<String>,
+    /// New account type.
+    pub account_type: Option<String>,
+    /// New denomination (rejected when ledger rows exist).
+    pub currency: Option<Currency>,
+}
+
+/// Outcome of deleting an account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccountDeleteOutcome {
+    /// The account was deleted.
+    Deleted,
+    /// No such account for this user.
+    NotFound,
+    /// The account still owns transactions; nothing was deleted.
+    HasTransactions,
+}
+
+/// One `transactions` row with its account name/type joined in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Transaction {
     /// Primary key.
     pub id: Uuid,
     /// Owning account.
     pub account_id: Uuid,
+    /// Owning account display name.
+    pub account_name: String,
     /// Owning account type (for wallet / InstaPay pairing).
     pub account_type: String,
     /// Ledger direction.
@@ -91,6 +115,8 @@ pub struct Transaction {
     pub amount: Decimal,
     /// Denomination.
     pub currency: Currency,
+    /// Exact balance effect in the account currency.
+    pub balance_amount: Decimal,
     /// EGP equivalent when an explicit FX rate was supplied.
     pub egp_equivalent: Option<Decimal>,
     /// Intent bucket when known.
@@ -99,16 +125,24 @@ pub struct Transaction {
     pub merchant: Option<String>,
     /// InstaPay handle or wallet phone number.
     pub counterparty: Option<String>,
-    /// Verbatim source (SMS text) for audit.
+    /// Primary life category when assigned.
+    pub primary_category_id: Option<Uuid>,
+    /// Free-form user note.
+    pub note: Option<String>,
+    /// Verbatim source (SMS text) for audit; never exposed over HTTP.
     pub raw_source: Option<String>,
+    /// capture | manual | adjustment | transfer.
+    pub source: String,
     /// Triage state.
     pub triage_status: TriageStatus,
-    /// Impulse flag (Laya noul head; set by later UI tasks).
+    /// Impulse flag computed by the late-night discretionary policy.
     pub impulse_flag: bool,
     /// Linked transfer leg when this row is part of an internal transfer.
     pub transfer_pair_id: Option<Uuid>,
     /// Capture timestamp.
     pub created_at: DateTime<Utc>,
+    /// Last update timestamp.
+    pub updated_at: DateTime<Utc>,
 }
 
 /// Insert input for one transaction plus its balance effect.
@@ -133,8 +167,14 @@ pub struct NewTransaction {
     pub merchant: Option<String>,
     /// InstaPay handle or wallet phone number.
     pub counterparty: Option<String>,
+    /// Primary life category when assigned.
+    pub primary_category_id: Option<Uuid>,
+    /// Free-form user note.
+    pub note: Option<String>,
     /// Verbatim source (SMS text) for audit.
     pub raw_source: Option<String>,
+    /// capture | manual | adjustment | transfer.
+    pub source: String,
     /// Triage state.
     pub triage_status: TriageStatus,
     /// Impulse flag.
@@ -150,6 +190,146 @@ pub struct RecordOutcome {
     pub transaction: Transaction,
     /// False when the idempotency key had already been recorded.
     pub created: bool,
+}
+
+/// Filters and keyset cursor for `GET /api/v1/finance/transactions`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransactionQuery {
+    /// Normalised search token (already lowercased/folded by the service).
+    pub q: Option<String>,
+    /// Restrict to one account.
+    pub account_id: Option<Uuid>,
+    /// Restrict to one intent bucket.
+    pub intent_bucket: Option<IntentBucket>,
+    /// Restrict to one triage status.
+    pub triage_status: Option<TriageStatus>,
+    /// Restrict to one direction.
+    pub direction: Option<Direction>,
+    /// Inclusive lower bound on `created_at`.
+    pub from: Option<DateTime<Utc>>,
+    /// Exclusive upper bound on `created_at`.
+    pub to: Option<DateTime<Utc>>,
+    /// Restrict to one primary category.
+    pub category_id: Option<Uuid>,
+    /// Exclusive keyset cursor `(created_at, id)`.
+    pub cursor: Option<(DateTime<Utc>, Uuid)>,
+    /// Page size (already clamped by the service).
+    pub limit: i64,
+}
+
+impl Default for TransactionQuery {
+    fn default() -> Self {
+        Self {
+            q: None,
+            account_id: None,
+            intent_bucket: None,
+            triage_status: None,
+            direction: None,
+            from: None,
+            to: None,
+            category_id: None,
+            cursor: None,
+            limit: 50,
+        }
+    }
+}
+
+/// One keyset page of ledger rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransactionPage {
+    /// Returned rows, newest first.
+    pub items: Vec<Transaction>,
+    /// Cursor to pass as `cursor=` for the next page, when more rows exist.
+    pub next_cursor: Option<(DateTime<Utc>, Uuid)>,
+}
+
+/// PATCH input for a transaction; outer `None` means "leave unchanged",
+/// inner `None` clears the column.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[allow(clippy::option_option)]
+pub struct TransactionUpdate {
+    /// New intent bucket (or clear).
+    pub intent_bucket: Option<Option<IntentBucket>>,
+    /// New primary category (or clear).
+    pub primary_category_id: Option<Option<Uuid>>,
+    /// New merchant (or clear).
+    pub merchant: Option<Option<String>>,
+    /// New counterparty (or clear).
+    pub counterparty: Option<Option<String>>,
+    /// New note (or clear).
+    pub note: Option<Option<String>>,
+    /// Explicit triage status override.
+    pub triage_status: Option<TriageStatus>,
+    /// Recomputed impulse flag.
+    pub impulse_flag: Option<bool>,
+}
+
+/// Outcome of deleting one transaction (or its pair).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeleteTransactionOutcome {
+    /// The row (and optional partner leg) was deleted and balances reversed.
+    Deleted,
+    /// No such transaction for this user.
+    NotFound,
+}
+
+/// Input for an atomic paired internal transfer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewTransfer {
+    /// Source account.
+    pub from_account_id: Uuid,
+    /// Destination account.
+    pub to_account_id: Uuid,
+    /// Exact amount (same currency on both accounts).
+    pub amount: Decimal,
+    /// Denomination.
+    pub currency: Currency,
+    /// Optional note copied onto both legs.
+    pub note: Option<String>,
+    /// Merchant label on the outgoing leg.
+    pub merchant_out: Option<String>,
+    /// Merchant label on the incoming leg.
+    pub merchant_in: Option<String>,
+    /// Mandatory deduplication key.
+    pub idempotency_key: String,
+}
+
+/// Result of an idempotent paired transfer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferOutcome {
+    /// Outgoing (debit) leg.
+    pub out: Transaction,
+    /// Incoming (credit) leg.
+    pub r#in: Transaction,
+    /// False when the idempotency key had already been recorded.
+    pub created: bool,
+}
+
+/// Result of reconciling an account to an actual balance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReconcileOutcome {
+    /// The account after reconciliation.
+    pub account: Account,
+    /// Created (or replayed) adjustment transaction; `None` for a zero-delta
+    /// no-op.
+    pub adjustment: Option<Transaction>,
+    /// True when the Idempotency-Key had already been recorded.
+    pub replayed: bool,
+}
+
+/// Exact-decimal aggregates over the complete ledger.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LedgerAggregates {
+    /// Credits inside the reference month (net-spend buckets only).
+    pub month_income: Decimal,
+    /// Debits inside the reference month (net-spend buckets only).
+    pub month_expense: Decimal,
+    /// Net outflow per spending bucket inside the reference month.
+    pub bucket_totals: Vec<(IntentBucket, Decimal)>,
+    /// Debits across the trailing runway window.
+    pub window_expense: Decimal,
+    /// Count of rows awaiting triage confirmation.
+    pub pending_triage_count: i64,
 }
 
 /// One `finance_recurring_schedules` row.
@@ -202,6 +382,89 @@ pub struct NewRecurringSchedule {
     pub next_due_date: NaiveDate,
 }
 
+/// Atomic payment input for a recurring schedule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecurringPayment {
+    /// Account that receives/pays the movement.
+    pub account_id: Uuid,
+    /// Exact amount.
+    pub amount: Decimal,
+    /// Denomination (must match the account).
+    pub currency: Currency,
+    /// Ledger direction derived from schedule.direction.
+    pub direction: Direction,
+    /// Optional note copied onto the transaction.
+    pub note: Option<String>,
+    /// Next due date after this occurrence (`advance_due`).
+    pub next_due_date: NaiveDate,
+    /// Mandatory deduplication key.
+    pub idempotency_key: String,
+}
+
+/// Result of paying one recurring occurrence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecurringPayOutcome {
+    /// Updated schedule (advanced on first application; unchanged on replay).
+    pub schedule: RecurringSchedule,
+    /// Created (or replayed) transaction.
+    pub transaction: Transaction,
+    /// True when the Idempotency-Key had already been recorded.
+    pub replayed: bool,
+}
+
+/// One `budgets` row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Budget {
+    /// Primary key.
+    pub id: Uuid,
+    /// Bucket the budget applies to.
+    pub intent_bucket: Option<String>,
+    /// Optional category scoped budget.
+    pub primary_category_id: Option<Uuid>,
+    /// Exact monthly limit.
+    pub monthly_limit: Decimal,
+    /// Denomination.
+    pub currency: Currency,
+    /// Creation timestamp.
+    pub created_at: DateTime<Utc>,
+    /// Last update timestamp.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One `life_categories` row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LifeCategory {
+    /// Primary key.
+    pub id: Uuid,
+    /// Owning pillar.
+    pub pillar_id: Uuid,
+    /// Optional parent category.
+    pub parent_category_id: Option<Uuid>,
+    /// Display name.
+    pub name: String,
+    /// Unique slug per user.
+    pub slug: String,
+    /// Icon key.
+    pub icon_key: Option<String>,
+    /// Optional color override.
+    pub color_override_hex: Option<String>,
+    /// Pinned hub flag.
+    pub is_pinned_hub: bool,
+}
+
+/// One client shortcut review event.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortcutEventRecord {
+    /// Client event id (primary idempotency key).
+    pub event_id: String,
+    /// Event type, e.g. `review_action`.
+    pub event_type: String,
+    /// Action, e.g. `confirm` or `edit`.
+    pub action: String,
+    /// Target transaction id.
+    pub transaction_id: Uuid,
+}
+
 /// Persistence port for `accounts`.
 #[async_trait]
 pub trait AccountRepository: Send + Sync {
@@ -213,6 +476,22 @@ pub trait AccountRepository: Send + Sync {
 
     /// Finds one account by id for this user.
     async fn find(&self, user_id: Uuid, account_id: Uuid) -> Result<Option<Account>, FinanceError>;
+
+    /// Updates the supplied fields atomically; currency changes are rejected
+    /// with `currency_immutable` when ledger rows exist.
+    async fn update(
+        &self,
+        user_id: Uuid,
+        account_id: Uuid,
+        update: &AccountUpdate,
+    ) -> Result<Option<Account>, FinanceError>;
+
+    /// Hard-deletes the account only when it has no transactions.
+    async fn delete_if_empty(
+        &self,
+        user_id: Uuid,
+        account_id: Uuid,
+    ) -> Result<AccountDeleteOutcome, FinanceError>;
 }
 
 /// Persistence port for `transactions`.
@@ -235,8 +514,70 @@ pub trait TransactionRepository: Send + Sync {
         idempotency_key: &str,
     ) -> Result<Option<Transaction>, FinanceError>;
 
+    /// Finds one tenanted transaction.
+    async fn find(
+        &self,
+        user_id: Uuid,
+        transaction_id: Uuid,
+    ) -> Result<Option<Transaction>, FinanceError>;
+
     /// Lists this user's transactions, newest first.
     async fn list(&self, user_id: Uuid, limit: i64) -> Result<Vec<Transaction>, FinanceError>;
+
+    /// Searches/filters with keyset pagination.
+    async fn search(
+        &self,
+        user_id: Uuid,
+        query: &TransactionQuery,
+    ) -> Result<TransactionPage, FinanceError>;
+
+    /// Applies a partial update and returns the stored row.
+    async fn update(
+        &self,
+        user_id: Uuid,
+        transaction_id: Uuid,
+        update: &TransactionUpdate,
+        now: DateTime<Utc>,
+    ) -> Result<Option<Transaction>, FinanceError>;
+
+    /// Deletes one transaction (optionally its paired leg) and reverses
+    /// balance deltas atomically.
+    async fn delete(
+        &self,
+        user_id: Uuid,
+        transaction_id: Uuid,
+        delete_pair: bool,
+    ) -> Result<DeleteTransactionOutcome, FinanceError>;
+
+    /// Creates both legs of an internal transfer atomically with idempotency.
+    async fn create_transfer(
+        &self,
+        user_id: Uuid,
+        new: &NewTransfer,
+        occurred_at: DateTime<Utc>,
+    ) -> Result<TransferOutcome, FinanceError>;
+
+    /// Locks the account row, applies the exact delta as an auditable
+    /// adjustment transaction and returns the updated account.
+    async fn reconcile(
+        &self,
+        user_id: Uuid,
+        account_id: Uuid,
+        actual_balance: Decimal,
+        note: Option<String>,
+        idempotency_key: &str,
+        now: DateTime<Utc>,
+    ) -> Result<ReconcileOutcome, FinanceError>;
+
+    /// Exact-decimal aggregates over every row (no limit).
+    async fn summary_aggregates(
+        &self,
+        user_id: Uuid,
+        currency: Currency,
+        month_start: DateTime<Utc>,
+        month_end: DateTime<Utc>,
+        window_start: DateTime<Utc>,
+    ) -> Result<LedgerAggregates, FinanceError>;
 
     /// Most recent unpaired transaction of `direction` on another account,
     /// created at or after `since` (candidate for internal transfer pairing).
@@ -280,6 +621,74 @@ pub trait RecurringScheduleRepository: Send + Sync {
 
     /// Lists this user's schedules.
     async fn list(&self, user_id: Uuid) -> Result<Vec<RecurringSchedule>, FinanceError>;
+
+    /// Finds one schedule by id for this user.
+    async fn find(
+        &self,
+        user_id: Uuid,
+        schedule_id: Uuid,
+    ) -> Result<Option<RecurringSchedule>, FinanceError>;
+
+    /// Replaces the mutable fields of one schedule.
+    async fn update(
+        &self,
+        user_id: Uuid,
+        schedule: &RecurringSchedule,
+    ) -> Result<Option<RecurringSchedule>, FinanceError>;
+
+    /// Deletes one schedule; returns false when absent.
+    async fn delete(&self, user_id: Uuid, schedule_id: Uuid) -> Result<bool, FinanceError>;
+
+    /// Atomically records the payment transaction (with idempotency) and
+    /// advances `next_due_date`.
+    async fn pay(
+        &self,
+        user_id: Uuid,
+        schedule_id: Uuid,
+        payment: &RecurringPayment,
+        occurred_at: DateTime<Utc>,
+    ) -> Result<RecurringPayOutcome, FinanceError>;
+
+    /// Counts active schedules due on or before `through`.
+    async fn count_due(&self, user_id: Uuid, through: NaiveDate) -> Result<i64, FinanceError>;
+}
+
+/// Persistence port for `budgets`.
+#[async_trait]
+pub trait BudgetRepository: Send + Sync {
+    /// Lists this user's budgets.
+    async fn list(&self, user_id: Uuid) -> Result<Vec<Budget>, FinanceError>;
+
+    /// Inserts or updates the bucket budget for this user.
+    async fn upsert(
+        &self,
+        user_id: Uuid,
+        intent_bucket: IntentBucket,
+        monthly_limit: Decimal,
+        currency: Currency,
+    ) -> Result<Budget, FinanceError>;
+}
+
+/// Persistence port for `life_categories`.
+#[async_trait]
+pub trait CategoryRepository: Send + Sync {
+    /// Lists this user's life categories.
+    async fn list(&self, user_id: Uuid) -> Result<Vec<LifeCategory>, FinanceError>;
+
+    /// True when `category_id` belongs to this user.
+    async fn exists(&self, user_id: Uuid, category_id: Uuid) -> Result<bool, FinanceError>;
+}
+
+/// Persistence port for `finance_shortcut_events`.
+#[async_trait]
+pub trait ShortcutEventRepository: Send + Sync {
+    /// Inserts the event once; returns false when this event id was already
+    /// recorded for the user.
+    async fn record_if_new(
+        &self,
+        user_id: Uuid,
+        record: &ShortcutEventRecord,
+    ) -> Result<bool, FinanceError>;
 }
 
 /// Domain events emitted by Module 4 (Doc 03 module metadata line 13).

@@ -50,8 +50,8 @@ use lifeos_infrastructure::connectors::{
     PgExternalTaskRepository, SystemClock, TracingConnectorEventPublisher, ValkeySyncCursorStore,
 };
 use lifeos_infrastructure::finance::{
-    PgAccountRepository, PgRecurringScheduleRepository, PgTransactionRepository,
-    TracingFinanceEventPublisher,
+    PgAccountRepository, PgBudgetRepository, PgCategoryRepository, PgRecurringScheduleRepository,
+    PgShortcutEventRepository, PgTransactionRepository, TracingFinanceEventPublisher,
 };
 use lifeos_infrastructure::health_habits::{
     habit_scan_interval_from_env, regimen_scan_interval_from_env, spawn_habit_momentum_runtime,
@@ -407,7 +407,10 @@ fn build_finance_service(pool: sqlx::PgPool) -> FinanceService {
     let service = FinanceService::new(
         Arc::new(PgAccountRepository::new(pool.clone())),
         Arc::new(PgTransactionRepository::new(pool.clone())),
-        Arc::new(PgRecurringScheduleRepository::new(pool)),
+        Arc::new(PgRecurringScheduleRepository::new(pool.clone())),
+        Arc::new(PgBudgetRepository::new(pool.clone())),
+        Arc::new(PgCategoryRepository::new(pool.clone())),
+        Arc::new(PgShortcutEventRepository::new(pool)),
         Arc::new(TracingFinanceEventPublisher),
     );
     let Some(base_url) = env_non_empty("LAYA_SERVICE_URL") else {
