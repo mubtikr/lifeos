@@ -1109,6 +1109,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get menubarQuickCaptureTitle => 'إضافة سريعة';
 
   @override
+  String get menubarHotkeyHintSemantics =>
+      'اختصار الالتقاط السريع: Command Shift Space';
+
+  @override
   String get menubarCaptureExpense => 'مصروف';
 
   @override

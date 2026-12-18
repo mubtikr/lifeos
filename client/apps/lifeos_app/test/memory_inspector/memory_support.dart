@@ -248,11 +248,41 @@ class FakeMemoryRepository implements MemoryRepository {
   /// When set, [loadSnapshot] throws it.
   MemoryFailure? loadFailure;
 
+  /// Optional page size cap to exercise pagination/cursors.
+  int? paginationPageSize;
+
+  /// Optional stats returned by [loadStats].
+  MemoryStats? stats;
+
+  /// Configured histories keyed by fact id.
+  final Map<String, MemoryHistory> histories = {};
+
+  /// When set, [loadHistory] throws it.
+  MemoryFailure? historyFailure;
+
+  /// When set, [restoreFact] throws it.
+  MemoryFailure? restoreFailure;
+
+  /// When set, [bulkAction] throws it.
+  MemoryFailure? bulkFailure;
+
+  /// Recorded restore calls.
+  final List<String> restoreCalls = [];
+
+  /// Recorded bulk calls.
+  final List<String> bulkCalls = [];
+
+  /// Soft-deleted facts available for restore.
+  final Map<String, MemoryFactView> deletedFacts = {};
+
   /// Number of [loadSnapshot] calls.
   int loadCount = 0;
 
   /// Recorded filter combinations.
   final List<String> loadQueries = [];
+
+  /// Recorded cursors passed to [loadSnapshot].
+  final List<String?> loadCursors = [];
 
   /// When true, pin throws a core-budget failure.
   bool coreBudgetOnPin;
@@ -280,9 +310,13 @@ class FakeMemoryRepository implements MemoryRepository {
     required MemoryScope scope,
     String query = '',
     String? pillarKey,
+    String? cursor,
+    int limit = 20,
+    String? sort,
   }) async {
     loadCount += 1;
     loadQueries.add('${scope.wireValue}:${pillarKey ?? 'all'}:$query');
+    loadCursors.add(cursor);
     final failure = loadFailure;
     if (failure != null) throw failure;
     final source = scope == MemoryScope.historical ? historicalFacts : facts;
@@ -293,14 +327,66 @@ class FakeMemoryRepository implements MemoryRepository {
               fact.factText.toLowerCase().contains(query.trim().toLowerCase()))
             fact,
     ];
+    final pageSize = paginationPageSize;
+    if (pageSize == null) {
+      return InspectorSnapshot(
+        facts: filtered,
+        scope: scope,
+        pillarKey: pillarKey,
+        query: query,
+        offline: offline,
+        total: filtered.length,
+        facets: _facetsFor(filtered),
+      );
+    }
+    final offset = int.tryParse(cursor ?? '') ?? 0;
+    final end = (offset + pageSize).clamp(0, filtered.length);
+    final page = offset >= filtered.length
+        ? const <MemoryFactView>[]
+        : filtered.sublist(offset, end);
     return InspectorSnapshot(
-      facts: filtered,
+      facts: page,
       scope: scope,
       pillarKey: pillarKey,
       query: query,
       offline: offline,
+      nextCursor: end < filtered.length ? '$end' : null,
+      total: filtered.length,
+      facets: _facetsFor(filtered),
     );
   }
+
+  MemoryFacets _facetsFor(List<MemoryFactView> rows) {
+    final pillars = <String, int>{};
+    final modalities = <String, int>{};
+    for (final fact in rows) {
+      final pillar = fact.pillarKey;
+      if (pillar != null) pillars[pillar] = (pillars[pillar] ?? 0) + 1;
+      final modality = fact.sourceModality.wireValue;
+      modalities[modality] = (modalities[modality] ?? 0) + 1;
+    }
+    return MemoryFacets(pillars: pillars, modalities: modalities);
+  }
+
+  @override
+  Future<MemoryFactView> fetchFact(String id) async {
+    final failure = loadFailure;
+    if (failure != null) throw failure;
+    for (final fact in [...facts, ...historicalFacts]) {
+      if (fact.id == id) return fact;
+    }
+    throw const MemoryFailure('missing fact');
+  }
+
+  @override
+  Future<MemoryHistory> loadHistory(String id) async {
+    final failure = historyFailure;
+    if (failure != null) throw failure;
+    return histories[id] ?? const MemoryHistory();
+  }
+
+  @override
+  Future<MemoryStats?> loadStats() async => stats;
 
   @override
   Future<MemoryFactView> pinFact(String id) async {
@@ -361,10 +447,57 @@ class FakeMemoryRepository implements MemoryRepository {
     deleteCalls.add(id);
     final failure = deleteFailure;
     if (failure != null) throw failure;
+    for (final fact in facts) {
+      if (fact.id == id) deletedFacts[id] = fact;
+    }
     facts = [
       for (final fact in facts)
         if (fact.id != id) fact,
     ];
+  }
+
+  @override
+  Future<MemoryFactView?> restoreFact(String id) async {
+    restoreCalls.add(id);
+    final failure = restoreFailure;
+    if (failure != null) throw failure;
+    final restored = deletedFacts.remove(id);
+    if (restored == null) return null;
+    if (!facts.any((fact) => fact.id == id)) {
+      facts = [restored, ...facts];
+    }
+    return restored;
+  }
+
+  @override
+  Future<void> bulkAction({
+    required List<String> ids,
+    required MemoryBulkAction action,
+  }) async {
+    bulkCalls.add('${action.wireValue}:${ids.join(',')}');
+    final failure = bulkFailure;
+    if (failure != null) throw failure;
+    for (final id in ids) {
+      final index = facts.indexWhere((fact) => fact.id == id);
+      switch (action) {
+        case MemoryBulkAction.pin:
+          if (index >= 0) {
+            facts = [...facts]..[index] = facts[index].copyWithPinned(true);
+          }
+        case MemoryBulkAction.unpin:
+          if (index >= 0) {
+            facts = [...facts]..[index] = facts[index].copyWithPinned(false);
+          }
+        case MemoryBulkAction.delete:
+          if (index >= 0) {
+            deletedFacts[id] = facts[index];
+            facts = [
+              for (final fact in facts)
+                if (fact.id != id) fact,
+            ];
+          }
+      }
+    }
   }
 }
 
@@ -389,14 +522,60 @@ class FakeMemoryGateway implements MemoryGateway {
   }
 
   @override
-  Future<List<MemoryFactView>> fetchFacts({
+  Future<InspectorSnapshot> fetchFacts({
     required MemoryScope scope,
     String? query,
     String? pillarKey,
+    String? cursor,
+    int limit = 20,
+    String? sort,
   }) async {
     calls.add('fetch:${scope.wireValue}:${pillarKey ?? 'all'}:${query ?? ''}');
     _maybeFail();
-    return facts;
+    return InspectorSnapshot(
+      facts: facts,
+      scope: scope,
+      pillarKey: pillarKey,
+      query: query ?? '',
+      offline: false,
+    );
+  }
+
+  @override
+  Future<MemoryFactView> fetchFact(String id) async {
+    calls.add('get:$id');
+    _maybeFail();
+    return sampleFacts().first;
+  }
+
+  @override
+  Future<MemoryHistory> fetchHistory(String id) async {
+    calls.add('history:$id');
+    _maybeFail();
+    return const MemoryHistory();
+  }
+
+  @override
+  Future<MemoryStats> fetchStats() async {
+    calls.add('stats');
+    _maybeFail();
+    return const MemoryStats();
+  }
+
+  @override
+  Future<MemoryFactView?> restoreFact(String id) async {
+    calls.add('restore:$id');
+    _maybeFail();
+    return sampleFacts().first;
+  }
+
+  @override
+  Future<void> bulkAction({
+    required List<String> ids,
+    required MemoryBulkAction action,
+  }) async {
+    calls.add('bulk:${action.wireValue}:${ids.join(',')}');
+    _maybeFail();
   }
 
   @override

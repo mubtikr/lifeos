@@ -1119,6 +1119,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menubarQuickCaptureTitle => 'Quick capture';
 
   @override
+  String get menubarHotkeyHintSemantics =>
+      'Global quick capture shortcut: Command Shift Space';
+
+  @override
   String get menubarCaptureExpense => 'Expense';
 
   @override

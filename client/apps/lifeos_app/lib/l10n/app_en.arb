@@ -513,6 +513,10 @@
   "@menubarQuickCaptureTitle": {
     "description": "Quick capture section heading."
   },
+  "menubarHotkeyHintSemantics": "Global quick capture shortcut: Command Shift Space",
+  "@menubarHotkeyHintSemantics": {
+    "description": "Screen-reader label for the global hotkey hint glyphs."
+  },
   "menubarCaptureExpense": "Expense",
   "@menubarCaptureExpense": {
     "description": "Quick capture row for an expense."

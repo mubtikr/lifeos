@@ -334,6 +334,7 @@
   "menubarDrift": "تشتّت",
   "menubarMinutes": "{value, plural, zero {0 دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{value} دقائق} many {{value} دقيقة} other {{value} دقيقة}}",
   "menubarQuickCaptureTitle": "إضافة سريعة",
+  "menubarHotkeyHintSemantics": "اختصار الالتقاط السريع: Command Shift Space",
   "menubarCaptureExpense": "مصروف",
   "menubarCaptureTask": "مهمة",
   "menubarCaptureIdea": "فكرة",

@@ -76,6 +76,9 @@ class MenubarStrings {
   /// Global hotkey hint (physical shortcut token, never translated).
   String get hotkeyHint => '⌘⇧Space';
 
+  /// Screen-reader label for the global hotkey hint glyphs.
+  String get hotkeyHintSemantics => _l10n.menubarHotkeyHintSemantics;
+
   /// Expense capture row.
   String get captureExpense => _l10n.menubarCaptureExpense;
 

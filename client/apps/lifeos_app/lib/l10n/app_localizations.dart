@@ -2108,6 +2108,12 @@ abstract class AppLocalizations {
   /// **'Quick capture'**
   String get menubarQuickCaptureTitle;
 
+  /// Screen-reader label for the global hotkey hint glyphs.
+  ///
+  /// In en, this message translates to:
+  /// **'Global quick capture shortcut: Command Shift Space'**
+  String get menubarHotkeyHintSemantics;
+
   /// Quick capture row for an expense.
   ///
   /// In en, this message translates to:

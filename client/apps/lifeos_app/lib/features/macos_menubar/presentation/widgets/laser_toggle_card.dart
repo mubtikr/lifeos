@@ -79,15 +79,19 @@ class LaserToggleCard extends StatelessWidget {
           Row(
             children: [
               // The live counter is isolated so the ticking label never
-              // repaints the rest of the popover (Doc 01 §8-2).
+              // repaints the rest of the popover (Doc 01 §8-2) and announced
+              // as a live region when the Laser state changes.
               Expanded(
                 child: RepaintBoundary(
-                  child: LifeOsTabularText(
-                    laserActive
-                        ? strings.laserActive(elapsedMinutes)
-                        : strings.laserIdle,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: secondary,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: LifeOsTabularText(
+                      laserActive
+                          ? strings.laserActive(elapsedMinutes)
+                          : strings.laserIdle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: secondary,
+                      ),
                     ),
                   ),
                 ),
@@ -96,6 +100,7 @@ class LaserToggleCard extends StatelessWidget {
               SizedBox(
                 width: LifeOSTokens.spaceTouchTarget * 3,
                 child: LifeOsButton(
+                  key: const ValueKey<String>('menubar-laser-toggle'),
                   label: laserActive ? strings.pauseLaser : strings.startLaser,
                   onPressed: busy ? null : onToggle,
                 ),

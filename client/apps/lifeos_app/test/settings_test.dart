@@ -9,6 +9,8 @@ import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
+import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
+import 'package:lifeos_app/features/settings/domain/settings_models.dart';
 import 'package:lifeos_app/features/settings/presentation/settings_screen.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_app/main.dart';
@@ -19,11 +21,15 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubAuthController extends AuthController {
+  static int signOutCalls = 0;
+
   @override
   Future<AuthState> build() async => const AuthSignedIn();
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    signOutCalls += 1;
+  }
 }
 
 class _RecordingGateway implements AccountGateway {
@@ -44,6 +50,126 @@ class _RecordingGateway implements AccountGateway {
   }
 }
 
+class _FakeSettingsGateway implements SettingsGateway {
+  _FakeSettingsGateway({
+    this.email = 'founder@lifeos.app',
+    this.devices = const [],
+    this.graceMode = false,
+    this.prayerAutoPause = false,
+    this.connectors = const [
+      ConnectorStatus(id: 'google-calendar', connected: false),
+      ConnectorStatus(id: 'clickup', connected: false),
+    ],
+    this.exportSummary,
+    this.memoryCount = 7,
+  });
+
+  String? email;
+  List<ManagedDevice> devices;
+  bool graceMode;
+  bool prayerAutoPause;
+  List<ConnectorStatus> connectors;
+  ExportSummary? exportSummary;
+  int? memoryCount;
+  SettingsFailure? graceFailure;
+  SettingsFailure? revokeFailure;
+  String? authorizeUrl;
+
+  final List<bool> graceCalls = [];
+  final List<bool> prayerCalls = [];
+  final List<List<int>> locationCalls = [];
+  final List<String> revokedDevices = [];
+  final List<String> renamedDevices = [];
+  final List<String> disconnectedConnectors = [];
+  int authorizeCalls = 0;
+
+  @override
+  Future<String?> fetchAccountEmail() async => email;
+
+  @override
+  Future<List<ManagedDevice>> listDevices() async => devices;
+
+  @override
+  Future<void> revokeDevice(String deviceId) async {
+    final failure = revokeFailure;
+    if (failure != null) throw failure;
+    revokedDevices.add(deviceId);
+  }
+
+  @override
+  Future<ManagedDevice> renameDevice(String deviceId, String name) async {
+    renamedDevices.add('$deviceId:$name');
+    for (final device in devices) {
+      if (device.deviceId == deviceId) return device.copyWithName(name);
+    }
+    return ManagedDevice(
+      deviceId: deviceId,
+      platform: '',
+      deviceName: name,
+    );
+  }
+
+  @override
+  Future<bool?> fetchGraceMode() async => graceMode;
+
+  @override
+  Future<bool> setGraceMode(bool enabled) async {
+    final failure = graceFailure;
+    if (failure != null) throw failure;
+    graceCalls.add(enabled);
+    graceMode = enabled;
+    return true;
+  }
+
+  @override
+  Future<bool> fetchPrayerAutoPause() async => prayerAutoPause;
+
+  @override
+  Future<bool> setPrayerAutoPause(bool enabled) async {
+    prayerCalls.add(enabled);
+    prayerAutoPause = enabled;
+    return enabled;
+  }
+
+  @override
+  Future<void> setPrayerLocation({
+    required double latitude,
+    required double longitude,
+    required int utcOffsetSeconds,
+  }) async {
+    locationCalls.add([latitude.round(), longitude.round(), utcOffsetSeconds]);
+  }
+
+  @override
+  Future<List<ConnectorStatus>> fetchConnectors() async => connectors;
+
+  @override
+  Future<String?> connectorAuthorizeUrl(String connectorId) async {
+    authorizeCalls += 1;
+    return authorizeUrl;
+  }
+
+  @override
+  Future<void> disconnectConnector(String connectorId) async {
+    disconnectedConnectors.add(connectorId);
+    connectors = [
+      for (final row in connectors)
+        if (row.id == connectorId) row.copyWith(connected: false) else row,
+    ];
+  }
+
+  @override
+  Future<ExportSummary?> fetchExportSummary() async => exportSummary;
+
+  @override
+  Future<int?> fetchMemoryCount() async => memoryCount;
+
+  @override
+  Future<Object?> exportAllData() async => {
+    'user': {'email': 'founder@lifeos.app'},
+  };
+}
+
 class _NoBiometrics extends LocalAuthGate {
   @override
   Future<bool> isBiometricAvailable() async => false;
@@ -59,12 +185,19 @@ class _FakePathProvider extends PathProviderPlatform
   Future<String?> getApplicationDocumentsPath() async => root;
 }
 
-Widget _harness({required LifeOsDatabase db, required AccountGateway gateway}) {
+Widget _harness({
+  required LifeOsDatabase db,
+  required AccountGateway gateway,
+  SettingsGateway? settingsGateway,
+}) {
   return ProviderScope(
     overrides: [
       authControllerProvider.overrideWith(_StubAuthController.new),
       lifeOsDatabaseProvider.overrideWith((ref) async => db),
       accountGatewayProvider.overrideWithValue(gateway),
+      settingsGatewayProvider.overrideWithValue(
+        settingsGateway ?? _FakeSettingsGateway(),
+      ),
       localAuthGateProvider.overrideWithValue(_NoBiometrics()),
     ],
     child: MaterialApp(
@@ -86,6 +219,7 @@ void main() {
   late LifeOsDatabase db;
 
   setUp(() {
+    _StubAuthController.signOutCalls = 0;
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     tmp = Directory.systemTemp.createTempSync('lifeos-settings-test');
@@ -102,33 +236,97 @@ void main() {
     }
   });
 
-  testWidgets('grace mode persists to the encrypted cache', (tester) async {
-    await tester.pumpWidget(_harness(db: db, gateway: _RecordingGateway()));
+  testWidgets('grace mode persists to the encrypted cache and the server', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsGateway();
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        gateway: _RecordingGateway(),
+        settingsGateway: settings,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(await db.readPayload('settings.grace_mode'), isNull);
-    await tester.tap(find.text('Grace / Sick Mode'));
+    // The loaded default is cached so the offline face is honest.
+    expect(await db.readPayload('settings.grace_mode'), 'false');
+    expect(find.text('Grace Mode'), findsOneWidget);
+    expect(find.text('Grace / Sick Mode'), findsNothing);
+
+    final graceSwitch = find.byKey(
+      const ValueKey<String>('settings-grace-switch'),
+    );
+    await tester.ensureVisible(graceSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(graceSwitch);
     await tester.pumpAndSettle();
 
     expect(await db.readPayload('settings.grace_mode'), 'true');
+    expect(settings.graceCalls, [true]);
+    expect(find.text('Grace Mode is on for today.'), findsOneWidget);
   });
 
-  testWidgets('export writes a JSON file and confirms with the path', (
+  testWidgets('grace failure reverts, keeps cache honest and localizes code', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsGateway()
+      ..graceFailure = const SettingsFailure(
+        'grace_unavailable',
+        code: 'grace_unavailable',
+        statusCode: 404,
+      );
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        gateway: _RecordingGateway(),
+        settingsGateway: settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final graceSwitch = find.byKey(
+      const ValueKey<String>('settings-grace-switch'),
+    );
+    await tester.ensureVisible(graceSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(graceSwitch);
+    await tester.pumpAndSettle();
+
+    expect(await db.readPayload('settings.grace_mode'), 'false');
+    expect(
+      find.text("Grace Mode isn't available on your server yet."),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('settings-error')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('export writes a JSON file and offers the share sheet', (
     tester,
   ) async {
     final gateway = _RecordingGateway();
     await tester.pumpWidget(_harness(db: db, gateway: gateway));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Export all data'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('settings-export')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('settings-export')));
     // The row shows an animated shimmer while exporting; pump explicit frames
     // instead of pumpAndSettle (an infinite repeat animation never settles).
     await tester.pump();
-    // Real file IO runs outside the fake clock.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
+    // Real file IO runs outside the fake clock; give the write future a
+    // couple of real event-loop turns to complete.
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+    }
 
     expect(gateway.exportCalls, 1);
     final files = tmp
@@ -138,43 +336,254 @@ void main() {
         .toList();
     expect(files, hasLength(1));
     expect(files.single.readAsStringSync(), contains('founder@lifeos.app'));
+    expect(find.text('Your copy is ready'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('settings-export-share')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('delete requires confirmation before wiping the account', (
+  testWidgets('delete requires confirmation with a true Cancel before wiping', (
     tester,
   ) async {
     final gateway = _RecordingGateway();
     await tester.pumpWidget(_harness(db: db, gateway: gateway));
     await tester.pumpAndSettle();
 
-    // The Appearance/Language cards pushed the data rows below the 600px test
-    // viewport; scroll them in like a person would.
-    await tester.ensureVisible(find.text('Delete account'));
+    // The stacked mobile sections push the danger zone below the 600px test
+    // viewport; scroll it in like a person would.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('settings-delete')),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete account'));
+    await tester.tap(find.byKey(const ValueKey<String>('settings-delete')));
     await tester.pumpAndSettle();
-    // Cancel keeps the account untouched.
-    await tester.tap(find.text('Not now'));
+    // Cancel keeps the account untouched and is labelled Cancel, not Not now.
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.text('Not now'), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('settings-delete-cancel')),
+    );
     await tester.pumpAndSettle();
     expect(gateway.deleteCalls, 0);
 
-    await tester.ensureVisible(find.text('Delete account'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('settings-delete')),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete account'));
+    await tester.tap(find.byKey(const ValueKey<String>('settings-delete')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete forever'));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('settings-delete-confirm')),
+    );
     await tester.pumpAndSettle();
 
     expect(gateway.deleteCalls, 1);
+    expect(_StubAuthController.signOutCalls, 1);
+  });
+
+  testWidgets('sign out asks for confirmation before clearing the session', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _harness(db: db, gateway: _RecordingGateway()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('settings-sign-out')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out of LifeOS?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(_StubAuthController.signOutCalls, 0);
+
+    await tester.tap(find.byKey(const ValueKey<String>('settings-sign-out')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('settings-sign-out-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(_StubAuthController.signOutCalls, 1);
   });
 
   testWidgets('settings renders the Grace switch with token styling', (
     tester,
   ) async {
-    await tester.pumpWidget(_harness(db: db, gateway: _RecordingGateway()));
+    await tester.pumpWidget(
+      _harness(db: db, gateway: _RecordingGateway()),
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsOneWidget);
-    expect(find.text('Delete account'), findsWidgets);
+    expect(find.byType(SwitchListTile), findsWidgets);
+    expect(
+      find.byKey(const ValueKey<String>('settings-grace-switch')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('settings-prayer-switch')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('settings-delete')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('devices card shows current marker, rename and revoke', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsGateway(
+      devices: const [
+        ManagedDevice(
+          deviceId: 'mac-1',
+          platform: 'macos',
+          deviceName: 'MacBook Pro',
+          isCurrent: true,
+          lastSeenAt: '2026-12-14T18:00:00Z',
+        ),
+        ManagedDevice(
+          deviceId: 'phone-1',
+          platform: 'ios',
+          deviceName: "Hesham's iPhone",
+          lastSeenAt: '2026-12-14T18:05:00Z',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        gateway: _RecordingGateway(),
+        settingsGateway: settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final phoneRow = find.byKey(
+      const ValueKey<String>('device-row-phone-1'),
+    );
+    await tester.ensureVisible(phoneRow);
+    await tester.pumpAndSettle();
+    expect(find.text('MacBook Pro'), findsOneWidget);
+    expect(find.text('This device'), findsOneWidget);
+    // The current device cannot revoke itself, only non-current devices can.
+    expect(
+      find.byKey(const ValueKey<String>('device-revoke-mac-1')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('device-rename-phone-1')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('device-rename-field')),
+      'Work iPhone',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('device-rename-save')),
+    );
+    await tester.pumpAndSettle();
+    expect(settings.renamedDevices, ['phone-1:Work iPhone']);
+    expect(find.text('Work iPhone'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('device-revoke-phone-1')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('device-revoke-phone-1')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('devices-revoke-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(settings.revokedDevices, ['phone-1']);
+    expect(find.textContaining('Signed out'), findsOneWidget);
+  });
+
+  testWidgets(
+    'connectors reflect status and disconnect asks for confirmation',
+    (
+      tester,
+    ) async {
+      final settings = _FakeSettingsGateway(
+        connectors: const [
+          ConnectorStatus(
+            id: 'google-calendar',
+            connected: true,
+            accountLabel: 'calendar@lifeos.app',
+          ),
+          ConnectorStatus(id: 'clickup', connected: false),
+        ],
+      );
+      await tester.pumpWidget(
+        _harness(
+          db: db,
+          gateway: _RecordingGateway(),
+          settingsGateway: settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final googleDisconnect = find.byKey(
+        const ValueKey<String>('settings-connector-disconnect-google-calendar'),
+      );
+      await tester.ensureVisible(googleDisconnect);
+      await tester.pumpAndSettle();
+      expect(find.text('calendar@lifeos.app'), findsOneWidget);
+      expect(find.text('Not connected'), findsOneWidget);
+
+      await tester.tap(googleDisconnect);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('settings-connector-disconnect-confirm'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(settings.disconnectedConnectors, ['google-calendar']);
+      expect(
+        find.byKey(
+          const ValueKey<String>('settings-connector-connect-google-calendar'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('prayer auto-pause toggles and city choice saves location', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsGateway();
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        gateway: _RecordingGateway(),
+        settingsGateway: settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final prayerSwitch = find.byKey(
+      const ValueKey<String>('settings-prayer-switch'),
+    );
+    await tester.ensureVisible(prayerSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(prayerSwitch);
+    await tester.pumpAndSettle();
+    expect(settings.prayerCalls, [true]);
+
+    final chooseCity = find.byKey(
+      const ValueKey<String>('settings-choose-city'),
+    );
+    await tester.ensureVisible(chooseCity);
+    await tester.pumpAndSettle();
+    await tester.tap(chooseCity);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('settings-city-cairo')));
+    await tester.pumpAndSettle();
+    expect(settings.locationCalls, hasLength(1));
+    expect(find.text('Prayer location saved.'), findsOneWidget);
   });
 
   testWidgets(
@@ -188,6 +597,9 @@ void main() {
             authControllerProvider.overrideWith(_StubAuthController.new),
             lifeOsDatabaseProvider.overrideWith((ref) async => db),
             accountGatewayProvider.overrideWithValue(_RecordingGateway()),
+            settingsGatewayProvider.overrideWithValue(
+              _FakeSettingsGateway(),
+            ),
             localAuthGateProvider.overrideWithValue(_NoBiometrics()),
           ],
           child: const LifeOsApp(),
@@ -207,6 +619,8 @@ void main() {
         Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
         Brightness.light,
       );
+      await tester.ensureVisible(find.text('Dark'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       await tester.runAsync(
@@ -222,6 +636,8 @@ void main() {
       );
 
       // العربية: full RTL, still on Settings, and persisted.
+      await tester.ensureVisible(find.text('العربية'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('العربية'));
       await tester.pumpAndSettle();
       expect(
@@ -246,6 +662,9 @@ void main() {
           authControllerProvider.overrideWith(_StubAuthController.new),
           lifeOsDatabaseProvider.overrideWith((ref) async => db),
           accountGatewayProvider.overrideWithValue(_RecordingGateway()),
+          settingsGatewayProvider.overrideWithValue(
+            _FakeSettingsGateway(),
+          ),
           localAuthGateProvider.overrideWithValue(_NoBiometrics()),
         ],
         child: const LifeOsApp(),

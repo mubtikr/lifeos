@@ -50,41 +50,52 @@ class FocusBreakdownList extends StatelessWidget {
               children: [
                 for (final bucket in buckets)
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: bucket.$3.withValues(
-                              alpha: LifeOSTokens.pillarTintAlpha,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              LifeOSTokens.radiusCardMacos,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: LifeOSTokens.spaceXs,
-                              vertical: LifeOSTokens.spaceXs / 2,
-                            ),
-                            child: Text(
-                              strings.minutes(
-                                FocusBreakdown.minutes(bucket.$2),
+                    child: Semantics(
+                      container: true,
+                      label:
+                          '${bucket.$1}: ${strings.minutes(
+                            FocusBreakdown.minutes(bucket.$2),
+                          )}',
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: bucket.$3.withValues(
+                                  alpha: LifeOSTokens.pillarTintAlpha,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  LifeOSTokens.radiusCardMacos,
+                                ),
                               ),
-                              style: theme.textTheme.labelMedium,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: LifeOSTokens.spaceXs,
+                                  vertical: LifeOSTokens.spaceXs / 2,
+                                ),
+                                child: Text(
+                                  strings.minutes(
+                                    FocusBreakdown.minutes(bucket.$2),
+                                  ),
+                                  style: theme.textTheme.labelMedium,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: LifeOSTokens.spaceXs / 2),
+                            Text(
+                              bucket.$1,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: LifeOsTheme.secondaryText(
+                                  theme.brightness,
+                                ),
+                              ),
+                              textAlign: TextAlign.start,
+                              maxLines: 2,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: LifeOSTokens.spaceXs / 2),
-                        Text(
-                          bucket.$1,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: LifeOsTheme.secondaryText(theme.brightness),
-                          ),
-                          textAlign: TextAlign.start,
-                          maxLines: 2,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
               ],
