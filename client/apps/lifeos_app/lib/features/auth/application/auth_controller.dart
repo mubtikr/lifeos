@@ -152,7 +152,13 @@ AuthFailure mapAuthFailure(Object error, {bool isSignUp = false}) {
         'invalid_credentials' => const WrongCredentials(),
         'email_taken' => const EmailTaken(),
         'rate_limited' => const RateLimited(),
-        'invalid_request' => ServerRejected(
+        'invalid_request' ||
+        'invalid_password' ||
+        'password_too_short' ||
+        'password_too_long' ||
+        'weak_password' ||
+        'invalid_email' ||
+        'validation_error' => ServerRejected(
           problem.detail,
           code: problem.code,
           fields: problem.fields,

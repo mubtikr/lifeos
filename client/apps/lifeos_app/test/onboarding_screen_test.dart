@@ -106,6 +106,13 @@ Widget _app({
   ),
 );
 
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 OnboardingDraft _seededDraft() => OnboardingDraft(
   started: true,
   antiVision: 'The unlived Tuesday at 41.',
@@ -203,9 +210,89 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Stakes & identity'), findsOneWidget);
+    expect(find.text('Stage 1 of 3'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 3'), findsOneWidget);
     expect(find.text('Deen'), findsOneWidget);
     expect(find.text('Knowledge & growth'), findsOneWidget);
-    expect(find.text('Stage 1 of 3'), findsOneWidget);
+  });
+
+  testWidgets('Stage 1 validates the visible micro-step before advancing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        home: const OnboardingScreen(),
+        overrides: [
+          onboardingControllerProvider.overrideWith(
+            () => _StubController(
+              OnboardingReady(
+                draft: _seededDraft().copyWith(antiVision: ''),
+                stage: 0,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('This field is required.'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Step 2 of 3'), findsNothing);
+  });
+
+  testWidgets('Stage 2 walks four micro-steps and keeps answers on Back', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        home: const OnboardingScreen(),
+        overrides: [
+          onboardingControllerProvider.overrideWith(
+            () => _StubController(
+              OnboardingReady(
+                draft: _seededDraft().copyWith(
+                  sleepHours: '49',
+                  jobHours: '45',
+                  commuteHours: '5',
+                  baselineHours: '21',
+                  nonNegotiablesHours: '6',
+                  floors: const {
+                    'deen': '8.5',
+                    'business': '10',
+                    'career': '6',
+                    'health': '5',
+                    'finance': '2',
+                    'family': '7',
+                    'growth': '3.5',
+                  },
+                ),
+                stage: 1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('Step 2 of 4'), findsOneWidget);
+    await _tapVisible(tester, find.text('Back'));
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('49'), findsOneWidget);
+    await _tapVisible(tester, find.text('Continue'));
+    await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(find.text('Save my reality'), findsOneWidget);
   });
 
   testWidgets('the deficit banner shows the exact hours calmly (AC1)', (
@@ -251,11 +338,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Active season'), findsOneWidget);
-      final finish = find.text('Enter my season');
-      await tester.ensureVisible(finish);
-      await tester.pumpAndSettle();
-      await tester.tap(finish);
-      await tester.pumpAndSettle();
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+      await _tapVisible(tester, find.text('Continue'));
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+      await _tapVisible(tester, find.text('Continue'));
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+      await _tapVisible(tester, find.text('Enter my season'));
       expect(
         find.text(
           "Your season is saved, but we couldn't confirm completion. "
@@ -285,5 +373,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('الرهان والهوية'), findsOneWidget);
+    expect(find.text('الخطوة 1 من 3'), findsOneWidget);
+    expect(find.text('الثلاثاء الذي ترفض أن تعيشه'), findsOneWidget);
+    await _tapVisible(tester, find.text('متابعة'));
+    expect(find.text('الخطوة 2 من 3'), findsOneWidget);
+    expect(find.text('الدين'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

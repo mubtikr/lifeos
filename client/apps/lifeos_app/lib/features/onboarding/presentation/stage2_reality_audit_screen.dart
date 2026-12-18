@@ -2,15 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:lifeos_app/features/onboarding/application/onboarding_draft.dart';
 import 'package:lifeos_app/features/onboarding/data/onboarding_gateway.dart';
+import 'package:lifeos_app/features/onboarding/l10n/onboarding_strings.dart';
 import 'package:lifeos_app/features/onboarding/presentation/widgets/deficit_banner.dart';
 import 'package:lifeos_app/features/onboarding/presentation/widgets/onboarding_field.dart';
+import 'package:lifeos_app/features/onboarding/presentation/widgets/onboarding_step_header.dart';
+import 'package:lifeos_app/features/onboarding/presentation/widgets/onboarding_step_nav.dart';
 import 'package:lifeos_app/features/onboarding/presentation/widgets/pillar_copy.dart';
 import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Stage 2 — Reality Audit (Doc 01 §5-15.3): fixed job hours, health
-/// baseline, chronotype preset, non-negotiables and the weekly pillar floors.
+/// Stage 2 — Reality Audit (Doc 01 §5-15.3; T-W1-04 micro-steps): fixed week
+/// hours, health baseline and anchors, chronotype preset and the weekly
+/// pillar floors, one calm question per screen.
 ///
 /// Submitting runs the server's Over-Constraint rule; a 422 renders the exact
 /// deficit calmly in a [DeficitBanner] (AC1) and leaves the draft intact so a
@@ -29,6 +33,8 @@ class Stage2RealityAuditScreen extends ConsumerStatefulWidget {
 
 class _Stage2RealityAuditScreenState
     extends ConsumerState<Stage2RealityAuditScreen> {
+  static const int _stepCount = 4;
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _sleep;
   late final TextEditingController _job;
@@ -40,6 +46,7 @@ class _Stage2RealityAuditScreenState
   late final TextEditingController _anchors;
   late final Map<String, TextEditingController> _floors;
   late String _chronotype;
+  int _step = 0;
   bool _submitting = false;
   OnboardingFailure? _failure;
 
@@ -111,6 +118,15 @@ class _Stage2RealityAuditScreenState
     return null;
   }
 
+  void _next() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _step = (_step + 1).clamp(0, _stepCount - 1));
+  }
+
+  void _back() {
+    setState(() => _step = (_step - 1).clamp(0, _stepCount - 1));
+  }
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
@@ -130,7 +146,9 @@ class _Stage2RealityAuditScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final strings = OnboardingStrings.of(context);
     final theme = Theme.of(context);
+    final isLast = _step == _stepCount - 1;
     return Form(
       key: _formKey,
       autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -150,136 +168,140 @@ class _Stage2RealityAuditScreenState
               ),
             ),
             const SizedBox(height: LifeOSTokens.spaceMd),
-            OnboardingField(
-              label: l10n.onboardingSleepHours,
-              controller: _sleep,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) => _sync(),
-              validator: _hoursValidator,
-            ),
-            OnboardingField(
-              label: l10n.onboardingJobHours,
-              controller: _job,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) => _sync(),
-              validator: _hoursValidator,
-            ),
-            OnboardingField(
-              label: l10n.onboardingCommuteHours,
-              controller: _commute,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) => _sync(),
-              validator: _hoursValidator,
-            ),
-            OnboardingField(
-              label: l10n.onboardingBaselineHours,
-              controller: _baseline,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) => _sync(),
-              validator: _hoursValidator,
-            ),
-            OnboardingField(
-              label: l10n.onboardingNonNegotiableHours,
-              controller: _nonNegotiableHours,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) => _sync(),
-              validator: _hoursValidator,
-            ),
-            OnboardingField(
-              label: l10n.onboardingHealthBaseline,
-              hint: l10n.onboardingHealthBaselineHint,
-              controller: _health,
-              maxLines: 2,
-              onChanged: (_) => _sync(),
-            ),
-            OnboardingField(
-              label: l10n.onboardingFixedJobSchedule,
-              hint: l10n.onboardingFixedJobScheduleHint,
-              controller: _schedule,
-              onChanged: (_) => _sync(),
-            ),
-            OnboardingField(
-              label: l10n.onboardingNonNegotiablesTitle,
-              hint: l10n.onboardingNonNegotiablesHint,
-              controller: _anchors,
-              maxLines: 3,
-              onChanged: (_) => _sync(),
-            ),
-            Text(
-              l10n.onboardingChronotypeTitle,
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: LifeOSTokens.spaceSm),
-            Wrap(
-              spacing: LifeOSTokens.spaceXs,
-              runSpacing: LifeOSTokens.spaceXs,
-              children: [
-                for (final preset in const [
-                  'post_fajr',
-                  'mid_morning',
-                  'evening',
-                ])
-                  _ChronotypeChip(
-                    label: switch (preset) {
-                      'post_fajr' => l10n.onboardingChronotypePostFajr,
-                      'mid_morning' => l10n.onboardingChronotypeMidMorning,
-                      _ => l10n.onboardingChronotypeEvening,
-                    },
-                    selected: _chronotype == preset,
-                    onTap: () {
-                      setState(() => _chronotype = preset);
-                      _sync();
-                    },
-                  ),
-              ],
+            OnboardingStepHeader(
+              step: _step + 1,
+              total: _stepCount,
+              title: switch (_step) {
+                0 => strings.stage2Step1Title,
+                1 => strings.stage2Step2Title,
+                2 => strings.stage2Step3Title,
+                _ => strings.stage2Step4Title,
+              },
+              hint: switch (_step) {
+                0 => strings.stage2Step1Hint,
+                1 => strings.stage2Step2Hint,
+                2 => strings.stage2Step3Hint,
+                _ => strings.stage2Step4Hint,
+              },
             ),
             const SizedBox(height: LifeOSTokens.spaceMd),
-            Text(l10n.onboardingFloorsTitle, style: theme.textTheme.titleSmall),
-            const SizedBox(height: LifeOSTokens.spaceXs),
-            Text(
-              l10n.onboardingFloorsHint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: LifeOsTheme.mutedText(theme.brightness),
-              ),
-            ),
-            const SizedBox(height: LifeOSTokens.spaceSm),
-            for (final pillar in onboardingPillars)
-              OnboardingField(
-                label: pillarLabel(l10n, pillar),
-                suffix: l10n.onboardingHoursSuffix,
-                controller: _floors[pillar]!,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (_) => _sync(),
-                validator: _hoursValidator,
-              ),
-            if (_failure != null) ...[
+            ..._stepBody(l10n, theme),
+            if (_failure != null && isLast) ...[
               const SizedBox(height: LifeOSTokens.spaceXs),
               _failureView(l10n, _failure!),
               const SizedBox(height: LifeOSTokens.spaceSm),
             ],
+            const SizedBox(height: LifeOSTokens.spaceSm),
             if (_submitting)
               const LoadingShimmer(height: LifeOSTokens.spaceTouchTarget)
             else
-              LifeOsButton(
-                label: l10n.onboardingSaveReality,
-                onPressed: _submit,
+              OnboardingStepNav(
+                primaryLabel: isLast
+                    ? l10n.onboardingSaveReality
+                    : l10n.onboardingContinue,
+                onPrimary: isLast ? _submit : _next,
+                onBack: _step > 0 ? _back : null,
               ),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _stepBody(AppLocalizations l10n, ThemeData theme) {
+    return switch (_step) {
+      0 => [
+        OnboardingField(
+          label: l10n.onboardingSleepHours,
+          controller: _sleep,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => _sync(),
+          validator: _hoursValidator,
+        ),
+        OnboardingField(
+          label: l10n.onboardingJobHours,
+          controller: _job,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => _sync(),
+          validator: _hoursValidator,
+        ),
+        OnboardingField(
+          label: l10n.onboardingCommuteHours,
+          controller: _commute,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => _sync(),
+          validator: _hoursValidator,
+        ),
+        OnboardingField(
+          label: l10n.onboardingBaselineHours,
+          controller: _baseline,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => _sync(),
+          validator: _hoursValidator,
+        ),
+        OnboardingField(
+          label: l10n.onboardingNonNegotiableHours,
+          controller: _nonNegotiableHours,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => _sync(),
+          validator: _hoursValidator,
+        ),
+      ],
+      1 => [
+        OnboardingField(
+          label: l10n.onboardingHealthBaseline,
+          hint: l10n.onboardingHealthBaselineHint,
+          controller: _health,
+          maxLines: 2,
+          onChanged: (_) => _sync(),
+        ),
+        OnboardingField(
+          label: l10n.onboardingFixedJobSchedule,
+          hint: l10n.onboardingFixedJobScheduleHint,
+          controller: _schedule,
+          onChanged: (_) => _sync(),
+        ),
+        OnboardingField(
+          label: l10n.onboardingNonNegotiablesTitle,
+          hint: l10n.onboardingNonNegotiablesHint,
+          controller: _anchors,
+          maxLines: 3,
+          onChanged: (_) => _sync(),
+        ),
+      ],
+      2 => [
+        Wrap(
+          spacing: LifeOSTokens.spaceXs,
+          runSpacing: LifeOSTokens.spaceXs,
+          children: [
+            for (final preset in const ['post_fajr', 'mid_morning', 'evening'])
+              _ChronotypeChip(
+                label: switch (preset) {
+                  'post_fajr' => l10n.onboardingChronotypePostFajr,
+                  'mid_morning' => l10n.onboardingChronotypeMidMorning,
+                  _ => l10n.onboardingChronotypeEvening,
+                },
+                selected: _chronotype == preset,
+                onTap: () {
+                  setState(() => _chronotype = preset);
+                  _sync();
+                },
+              ),
+          ],
+        ),
+      ],
+      _ => [
+        for (final pillar in onboardingPillars)
+          OnboardingField(
+            label: pillarLabel(l10n, pillar),
+            suffix: l10n.onboardingHoursSuffix,
+            controller: _floors[pillar]!,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => _sync(),
+            validator: _hoursValidator,
+          ),
+      ],
+    };
   }
 
   Widget _failureView(AppLocalizations l10n, OnboardingFailure failure) {

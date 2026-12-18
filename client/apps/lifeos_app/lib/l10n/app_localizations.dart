@@ -443,7 +443,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingExpiresIn.
   ///
   /// In en, this message translates to:
-  /// **'Expires in {seconds}s'**
+  /// **'{seconds, plural, one {Expires in 1s} other {Expires in {seconds}s}}'**
   String pairingExpiresIn(int seconds);
 
   /// No description provided for @permissionEnable.
@@ -2467,6 +2467,570 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'LifeOS Drift Interceptor'**
   String get driftBannerWindowTitle;
+
+  /// First-run settings load failure body.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your preferences. Defaults stay active and you can change them later.'**
+  String get firstRunErrorBody;
+
+  /// Hint shown after choosing Pair a Mac before sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in first, then scan the code shown on your Mac.'**
+  String get pairIntentHint;
+
+  /// Busy label while signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get busySignIn;
+
+  /// Busy label while creating an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating account…'**
+  String get busySignUp;
+
+  /// Generic auth failure fallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get authGenericError;
+
+  /// Resend reset code action.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resetResend;
+
+  /// Reset resend cooldown label.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, one {Resend in 1s} other {Resend in {seconds}s}}'**
+  String resetResendIn(int seconds);
+
+  /// Change email action in reset phase two.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get resetChangeEmail;
+
+  /// Busy label while sending the reset code.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending code…'**
+  String get resetBusySending;
+
+  /// Busy label while saving the new password.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get resetBusySaving;
+
+  /// Confirmation shown after a successful password reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated. Sign in with your new password.'**
+  String get resetSuccess;
+
+  /// Retry action for an expired or wrong-server pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get scannerRetryAnother;
+
+  /// Title when pairing confirmation fails.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t pair this Mac.'**
+  String get pairingFailedTitle;
+
+  /// Mac pairing fallback help text.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone nearby? Sign in on any phone with your email, then choose Pair a Mac.'**
+  String get macSignInHelp;
+
+  /// Accessibility label for the pairing QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing QR code'**
+  String get macSignInQrLabel;
+
+  /// Placeholder shown when the pairing QR code is expired.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code expired'**
+  String get macSignInExpiredPlaceholder;
+
+  /// Busy label while confirming Mac pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get confirmPairingBusy;
+
+  /// Micro-step position inside the current onboarding stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String onboardingStepOf(int step, int total);
+
+  /// Back action on onboarding micro-steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// Stage one micro-step one question.
+  ///
+  /// In en, this message translates to:
+  /// **'The Tuesday you refuse to live'**
+  String get onboardingStage1Step1Title;
+
+  /// Stage one micro-step one supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'Five years from now, if nothing changes — picture an ordinary Tuesday.'**
+  String get onboardingStage1Step1Hint;
+
+  /// Stage one micro-step two question.
+  ///
+  /// In en, this message translates to:
+  /// **'The Tuesday you want in three years'**
+  String get onboardingStage1Step2Title;
+
+  /// Stage one micro-step two supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'One honest line for each of the seven pillars.'**
+  String get onboardingStage1Step2Hint;
+
+  /// Stage one micro-step three question.
+  ///
+  /// In en, this message translates to:
+  /// **'Who are you becoming?'**
+  String get onboardingStage1Step3Title;
+
+  /// Stage one micro-step three supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'Write one identity statement in the present tense.'**
+  String get onboardingStage1Step3Hint;
+
+  /// Stage two micro-step one question.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do your week’s hours go?'**
+  String get onboardingStage2Step1Title;
+
+  /// Stage two micro-step one supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'Your honest weekly average, in hours.'**
+  String get onboardingStage2Step1Hint;
+
+  /// Stage two micro-step two question.
+  ///
+  /// In en, this message translates to:
+  /// **'Your body and your anchors'**
+  String get onboardingStage2Step2Title;
+
+  /// Stage two micro-step two supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'What your health needs, and what your week will not negotiate.'**
+  String get onboardingStage2Step2Hint;
+
+  /// Stage two micro-step three question.
+  ///
+  /// In en, this message translates to:
+  /// **'When is your mind sharpest?'**
+  String get onboardingStage2Step3Title;
+
+  /// Stage two micro-step three supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the window that protects your deepest work.'**
+  String get onboardingStage2Step3Hint;
+
+  /// Stage two micro-step four question.
+  ///
+  /// In en, this message translates to:
+  /// **'The floor each pillar needs'**
+  String get onboardingStage2Step4Title;
+
+  /// Stage two micro-step four supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the weekly minimum so no pillar quietly decays.'**
+  String get onboardingStage2Step4Hint;
+
+  /// Stage three micro-step one question.
+  ///
+  /// In en, this message translates to:
+  /// **'Which season are you entering?'**
+  String get onboardingStage3Step1Title;
+
+  /// Stage three micro-step one supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'A word or a short phrase that captures the next chapter.'**
+  String get onboardingStage3Step1Hint;
+
+  /// Stage three micro-step two question.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 1–3 Boss Fights'**
+  String get onboardingStage3Step2Title;
+
+  /// Stage three micro-step two supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'One-month outcomes that would make this season a win.'**
+  String get onboardingStage3Step2Hint;
+
+  /// Stage three micro-step three question.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first small habits'**
+  String get onboardingStage3Step3Title;
+
+  /// Stage three micro-step three supporting line.
+  ///
+  /// In en, this message translates to:
+  /// **'At most two starter habits, so the first weeks stay winnable.'**
+  String get onboardingStage3Step3Hint;
+
+  /// Shortcuts wizard route title.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts setup'**
+  String get pulseShortcutsTitle;
+
+  /// Shortcuts wizard route subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Shortcuts and calendar automations'**
+  String get pulseShortcutsSubtitle;
+
+  /// Next prayer status on the Deen module tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {prayer} · {clock}'**
+  String pulseNextPrayerStatus(String prayer, String clock);
+
+  /// War Room pending proposals status.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {1 proposal waiting for you} other {{count} proposals waiting for you}}'**
+  String pulsePendingProposals(int count);
+
+  /// Living-tile status dot semantics prefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get pulseStatusLabel;
+
+  /// More section heading on the Pulse hub.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get pulseMoreTitle;
+
+  /// Settings utility row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get pulseMoreSettings;
+
+  /// Settings utility row caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance, language, account & data'**
+  String get pulseMoreSettingsSubtitle;
+
+  /// AI Memory utility row title.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Memory'**
+  String get pulseMoreMemory;
+
+  /// AI Memory utility row caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Facts LifeOS remembers about you'**
+  String get pulseMoreMemorySubtitle;
+
+  /// Devices and pairing utility row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & Pairing'**
+  String get pulseMoreDevices;
+
+  /// Devices utility row caption on phones.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a Mac by scanning a code'**
+  String get pulseMoreDevicesScanSubtitle;
+
+  /// Devices utility row caption on desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage paired devices in Settings'**
+  String get pulseMoreDevicesManageSubtitle;
+
+  /// Shortcuts utility row caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Siri, Shortcuts and calendar automations'**
+  String get pulseMoreShortcutsSubtitle;
+
+  /// Grace and rest mode utility row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace / Rest Mode'**
+  String get pulseMoreGrace;
+
+  /// Grace utility row caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your rest mode in Settings'**
+  String get pulseMoreGraceSubtitle;
+
+  /// Help and about utility row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & About'**
+  String get pulseMoreHelp;
+
+  /// Help utility row caption.
+  ///
+  /// In en, this message translates to:
+  /// **'App info, version and support'**
+  String get pulseMoreHelpSubtitle;
+
+  /// About dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'A calm daily cockpit for your goals, health, faith and knowledge.'**
+  String get pulseAboutBody;
+
+  /// About dialog legal line.
+  ///
+  /// In en, this message translates to:
+  /// **'Private by design. Your data stays yours.'**
+  String get pulseAboutLegalese;
+
+  /// Close action in the about dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get pulseClose;
+
+  /// Time-aware morning greeting on Today Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get todayHomeGreetingMorning;
+
+  /// Time-aware afternoon greeting on Today Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get todayHomeGreetingAfternoon;
+
+  /// Time-aware evening greeting on Today Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get todayHomeGreetingEvening;
+
+  /// Hero Highlight card label.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Highlight'**
+  String get todayHomeHeroLabel;
+
+  /// Empty Highlight card guidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your day is open. Choose one thing worth 60–90 minutes.'**
+  String get todayHomeHeroEmptyMessage;
+
+  /// Hero primary CTA when no Highlight is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan today'**
+  String get todayHomeHeroPlanToday;
+
+  /// Hero primary CTA when a Highlight is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Laser Mode'**
+  String get todayHomeEnterLaserMode;
+
+  /// Hero progress caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight window'**
+  String get todayHomeHeroProgressLabel;
+
+  /// Highlight category chip label for urgency.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgency'**
+  String get todayHomeCategoryUrgency;
+
+  /// Highlight category chip label for joy.
+  ///
+  /// In en, this message translates to:
+  /// **'Joy'**
+  String get todayHomeCategoryJoy;
+
+  /// Highlight category chip label for satisfaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Satisfaction'**
+  String get todayHomeCategorySatisfaction;
+
+  /// Quiet secondary CTA opening Evening Shutdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the day'**
+  String get todayHomeCloseDay;
+
+  /// Next Up section title on Today Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Next up'**
+  String get todayHomeNextUp;
+
+  /// Calm empty Next Up copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing scheduled yet — your calendar is clear.'**
+  String get todayHomeNothingScheduled;
+
+  /// Collapsible triage banner header.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending triage'**
+  String get todayHomeTriageBannerTitle;
+
+  /// Open full triage action label.
+  ///
+  /// In en, this message translates to:
+  /// **'Review all'**
+  String get todayHomeTriageOpenAll;
+
+  /// Card 4 pills heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Micro-habits & anchors'**
+  String get todayHomePillsTitle;
+
+  /// Prayer anchor chip semantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} at {clock}'**
+  String todayHomePrayerAnchor(String prayer, String clock);
+
+  /// Offline saved-day banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing your saved day. It syncs when you\'re back online.'**
+  String get todayHomeOfflineNote;
+
+  /// Today Home error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get todayHomeErrorTitle;
+
+  /// Today Home error message.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your day. Try again.'**
+  String get todayHomeErrorMessage;
+
+  /// Today Home retry label.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get todayHomeRetry;
+
+  /// Today Home settings tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get todayHomeSettings;
+
+  /// Quick capture sheet title and FAB tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick capture'**
+  String get todayHomeQuickCaptureTitle;
+
+  /// Quick capture memory action.
+  ///
+  /// In en, this message translates to:
+  /// **'Add memory moment'**
+  String get todayHomeQuickCaptureMemory;
+
+  /// Quick capture expense action.
+  ///
+  /// In en, this message translates to:
+  /// **'Log expense'**
+  String get todayHomeQuickCaptureExpense;
+
+  /// Quick capture laser session action.
+  ///
+  /// In en, this message translates to:
+  /// **'Start laser session'**
+  String get todayHomeQuickCaptureLaser;
+
+  /// Quick capture voice note action.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get todayHomeQuickCaptureVoice;
+
+  /// Disabled quick capture row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with its module'**
+  String get todayHomeQuickCaptureComingSoon;
+
+  /// Localized Fajr prayer name.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr'**
+  String get todayHomePrayerFajr;
+
+  /// Localized Dhuhr prayer name.
+  ///
+  /// In en, this message translates to:
+  /// **'Dhuhr'**
+  String get todayHomePrayerDhuhr;
+
+  /// Localized Asr prayer name.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr'**
+  String get todayHomePrayerAsr;
+
+  /// Localized Maghrib prayer name.
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib'**
+  String get todayHomePrayerMaghrib;
+
+  /// Localized Isha prayer name.
+  ///
+  /// In en, this message translates to:
+  /// **'Isha'**
+  String get todayHomePrayerIsha;
 }
 
 class _AppLocalizationsDelegate

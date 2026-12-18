@@ -67,4 +67,74 @@ class PulseStrings {
 
   /// Back affordance tooltip for module routes.
   String get back => _l10n.pulseBack;
+
+  /// Shortcuts wizard route title.
+  String get shortcutsTitle => _l10n.pulseShortcutsTitle;
+
+  /// Shortcuts wizard route subtitle.
+  String get shortcutsSubtitle => _l10n.pulseShortcutsSubtitle;
+
+  // ------------------------------------------------------ Living statuses
+
+  /// Deen next prayer status ("Asr · 15:42" / "العصر 15:42").
+  String nextPrayerStatus(String prayer, String clock) =>
+      _l10n.pulseNextPrayerStatus(prayer, clock);
+
+  /// War Room pending proposals status.
+  String pendingProposals(int count) => _l10n.pulsePendingProposals(count);
+
+  /// Living-tile status dot semantics prefix.
+  String get statusLabel => _l10n.pulseStatusLabel;
+
+  // ------------------------------------------------------------ More rows
+
+  /// "More" section heading.
+  String get moreTitle => _l10n.pulseMoreTitle;
+
+  /// Settings utility row.
+  String get moreSettings => _l10n.pulseMoreSettings;
+
+  /// Settings row caption.
+  String get moreSettingsSubtitle => _l10n.pulseMoreSettingsSubtitle;
+
+  /// AI Memory utility row.
+  String get moreMemory => _l10n.pulseMoreMemory;
+
+  /// AI Memory row caption.
+  String get moreMemorySubtitle => _l10n.pulseMoreMemorySubtitle;
+
+  /// Devices & Pairing utility row.
+  String get moreDevices => _l10n.pulseMoreDevices;
+
+  /// Devices row caption on phones.
+  String get moreDevicesScanSubtitle => _l10n.pulseMoreDevicesScanSubtitle;
+
+  /// Devices row caption on desktop.
+  String get moreDevicesManageSubtitle => _l10n.pulseMoreDevicesManageSubtitle;
+
+  /// Shortcuts setup utility row caption.
+  String get moreShortcutsSubtitle => _l10n.pulseMoreShortcutsSubtitle;
+
+  /// Grace / Rest Mode utility row.
+  String get moreGrace => _l10n.pulseMoreGrace;
+
+  /// Grace row caption (status lives in Settings).
+  String get moreGraceSubtitle => _l10n.pulseMoreGraceSubtitle;
+
+  /// Help & About utility row.
+  String get moreHelp => _l10n.pulseMoreHelp;
+
+  /// Help row caption.
+  String get moreHelpSubtitle => _l10n.pulseMoreHelpSubtitle;
+
+  // ------------------------------------------------------------- About
+
+  /// About dialog body.
+  String get aboutBody => _l10n.pulseAboutBody;
+
+  /// About dialog legal line.
+  String get aboutLegalese => _l10n.pulseAboutLegalese;
+
+  /// Close label.
+  String get close => _l10n.pulseClose;
 }

@@ -1,15 +1,21 @@
 /// Today Home: the four-card daily cockpit (TASK-103B, D3;
-/// Doc 01 §5-17, §8-13). Enter Laser Mode starts the Laser Live Activity
-/// and keeps the widget snapshot in sync (TASK-104, Doc 07 §3.2-7).
+/// Doc 01 §5-17, §8-13; T-W1-01). Enter Laser Mode starts the Laser Live
+/// Activity and keeps the widget snapshot in sync (TASK-104, Doc 07 §3.2-7).
+///
+/// Desktop/tablet widths flow into two calm columns; the four-card cap and the
+/// single Dawn Gold primary CTA hold at every width.
 library;
 
 import 'dart:async';
 
 import 'package:api_client/api.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_app/features/finance/presentation/finance_deep_view_screen.dart';
 import 'package:lifeos_app/features/health_habits/presentation/widgets/regimen_slot_section.dart';
+import 'package:lifeos_app/features/rituals/presentation/evening_ritual_sheet.dart';
 import 'package:lifeos_app/features/rituals/presentation/morning_ritual_sheet.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/presentation/widgets/temporal_horizon_card.dart';
@@ -17,14 +23,19 @@ import 'package:lifeos_app/features/today/application/laser_live_activity_contro
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
 import 'package:lifeos_app/features/today/domain/today_items.dart';
+import 'package:lifeos_app/features/today/l10n/today_strings.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/hero_highlight_card.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/micro_habit_pills.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/next_up_list.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/pending_triage_banner.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/supervisor_triage_sheet.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Whether touch haptics are appropriate on the current platform.
+bool get _supportsHaptics =>
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
 
 /// Today Home's four cards in one calm scroll.
 class TodayScreen extends ConsumerStatefulWidget {
@@ -70,13 +81,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   }
 
   void _startLaser() {
-    HapticFeedback.mediumImpact();
+    if (_supportsHaptics) {
+      HapticFeedback.mediumImpact();
+    }
     unawaited(ref.read(laserLiveActivityProvider.notifier).start());
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = TodayStrings.of(context);
     final async = ref.watch(todayHomeProvider);
     // Every Highlight change republishes the Lock Screen snapshot.
     ref.listen(todayHomeProvider, (previous, next) {
@@ -87,36 +100,73 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       );
     });
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          LifeOSTokens.spaceMd,
-          LifeOSTokens.spaceLg,
-          LifeOSTokens.spaceMd,
-          // Clear the floating capture button (Doc 01 §8-12 thumb zone).
-          LifeOSTokens.spaceXl * 2,
-        ),
-        children: [
-          _header(context, l10n),
-          const SizedBox(height: LifeOSTokens.spaceSm),
-          ..._body(context, ref, l10n, async),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 900;
+          return ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              LifeOSTokens.spaceMd,
+              LifeOSTokens.spaceLg,
+              LifeOSTokens.spaceMd,
+              // Clear the floating capture button (Doc 01 §8-12 thumb zone).
+              LifeOSTokens.spaceXl * 2,
+            ),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: wide ? 1180 : double.infinity,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _header(context, strings),
+                      const SizedBox(height: LifeOSTokens.spaceSm),
+                      ..._body(context, ref, strings, async, wide: wide),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _header(BuildContext context, AppLocalizations l10n) {
+  Widget _header(BuildContext context, TodayStrings strings) {
     final theme = Theme.of(context);
+    final clock = widget.now ?? DateTime.now();
     return Row(
       children: [
         Expanded(
-          child: Text(l10n.todayGreeting, style: theme.textTheme.headlineSmall),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.greeting(clock),
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: LifeOSTokens.spaceUnit / 2),
+              Text(
+                strings.dateLine(clock),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+              ),
+            ],
+          ),
         ),
-        IconButton(
-          tooltip: l10n.settingsTitle,
-          onPressed: () => context.push('/settings'),
-          icon: Icon(
-            Icons.settings_outlined,
-            color: LifeOsTheme.secondaryText(theme.brightness),
+        Semantics(
+          button: true,
+          label: strings.settingsTitle,
+          child: IconButton(
+            tooltip: strings.settingsTitle,
+            onPressed: () => context.push('/settings'),
+            icon: Icon(
+              Icons.settings_outlined,
+              color: LifeOsTheme.secondaryText(theme.brightness),
+            ),
           ),
         ),
       ],
@@ -126,9 +176,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   List<Widget> _body(
     BuildContext context,
     WidgetRef ref,
-    AppLocalizations l10n,
-    AsyncValue<TodayHomeState> async,
-  ) {
+    TodayStrings strings,
+    AsyncValue<TodayHomeState> async, {
+    required bool wide,
+  }) {
     return switch (async) {
       AsyncData(value: TodayHomeLoading()) => const [
         LoadingShimmer(),
@@ -140,9 +191,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       AsyncData(value: TodayHomeError()) => [
         LifeOsCard(
           child: ErrorStateView(
-            title: l10n.errorTitle,
-            message: l10n.todayErrorMessage,
-            retryLabel: l10n.retry,
+            title: strings.errorTitle,
+            message: strings.errorMessage,
+            retryLabel: strings.retry,
             onRetry: () => ref.read(todayHomeProvider.notifier).refresh(),
           ),
         ),
@@ -153,10 +204,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         _cards(
           context,
           ref,
-          l10n,
+          strings,
           triage: triage,
           nextUp: nextUp,
           pills: pills,
+          wide: wide,
         ),
       AsyncData(
         value: TodayHomePopulated(
@@ -169,11 +221,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         _cards(
           context,
           ref,
-          l10n,
+          strings,
           highlight: highlight,
           triage: triage,
           nextUp: nextUp,
           pills: pills,
+          wide: wide,
         ),
       AsyncData(
         value: TodayHomeOffline(
@@ -186,19 +239,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         _cards(
           context,
           ref,
-          l10n,
+          strings,
           highlight: highlight,
           triage: triage,
           nextUp: nextUp,
           pills: pills,
           offline: true,
+          wide: wide,
         ),
       AsyncError() => [
         LifeOsCard(
           child: ErrorStateView(
-            title: l10n.errorTitle,
-            message: l10n.todayErrorMessage,
-            retryLabel: l10n.retry,
+            title: strings.errorTitle,
+            message: strings.errorMessage,
+            retryLabel: strings.retry,
             onRetry: () => ref.read(todayHomeProvider.notifier).refresh(),
           ),
         ),
@@ -214,14 +268,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   List<Widget> _cards(
     BuildContext context,
     WidgetRef ref,
-    AppLocalizations l10n, {
+    TodayStrings strings, {
+    required bool wide,
     HighlightDto? highlight,
     List<TriageItem> triage = const [],
     List<NextUpItem> nextUp = const [],
     List<String> pills = const [],
     bool offline = false,
   }) {
-    final spiritualPill = _spiritualPill(context, ref, l10n);
+    final spiritualPill = _spiritualPill(context, ref, strings);
     final allPills = [
       if (spiritualPill != null) spiritualPill,
       ...pills,
@@ -232,68 +287,122 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final supervisorCount = _pendingSupervisorCount(
       ref.watch(supervisorProposalsProvider),
     );
+    final hero = HeroHighlightCard(
+      highlight: highlight,
+      now: widget.now,
+      onPlan: () => showMorningRitual(context),
+      onEnterLaserMode: _startLaser,
+      onCloseDay: () => showEveningRitual(context),
+    );
+    final triageCard = triage.isNotEmpty || supervisorCount > 0
+        ? PendingTriageBanner(
+            items: triage,
+            supervisorCount: supervisorCount,
+            onSupervisorTap: supervisorCount > 0
+                ? () => showSupervisorTriageSheet(context)
+                : null,
+            onTriageTap: triage.isNotEmpty
+                ? () => _openFinanceTriage(context)
+                : null,
+          )
+        : null;
+    final nextUpCard = LifeOsCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (allPills.isNotEmpty) ...[
+            Text(
+              strings.pillsTitle,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: LifeOsTheme.secondaryText(Theme.of(context).brightness),
+              ),
+            ),
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            MicroHabitPills(
+              pills: allPills,
+              prayerPills: {if (spiritualPill != null) spiritualPill},
+            ),
+            const SizedBox(height: LifeOSTokens.spaceSm),
+          ],
+          // Regimen slots (TASK-304B, Doc 07 §6.7-59) render INSIDE this
+          // existing Card 4 and self-hide when the stack is empty — the
+          // four-card cap stays intact (Today Home <= 4 top-level cards).
+          const RegimenSlotSection(),
+          NextUpList(
+            items: nextUp,
+            onPlan: () => showMorningRitual(context),
+          ),
+        ],
+      ),
+    );
+    final offlineBanner = offline
+        ? [
+            OfflineBanner(message: strings.todayOfflineNote),
+            const SizedBox(height: LifeOSTokens.spaceSm),
+          ]
+        : const <Widget>[];
+    if (wide) {
+      // Desktop two-column cockpit: focus (temporal + hero) on the left,
+      // triage + support on the right. Never adds cards beyond the four.
+      return [
+        ...offlineBanner,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const TemporalHorizonCard(),
+                  const SizedBox(height: LifeOSTokens.spaceSm),
+                  hero,
+                ],
+              ),
+            ),
+            const SizedBox(width: LifeOSTokens.spaceMd),
+            Expanded(
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (triageCard != null) ...[
+                    triageCard,
+                    const SizedBox(height: LifeOSTokens.spaceSm),
+                  ],
+                  nextUpCard,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ];
+    }
     return [
-      if (offline) ...[
-        OfflineBanner(message: l10n.todayOfflineNote),
-        const SizedBox(height: LifeOSTokens.spaceSm),
-      ],
+      ...offlineBanner,
       // Card 1 — Temporal Horizon (self-driven by the spiritual feature).
       // The screen owns the single cached-mode banner (the card must not
       // duplicate it — TASK-102's shell contract).
       const TemporalHorizonCard(),
       const SizedBox(height: LifeOSTokens.spaceSm),
       // Card 2 — the Dawn Gold hero with the single primary CTA.
-      HeroHighlightCard(
-        highlight: highlight,
-        now: widget.now,
-        onPlan: () => showMorningRitual(context),
-        onEnterLaserMode: _startLaser,
-      ),
-      if (triage.isNotEmpty || supervisorCount > 0) ...[
+      hero,
+      if (triageCard != null) ...[
         const SizedBox(height: LifeOSTokens.spaceSm),
         // Card 3 — collapsible triage + Supervisor proposals (one card).
-        PendingTriageBanner(
-          items: triage,
-          supervisorCount: supervisorCount,
-          onSupervisorTap: supervisorCount > 0
-              ? () => showSupervisorTriageSheet(context)
-              : null,
-        ),
+        triageCard,
       ],
       const SizedBox(height: LifeOSTokens.spaceSm),
       // Card 4 — compact pills + Next Up.
-      LifeOsCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (allPills.isNotEmpty) ...[
-              Text(
-                l10n.pillsTitle,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: LifeOsTheme.secondaryText(
-                    Theme.of(context).brightness,
-                  ),
-                ),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceXs),
-              MicroHabitPills(
-                pills: allPills,
-                onChecked: (_) => HapticFeedback.lightImpact(),
-              ),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-            ],
-            // Regimen slots (TASK-304B, Doc 07 §6.7-59) render INSIDE this
-            // existing Card 4 and self-hide when the stack is empty — the
-            // four-card cap stays intact (Today Home <= 4 top-level cards).
-            const RegimenSlotSection(),
-            NextUpList(
-              items: nextUp,
-              onPlan: () => showMorningRitual(context),
-            ),
-          ],
-        ),
-      ),
+      nextUpCard,
     ];
+  }
+
+  void _openFinanceTriage(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      unawaited(router.push(FinanceDeepViewScreen.routePath));
+    }
   }
 
   /// Pending proposals currently awaiting a decision.
@@ -308,7 +417,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   String? _spiritualPill(
     BuildContext context,
     WidgetRef ref,
-    AppLocalizations l10n,
+    TodayStrings strings,
   ) {
     final horizon = ref.watch(prayerHorizonProvider);
     final snapshot = switch (horizon) {
@@ -323,14 +432,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         .where((entry) => entry.value.isAfter(currentTime))
         .firstOrNull;
     if (next == null) return null;
-    final name = switch (next.key) {
-      'fajr' => l10n.prayerFajr,
-      'dhuhr' => l10n.prayerDhuhr,
-      'asr' => l10n.prayerAsr,
-      'maghrib' => l10n.prayerMaghrib,
-      _ => l10n.prayerIsha,
-    };
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '$name · ${two(next.value.hour)}:${two(next.value.minute)}';
+    final name = strings.prayerName(next.key);
+    final clock = bidiClock(next.value);
+    return '$name · $clock';
   }
 }

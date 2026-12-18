@@ -1,16 +1,11 @@
 /// Card 3 of Today Home: the collapsible pending-triage banner (TASK-103B,
-/// D8; Doc 01 §5-17.3), now also grouping AI Supervisor schedule proposals
-/// inside the same single card (TASK-502; Doc 01 §5-17.3 "strictly keeping the
-/// 4-card Home cap intact by grouping proposals inside the single collapsible
-/// Triage sheet").
-///
-/// Rendered only while rows exist, so a quiet day keeps three cards and the
-/// cap of four above-the-fold cards is never at risk (Doc 01 §8-13).
+/// D8; T-W1-01), grouping AI Supervisor schedule proposals inside the same
+/// single card (TASK-502).
 library;
 
 import 'package:lifeos_app/features/today/domain/today_items.dart';
 import 'package:lifeos_app/features/today/l10n/supervisor_strings.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/features/today/l10n/today_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +17,7 @@ class PendingTriageBanner extends StatefulWidget {
     required this.items,
     this.supervisorCount = 0,
     this.onSupervisorTap,
+    this.onTriageTap,
     super.key,
   });
 
@@ -34,6 +30,9 @@ class PendingTriageBanner extends StatefulWidget {
   /// Opens the Supervisor proposal / rebalance sheet.
   final VoidCallback? onSupervisorTap;
 
+  /// Opens the full triage surface (finance deep view / sheet).
+  final VoidCallback? onTriageTap;
+
   @override
   State<PendingTriageBanner> createState() => _PendingTriageBannerState();
 }
@@ -43,49 +42,55 @@ class _PendingTriageBannerState extends State<PendingTriageBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final strings = SupervisorStrings.of(context);
+    final strings = TodayStrings.of(context);
+    final supervisorStrings = SupervisorStrings.of(context);
     final theme = Theme.of(context);
     final total = widget.items.length + widget.supervisorCount;
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                vertical: LifeOSTokens.spaceXs,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.inbox_outlined,
-                    color: LifeOsTheme.secondaryText(theme.brightness),
-                  ),
-                  const SizedBox(width: LifeOSTokens.spaceXs),
-                  Expanded(
-                    child: Text(
-                      l10n.triageBannerTitle,
-                      style: theme.textTheme.titleSmall,
+          Semantics(
+            button: true,
+            expanded: _expanded,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: LifeOSTokens.spaceTouchTarget,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.inbox_outlined,
+                      color: LifeOsTheme.secondaryText(theme.brightness),
                     ),
-                  ),
-                  LifeOsTabularText(
-                    '$total',
-                    style: theme.textTheme.labelLarge,
-                  ),
-                  const SizedBox(width: LifeOSTokens.spaceXs),
-                  Icon(
-                    _expanded ? Icons.expand_less : Icons.expand_more,
-                    color: LifeOsTheme.secondaryText(theme.brightness),
-                  ),
-                ],
+                    const SizedBox(width: LifeOSTokens.spaceXs),
+                    Expanded(
+                      child: Text(
+                        strings.triageBannerTitle,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                    LifeOsTabularText(
+                      '$total',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    const SizedBox(width: LifeOSTokens.spaceXs),
+                    Icon(
+                      _expanded ? Icons.expand_less : Icons.expand_more,
+                      color: LifeOsTheme.secondaryText(theme.brightness),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           AnimatedSize(
-            duration: LifeOSTokens.motionStandard,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : LifeOSTokens.motionStandard,
             curve: Curves.easeOutCubic,
             alignment: AlignmentDirectional.topStart,
             child: _expanded
@@ -94,7 +99,7 @@ class _PendingTriageBannerState extends State<PendingTriageBanner> {
                     children: [
                       for (final item in widget.items) _row(context, item),
                       if (widget.supervisorCount > 0)
-                        _supervisorRow(context, strings),
+                        _supervisorRow(context, supervisorStrings),
                     ],
                   )
                 : const SizedBox.shrink(),
@@ -106,22 +111,52 @@ class _PendingTriageBannerState extends State<PendingTriageBanner> {
 
   Widget _row(BuildContext context, TriageItem item) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        top: LifeOSTokens.spaceXs,
+    final onTap = widget.onTriageTap;
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: LifeOSTokens.spaceTouchTarget,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(item.title, style: theme.textTheme.bodyMedium),
-          if (item.detail != null)
-            Text(
-              item.detail!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: LifeOsTheme.mutedText(theme.brightness),
-              ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(item.title, style: theme.textTheme.bodyMedium),
+                if (item.detail != null)
+                  Text(
+                    item.detail!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: LifeOsTheme.mutedText(theme.brightness),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (onTap != null)
+            Icon(
+              Icons.chevron_right,
+              color: LifeOsTheme.secondaryText(theme.brightness),
             ),
         ],
+      ),
+    );
+    if (onTap == null) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(top: LifeOSTokens.spaceXs),
+        child: content,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: LifeOSTokens.spaceXs),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
+          onTap: onTap,
+          child: content,
+        ),
       ),
     );
   }
@@ -131,32 +166,37 @@ class _PendingTriageBannerState extends State<PendingTriageBanner> {
     final onTap = widget.onSupervisorTap;
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: LifeOSTokens.spaceXs),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: LifeOSTokens.spaceTouchTarget,
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.event_available_outlined,
-                size: LifeOSTokens.spaceSm,
-                color: LifeOSTokens.pillarHighlight,
-              ),
-              const SizedBox(width: LifeOSTokens.spaceXs),
-              Expanded(
-                child: Text(
-                  strings.supervisorSummary(widget.supervisorCount),
-                  style: theme.textTheme.bodyMedium,
+      child: Semantics(
+        button: onTap != null,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: LifeOSTokens.spaceTouchTarget,
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.event_available_outlined,
+                  size: LifeOSTokens.spaceSm,
+                  color: LifeOSTokens.pillarHighlight,
                 ),
-              ),
-              Icon(
-                Icons.chevron_right,
-                color: LifeOsTheme.secondaryText(theme.brightness),
-              ),
-            ],
+                const SizedBox(width: LifeOSTokens.spaceXs),
+                Expanded(
+                  child: Text(
+                    strings.supervisorSummary(widget.supervisorCount),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                // Material auto-mirrors chevron_right in RTL; never flip it
+                // by hand.
+                Icon(
+                  Icons.chevron_right,
+                  color: LifeOsTheme.secondaryText(theme.brightness),
+                ),
+              ],
+            ),
           ),
         ),
       ),

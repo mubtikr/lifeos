@@ -56,7 +56,7 @@
   "resetSubmit": "Save new password",
   "pairingTitle": "Pair your Mac",
   "pairingErrorTitle": "We couldn't start pairing.",
-  "pairingExpiresIn": "Expires in {seconds}s",
+  "pairingExpiresIn": "{seconds, plural, one {Expires in 1s} other {Expires in {seconds}s}}",
   "@pairingExpiresIn": {
     "placeholders": {
       "seconds": {
@@ -816,5 +816,415 @@
   "driftBannerWindowTitle": "LifeOS Drift Interceptor",
   "@driftBannerWindowTitle": {
     "description": "Window title for the macOS drift banner engine."
+  },
+  "firstRunErrorBody": "We couldn't save your preferences. Defaults stay active and you can change them later.",
+  "@firstRunErrorBody": {
+    "description": "First-run settings load failure body."
+  },
+  "pairIntentHint": "Sign in first, then scan the code shown on your Mac.",
+  "@pairIntentHint": {
+    "description": "Hint shown after choosing Pair a Mac before sign-in."
+  },
+  "busySignIn": "Signing in…",
+  "@busySignIn": {
+    "description": "Busy label while signing in."
+  },
+  "busySignUp": "Creating account…",
+  "@busySignUp": {
+    "description": "Busy label while creating an account."
+  },
+  "authGenericError": "Something went wrong. Try again.",
+  "@authGenericError": {
+    "description": "Generic auth failure fallback."
+  },
+  "resetResend": "Resend code",
+  "@resetResend": {
+    "description": "Resend reset code action."
+  },
+  "resetResendIn": "{seconds, plural, one {Resend in 1s} other {Resend in {seconds}s}}",
+  "@resetResendIn": {
+    "description": "Reset resend cooldown label.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "resetChangeEmail": "Change",
+  "@resetChangeEmail": {
+    "description": "Change email action in reset phase two."
+  },
+  "resetBusySending": "Sending code…",
+  "@resetBusySending": {
+    "description": "Busy label while sending the reset code."
+  },
+  "resetBusySaving": "Saving…",
+  "@resetBusySaving": {
+    "description": "Busy label while saving the new password."
+  },
+  "resetSuccess": "Password updated. Sign in with your new password.",
+  "@resetSuccess": {
+    "description": "Confirmation shown after a successful password reset."
+  },
+  "scannerRetryAnother": "Retry",
+  "@scannerRetryAnother": {
+    "description": "Retry action for an expired or wrong-server pairing code."
+  },
+  "pairingFailedTitle": "We couldn't pair this Mac.",
+  "@pairingFailedTitle": {
+    "description": "Title when pairing confirmation fails."
+  },
+  "macSignInHelp": "No phone nearby? Sign in on any phone with your email, then choose Pair a Mac.",
+  "@macSignInHelp": {
+    "description": "Mac pairing fallback help text."
+  },
+  "macSignInQrLabel": "Pairing QR code",
+  "@macSignInQrLabel": {
+    "description": "Accessibility label for the pairing QR code."
+  },
+  "macSignInExpiredPlaceholder": "QR code expired",
+  "@macSignInExpiredPlaceholder": {
+    "description": "Placeholder shown when the pairing QR code is expired."
+  },
+  "confirmPairingBusy": "Signing in…",
+  "@confirmPairingBusy": {
+    "description": "Busy label while confirming Mac pairing."
+  },
+  "onboardingStepOf": "Step {step} of {total}",
+  "@onboardingStepOf": {
+    "description": "Micro-step position inside the current onboarding stage.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingBack": "Back",
+  "@onboardingBack": {
+    "description": "Back action on onboarding micro-steps."
+  },
+  "onboardingStage1Step1Title": "The Tuesday you refuse to live",
+  "@onboardingStage1Step1Title": {
+    "description": "Stage one micro-step one question."
+  },
+  "onboardingStage1Step1Hint": "Five years from now, if nothing changes — picture an ordinary Tuesday.",
+  "@onboardingStage1Step1Hint": {
+    "description": "Stage one micro-step one supporting line."
+  },
+  "onboardingStage1Step2Title": "The Tuesday you want in three years",
+  "@onboardingStage1Step2Title": {
+    "description": "Stage one micro-step two question."
+  },
+  "onboardingStage1Step2Hint": "One honest line for each of the seven pillars.",
+  "@onboardingStage1Step2Hint": {
+    "description": "Stage one micro-step two supporting line."
+  },
+  "onboardingStage1Step3Title": "Who are you becoming?",
+  "@onboardingStage1Step3Title": {
+    "description": "Stage one micro-step three question."
+  },
+  "onboardingStage1Step3Hint": "Write one identity statement in the present tense.",
+  "@onboardingStage1Step3Hint": {
+    "description": "Stage one micro-step three supporting line."
+  },
+  "onboardingStage2Step1Title": "Where do your week’s hours go?",
+  "@onboardingStage2Step1Title": {
+    "description": "Stage two micro-step one question."
+  },
+  "onboardingStage2Step1Hint": "Your honest weekly average, in hours.",
+  "@onboardingStage2Step1Hint": {
+    "description": "Stage two micro-step one supporting line."
+  },
+  "onboardingStage2Step2Title": "Your body and your anchors",
+  "@onboardingStage2Step2Title": {
+    "description": "Stage two micro-step two question."
+  },
+  "onboardingStage2Step2Hint": "What your health needs, and what your week will not negotiate.",
+  "@onboardingStage2Step2Hint": {
+    "description": "Stage two micro-step two supporting line."
+  },
+  "onboardingStage2Step3Title": "When is your mind sharpest?",
+  "@onboardingStage2Step3Title": {
+    "description": "Stage two micro-step three question."
+  },
+  "onboardingStage2Step3Hint": "Pick the window that protects your deepest work.",
+  "@onboardingStage2Step3Hint": {
+    "description": "Stage two micro-step three supporting line."
+  },
+  "onboardingStage2Step4Title": "The floor each pillar needs",
+  "@onboardingStage2Step4Title": {
+    "description": "Stage two micro-step four question."
+  },
+  "onboardingStage2Step4Hint": "Set the weekly minimum so no pillar quietly decays.",
+  "@onboardingStage2Step4Hint": {
+    "description": "Stage two micro-step four supporting line."
+  },
+  "onboardingStage3Step1Title": "Which season are you entering?",
+  "@onboardingStage3Step1Title": {
+    "description": "Stage three micro-step one question."
+  },
+  "onboardingStage3Step1Hint": "A word or a short phrase that captures the next chapter.",
+  "@onboardingStage3Step1Hint": {
+    "description": "Stage three micro-step one supporting line."
+  },
+  "onboardingStage3Step2Title": "Your 1–3 Boss Fights",
+  "@onboardingStage3Step2Title": {
+    "description": "Stage three micro-step two question."
+  },
+  "onboardingStage3Step2Hint": "One-month outcomes that would make this season a win.",
+  "@onboardingStage3Step2Hint": {
+    "description": "Stage three micro-step two supporting line."
+  },
+  "onboardingStage3Step3Title": "Your first small habits",
+  "@onboardingStage3Step3Title": {
+    "description": "Stage three micro-step three question."
+  },
+  "onboardingStage3Step3Hint": "At most two starter habits, so the first weeks stay winnable.",
+  "@onboardingStage3Step3Hint": {
+    "description": "Stage three micro-step three supporting line."
+  },
+  "pulseShortcutsTitle": "Shortcuts setup",
+  "@pulseShortcutsTitle": {
+    "description": "Shortcuts wizard route title."
+  },
+  "pulseShortcutsSubtitle": "Apple Shortcuts and calendar automations",
+  "@pulseShortcutsSubtitle": {
+    "description": "Shortcuts wizard route subtitle."
+  },
+  "pulseNextPrayerStatus": "Next: {prayer} · {clock}",
+  "@pulseNextPrayerStatus": {
+    "description": "Next prayer status on the Deen module tile.",
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "pulsePendingProposals": "{count, plural, one {1 proposal waiting for you} other {{count} proposals waiting for you}}",
+  "@pulsePendingProposals": {
+    "description": "War Room pending proposals status.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseStatusLabel": "Status",
+  "@pulseStatusLabel": {
+    "description": "Living-tile status dot semantics prefix."
+  },
+  "pulseMoreTitle": "More",
+  "@pulseMoreTitle": {
+    "description": "More section heading on the Pulse hub."
+  },
+  "pulseMoreSettings": "Settings",
+  "@pulseMoreSettings": {
+    "description": "Settings utility row title."
+  },
+  "pulseMoreSettingsSubtitle": "Appearance, language, account & data",
+  "@pulseMoreSettingsSubtitle": {
+    "description": "Settings utility row caption."
+  },
+  "pulseMoreMemory": "AI Memory",
+  "@pulseMoreMemory": {
+    "description": "AI Memory utility row title."
+  },
+  "pulseMoreMemorySubtitle": "Facts LifeOS remembers about you",
+  "@pulseMoreMemorySubtitle": {
+    "description": "AI Memory utility row caption."
+  },
+  "pulseMoreDevices": "Devices & Pairing",
+  "@pulseMoreDevices": {
+    "description": "Devices and pairing utility row title."
+  },
+  "pulseMoreDevicesScanSubtitle": "Pair a Mac by scanning a code",
+  "@pulseMoreDevicesScanSubtitle": {
+    "description": "Devices utility row caption on phones."
+  },
+  "pulseMoreDevicesManageSubtitle": "Manage paired devices in Settings",
+  "@pulseMoreDevicesManageSubtitle": {
+    "description": "Devices utility row caption on desktop."
+  },
+  "pulseMoreShortcutsSubtitle": "Siri, Shortcuts and calendar automations",
+  "@pulseMoreShortcutsSubtitle": {
+    "description": "Shortcuts utility row caption."
+  },
+  "pulseMoreGrace": "Grace / Rest Mode",
+  "@pulseMoreGrace": {
+    "description": "Grace and rest mode utility row title."
+  },
+  "pulseMoreGraceSubtitle": "Manage your rest mode in Settings",
+  "@pulseMoreGraceSubtitle": {
+    "description": "Grace utility row caption."
+  },
+  "pulseMoreHelp": "Help & About",
+  "@pulseMoreHelp": {
+    "description": "Help and about utility row title."
+  },
+  "pulseMoreHelpSubtitle": "App info, version and support",
+  "@pulseMoreHelpSubtitle": {
+    "description": "Help utility row caption."
+  },
+  "pulseAboutBody": "A calm daily cockpit for your goals, health, faith and knowledge.",
+  "@pulseAboutBody": {
+    "description": "About dialog body."
+  },
+  "pulseAboutLegalese": "Private by design. Your data stays yours.",
+  "@pulseAboutLegalese": {
+    "description": "About dialog legal line."
+  },
+  "pulseClose": "Close",
+  "@pulseClose": {
+    "description": "Close action in the about dialog."
+  },
+  "todayHomeGreetingMorning": "Good morning",
+  "@todayHomeGreetingMorning": {
+    "description": "Time-aware morning greeting on Today Home."
+  },
+  "todayHomeGreetingAfternoon": "Good afternoon",
+  "@todayHomeGreetingAfternoon": {
+    "description": "Time-aware afternoon greeting on Today Home."
+  },
+  "todayHomeGreetingEvening": "Good evening",
+  "@todayHomeGreetingEvening": {
+    "description": "Time-aware evening greeting on Today Home."
+  },
+  "todayHomeHeroLabel": "Today's Highlight",
+  "@todayHomeHeroLabel": {
+    "description": "Hero Highlight card label."
+  },
+  "todayHomeHeroEmptyMessage": "Your day is open. Choose one thing worth 60–90 minutes.",
+  "@todayHomeHeroEmptyMessage": {
+    "description": "Empty Highlight card guidance."
+  },
+  "todayHomeHeroPlanToday": "Plan today",
+  "@todayHomeHeroPlanToday": {
+    "description": "Hero primary CTA when no Highlight is locked."
+  },
+  "todayHomeEnterLaserMode": "Enter Laser Mode",
+  "@todayHomeEnterLaserMode": {
+    "description": "Hero primary CTA when a Highlight is locked."
+  },
+  "todayHomeHeroProgressLabel": "Highlight window",
+  "@todayHomeHeroProgressLabel": {
+    "description": "Hero progress caption."
+  },
+  "todayHomeCategoryUrgency": "Urgency",
+  "@todayHomeCategoryUrgency": {
+    "description": "Highlight category chip label for urgency."
+  },
+  "todayHomeCategoryJoy": "Joy",
+  "@todayHomeCategoryJoy": {
+    "description": "Highlight category chip label for joy."
+  },
+  "todayHomeCategorySatisfaction": "Satisfaction",
+  "@todayHomeCategorySatisfaction": {
+    "description": "Highlight category chip label for satisfaction."
+  },
+  "todayHomeCloseDay": "Close the day",
+  "@todayHomeCloseDay": {
+    "description": "Quiet secondary CTA opening Evening Shutdown."
+  },
+  "todayHomeNextUp": "Next up",
+  "@todayHomeNextUp": {
+    "description": "Next Up section title on Today Home."
+  },
+  "todayHomeNothingScheduled": "Nothing scheduled yet — your calendar is clear.",
+  "@todayHomeNothingScheduled": {
+    "description": "Calm empty Next Up copy."
+  },
+  "todayHomeTriageBannerTitle": "Pending triage",
+  "@todayHomeTriageBannerTitle": {
+    "description": "Collapsible triage banner header."
+  },
+  "todayHomeTriageOpenAll": "Review all",
+  "@todayHomeTriageOpenAll": {
+    "description": "Open full triage action label."
+  },
+  "todayHomePillsTitle": "Micro-habits & anchors",
+  "@todayHomePillsTitle": {
+    "description": "Card 4 pills heading."
+  },
+  "todayHomePrayerAnchor": "{prayer} at {clock}",
+  "@todayHomePrayerAnchor": {
+    "description": "Prayer anchor chip semantics.",
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "todayHomeOfflineNote": "Showing your saved day. It syncs when you're back online.",
+  "@todayHomeOfflineNote": {
+    "description": "Offline saved-day banner."
+  },
+  "todayHomeErrorTitle": "Something went wrong.",
+  "@todayHomeErrorTitle": {
+    "description": "Today Home error title."
+  },
+  "todayHomeErrorMessage": "We couldn't load your day. Try again.",
+  "@todayHomeErrorMessage": {
+    "description": "Today Home error message."
+  },
+  "todayHomeRetry": "Retry",
+  "@todayHomeRetry": {
+    "description": "Today Home retry label."
+  },
+  "todayHomeSettings": "Settings",
+  "@todayHomeSettings": {
+    "description": "Today Home settings tooltip."
+  },
+  "todayHomeQuickCaptureTitle": "Quick capture",
+  "@todayHomeQuickCaptureTitle": {
+    "description": "Quick capture sheet title and FAB tooltip."
+  },
+  "todayHomeQuickCaptureMemory": "Add memory moment",
+  "@todayHomeQuickCaptureMemory": {
+    "description": "Quick capture memory action."
+  },
+  "todayHomeQuickCaptureExpense": "Log expense",
+  "@todayHomeQuickCaptureExpense": {
+    "description": "Quick capture expense action."
+  },
+  "todayHomeQuickCaptureLaser": "Start laser session",
+  "@todayHomeQuickCaptureLaser": {
+    "description": "Quick capture laser session action."
+  },
+  "todayHomeQuickCaptureVoice": "Voice note",
+  "@todayHomeQuickCaptureVoice": {
+    "description": "Quick capture voice note action."
+  },
+  "todayHomeQuickCaptureComingSoon": "Arrives with its module",
+  "@todayHomeQuickCaptureComingSoon": {
+    "description": "Disabled quick capture row subtitle."
+  },
+  "todayHomePrayerFajr": "Fajr",
+  "@todayHomePrayerFajr": {
+    "description": "Localized Fajr prayer name."
+  },
+  "todayHomePrayerDhuhr": "Dhuhr",
+  "@todayHomePrayerDhuhr": {
+    "description": "Localized Dhuhr prayer name."
+  },
+  "todayHomePrayerAsr": "Asr",
+  "@todayHomePrayerAsr": {
+    "description": "Localized Asr prayer name."
+  },
+  "todayHomePrayerMaghrib": "Maghrib",
+  "@todayHomePrayerMaghrib": {
+    "description": "Localized Maghrib prayer name."
+  },
+  "todayHomePrayerIsha": "Isha",
+  "@todayHomePrayerIsha": {
+    "description": "Localized Isha prayer name."
   }
 }

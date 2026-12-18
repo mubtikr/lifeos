@@ -72,7 +72,7 @@ class _MemoryCache implements FinanceCache {
       _values[suffix] = payload;
 }
 
-class _FakeGateway implements FinanceGateway {
+class _FakeGateway extends Fake implements FinanceGateway {
   List<FinanceAccount> accounts = [];
   CaptureOutcome? captureOutcome;
   CaptureDryRunPreview? dryRunPreview;

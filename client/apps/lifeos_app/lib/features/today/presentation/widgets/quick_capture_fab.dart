@@ -1,21 +1,22 @@
 /// The global Quick-Capture FAB and its one-tap menu (TASK-103B, D10;
-/// Doc 01 §5-13).
+/// Doc 01 §5-13; T-W1-01).
 ///
-/// The sheet lists all four capture actions. "Add memory moment" and (since
-/// TASK-104) "Start Laser Session" have live handlers; the other two render
-/// visibly disabled until their modules ship — no dead navigation and no
-/// fake handlers.
+/// The sheet lists all four capture actions. Memory, Expense (manual-entry
+/// sheet) and Laser Session have live handlers; Voice renders visibly disabled
+/// until its module ships — no dead navigation and no fake handlers.
 library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_app/features/finance/presentation/widgets/manual_entry_sheet.dart';
 import 'package:lifeos_app/features/rituals/application/evening_ritual_controller.dart';
 import 'package:lifeos_app/features/rituals/presentation/evening_ritual_sheet.dart';
 import 'package:lifeos_app/features/today/application/laser_live_activity_controller.dart';
+import 'package:lifeos_app/features/today/l10n/today_strings.dart';
 import 'package:lifeos_app/features/today/presentation/widgets/token_surfaces.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +29,11 @@ Future<void> showQuickCaptureSheet(BuildContext context) {
     builder: (_) => const QuickCaptureSheet(),
   );
 }
+
+/// Whether touch haptics are appropriate on the current platform.
+bool get _supportsHaptics =>
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
 
 /// One capture action.
 class QuickCaptureAction {
@@ -55,36 +61,45 @@ class QuickCaptureSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+    final strings = TodayStrings.of(context);
     final theme = Theme.of(context);
     void openMemory() {
       Navigator.of(context).pop();
       showEveningRitual(context, step: EveningStep.memory);
     }
 
+    void openExpense() {
+      final rootContext = Navigator.of(context).context;
+      Navigator.of(context).pop();
+      showManualEntrySheet(rootContext);
+    }
+
     void startLaser() {
       Navigator.of(context).pop();
-      HapticFeedback.mediumImpact();
+      if (_supportsHaptics) {
+        HapticFeedback.mediumImpact();
+      }
       unawaited(ref.read(laserLiveActivityProvider.notifier).start());
     }
 
     final actions = <QuickCaptureAction>[
       QuickCaptureAction(
-        label: l10n.quickCaptureMemory,
+        label: strings.quickCaptureMemory,
         icon: Icons.camera_alt_outlined,
         onTap: openMemory,
       ),
       QuickCaptureAction(
-        label: l10n.quickCaptureExpense,
+        label: strings.quickCaptureExpense,
         icon: Icons.receipt_long_outlined,
+        onTap: openExpense,
       ),
       QuickCaptureAction(
-        label: l10n.quickCaptureLaser,
+        label: strings.quickCaptureLaser,
         icon: Icons.center_focus_strong_outlined,
         onTap: startLaser,
       ),
       QuickCaptureAction(
-        label: l10n.quickCaptureVoice,
+        label: strings.quickCaptureVoice,
         icon: Icons.mic_none_outlined,
       ),
     ];
@@ -102,9 +117,12 @@ class QuickCaptureSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.quickCaptureTitle, style: theme.textTheme.titleMedium),
+            Text(
+              strings.quickCaptureTitle,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: LifeOSTokens.spaceSm),
-            for (final action in actions) _actionRow(context, l10n, action),
+            for (final action in actions) _actionRow(context, strings, action),
           ],
         ),
       ),
@@ -113,7 +131,7 @@ class QuickCaptureSheet extends ConsumerWidget {
 
   Widget _actionRow(
     BuildContext context,
-    AppLocalizations l10n,
+    TodayStrings strings,
     QuickCaptureAction action,
   ) {
     final theme = Theme.of(context);
@@ -141,7 +159,7 @@ class QuickCaptureSheet extends ConsumerWidget {
                 ),
                 if (!enabled)
                   Text(
-                    l10n.quickCaptureComingSoon,
+                    strings.quickCaptureComingSoon,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: LifeOsTheme.mutedText(theme.brightness),
                     ),
@@ -156,10 +174,14 @@ class QuickCaptureSheet extends ConsumerWidget {
       constraints: const BoxConstraints(
         minHeight: LifeOSTokens.spaceTouchTarget,
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
-        onTap: action.onTap,
-        child: child,
+      child: Semantics(
+        button: enabled,
+        enabled: enabled,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardIos),
+          onTap: action.onTap,
+          child: child,
+        ),
       ),
     );
   }
@@ -172,9 +194,9 @@ class QuickCaptureFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = TodayStrings.of(context);
     return FloatingActionButton(
-      tooltip: l10n.quickCaptureTitle,
+      tooltip: strings.quickCaptureTitle,
       backgroundColor: elevatedColor(context),
       foregroundColor: primaryTextColor(context),
       onPressed: () => showQuickCaptureSheet(context),

@@ -190,7 +190,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pairingExpiresIn(int seconds) {
-    return 'Expires in ${seconds}s';
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Expires in ${seconds}s',
+      one: 'Expires in 1s',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1368,4 +1374,331 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driftBannerWindowTitle => 'LifeOS Drift Interceptor';
+
+  @override
+  String get firstRunErrorBody =>
+      'We couldn\'t save your preferences. Defaults stay active and you can change them later.';
+
+  @override
+  String get pairIntentHint =>
+      'Sign in first, then scan the code shown on your Mac.';
+
+  @override
+  String get busySignIn => 'Signing in…';
+
+  @override
+  String get busySignUp => 'Creating account…';
+
+  @override
+  String get authGenericError => 'Something went wrong. Try again.';
+
+  @override
+  String get resetResend => 'Resend code';
+
+  @override
+  String resetResendIn(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Resend in ${seconds}s',
+      one: 'Resend in 1s',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get resetChangeEmail => 'Change';
+
+  @override
+  String get resetBusySending => 'Sending code…';
+
+  @override
+  String get resetBusySaving => 'Saving…';
+
+  @override
+  String get resetSuccess =>
+      'Password updated. Sign in with your new password.';
+
+  @override
+  String get scannerRetryAnother => 'Retry';
+
+  @override
+  String get pairingFailedTitle => 'We couldn\'t pair this Mac.';
+
+  @override
+  String get macSignInHelp =>
+      'No phone nearby? Sign in on any phone with your email, then choose Pair a Mac.';
+
+  @override
+  String get macSignInQrLabel => 'Pairing QR code';
+
+  @override
+  String get macSignInExpiredPlaceholder => 'QR code expired';
+
+  @override
+  String get confirmPairingBusy => 'Signing in…';
+
+  @override
+  String onboardingStepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get onboardingStage1Step1Title => 'The Tuesday you refuse to live';
+
+  @override
+  String get onboardingStage1Step1Hint =>
+      'Five years from now, if nothing changes — picture an ordinary Tuesday.';
+
+  @override
+  String get onboardingStage1Step2Title =>
+      'The Tuesday you want in three years';
+
+  @override
+  String get onboardingStage1Step2Hint =>
+      'One honest line for each of the seven pillars.';
+
+  @override
+  String get onboardingStage1Step3Title => 'Who are you becoming?';
+
+  @override
+  String get onboardingStage1Step3Hint =>
+      'Write one identity statement in the present tense.';
+
+  @override
+  String get onboardingStage2Step1Title => 'Where do your week’s hours go?';
+
+  @override
+  String get onboardingStage2Step1Hint =>
+      'Your honest weekly average, in hours.';
+
+  @override
+  String get onboardingStage2Step2Title => 'Your body and your anchors';
+
+  @override
+  String get onboardingStage2Step2Hint =>
+      'What your health needs, and what your week will not negotiate.';
+
+  @override
+  String get onboardingStage2Step3Title => 'When is your mind sharpest?';
+
+  @override
+  String get onboardingStage2Step3Hint =>
+      'Pick the window that protects your deepest work.';
+
+  @override
+  String get onboardingStage2Step4Title => 'The floor each pillar needs';
+
+  @override
+  String get onboardingStage2Step4Hint =>
+      'Set the weekly minimum so no pillar quietly decays.';
+
+  @override
+  String get onboardingStage3Step1Title => 'Which season are you entering?';
+
+  @override
+  String get onboardingStage3Step1Hint =>
+      'A word or a short phrase that captures the next chapter.';
+
+  @override
+  String get onboardingStage3Step2Title => 'Your 1–3 Boss Fights';
+
+  @override
+  String get onboardingStage3Step2Hint =>
+      'One-month outcomes that would make this season a win.';
+
+  @override
+  String get onboardingStage3Step3Title => 'Your first small habits';
+
+  @override
+  String get onboardingStage3Step3Hint =>
+      'At most two starter habits, so the first weeks stay winnable.';
+
+  @override
+  String get pulseShortcutsTitle => 'Shortcuts setup';
+
+  @override
+  String get pulseShortcutsSubtitle =>
+      'Apple Shortcuts and calendar automations';
+
+  @override
+  String pulseNextPrayerStatus(String prayer, String clock) {
+    return 'Next: $prayer · $clock';
+  }
+
+  @override
+  String pulsePendingProposals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count proposals waiting for you',
+      one: '1 proposal waiting for you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pulseStatusLabel => 'Status';
+
+  @override
+  String get pulseMoreTitle => 'More';
+
+  @override
+  String get pulseMoreSettings => 'Settings';
+
+  @override
+  String get pulseMoreSettingsSubtitle =>
+      'Appearance, language, account & data';
+
+  @override
+  String get pulseMoreMemory => 'AI Memory';
+
+  @override
+  String get pulseMoreMemorySubtitle => 'Facts LifeOS remembers about you';
+
+  @override
+  String get pulseMoreDevices => 'Devices & Pairing';
+
+  @override
+  String get pulseMoreDevicesScanSubtitle => 'Pair a Mac by scanning a code';
+
+  @override
+  String get pulseMoreDevicesManageSubtitle =>
+      'Manage paired devices in Settings';
+
+  @override
+  String get pulseMoreShortcutsSubtitle =>
+      'Siri, Shortcuts and calendar automations';
+
+  @override
+  String get pulseMoreGrace => 'Grace / Rest Mode';
+
+  @override
+  String get pulseMoreGraceSubtitle => 'Manage your rest mode in Settings';
+
+  @override
+  String get pulseMoreHelp => 'Help & About';
+
+  @override
+  String get pulseMoreHelpSubtitle => 'App info, version and support';
+
+  @override
+  String get pulseAboutBody =>
+      'A calm daily cockpit for your goals, health, faith and knowledge.';
+
+  @override
+  String get pulseAboutLegalese => 'Private by design. Your data stays yours.';
+
+  @override
+  String get pulseClose => 'Close';
+
+  @override
+  String get todayHomeGreetingMorning => 'Good morning';
+
+  @override
+  String get todayHomeGreetingAfternoon => 'Good afternoon';
+
+  @override
+  String get todayHomeGreetingEvening => 'Good evening';
+
+  @override
+  String get todayHomeHeroLabel => 'Today\'s Highlight';
+
+  @override
+  String get todayHomeHeroEmptyMessage =>
+      'Your day is open. Choose one thing worth 60–90 minutes.';
+
+  @override
+  String get todayHomeHeroPlanToday => 'Plan today';
+
+  @override
+  String get todayHomeEnterLaserMode => 'Enter Laser Mode';
+
+  @override
+  String get todayHomeHeroProgressLabel => 'Highlight window';
+
+  @override
+  String get todayHomeCategoryUrgency => 'Urgency';
+
+  @override
+  String get todayHomeCategoryJoy => 'Joy';
+
+  @override
+  String get todayHomeCategorySatisfaction => 'Satisfaction';
+
+  @override
+  String get todayHomeCloseDay => 'Close the day';
+
+  @override
+  String get todayHomeNextUp => 'Next up';
+
+  @override
+  String get todayHomeNothingScheduled =>
+      'Nothing scheduled yet — your calendar is clear.';
+
+  @override
+  String get todayHomeTriageBannerTitle => 'Pending triage';
+
+  @override
+  String get todayHomeTriageOpenAll => 'Review all';
+
+  @override
+  String get todayHomePillsTitle => 'Micro-habits & anchors';
+
+  @override
+  String todayHomePrayerAnchor(String prayer, String clock) {
+    return '$prayer at $clock';
+  }
+
+  @override
+  String get todayHomeOfflineNote =>
+      'Showing your saved day. It syncs when you\'re back online.';
+
+  @override
+  String get todayHomeErrorTitle => 'Something went wrong.';
+
+  @override
+  String get todayHomeErrorMessage => 'We couldn\'t load your day. Try again.';
+
+  @override
+  String get todayHomeRetry => 'Retry';
+
+  @override
+  String get todayHomeSettings => 'Settings';
+
+  @override
+  String get todayHomeQuickCaptureTitle => 'Quick capture';
+
+  @override
+  String get todayHomeQuickCaptureMemory => 'Add memory moment';
+
+  @override
+  String get todayHomeQuickCaptureExpense => 'Log expense';
+
+  @override
+  String get todayHomeQuickCaptureLaser => 'Start laser session';
+
+  @override
+  String get todayHomeQuickCaptureVoice => 'Voice note';
+
+  @override
+  String get todayHomeQuickCaptureComingSoon => 'Arrives with its module';
+
+  @override
+  String get todayHomePrayerFajr => 'Fajr';
+
+  @override
+  String get todayHomePrayerDhuhr => 'Dhuhr';
+
+  @override
+  String get todayHomePrayerAsr => 'Asr';
+
+  @override
+  String get todayHomePrayerMaghrib => 'Maghrib';
+
+  @override
+  String get todayHomePrayerIsha => 'Isha';
 }

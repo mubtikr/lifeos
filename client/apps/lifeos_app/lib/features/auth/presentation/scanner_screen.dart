@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
@@ -7,8 +8,9 @@ import 'package:lifeos_app/core/platform/device_identity.dart';
 import 'package:lifeos_app/core/platform/platform_capabilities.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/auth/domain/pairing_qr.dart';
+import 'package:lifeos_app/features/auth/l10n/auth_strings.dart';
 import 'package:lifeos_app/features/auth/presentation/widgets/pairing_confirm_sheet.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/features/auth/presentation/widgets/permission_pre_prompt.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -97,11 +99,18 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   String? _pairedDeviceName;
   MobileScannerController? _controller;
   bool _handlingDetection = false;
+  bool _prePrompt = false;
 
   @override
   void initState() {
     super.initState();
-    _checkPermission();
+    // Production: explain why the camera is needed before the OS popup.
+    // Injected permission checkers (tests/goldens, or a caller that already
+    // holds permission) keep the direct check path.
+    _prePrompt = widget.permissionChecker == null;
+    if (!_prePrompt) {
+      unawaited(_checkPermission());
+    }
   }
 
   @override
@@ -119,6 +128,18 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       _stage = access == CameraAccess.granted
           ? ScannerStage.scanning
           : ScannerStage.denied;
+    });
+  }
+
+  void _enableFromPrePrompt() {
+    setState(() => _prePrompt = false);
+    unawaited(_checkPermission());
+  }
+
+  void _notNowFromPrePrompt() {
+    setState(() {
+      _prePrompt = false;
+      _stage = ScannerStage.denied;
     });
   }
 
@@ -223,15 +244,27 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AuthStrings.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.pairingTitle)),
-      body: SafeArea(child: _body(l10n, theme)),
+      appBar: AppBar(title: Text(strings.pairingTitle)),
+      body: SafeArea(child: _body(strings, theme)),
     );
   }
 
-  Widget _body(AppLocalizations l10n, ThemeData theme) {
+  Widget _body(AuthStrings strings, ThemeData theme) {
+    if (_prePrompt) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
+        child: PermissionPrePrompt(
+          title: strings.scannerPermissionTitle,
+          body: strings.scannerPermissionMessage,
+          icon: Icons.photo_camera_outlined,
+          onEnable: _enableFromPrePrompt,
+          onNotNow: _notNowFromPrePrompt,
+        ),
+      );
+    }
     switch (_stage) {
       case ScannerStage.checking:
         return Padding(
@@ -242,7 +275,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
               const LoadingShimmer(height: LifeOSTokens.spaceXl * 4),
               const SizedBox(height: LifeOSTokens.spaceSm),
               Text(
-                l10n.scannerStarting,
+                strings.scannerStarting,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: LifeOsTheme.mutedText(theme.brightness),
                 ),
@@ -253,51 +286,20 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       case ScannerStage.denied:
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LifeOsCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.photo_camera_outlined,
-                      color: LifeOSTokens.pillarSpiritual,
-                    ),
-                    const SizedBox(height: LifeOSTokens.spaceXs),
-                    Text(
-                      l10n.scannerPermissionTitle,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: LifeOSTokens.spaceXs),
-                    Text(
-                      l10n.scannerPermissionMessage,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: LifeOsTheme.secondaryText(theme.brightness),
-                      ),
-                    ),
-                    const SizedBox(height: LifeOSTokens.spaceSm),
-                    LifeOsButton(
-                      label: l10n.permissionOpenSettings,
-                      onPressed: openAppSettings,
-                    ),
-                    LifeOsTextButton(
-                      label: l10n.retry,
-                      onPressed: _checkPermission,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: DeniedStateRecoveryBanner(
+            title: strings.scannerPermissionTitle,
+            fallbackNote: strings.scannerPermissionMessage,
+            onRetry: _checkPermission,
+            retryLabel: strings.retry,
           ),
         );
       case ScannerStage.invalid:
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
           child: ErrorStateView(
-            title: l10n.scannerInvalidTitle,
-            message: l10n.scannerInvalidMessage,
-            retryLabel: l10n.retry,
+            title: strings.scannerInvalidTitle,
+            message: strings.scannerInvalidMessage,
+            retryLabel: strings.scannerRetryAnother,
             onRetry: _resumeScanning,
           ),
         );
@@ -305,9 +307,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
           child: ErrorStateView(
-            title: l10n.scannerWrongServerTitle,
-            message: l10n.scannerWrongServerMessage,
-            retryLabel: l10n.retry,
+            title: strings.scannerWrongServerTitle,
+            message: strings.scannerWrongServerMessage,
+            retryLabel: strings.scannerRetryAnother,
             onRetry: _resumeScanning,
           ),
         );
@@ -317,9 +319,12 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OfflineBanner(message: l10n.scannerOffline),
+              Semantics(
+                liveRegion: true,
+                child: OfflineBanner(message: strings.scannerOffline),
+              ),
               const SizedBox(height: LifeOSTokens.spaceSm),
-              LifeOsButton(label: l10n.retry, onPressed: _resumeScanning),
+              LifeOsButton(label: strings.retry, onPressed: _resumeScanning),
             ],
           ),
         );
@@ -327,13 +332,14 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
           child: ErrorStateView(
-            title: l10n.errorTitle,
-            message: l10n.pairingFailedMessage,
-            retryLabel: l10n.retry,
+            title: strings.pairingFailedTitle,
+            message: strings.pairingFailedMessage,
+            retryLabel: strings.retry,
             onRetry: _resumeScanning,
           ),
         );
       case ScannerStage.paired:
+        final secondary = LifeOsTheme.secondaryText(theme.brightness);
         return Padding(
           padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
           child: LifeOsCard(
@@ -346,20 +352,23 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   size: LifeOSTokens.spaceXl,
                 ),
                 const SizedBox(height: LifeOSTokens.spaceSm),
-                Text(
-                  l10n.pairingConnectedTitle,
-                  style: theme.textTheme.titleLarge,
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    strings.pairingConnectedTitle,
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
                 const SizedBox(height: LifeOSTokens.spaceXs),
                 Text(
-                  l10n.pairingConnectedBody(_pairedDeviceName ?? ''),
+                  strings.pairingConnectedBody(_pairedDeviceName ?? ''),
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: LifeOsTheme.secondaryText(theme.brightness),
+                    color: secondary,
                   ),
                 ),
                 const SizedBox(height: LifeOSTokens.spaceMd),
                 LifeOsButton(
-                  label: l10n.pairingDone,
+                  label: strings.pairingDone,
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ],
@@ -372,34 +381,42 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  builder(context, _onDetect),
-                  Center(
-                    child: IgnorePointer(
-                      child: Container(
-                        width: LifeOSTokens.spaceXl * 4,
-                        height: LifeOSTokens.spaceXl * 4,
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: LifeOSTokens.pillarHighlight,
-                            width: LifeOSTokens.spaceXs / 4,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            LifeOSTokens.radiusCardIos,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final side = math.min<double>(
+                    constraints.maxWidth * 0.65,
+                    260,
+                  );
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      builder(context, _onDetect),
+                      Center(
+                        child: IgnorePointer(
+                          child: Container(
+                            width: side,
+                            height: side,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: LifeOSTokens.pillarHighlight,
+                                width: LifeOSTokens.spaceXs / 2,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                LifeOSTokens.radiusCardIos,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
             Padding(
               padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
               child: Text(
-                l10n.scannerHint,
+                strings.scannerHint,
                 textAlign: TextAlign.start,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: LifeOsTheme.secondaryText(theme.brightness),

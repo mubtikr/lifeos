@@ -115,9 +115,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quick capture'), findsOneWidget);
     expect(find.text('Add memory moment'), findsOneWidget);
-    // Memory and (since TASK-104) Laser have live handlers; expense and
-    // voice still wait for their modules.
+    // Memory, Expense (manual-entry sheet) and Laser have live handlers;
+    // voice still waits for its module.
+    expect(find.text('Log expense'), findsOneWidget);
     expect(find.text('Start laser session'), findsOneWidget);
-    expect(find.text('Arrives with its module'), findsNWidgets(2));
+    expect(find.text('Arrives with its module'), findsOneWidget);
   });
 }

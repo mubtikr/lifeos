@@ -189,7 +189,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String pairingExpiresIn(int seconds) {
-    return 'تنتهي الصلاحية خلال $seconds ثانية';
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'تنتهي الصلاحية خلال $seconds ثانية',
+      many: 'تنتهي الصلاحية خلال $seconds ثانية',
+      few: 'تنتهي الصلاحية خلال $seconds ثوانٍ',
+      two: 'تنتهي الصلاحية خلال ثانيتين',
+      one: 'تنتهي الصلاحية خلال ثانية واحدة',
+      zero: 'تنتهي الصلاحية خلال 0 ثانية',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1366,4 +1376,329 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get driftBannerWindowTitle => 'LifeOS — حاجب التشتّت';
+
+  @override
+  String get firstRunErrorBody =>
+      'سنستخدم الإعدادات الافتراضية الآن، ويمكنك تغييرها لاحقًا في أي وقت.';
+
+  @override
+  String get pairIntentHint =>
+      'سجّل الدخول أولًا، ثم امسح الرمز الظاهر على جهاز Mac.';
+
+  @override
+  String get busySignIn => 'جارٍ تسجيل الدخول…';
+
+  @override
+  String get busySignUp => 'جارٍ إنشاء الحساب…';
+
+  @override
+  String get authGenericError => 'تعذّر إكمال الطلب. أعد المحاولة.';
+
+  @override
+  String get resetResend => 'أعد إرسال الرمز';
+
+  @override
+  String resetResendIn(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'إعادة الإرسال خلال $seconds ثانية',
+      many: 'إعادة الإرسال خلال $seconds ثانية',
+      few: 'إعادة الإرسال خلال $seconds ثوانٍ',
+      two: 'إعادة الإرسال خلال ثانيتين',
+      one: 'إعادة الإرسال خلال ثانية واحدة',
+      zero: 'إعادة الإرسال خلال 0 ثانية',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get resetChangeEmail => 'تغيير';
+
+  @override
+  String get resetBusySending => 'جارٍ إرسال الرمز…';
+
+  @override
+  String get resetBusySaving => 'جارٍ الحفظ…';
+
+  @override
+  String get resetSuccess => 'تغيّرت كلمة المرور. سجّل الدخول بكلمتك الجديدة.';
+
+  @override
+  String get scannerRetryAnother => 'امسح رمزًا آخر';
+
+  @override
+  String get pairingFailedTitle => 'تعذّر ربط هذا الجهاز.';
+
+  @override
+  String get macSignInHelp =>
+      'لا يوجد هاتف قريب؟ سجّل الدخول من أي هاتف ببريدك، ثم اختر «ربط جهاز Mac».';
+
+  @override
+  String get macSignInQrLabel => 'رمز الربط QR';
+
+  @override
+  String get macSignInExpiredPlaceholder => 'انتهت صلاحية رمز QR';
+
+  @override
+  String get confirmPairingBusy => 'جارٍ تسجيل الدخول…';
+
+  @override
+  String onboardingStepOf(int step, int total) {
+    return 'الخطوة $step من $total';
+  }
+
+  @override
+  String get onboardingBack => 'السابق';
+
+  @override
+  String get onboardingStage1Step1Title => 'الثلاثاء الذي ترفض أن تعيشه';
+
+  @override
+  String get onboardingStage1Step1Hint =>
+      'بعد خمس سنوات، إن لم يتغيّر شيء — تخيّل ثلاثاءً عاديًا.';
+
+  @override
+  String get onboardingStage1Step2Title => 'الثلاثاء الذي تريده بعد ثلاث سنوات';
+
+  @override
+  String get onboardingStage1Step2Hint =>
+      'سطر صادق لكل محور من المحاور السبعة.';
+
+  @override
+  String get onboardingStage1Step3Title => 'من الذي تصير إليه؟';
+
+  @override
+  String get onboardingStage1Step3Hint => 'اكتب عبارة هوية واحدة بصيغة الحاضر.';
+
+  @override
+  String get onboardingStage2Step1Title => 'إلى أين تذهب ساعات أسبوعك؟';
+
+  @override
+  String get onboardingStage2Step1Hint => 'متوسطك الأسبوعي بصدق، بالساعات.';
+
+  @override
+  String get onboardingStage2Step2Title => 'جسدك ومحطاتك الثابتة';
+
+  @override
+  String get onboardingStage2Step2Hint =>
+      'ما يحتاجه جسدك، وما لا يساوم عليه أسبوعك.';
+
+  @override
+  String get onboardingStage2Step3Title => 'متى يكون ذهنك في أوج صفائه؟';
+
+  @override
+  String get onboardingStage2Step3Hint => 'اختر النافذة التي تحمي أعمق عملك.';
+
+  @override
+  String get onboardingStage2Step4Title => 'الحد الأدنى الذي يحتاجه كل محور';
+
+  @override
+  String get onboardingStage2Step4Hint =>
+      'حدّد الحد الأسبوعي الأدنى كي لا يتراجع أي محور بصمت.';
+
+  @override
+  String get onboardingStage3Step1Title => 'أي موسم تدخل الآن؟';
+
+  @override
+  String get onboardingStage3Step1Hint =>
+      'كلمة واحدة أو عبارة قصيرة تلخّص الفصل القادم.';
+
+  @override
+  String get onboardingStage3Step2Title => 'معاركك الكبرى: من واحدة إلى ثلاث';
+
+  @override
+  String get onboardingStage3Step2Hint =>
+      'نتائج خلال شهر تجعل هذا الموسم فوزًا.';
+
+  @override
+  String get onboardingStage3Step3Title => 'أولى عاداتك الصغيرة';
+
+  @override
+  String get onboardingStage3Step3Hint =>
+      'عادتان كحد أقصى، لتبقى الأسابيع الأولى ممكنة.';
+
+  @override
+  String get pulseShortcutsTitle => 'إعداد الاختصارات';
+
+  @override
+  String get pulseShortcutsSubtitle => 'اختصارات Apple وأتمتة التقويم';
+
+  @override
+  String pulseNextPrayerStatus(String prayer, String clock) {
+    return 'الصلاة القادمة: $prayer · $clock';
+  }
+
+  @override
+  String pulsePendingProposals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اقتراح بانتظار قرارك',
+      many: '$count اقتراحًا بانتظار قرارك',
+      few: '$count اقتراحات بانتظار قرارك',
+      two: 'اقتراحان بانتظار قرارك',
+      one: 'اقتراح واحد بانتظار قرارك',
+      zero: 'لا اقتراحات بانتظار قرارك',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pulseStatusLabel => 'الحالة';
+
+  @override
+  String get pulseMoreTitle => 'المزيد';
+
+  @override
+  String get pulseMoreSettings => 'الإعدادات';
+
+  @override
+  String get pulseMoreSettingsSubtitle => 'المظهر واللغة والحساب والبيانات';
+
+  @override
+  String get pulseMoreMemory => 'ذاكرة الذكاء';
+
+  @override
+  String get pulseMoreMemorySubtitle => 'الحقائق التي يتذكّرها LifeOS عنك';
+
+  @override
+  String get pulseMoreDevices => 'الأجهزة والربط';
+
+  @override
+  String get pulseMoreDevicesScanSubtitle => 'اربط جهاز Mac بمسح رمز';
+
+  @override
+  String get pulseMoreDevicesManageSubtitle =>
+      'إدارة الأجهزة المرتبطة من الإعدادات';
+
+  @override
+  String get pulseMoreShortcutsSubtitle => 'Siri والاختصارات وأتمتة التقويم';
+
+  @override
+  String get pulseMoreGrace => 'فترة التعافي';
+
+  @override
+  String get pulseMoreGraceSubtitle => 'أدِر فترة التعافي من الإعدادات';
+
+  @override
+  String get pulseMoreHelp => 'المساعدة وحول التطبيق';
+
+  @override
+  String get pulseMoreHelpSubtitle => 'معلومات التطبيق والإصدار والدعم';
+
+  @override
+  String get pulseAboutBody => 'مساحة يومية هادئة لأهدافك وصحتك ودينك ومعرفتك.';
+
+  @override
+  String get pulseAboutLegalese => 'الخصوصية أساس التصميم، وبياناتك تبقى ملكك.';
+
+  @override
+  String get pulseClose => 'إغلاق';
+
+  @override
+  String get todayHomeGreetingMorning => 'صباح الخير';
+
+  @override
+  String get todayHomeGreetingAfternoon => 'مساء الخير';
+
+  @override
+  String get todayHomeGreetingEvening => 'مساء الخير';
+
+  @override
+  String get todayHomeHeroLabel => 'إنجاز اليوم';
+
+  @override
+  String get todayHomeHeroEmptyMessage =>
+      'يومك مفتوح. اختر إنجازًا واحدًا يستحق 60–90 دقيقة.';
+
+  @override
+  String get todayHomeHeroPlanToday => 'خطّط ليومك';
+
+  @override
+  String get todayHomeEnterLaserMode => 'ابدأ التركيز';
+
+  @override
+  String get todayHomeHeroProgressLabel => 'وقت إنجاز اليوم';
+
+  @override
+  String get todayHomeCategoryUrgency => 'إلحاح';
+
+  @override
+  String get todayHomeCategoryJoy => 'فرح';
+
+  @override
+  String get todayHomeCategorySatisfaction => 'رضا';
+
+  @override
+  String get todayHomeCloseDay => 'اختم اليوم';
+
+  @override
+  String get todayHomeNextUp => 'التالي';
+
+  @override
+  String get todayHomeNothingScheduled => 'لا مواعيد بعد — يومك خالٍ.';
+
+  @override
+  String get todayHomeTriageBannerTitle => 'بحاجة إلى مراجعتك';
+
+  @override
+  String get todayHomeTriageOpenAll => 'راجع الكل';
+
+  @override
+  String get todayHomePillsTitle => 'عادات صغيرة ومحطات يومية';
+
+  @override
+  String todayHomePrayerAnchor(String prayer, String clock) {
+    return '$prayer في $clock';
+  }
+
+  @override
+  String get todayHomeOfflineNote =>
+      'لا يوجد اتصال — نعرض بياناتك المحفوظة، وسنحدّثها عند عودة الاتصال.';
+
+  @override
+  String get todayHomeErrorTitle => 'تعذّر تحميل يومك.';
+
+  @override
+  String get todayHomeErrorMessage => 'تحقّق من اتصالك ثم أعد المحاولة.';
+
+  @override
+  String get todayHomeRetry => 'أعد المحاولة';
+
+  @override
+  String get todayHomeSettings => 'الإعدادات';
+
+  @override
+  String get todayHomeQuickCaptureTitle => 'إضافة سريعة';
+
+  @override
+  String get todayHomeQuickCaptureMemory => 'أضف ذكرى اليوم';
+
+  @override
+  String get todayHomeQuickCaptureExpense => 'سجّل مصروفًا';
+
+  @override
+  String get todayHomeQuickCaptureLaser => 'ابدأ جلسة تركيز';
+
+  @override
+  String get todayHomeQuickCaptureVoice => 'سجّل ملاحظة صوتية';
+
+  @override
+  String get todayHomeQuickCaptureComingSoon => 'قريبًا';
+
+  @override
+  String get todayHomePrayerFajr => 'الفجر';
+
+  @override
+  String get todayHomePrayerDhuhr => 'الظهر';
+
+  @override
+  String get todayHomePrayerAsr => 'العصر';
+
+  @override
+  String get todayHomePrayerMaghrib => 'المغرب';
+
+  @override
+  String get todayHomePrayerIsha => 'العشاء';
 }
