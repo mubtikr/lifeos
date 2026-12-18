@@ -7,6 +7,9 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_app/features/finance/application/finance_dashboard_controller.dart';
+import 'package:lifeos_app/features/finance/assets/application/assets_controller.dart';
+import 'package:lifeos_app/features/finance/assets/presentation/assets_section.dart';
+import 'package:lifeos_app/features/finance/assets/presentation/assets_section_switch.dart';
 import 'package:lifeos_app/features/finance/domain/finance_models.dart';
 import 'package:lifeos_app/features/finance/l10n/finance_strings.dart';
 import 'package:lifeos_app/features/finance/presentation/finance_routes.dart';
@@ -28,7 +31,7 @@ import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The Finance Deep View screen.
-class FinanceDeepViewScreen extends ConsumerWidget {
+class FinanceDeepViewScreen extends ConsumerStatefulWidget {
   /// Creates the Finance Deep View.
   const FinanceDeepViewScreen({super.key});
 
@@ -36,7 +39,15 @@ class FinanceDeepViewScreen extends ConsumerWidget {
   static const String routePath = FinanceRoutes.deepViewPath;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FinanceDeepViewScreen> createState() =>
+      _FinanceDeepViewScreenState();
+}
+
+class _FinanceDeepViewScreenState extends ConsumerState<FinanceDeepViewScreen> {
+  FinanceDeepViewSection _section = FinanceDeepViewSection.overview;
+
+  @override
+  Widget build(BuildContext context) {
     final strings = FinanceStrings.of(context);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
@@ -82,25 +93,51 @@ class FinanceDeepViewScreen extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            _FinanceHeader(strings: strings),
-            Expanded(
-              child: isData
-                  ? body
-                  : ListView(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        LifeOSTokens.spaceSm,
-                        0,
-                        LifeOSTokens.spaceSm,
-                        LifeOSTokens.spaceXl,
-                      ),
-                      children: [
-                        const SizedBox(height: LifeOSTokens.spaceSm),
-                        const ShortcutsWizardEntryCard(),
-                        const SizedBox(height: LifeOSTokens.spaceSm),
-                        body,
-                      ],
-                    ),
+            _FinanceHeader(
+              strings: strings,
+              onRefresh: () {
+                if (_section == FinanceDeepViewSection.assets) {
+                  ref.read(assetsControllerProvider.notifier).refresh();
+                } else {
+                  ref
+                      .read(financeDashboardControllerProvider.notifier)
+                      .refresh();
+                }
+              },
             ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                LifeOSTokens.spaceSm,
+                LifeOSTokens.space2xs,
+                LifeOSTokens.spaceSm,
+                LifeOSTokens.space2xs,
+              ),
+              child: FinanceSectionSwitch(
+                section: _section,
+                onChanged: (section) => setState(() => _section = section),
+              ),
+            ),
+            if (_section == FinanceDeepViewSection.assets)
+              const Expanded(child: AssetsSection())
+            else
+              Expanded(
+                child: isData
+                    ? body
+                    : ListView(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          LifeOSTokens.spaceSm,
+                          0,
+                          LifeOSTokens.spaceSm,
+                          LifeOSTokens.spaceXl,
+                        ),
+                        children: [
+                          const SizedBox(height: LifeOSTokens.spaceSm),
+                          const ShortcutsWizardEntryCard(),
+                          const SizedBox(height: LifeOSTokens.spaceSm),
+                          body,
+                        ],
+                      ),
+              ),
           ],
         ),
       ),
@@ -109,9 +146,10 @@ class FinanceDeepViewScreen extends ConsumerWidget {
 }
 
 class _FinanceHeader extends ConsumerWidget {
-  const _FinanceHeader({required this.strings});
+  const _FinanceHeader({required this.strings, required this.onRefresh});
 
   final FinanceStrings strings;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -120,7 +158,6 @@ class _FinanceHeader extends ConsumerWidget {
     final pending = state is FinanceDashboardData
         ? state.pendingTriageCount
         : 0;
-    final controller = ref.read(financeDashboardControllerProvider.notifier);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         LifeOSTokens.spaceSm,
@@ -151,7 +188,7 @@ class _FinanceHeader extends ConsumerWidget {
           ),
           IconButton(
             tooltip: strings.refreshTooltip,
-            onPressed: controller.refresh,
+            onPressed: onRefresh,
             icon: const Icon(Icons.refresh),
           ),
           PopupMenuButton<String>(

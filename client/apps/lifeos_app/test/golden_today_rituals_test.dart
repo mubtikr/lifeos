@@ -264,6 +264,7 @@ void main() {
         variant,
         const TodayNavShell(),
         overrides: [
+          todayClockProvider.overrideWithValue(DateTime(2026, 12, 18, 9)),
           todayHomeProvider.overrideWith(
             () => FakeTodayHome(samplePopulatedDay()),
           ),

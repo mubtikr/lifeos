@@ -32,6 +32,9 @@ import 'package:lifeos_app/features/today/presentation/widgets/supervisor_triage
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Fixed clock override for goldens and widget tests; null uses wall clock.
+final todayClockProvider = Provider<DateTime?>((ref) => null);
+
 /// Whether touch haptics are appropriate on the current platform.
 bool get _supportsHaptics =>
     defaultTargetPlatform == TargetPlatform.android ||
@@ -51,6 +54,8 @@ class TodayScreen extends ConsumerStatefulWidget {
 
 class _TodayScreenState extends ConsumerState<TodayScreen>
     with WidgetsBindingObserver {
+  DateTime? _nowOverride;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +94,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   @override
   Widget build(BuildContext context) {
+    _nowOverride = widget.now ?? ref.watch(todayClockProvider);
     final strings = TodayStrings.of(context);
     final async = ref.watch(todayHomeProvider);
     // Every Highlight change republishes the Lock Screen snapshot.
@@ -96,7 +102,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       unawaited(
         ref
             .read(laserLiveActivityProvider.notifier)
-            .syncSnapshot(now: widget.now),
+            .syncSnapshot(now: _nowOverride),
       );
     });
     return SafeArea(
@@ -136,7 +142,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   Widget _header(BuildContext context, TodayStrings strings) {
     final theme = Theme.of(context);
-    final clock = widget.now ?? DateTime.now();
+    final clock = _nowOverride ?? DateTime.now();
     return Row(
       children: [
         Expanded(
@@ -289,7 +295,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     );
     final hero = HeroHighlightCard(
       highlight: highlight,
-      now: widget.now,
+      now: _nowOverride,
       onPlan: () => showMorningRitual(context),
       onEnterLaserMode: _startLaser,
       onCloseDay: () => showEveningRitual(context),
@@ -425,7 +431,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       _ => null,
     };
     if (snapshot == null) return null;
-    final currentTime = widget.now ?? DateTime.now();
+    final currentTime = _nowOverride ?? DateTime.now();
     final entries = snapshot.clockTimes.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
     final next = entries

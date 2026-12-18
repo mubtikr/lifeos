@@ -7,6 +7,7 @@ import 'package:lifeos_app/features/auth/application/auth_controller.dart';
 import 'package:lifeos_app/features/health_habits/application/regimen_stack_controller.dart';
 import 'package:lifeos_app/features/today/application/supervisor_proposals_controller.dart';
 import 'package:lifeos_app/features/today/application/today_controller.dart';
+import 'package:lifeos_app/features/today/presentation/today_screen.dart';
 import 'package:lifeos_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,6 +37,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            todayClockProvider.overrideWithValue(DateTime(2026, 12, 18, 9)),
             authControllerProvider.overrideWith(_SignedInAuthController.new),
             todayHomeProvider.overrideWith(
               () => FakeTodayHome(samplePopulatedDay()),
