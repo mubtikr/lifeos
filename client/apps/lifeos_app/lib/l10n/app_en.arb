@@ -6514,5 +6514,23 @@
   "prayerCopy21": "Couldn't save that method. Try again.",
   "@prayerCopy21": {
     "description": "Migrated feature copy (PrayerStrings)."
-  }
+  },
+  "settingsClickupConnectTitle": "Connect ClickUp",
+  "settingsClickupConnectIntro": "Paste a ClickUp personal API token to sync your workspace tasks. In ClickUp, open Settings → Apps → Generate API token.",
+  "settingsClickupTokenLabel": "Personal API token",
+  "settingsClickupTokenHelper": "Encrypted on your server and never shown again.",
+  "settingsClickupTokenRequired": "Paste your ClickUp API token first.",
+  "settingsClickupDiscoverCta": "Find workspaces",
+  "settingsClickupDiscoverFailed": "Couldn't read your ClickUp workspaces. Check the token and try again.",
+  "settingsClickupNoTeams": "No ClickUp workspaces were found for this token.",
+  "settingsClickupSelectTitle": "Choose what to sync",
+  "settingsClickupTeamLabel": "Workspace",
+  "settingsClickupListsLabel": "Lists to sync",
+  "settingsClickupNoLists": "This workspace has no lists to sync.",
+  "settingsClickupListsRequired": "Pick at least one list.",
+  "settingsClickupTagLabel": "Where should these tasks appear?",
+  "settingsClickupPillarLabel": "Life pillar",
+  "settingsClickupConnectFailed": "Couldn't connect ClickUp. Try again in a moment.",
+  "settingsClickupConnectedSnack": "ClickUp connected.",
+  "settingsClickupBack": "Back"
 }

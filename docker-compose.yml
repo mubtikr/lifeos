@@ -114,6 +114,11 @@ services:
       - GOOGLE_OAUTH_AUTH_URL
       - GOOGLE_OAUTH_TOKEN_URL
       - GOOGLE_CALENDAR_API_BASE
+      # ClickUp connector (TASK-205A) — optional OAuth app; the guided
+      # personal-token connect flow works without these.
+      - CLICKUP_CLIENT_ID
+      - CLICKUP_CLIENT_SECRET
+      - CLICKUP_OAUTH_AUTHORIZE_URL
       # System 1 Laya service (TASK-201 / 405 / 406).
       - LAYA_SERVICE_URL
       - LAYA_API_KEY

@@ -117,6 +117,102 @@ class ConnectorStatus {
   );
 }
 
+/// One ClickUp team (workspace) offered by guided token discovery.
+class ClickUpTeam {
+  /// Creates a team choice.
+  const ClickUpTeam({required this.id, required this.name});
+
+  /// ClickUp team id.
+  final String id;
+
+  /// Display name.
+  final String name;
+}
+
+/// One ClickUp list offered by guided token discovery.
+class ClickUpList {
+  /// Creates a list choice.
+  const ClickUpList({
+    required this.id,
+    required this.name,
+    required this.teamId,
+    this.spaceName,
+  });
+
+  /// ClickUp list id.
+  final String id;
+
+  /// Display name.
+  final String name;
+
+  /// Owning team id.
+  final String teamId;
+
+  /// Owning space name, when known.
+  final String? spaceName;
+}
+
+/// Result of `POST /api/v1/connectors/clickup/discover`.
+class ClickUpDiscovery {
+  /// Creates a discovery result.
+  const ClickUpDiscovery({required this.teams, required this.lists});
+
+  /// Teams visible to the token.
+  final List<ClickUpTeam> teams;
+
+  /// Lists visible to the token.
+  final List<ClickUpList> lists;
+
+  /// Tolerant parser for the discovery envelope, or null when malformed.
+  static ClickUpDiscovery? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final map = Map<String, Object?>.from(raw);
+    final teams = <ClickUpTeam>[];
+    final rawTeams = map['teams'];
+    if (rawTeams is List) {
+      for (final entry in rawTeams) {
+        if (entry is! Map) continue;
+        final id = entry['id'];
+        if (id == null || id.toString().trim().isEmpty) continue;
+        final name = entry['name'];
+        teams.add(
+          ClickUpTeam(
+            id: id.toString(),
+            name: name is String && name.trim().isNotEmpty
+                ? name.trim()
+                : id.toString(),
+          ),
+        );
+      }
+    }
+    final lists = <ClickUpList>[];
+    final rawLists = map['lists'];
+    if (rawLists is List) {
+      for (final entry in rawLists) {
+        if (entry is! Map) continue;
+        final id = entry['id'];
+        final teamId = entry['team_id'] ?? entry['teamId'];
+        if (id == null || teamId == null) continue;
+        final name = entry['name'];
+        final spaceName = entry['space_name'] ?? entry['spaceName'];
+        lists.add(
+          ClickUpList(
+            id: id.toString(),
+            name: name is String && name.trim().isNotEmpty
+                ? name.trim()
+                : id.toString(),
+            teamId: teamId.toString(),
+            spaceName: spaceName is String && spaceName.trim().isNotEmpty
+                ? spaceName.trim()
+                : null,
+          ),
+        );
+      }
+    }
+    return ClickUpDiscovery(teams: teams, lists: lists);
+  }
+}
+
 /// Export summary from `GET /api/v1/account/export/summary`.
 class ExportSummary {
   /// Creates the summary.

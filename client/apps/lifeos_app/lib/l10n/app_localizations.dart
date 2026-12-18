@@ -10176,6 +10176,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save that method. Try again.'**
   String get prayerCopy21;
+
+  /// No description provided for @settingsClickupConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect ClickUp'**
+  String get settingsClickupConnectTitle;
+
+  /// No description provided for @settingsClickupConnectIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a ClickUp personal API token to sync your workspace tasks. In ClickUp, open Settings → Apps → Generate API token.'**
+  String get settingsClickupConnectIntro;
+
+  /// No description provided for @settingsClickupTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal API token'**
+  String get settingsClickupTokenLabel;
+
+  /// No description provided for @settingsClickupTokenHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted on your server and never shown again.'**
+  String get settingsClickupTokenHelper;
+
+  /// No description provided for @settingsClickupTokenRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your ClickUp API token first.'**
+  String get settingsClickupTokenRequired;
+
+  /// No description provided for @settingsClickupDiscoverCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Find workspaces'**
+  String get settingsClickupDiscoverCta;
+
+  /// No description provided for @settingsClickupDiscoverFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read your ClickUp workspaces. Check the token and try again.'**
+  String get settingsClickupDiscoverFailed;
+
+  /// No description provided for @settingsClickupNoTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'No ClickUp workspaces were found for this token.'**
+  String get settingsClickupNoTeams;
+
+  /// No description provided for @settingsClickupSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to sync'**
+  String get settingsClickupSelectTitle;
+
+  /// No description provided for @settingsClickupTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get settingsClickupTeamLabel;
+
+  /// No description provided for @settingsClickupListsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists to sync'**
+  String get settingsClickupListsLabel;
+
+  /// No description provided for @settingsClickupNoLists.
+  ///
+  /// In en, this message translates to:
+  /// **'This workspace has no lists to sync.'**
+  String get settingsClickupNoLists;
+
+  /// No description provided for @settingsClickupListsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one list.'**
+  String get settingsClickupListsRequired;
+
+  /// No description provided for @settingsClickupTagLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should these tasks appear?'**
+  String get settingsClickupTagLabel;
+
+  /// No description provided for @settingsClickupPillarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Life pillar'**
+  String get settingsClickupPillarLabel;
+
+  /// No description provided for @settingsClickupConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect ClickUp. Try again in a moment.'**
+  String get settingsClickupConnectFailed;
+
+  /// No description provided for @settingsClickupConnectedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'ClickUp connected.'**
+  String get settingsClickupConnectedSnack;
+
+  /// No description provided for @settingsClickupBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get settingsClickupBack;
 }
 
 class _AppLocalizationsDelegate

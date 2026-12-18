@@ -5614,4 +5614,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerCopy21 => 'Couldn\'t save that method. Try again.';
+
+  @override
+  String get settingsClickupConnectTitle => 'Connect ClickUp';
+
+  @override
+  String get settingsClickupConnectIntro =>
+      'Paste a ClickUp personal API token to sync your workspace tasks. In ClickUp, open Settings → Apps → Generate API token.';
+
+  @override
+  String get settingsClickupTokenLabel => 'Personal API token';
+
+  @override
+  String get settingsClickupTokenHelper =>
+      'Encrypted on your server and never shown again.';
+
+  @override
+  String get settingsClickupTokenRequired =>
+      'Paste your ClickUp API token first.';
+
+  @override
+  String get settingsClickupDiscoverCta => 'Find workspaces';
+
+  @override
+  String get settingsClickupDiscoverFailed =>
+      'Couldn\'t read your ClickUp workspaces. Check the token and try again.';
+
+  @override
+  String get settingsClickupNoTeams =>
+      'No ClickUp workspaces were found for this token.';
+
+  @override
+  String get settingsClickupSelectTitle => 'Choose what to sync';
+
+  @override
+  String get settingsClickupTeamLabel => 'Workspace';
+
+  @override
+  String get settingsClickupListsLabel => 'Lists to sync';
+
+  @override
+  String get settingsClickupNoLists => 'This workspace has no lists to sync.';
+
+  @override
+  String get settingsClickupListsRequired => 'Pick at least one list.';
+
+  @override
+  String get settingsClickupTagLabel => 'Where should these tasks appear?';
+
+  @override
+  String get settingsClickupPillarLabel => 'Life pillar';
+
+  @override
+  String get settingsClickupConnectFailed =>
+      'Couldn\'t connect ClickUp. Try again in a moment.';
+
+  @override
+  String get settingsClickupConnectedSnack => 'ClickUp connected.';
+
+  @override
+  String get settingsClickupBack => 'Back';
 }

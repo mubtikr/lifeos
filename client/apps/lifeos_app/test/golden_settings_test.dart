@@ -125,6 +125,20 @@ class _FakeSettingsGateway implements SettingsGateway {
   Future<String?> connectorAuthorizeUrl(String connectorId) async => null;
 
   @override
+  Future<ClickUpDiscovery> discoverClickUp(String apiToken) async =>
+      const ClickUpDiscovery(teams: [], lists: []);
+
+  @override
+  Future<void> registerClickUpWorkspace({
+    required String apiToken,
+    required String teamId,
+    required List<String> listIds,
+    required String workspaceTag,
+    required String pillarKey,
+    required String webhookBaseUrl,
+  }) async {}
+
+  @override
   Future<void> disconnectConnector(String connectorId) async {}
 
   @override

@@ -20,6 +20,7 @@ import 'package:lifeos_app/features/settings/data/settings_gateway.dart';
 import 'package:lifeos_app/features/settings/domain/settings_models.dart';
 import 'package:lifeos_app/features/settings/l10n/settings_strings.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
+import 'package:lifeos_app/features/settings/presentation/widgets/clickup_connect_sheet.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/prayer_location_store.dart';
@@ -586,6 +587,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _connect(String id) async {
     if (_connectorBusyId != null) return;
+    if (id == 'clickup') {
+      await _connectClickUp();
+      return;
+    }
     final strings = SettingsStrings.of(context);
     setState(() {
       _connectorBusyId = id;
@@ -641,6 +646,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       setState(() => _connectorBusyId = null);
       _errorFrom(error, strings, retry: () => _connect(id));
     }
+  }
+
+  Future<void> _connectClickUp() async {
+    final strings = SettingsStrings.of(context);
+    final connected = await showClickUpConnectSheet(
+      context: context,
+      gateway: _gateway,
+    );
+    if (!mounted || !connected) return;
+    await _reloadConnectors();
+    if (!mounted) return;
+    _snack(strings.clickupConnectedSnack);
   }
 
   Future<void> _disconnect(String id) async {

@@ -215,6 +215,66 @@ class SettingsStrings {
   /// Connector unavailable on this server.
   String get connectorUnavailable => _l10n.settingsCopy52;
 
+  /// ClickUp connect dialog title.
+  String get clickupConnectTitle => _l10n.settingsClickupConnectTitle;
+
+  /// ClickUp connect dialog intro + token instructions.
+  String get clickupConnectIntro => _l10n.settingsClickupConnectIntro;
+
+  /// ClickUp personal API token field label.
+  String get clickupTokenLabel => _l10n.settingsClickupTokenLabel;
+
+  /// ClickUp personal API token storage note.
+  String get clickupTokenHelper => _l10n.settingsClickupTokenHelper;
+
+  /// Validation when the token field is empty.
+  String get clickupTokenRequired => _l10n.settingsClickupTokenRequired;
+
+  /// Discover ClickUp workspaces action.
+  String get clickupDiscoverCta => _l10n.settingsClickupDiscoverCta;
+
+  /// ClickUp discovery failure copy.
+  String get clickupDiscoverFailed => _l10n.settingsClickupDiscoverFailed;
+
+  /// No ClickUp workspaces returned for the token.
+  String get clickupNoTeams => _l10n.settingsClickupNoTeams;
+
+  /// Step 2 title: choose what to sync.
+  String get clickupSelectTitle => _l10n.settingsClickupSelectTitle;
+
+  /// ClickUp workspace selector label.
+  String get clickupTeamLabel => _l10n.settingsClickupTeamLabel;
+
+  /// ClickUp lists selector label.
+  String get clickupListsLabel => _l10n.settingsClickupListsLabel;
+
+  /// Empty lists copy.
+  String get clickupNoLists => _l10n.settingsClickupNoLists;
+
+  /// Validation when no list is selected.
+  String get clickupListsRequired => _l10n.settingsClickupListsRequired;
+
+  /// Workspace tag question.
+  String get clickupTagLabel => _l10n.settingsClickupTagLabel;
+
+  /// Life pillar selector label.
+  String get clickupPillarLabel => _l10n.settingsClickupPillarLabel;
+
+  /// ClickUp connect failure copy.
+  String get clickupConnectFailed => _l10n.settingsClickupConnectFailed;
+
+  /// ClickUp connected confirmation.
+  String get clickupConnectedSnack => _l10n.settingsClickupConnectedSnack;
+
+  /// Back action in the ClickUp connect dialog.
+  String get clickupBack => _l10n.settingsClickupBack;
+
+  /// ClickUp workspace tag chip: Work.
+  String get clickupTagWork => _l10n.warRoomClickupWorkspaceTag;
+
+  /// ClickUp workspace tag chip: Private.
+  String get clickupTagPrivate => _l10n.warRoomClickupWorkspaceTag2;
+
   /// Disconnect confirmation title.
   String disconnectDialogTitle(String name) => _l10n.settingsCopy53(name);
 

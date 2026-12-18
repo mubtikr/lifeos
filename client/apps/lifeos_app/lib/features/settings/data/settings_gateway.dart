@@ -50,6 +50,21 @@ abstract interface class SettingsGateway {
   /// Authorize URL for a connector, or `null` when unsupported.
   Future<String?> connectorAuthorizeUrl(String connectorId);
 
+  /// `POST /api/v1/connectors/clickup/discover` — validates a personal API
+  /// token and returns selectable teams/lists without persisting it.
+  Future<ClickUpDiscovery> discoverClickUp(String apiToken);
+
+  /// `POST /api/v1/connectors/clickup/workspaces` — registers a ClickUp
+  /// workspace with encrypted credentials and a webhook subscription.
+  Future<void> registerClickUpWorkspace({
+    required String apiToken,
+    required String teamId,
+    required List<String> listIds,
+    required String workspaceTag,
+    required String pillarKey,
+    required String webhookBaseUrl,
+  });
+
   /// Disconnects a connector (tolerant of absent routes).
   Future<void> disconnectConnector(String connectorId);
 
@@ -337,6 +352,39 @@ class DioSettingsGateway implements SettingsGateway {
       if (status == 404 || status == 405) return null;
       rethrow;
     }
+  });
+
+  @override
+  Future<ClickUpDiscovery> discoverClickUp(String apiToken) => _guard(() async {
+    final response = await _dio.post<Object>(
+      '$_base/connectors/clickup/discover',
+      data: <String, Object?>{'api_token': apiToken.trim()},
+    );
+    final parsed = ClickUpDiscovery.tryParse(response.data);
+    if (parsed == null) throw const SettingsFailure('unexpected');
+    return parsed;
+  });
+
+  @override
+  Future<void> registerClickUpWorkspace({
+    required String apiToken,
+    required String teamId,
+    required List<String> listIds,
+    required String workspaceTag,
+    required String pillarKey,
+    required String webhookBaseUrl,
+  }) => _guard(() async {
+    await _dio.post<Object>(
+      '$_base/connectors/clickup/workspaces',
+      data: <String, Object?>{
+        'api_token': apiToken.trim(),
+        'team_id': teamId,
+        'list_ids': listIds,
+        'workspace_tag': workspaceTag,
+        'pillar_key': pillarKey,
+        'webhook_base_url': webhookBaseUrl,
+      },
+    );
   });
 
   @override

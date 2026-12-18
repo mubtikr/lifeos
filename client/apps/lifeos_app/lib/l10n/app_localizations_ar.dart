@@ -5573,4 +5573,63 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerCopy21 => 'تعذّر حفظ طريقة الحساب. حاول مجددًا.';
+
+  @override
+  String get settingsClickupConnectTitle => 'اربط ClickUp';
+
+  @override
+  String get settingsClickupConnectIntro =>
+      'الصق رمز الوصول الشخصي من ClickUp لمزامنة مهام مساحتك. في ClickUp، افتح الإعدادات ← التطبيقات ← أنشئ رمز وصول.';
+
+  @override
+  String get settingsClickupTokenLabel => 'رمز الوصول الشخصي';
+
+  @override
+  String get settingsClickupTokenHelper =>
+      'يُشفَّر على خادمك ولا يظهر مرة أخرى.';
+
+  @override
+  String get settingsClickupTokenRequired =>
+      'الصق رمز الوصول الخاص بـ ClickUp أولًا.';
+
+  @override
+  String get settingsClickupDiscoverCta => 'ابحث عن المساحات';
+
+  @override
+  String get settingsClickupDiscoverFailed =>
+      'تعذّر قراءة مساحات ClickUp. تأكد من الرمز وحاول مرة أخرى.';
+
+  @override
+  String get settingsClickupNoTeams => 'لم نجد أي مساحة ClickUp لهذا الرمز.';
+
+  @override
+  String get settingsClickupSelectTitle => 'اختر ما تريد مزامنته';
+
+  @override
+  String get settingsClickupTeamLabel => 'المساحة';
+
+  @override
+  String get settingsClickupListsLabel => 'القوائم المطلوب مزامنتها';
+
+  @override
+  String get settingsClickupNoLists => 'لا توجد قوائم للمزامنة في هذه المساحة.';
+
+  @override
+  String get settingsClickupListsRequired => 'اختر قائمة واحدة على الأقل.';
+
+  @override
+  String get settingsClickupTagLabel => 'أين تظهر هذه المهام؟';
+
+  @override
+  String get settingsClickupPillarLabel => 'المحور';
+
+  @override
+  String get settingsClickupConnectFailed =>
+      'تعذّر ربط ClickUp. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get settingsClickupConnectedSnack => 'ربطنا ClickUp.';
+
+  @override
+  String get settingsClickupBack => 'عودة';
 }

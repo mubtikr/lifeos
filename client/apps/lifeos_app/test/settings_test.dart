@@ -149,6 +149,63 @@ class _FakeSettingsGateway implements SettingsGateway {
     return authorizeUrl;
   }
 
+  ClickUpDiscovery clickupDiscovery = const ClickUpDiscovery(
+    teams: [ClickUpTeam(id: 'team-1', name: 'Acme')],
+    lists: [
+      ClickUpList(
+        id: 'list-1',
+        name: 'Roadmap',
+        teamId: 'team-1',
+        spaceName: 'Work',
+      ),
+      ClickUpList(id: 'list-2', name: 'Inbox', teamId: 'team-1'),
+    ],
+  );
+  SettingsFailure? clickupDiscoverFailure;
+  SettingsFailure? clickupRegisterFailure;
+  int clickupDiscoverCalls = 0;
+  final List<Map<String, Object?>> registeredWorkspaces = [];
+
+  @override
+  Future<ClickUpDiscovery> discoverClickUp(String apiToken) async {
+    clickupDiscoverCalls += 1;
+    final failure = clickupDiscoverFailure;
+    if (failure != null) throw failure;
+    return clickupDiscovery;
+  }
+
+  @override
+  Future<void> registerClickUpWorkspace({
+    required String apiToken,
+    required String teamId,
+    required List<String> listIds,
+    required String workspaceTag,
+    required String pillarKey,
+    required String webhookBaseUrl,
+  }) async {
+    final failure = clickupRegisterFailure;
+    if (failure != null) throw failure;
+    registeredWorkspaces.add({
+      'api_token': apiToken,
+      'team_id': teamId,
+      'list_ids': listIds,
+      'workspace_tag': workspaceTag,
+      'pillar_key': pillarKey,
+      'webhook_base_url': webhookBaseUrl,
+    });
+    connectors = [
+      for (final row in connectors)
+        if (row.id == 'clickup')
+          const ConnectorStatus(
+            id: 'clickup',
+            connected: true,
+            accountLabel: 'career_income',
+          )
+        else
+          row,
+    ];
+  }
+
   @override
   Future<void> disconnectConnector(String connectorId) async {
     disconnectedConnectors.add(connectorId);
@@ -555,6 +612,170 @@ void main() {
       );
     },
   );
+
+  testWidgets('ClickUp connect uses guided token discovery and registration', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsGateway();
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        gateway: _RecordingGateway(),
+        settingsGateway: settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final clickupConnect = find.byKey(
+      const ValueKey<String>('settings-connector-connect-clickup'),
+    );
+    await tester.ensureVisible(clickupConnect);
+    await tester.pumpAndSettle();
+    await tester.tap(clickupConnect);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('clickup-token-field')),
+      findsOneWidget,
+    );
+    expect(settings.authorizeCalls, 0);
+    expect(
+      find.text("This connector isn't available on your server yet."),
+      findsNothing,
+    );
+
+    // Empty token is rejected locally without a discovery request.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clickup-discover-cta')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Paste your ClickUp API token first.'), findsOneWidget);
+    expect(settings.clickupDiscoverCalls, 0);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('clickup-token-field')),
+      'pk_test_token',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clickup-discover-cta')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(settings.clickupDiscoverCalls, 1);
+    expect(find.text('Choose what to sync'), findsOneWidget);
+    expect(find.text('Roadmap'), findsOneWidget);
+    expect(find.text('Inbox'), findsOneWidget);
+
+    // Uncheck the second list, switch to Private, then register.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clickup-list-list-2')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('clickup-tag-private')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('clickup-connect-cta')));
+    await tester.pumpAndSettle();
+
+    expect(settings.registeredWorkspaces, hasLength(1));
+    final registered = settings.registeredWorkspaces.single;
+    expect(registered['api_token'], 'pk_test_token');
+    expect(registered['team_id'], 'team-1');
+    expect(registered['list_ids'], ['list-1']);
+    expect(registered['workspace_tag'], 'business_mission');
+    expect(registered['pillar_key'], 'business');
+    expect(registered['webhook_base_url'], lifeosApiBaseUrl);
+
+    expect(find.text('ClickUp connected.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('clickup-connect-cta')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(
+        const ValueKey<String>('settings-connector-disconnect-clickup'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ClickUp connect surfaces discovery and connection failures', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsGateway();
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        gateway: _RecordingGateway(),
+        settingsGateway: settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final clickupConnect = find.byKey(
+      const ValueKey<String>('settings-connector-connect-clickup'),
+    );
+    await tester.ensureVisible(clickupConnect);
+    await tester.pumpAndSettle();
+    await tester.tap(clickupConnect);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('clickup-token-field')),
+      'pk_bad_token',
+    );
+    settings.clickupDiscoverFailure = const SettingsFailure(
+      'network',
+      kind: SettingsFailureKind.offline,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clickup-discover-cta')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        "Couldn't read your ClickUp workspaces. Check the token and try again.",
+      ),
+      findsOneWidget,
+    );
+
+    settings
+      ..clickupDiscoverFailure = null
+      ..clickupDiscovery = const ClickUpDiscovery(teams: [], lists: []);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clickup-discover-cta')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No ClickUp workspaces were found for this token.'),
+      findsOneWidget,
+    );
+
+    settings.clickupDiscovery = const ClickUpDiscovery(
+      teams: [ClickUpTeam(id: 'team-1', name: 'Acme')],
+      lists: [
+        ClickUpList(id: 'list-1', name: 'Roadmap', teamId: 'team-1'),
+      ],
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clickup-discover-cta')),
+    );
+    await tester.pumpAndSettle();
+    settings.clickupRegisterFailure = const SettingsFailure(
+      'server',
+      kind: SettingsFailureKind.server,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('clickup-connect-cta')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Couldn't connect ClickUp. Try again in a moment."),
+      findsOneWidget,
+    );
+    expect(settings.registeredWorkspaces, isEmpty);
+    expect(
+      find.byKey(const ValueKey<String>('clickup-connect-cta')),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('prayer auto-pause toggles and city choice saves location', (
     tester,
