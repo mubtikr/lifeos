@@ -13,6 +13,18 @@ fn openapi_document_is_31_and_lists_every_route() {
     assert_eq!(value["openapi"], "3.1.0");
     let paths = value["paths"].as_object().unwrap();
     for path in [
+        "/api/v1/assets/overview",
+        "/api/v1/assets",
+        "/api/v1/assets/{id}",
+        "/api/v1/assets/{id}/revalue",
+        "/api/v1/assets/{id}/auto-link",
+        "/api/v1/assets/{id}/expenses/link",
+        "/api/v1/assets/{id}/maintenance",
+        "/api/v1/assets/maintenance/sync",
+        "/api/v1/assets/valuation/preview",
+        "/api/v1/assets/guardrails/evaluate",
+        "/api/v1/assets/goals",
+        "/api/v1/assets/goals/{id}",
         "/api/v1/auth/register",
         "/api/v1/auth/login",
         "/api/v1/auth/refresh",

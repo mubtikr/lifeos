@@ -5,6 +5,7 @@
 pub mod account;
 pub mod ai_orchestrator;
 pub mod api_json;
+pub mod assets;
 pub mod auth;
 pub mod calendar_supervisor;
 pub mod connectors;
@@ -35,6 +36,7 @@ use axum::{
 };
 use lifeos_application::account::AccountService;
 use lifeos_application::ai_orchestrator::service::OrchestratorService;
+use lifeos_application::assets::AssetsService;
 use lifeos_application::auth::AuthService;
 use lifeos_application::calendar_supervisor::CalendarSupervisorService;
 use lifeos_application::connectors::calendar::CalendarService;
@@ -61,6 +63,7 @@ pub struct AppState {
     database: Option<Arc<dyn DependencyProbe>>,
     valkey: Option<Arc<dyn DependencyProbe>>,
     account: Option<Arc<AccountService>>,
+    assets: Option<Arc<AssetsService>>,
     ai_orchestrator: Option<Arc<OrchestratorService>>,
     auth: Option<Arc<AuthService>>,
     connectors: Option<Arc<ConnectorService>>,
@@ -90,6 +93,7 @@ impl AppState {
             database: Some(database),
             valkey: Some(valkey),
             account: None,
+            assets: None,
             ai_orchestrator: None,
             auth: None,
             connectors: None,
@@ -136,6 +140,19 @@ impl AppState {
     #[must_use]
     pub fn account(&self) -> Option<&AccountService> {
         self.account.as_deref()
+    }
+
+    /// Attaches the tangible asset registry service (TASK-503A).
+    #[must_use]
+    pub fn with_assets(mut self, assets: Arc<AssetsService>) -> Self {
+        self.assets = Some(assets);
+        self
+    }
+
+    /// Returns the tangible asset registry service when configured.
+    #[must_use]
+    pub fn assets(&self) -> Option<&AssetsService> {
+        self.assets.as_deref()
     }
 
     /// Shared handle to the System 2 service (for streaming responses that
@@ -403,6 +420,7 @@ struct HealthBody {
 pub fn router(state: AppState) -> Router {
     let api = auth::auth_routes()
         .merge(ai_orchestrator::ai_routes())
+        .merge(assets::routes::asset_routes())
         .merge(calendar_supervisor::supervisor_routes())
         .merge(account::routes())
         .merge(today::routes())

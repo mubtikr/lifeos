@@ -4,6 +4,7 @@
 
 pub mod account;
 pub mod ai_orchestrator;
+pub mod assets;
 pub mod auth;
 pub mod calendar_supervisor;
 pub mod connectors;

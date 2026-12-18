@@ -1190,6 +1190,780 @@
         ]
       }
     },
+    "/api/v1/assets": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets`: registers one vehicle/real-estate/hardware/\ninvestment/digital-IP asset.",
+        "operationId": "assets_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/goals": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`GET /api/v1/assets/goals`: lists acquisition goals.",
+        "operationId": "assets_list_goals",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetGoalsResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/goals`: evaluates guardrails and persists an acquisition goal.",
+        "operationId": "assets_create_goal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssetGoalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetGoalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/goals/{id}": {
+      "delete": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`DELETE /api/v1/assets/goals/{id}`: removes one acquisition goal.",
+        "operationId": "assets_delete_goal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Goal id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/guardrails/evaluate": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/guardrails/evaluate`: pure anti-overextension evaluation.",
+        "operationId": "assets_evaluate_guardrails",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardrailEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardrailEvaluateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/maintenance/sync": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/maintenance/sync`: emits due maintenance to Calendar proposals.",
+        "operationId": "assets_sync_maintenance",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceSyncResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/overview": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`GET /api/v1/assets/overview`: allocation ring, assets, goals and maintenance.",
+        "operationId": "assets_overview",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetOverviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/valuation/preview": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/valuation/preview`: runs the Market Sanitizer on raw listings.",
+        "operationId": "assets_preview_valuation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewValuationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValuationBandDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/{id}": {
+      "delete": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`DELETE /api/v1/assets/{id}`: removes an asset and cascaded valuations/schedules.",
+        "operationId": "assets_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Asset id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/{id}/auto-link": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/{id}/auto-link`: classifies recent debits into TCO.",
+        "operationId": "assets_auto_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Asset id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoLinkResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/{id}/expenses/link": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/{id}/expenses/link`: explicitly links one transaction.",
+        "operationId": "assets_link_expense",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Asset id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkExpenseResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/{id}/maintenance": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/{id}/maintenance`: adds a preventive schedule.",
+        "operationId": "assets_add_maintenance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Asset id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMaintenanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assets/{id}/revalue": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "`POST /api/v1/assets/{id}/revalue`: refreshes the live band (cooldown 1/week).",
+        "operationId": "assets_revalue",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Asset id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevalueResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "tags": [
@@ -16683,6 +17457,268 @@
           }
         }
       },
+      "AssetDto": {
+        "type": "object",
+        "description": "One registered tangible asset.",
+        "required": [
+          "id",
+          "asset_class",
+          "metadata",
+          "liquidity_tier",
+          "asset_behavior",
+          "monthly_tco",
+          "trailing_12m_repairs",
+          "source_urls",
+          "money_pit",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "asset_behavior": {
+            "type": "string",
+            "description": "Economic behavior."
+          },
+          "asset_class": {
+            "type": "string",
+            "description": "Asset class (`vehicle`, `real_estate`, `hardware`, `investments`, `digital_ip`)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Asset id."
+          },
+          "last_valued_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last valuation instant."
+          },
+          "liquidity_tier": {
+            "type": "string",
+            "description": "Liquidity tier."
+          },
+          "make": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Make / issuer / brand."
+          },
+          "market_value_high": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Live fair-market high."
+          },
+          "market_value_low": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Live fair-market low."
+          },
+          "market_value_median": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Live fair-market median."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Class-specific metadata (trim, mileage, city, area_sqm, gold grams/karat, ...)."
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Model / instrument / title."
+          },
+          "money_pit": {
+            "$ref": "#/components/schemas/MoneyPitDto",
+            "description": "Money-Pit alert."
+          },
+          "monthly_tco": {
+            "type": "string",
+            "description": "Current monthly TCO."
+          },
+          "next_maintenance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MaintenanceDto",
+                "description": "Next preventive maintenance schedule."
+              }
+            ]
+          },
+          "purchase_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Purchase price in EGP."
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Clickable source URLs of the latest valuation."
+          },
+          "trailing_12m_repairs": {
+            "type": "string",
+            "description": "Trailing 12-month repair total."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update instant."
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Model year."
+          }
+        }
+      },
+      "AssetGoalDto": {
+        "type": "object",
+        "description": "One acquisition goal with persisted guardrail report.",
+        "required": [
+          "id",
+          "target_title",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation instant."
+          },
+          "guardrail_report": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GuardrailReportDto",
+                "description": "Structured guardrail report."
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Goal id."
+          },
+          "safe_to_buy_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO safe-to-buy date when projected."
+          },
+          "safe_to_buy_verdict": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`READY` or `BLOCKED_OVEREXTENDED`."
+          },
+          "target_median_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Target median price."
+          },
+          "target_title": {
+            "type": "string",
+            "description": "Target title."
+          },
+          "trade_in_asset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Trade-in asset id."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update instant."
+          }
+        }
+      },
+      "AssetGoalsResponseDto": {
+        "type": "object",
+        "description": "`DELETE` / goal-list response.",
+        "required": [
+          "goals"
+        ],
+        "properties": {
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetGoalDto"
+            },
+            "description": "Persisted acquisition goals."
+          }
+        }
+      },
+      "AssetOverviewDto": {
+        "type": "object",
+        "description": "Overview payload for the Assets & Net Worth UI.",
+        "required": [
+          "allocation",
+          "assets",
+          "goals",
+          "maintenance"
+        ],
+        "properties": {
+          "allocation": {
+            "$ref": "#/components/schemas/NetWorthAllocationDto",
+            "description": "Allocation ring slices."
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetDto"
+            },
+            "description": "Registered assets."
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetGoalDto"
+            },
+            "description": "Acquisition goals."
+          },
+          "maintenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceDueDto"
+            },
+            "description": "Upcoming maintenance schedules."
+          }
+        }
+      },
       "AuthorizeUrlResponse": {
         "type": "object",
         "description": "Consent URL plus the single-use state nonce and its expiry.",
@@ -16704,6 +17740,29 @@
           "url": {
             "type": "string",
             "description": "Google consent URL to open in the client."
+          }
+        }
+      },
+      "AutoLinkResponseDto": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/{id}/auto-link` response.",
+        "required": [
+          "linked_transaction_ids",
+          "skipped_count"
+        ],
+        "properties": {
+          "linked_transaction_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Linked transaction ids."
+          },
+          "skipped_count": {
+            "type": "integer",
+            "description": "Skipped candidates.",
+            "minimum": 0
           }
         }
       },
@@ -18978,6 +20037,154 @@
           }
         }
       },
+      "CreateAssetGoalRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/goals` body.",
+        "required": [
+          "target_title",
+          "target_median_price",
+          "monthly_essential_expenses",
+          "monthly_income",
+          "new_monthly_operating_cost"
+        ],
+        "properties": {
+          "emergency_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Emergency cash floor months (default 6).",
+            "minimum": 0
+          },
+          "max_monthly_tco_burden_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Max monthly TCO burden % (default 15)."
+          },
+          "max_single_depreciating_share_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Max single depreciating asset share % (default 30)."
+          },
+          "monthly_essential_expenses": {
+            "type": "string",
+            "description": "Monthly essential living expenses."
+          },
+          "monthly_income": {
+            "type": "string",
+            "description": "Reliable monthly income."
+          },
+          "monthly_savings": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional monthly savings for safe-to-buy projection."
+          },
+          "new_monthly_operating_cost": {
+            "type": "string",
+            "description": "Estimated new monthly operating cost."
+          },
+          "target_median_price": {
+            "type": "string",
+            "description": "Target median price."
+          },
+          "target_title": {
+            "type": "string",
+            "description": "Goal title."
+          },
+          "trade_in_asset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Existing asset to trade in."
+          },
+          "transfer_buffer_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Registration/transfer buffer % (default 6)."
+          }
+        }
+      },
+      "CreateAssetRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/assets` body.",
+        "required": [
+          "asset_class"
+        ],
+        "properties": {
+          "asset_behavior": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional behavior override."
+          },
+          "asset_class": {
+            "type": "string",
+            "description": "Asset class (`vehicle`, `real_estate`, `hardware`, `investments`, `digital_ip`)."
+          },
+          "initial_market_listings": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MarketListingDto"
+            },
+            "description": "Optional caller-supplied raw listings for immediate valuation."
+          },
+          "liquidity_tier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional liquidity override."
+          },
+          "make": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Make / issuer / brand."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Class-specific metadata."
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Model / instrument / title."
+          },
+          "purchase_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Purchase price in EGP."
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Model year."
+          }
+        }
+      },
       "CreateBindingRequest": {
         "type": "object",
         "description": "`POST /api/v1/mcp/goal-bindings` body.",
@@ -19314,6 +20521,43 @@
               "null"
             ],
             "description": "Value as a decimal string (`NUMERIC(12,4)`)."
+          }
+        }
+      },
+      "CreateMaintenanceRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/{id}/maintenance` body.",
+        "required": [
+          "task_name"
+        ],
+        "properties": {
+          "interval_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Time interval in days."
+          },
+          "interval_km": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Distance interval in km."
+          },
+          "next_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Explicit next due date."
+          },
+          "task_name": {
+            "type": "string",
+            "description": "Task name (oil change, license renewal, ...)."
           }
         }
       },
@@ -21293,6 +22537,198 @@
           }
         }
       },
+      "GuardrailEvaluateRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/guardrails/evaluate` body.",
+        "required": [
+          "net_worth",
+          "liquid_cash",
+          "monthly_essential_expenses",
+          "target_price",
+          "monthly_income",
+          "new_monthly_operating_cost"
+        ],
+        "properties": {
+          "current_resale_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current asset resale value."
+          },
+          "emergency_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Emergency cash floor months (default 6).",
+            "minimum": 0
+          },
+          "liquid_cash": {
+            "type": "string",
+            "description": "Liquid cash in EGP."
+          },
+          "max_monthly_tco_burden_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Max monthly TCO burden % (default 15)."
+          },
+          "max_single_depreciating_share_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Max single depreciating asset share % (default 30)."
+          },
+          "monthly_essential_expenses": {
+            "type": "string",
+            "description": "Monthly essential living expenses."
+          },
+          "monthly_income": {
+            "type": "string",
+            "description": "Reliable monthly income."
+          },
+          "monthly_savings": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional monthly savings for safe-to-buy projection."
+          },
+          "net_worth": {
+            "type": "string",
+            "description": "Total net worth in EGP."
+          },
+          "new_monthly_operating_cost": {
+            "type": "string",
+            "description": "Estimated new monthly operating cost."
+          },
+          "target_price": {
+            "type": "string",
+            "description": "Target median price."
+          },
+          "transfer_buffer_pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Registration/transfer buffer % (default 6)."
+          }
+        }
+      },
+      "GuardrailEvaluateResponseDto": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/guardrails/evaluate` response.",
+        "required": [
+          "report"
+        ],
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/GuardrailReportDto",
+            "description": "Structured guardrail report."
+          }
+        }
+      },
+      "GuardrailReportDto": {
+        "type": "object",
+        "description": "Evaluated anti-overextension guardrail report.",
+        "required": [
+          "verdict",
+          "emergency_cash_floor",
+          "max_single_asset_value",
+          "single_asset_share_pct",
+          "asset_cap_ok",
+          "cash_floor_ok",
+          "income_burden_ok",
+          "income_burden_pct",
+          "post_purchase_liquid_cash",
+          "safe_to_buy_net_worth",
+          "safe_to_buy_liquid_cash",
+          "safe_to_buy_monthly_income",
+          "reasons",
+          "trade_in_gap"
+        ],
+        "properties": {
+          "asset_cap_ok": {
+            "type": "boolean",
+            "description": "Net-worth cap check."
+          },
+          "cash_floor_ok": {
+            "type": "boolean",
+            "description": "Emergency cash floor check."
+          },
+          "emergency_cash_floor": {
+            "type": "string",
+            "description": "6-month emergency cash floor."
+          },
+          "income_burden_ok": {
+            "type": "boolean",
+            "description": "Monthly TCO income burden check."
+          },
+          "income_burden_pct": {
+            "type": "string",
+            "description": "Monthly TCO as % of income."
+          },
+          "max_single_asset_value": {
+            "type": "string",
+            "description": "Max single depreciating asset value allowed."
+          },
+          "months_to_safe_to_buy": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Projected months until safe-to-buy.",
+            "minimum": 0
+          },
+          "post_purchase_liquid_cash": {
+            "type": "string",
+            "description": "Liquid cash after the purchase gap."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Machine-readable breach reason codes."
+          },
+          "safe_to_buy_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO date when safe-to-buy is reached."
+          },
+          "safe_to_buy_liquid_cash": {
+            "type": "string",
+            "description": "Liquid cash required to be READY."
+          },
+          "safe_to_buy_monthly_income": {
+            "type": "string",
+            "description": "Monthly income required to be READY."
+          },
+          "safe_to_buy_net_worth": {
+            "type": "string",
+            "description": "Net worth required to be READY."
+          },
+          "single_asset_share_pct": {
+            "type": "string",
+            "description": "Target as a share of net worth."
+          },
+          "trade_in_gap": {
+            "$ref": "#/components/schemas/TradeInGapDto",
+            "description": "Trade-in swap gap breakdown."
+          },
+          "verdict": {
+            "type": "string",
+            "description": "`READY` or `BLOCKED_OVEREXTENDED`."
+          }
+        }
+      },
       "HabitDto": {
         "type": "object",
         "description": "One habit with fresh momentum and progression (TASK-303A).",
@@ -22730,6 +24166,46 @@
           }
         }
       },
+      "LinkExpenseRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/{id}/expenses/link` body.",
+        "required": [
+          "transaction_id"
+        ],
+        "properties": {
+          "expense_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional explicit expense type; auto-classified when omitted."
+          },
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Transaction to link."
+          }
+        }
+      },
+      "LinkExpenseResponseDto": {
+        "type": "object",
+        "description": "Response after explicitly linking a transaction.",
+        "required": [
+          "transaction_id",
+          "expense_type"
+        ],
+        "properties": {
+          "expense_type": {
+            "type": "string",
+            "description": "Persisted expense type."
+          },
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Linked transaction id."
+          }
+        }
+      },
       "ListItemsResponse": {
         "type": "object",
         "description": "Envelope for `GET /api/v1/knowledge/items`.",
@@ -23028,6 +24504,137 @@
           "password": {
             "type": "string",
             "description": "Plaintext password."
+          }
+        }
+      },
+      "MaintenanceDto": {
+        "type": "object",
+        "description": "One preventive maintenance schedule.",
+        "required": [
+          "id",
+          "asset_id",
+          "task_name"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owning asset id."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Schedule id."
+          },
+          "interval_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Time interval in days."
+          },
+          "interval_km": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Distance interval in km."
+          },
+          "next_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Next due date."
+          },
+          "task_name": {
+            "type": "string",
+            "description": "Task name."
+          }
+        }
+      },
+      "MaintenanceDueDto": {
+        "type": "object",
+        "description": "Maintenance schedule joined with its asset label.",
+        "required": [
+          "schedule",
+          "asset_label"
+        ],
+        "properties": {
+          "asset_label": {
+            "type": "string",
+            "description": "Asset display label."
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Due date."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/MaintenanceDto",
+            "description": "Schedule row."
+          }
+        }
+      },
+      "MaintenanceSyncResponseDto": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/maintenance/sync` response.",
+        "required": [
+          "due_count",
+          "created_count"
+        ],
+        "properties": {
+          "created_count": {
+            "type": "integer",
+            "description": "New calendar proposals created.",
+            "minimum": 0
+          },
+          "due_count": {
+            "type": "integer",
+            "description": "Due schedules inspected.",
+            "minimum": 0
+          }
+        }
+      },
+      "MarketListingDto": {
+        "type": "object",
+        "description": "One raw listing supplied to the sanitizer/preview endpoint.",
+        "required": [
+          "title",
+          "raw_price"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Listing description (often carries \"مقدم/قسط\" junk markers)."
+          },
+          "raw_price": {
+            "type": "string",
+            "description": "Raw price as string or number."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source label (dubizzle, facebook marketplace, ...)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Listing title."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Clickable source URL."
           }
         }
       },
@@ -23543,6 +25150,39 @@
           }
         }
       },
+      "MoneyPitDto": {
+        "type": "object",
+        "description": "Money-Pit alert payload.",
+        "required": [
+          "flagged",
+          "trailing_12m_repairs",
+          "live_market_value",
+          "repair_ratio_pct",
+          "threshold_pct"
+        ],
+        "properties": {
+          "flagged": {
+            "type": "boolean",
+            "description": "True when repairs exceed the threshold."
+          },
+          "live_market_value": {
+            "type": "string",
+            "description": "Current live market value."
+          },
+          "repair_ratio_pct": {
+            "type": "string",
+            "description": "Repair ratio percentage of live value."
+          },
+          "threshold_pct": {
+            "type": "string",
+            "description": "Configured threshold percentage."
+          },
+          "trailing_12m_repairs": {
+            "type": "string",
+            "description": "Trailing 12-month repair total."
+          }
+        }
+      },
       "MonthSummaryDto": {
         "type": "object",
         "description": "Exact-decimal month bucket in the finance summary.",
@@ -23563,6 +25203,39 @@
           "net": {
             "type": "string",
             "description": "`income - expense`."
+          }
+        }
+      },
+      "NetWorthAllocationDto": {
+        "type": "object",
+        "description": "Net-worth allocation ring slices.",
+        "required": [
+          "liquid_cash",
+          "business_runway",
+          "appreciating_assets",
+          "depreciating_assets",
+          "total_net_worth"
+        ],
+        "properties": {
+          "appreciating_assets": {
+            "type": "string",
+            "description": "Appreciating + income-producing assets."
+          },
+          "business_runway": {
+            "type": "string",
+            "description": "Protected business runway."
+          },
+          "depreciating_assets": {
+            "type": "string",
+            "description": "Depreciating assets."
+          },
+          "liquid_cash": {
+            "type": "string",
+            "description": "Cash + bank + wallet balances."
+          },
+          "total_net_worth": {
+            "type": "string",
+            "description": "Total net worth."
           }
         }
       },
@@ -24826,6 +26499,22 @@
           "theme_mode": {
             "type": "string",
             "description": "`system`, `light` or `dark`."
+          }
+        }
+      },
+      "PreviewValuationRequest": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/valuation/preview` body.",
+        "required": [
+          "listings"
+        ],
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketListingDto"
+            },
+            "description": "Raw listings to sanitize."
           }
         }
       },
@@ -26602,6 +28291,29 @@
           }
         }
       },
+      "RevalueResponseDto": {
+        "type": "object",
+        "description": "`POST /api/v1/assets/{id}/revalue` response.",
+        "required": [
+          "asset",
+          "band",
+          "from_cache"
+        ],
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/AssetDto",
+            "description": "Updated asset."
+          },
+          "band": {
+            "$ref": "#/components/schemas/ValuationBandDto",
+            "description": "Sanitized market band."
+          },
+          "from_cache": {
+            "type": "boolean",
+            "description": "True when served from the 30-day cache."
+          }
+        }
+      },
       "RevokeDeviceResponse": {
         "type": "object",
         "description": "`POST /api/v1/devices/{id}/revoke` response.",
@@ -28052,6 +29764,44 @@
           }
         }
       },
+      "TradeInGapDto": {
+        "type": "object",
+        "description": "Trade-in swap gap breakdown.",
+        "required": [
+          "target_median_price",
+          "current_resale_value",
+          "gap_before_buffer",
+          "buffer_amount",
+          "net_cash_gap",
+          "buffer_pct"
+        ],
+        "properties": {
+          "buffer_amount": {
+            "type": "string",
+            "description": "6% transfer/registration buffer."
+          },
+          "buffer_pct": {
+            "type": "string",
+            "description": "Buffer percentage used."
+          },
+          "current_resale_value": {
+            "type": "string",
+            "description": "Current asset resale value."
+          },
+          "gap_before_buffer": {
+            "type": "string",
+            "description": "Raw gap before buffer."
+          },
+          "net_cash_gap": {
+            "type": "string",
+            "description": "Net cash gap including buffer."
+          },
+          "target_median_price": {
+            "type": "string",
+            "description": "Target median price."
+          }
+        }
+      },
       "TransactionDto": {
         "type": "object",
         "description": "One transaction row.",
@@ -29343,6 +31093,49 @@
           "status": {
             "type": "string",
             "description": "congregation | ontime | late | missed."
+          }
+        }
+      },
+      "ValuationBandDto": {
+        "type": "object",
+        "description": "Market band returned by the sanitizer/provider.",
+        "required": [
+          "low",
+          "median",
+          "high",
+          "sample_count",
+          "rejected_count",
+          "source_urls"
+        ],
+        "properties": {
+          "high": {
+            "type": "string",
+            "description": "High edge of the trimmed band."
+          },
+          "low": {
+            "type": "string",
+            "description": "Low edge of the trimmed band."
+          },
+          "median": {
+            "type": "string",
+            "description": "Median of the trimmed band."
+          },
+          "rejected_count": {
+            "type": "integer",
+            "description": "Rejected (junk/dummy) listing count.",
+            "minimum": 0
+          },
+          "sample_count": {
+            "type": "integer",
+            "description": "Accepted listing count.",
+            "minimum": 0
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Clickable source URLs of accepted listings."
           }
         }
       },

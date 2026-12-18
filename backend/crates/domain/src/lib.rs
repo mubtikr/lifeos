@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod ai_orchestrator;
+pub mod assets;
 pub mod calendar_supervisor;
 pub mod connectors;
 pub mod finance;

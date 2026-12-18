@@ -5,6 +5,7 @@
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use lifeos_application::account::{AccountService, AccountStore};
+use lifeos_application::assets::AssetsService;
 use lifeos_application::auth::{
     AuthService, AuthStore, CredentialsHasher, EmailSender, PairingStore, RateLimiter, TokenIssuer,
 };
@@ -34,6 +35,9 @@ use lifeos_infrastructure::account::PgAccountStore;
 use lifeos_infrastructure::ai_orchestrator::{
     spawn_ai_orchestrator_runtime, LiteLlmClient, LiteLlmClientConfig, PgQuotaLedger,
     System2Settings,
+};
+use lifeos_infrastructure::assets::{
+    CompositeMarketValuationProvider, PgAssetRepository, PgMaintenanceProposalSink,
 };
 use lifeos_infrastructure::auth::{
     Argon2Hasher, AuthSettings, Ed25519Issuer, EmailProvider, HttpEmailSender, LoggingEmailSender,
@@ -182,6 +186,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         calendar_provider,
     ));
     let finance = build_finance_service(pool.clone());
+    let assets = build_assets_service(pool.clone());
     let health_habits = build_health_habits_service(pool.clone());
     let habits = Arc::new(build_habit_service(pool.clone()));
     spawn_habit_momentum_runtime(Arc::clone(&habits), habit_scan_interval_from_env());
@@ -236,6 +241,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_calendar(Arc::clone(&calendar))
     .with_calendar_supervisor(calendar_supervisor)
     .with_finance(Arc::new(finance))
+    .with_assets(Arc::new(assets))
     .with_health_habits(Arc::new(health_habits))
     .with_habits(habits)
     .with_readiness(readiness)
@@ -424,6 +430,22 @@ fn build_calendar_service(
         clock,
     });
     (service, provider)
+}
+
+/// Builds the TASK-503A tangible asset registry service with SQLx persistence,
+/// calendar proposal sink and the env-configured Bright Data/Apify provider.
+fn build_assets_service(pool: sqlx::PgPool) -> AssetsService {
+    let provider = CompositeMarketValuationProvider::from_env();
+    if !provider.is_configured() {
+        tracing::info!(
+            "market valuation provider not configured; set APIFY_TOKEN or BRIGHTDATA_MCP_URL"
+        );
+    }
+    AssetsService::new(
+        Arc::new(PgAssetRepository::new(pool.clone())),
+        Arc::new(provider),
+        Arc::new(PgMaintenanceProposalSink::new(pool)),
+    )
 }
 
 /// Builds the TASK-203A finance service: SQLx repos, tracing event publisher

@@ -257,8 +257,18 @@ class ApiClient {
           return ApproveProposalResponse.fromJson(value);
         case 'ArchiveHabitRequest':
           return ArchiveHabitRequest.fromJson(value);
+        case 'AssetDto':
+          return AssetDto.fromJson(value);
+        case 'AssetGoalDto':
+          return AssetGoalDto.fromJson(value);
+        case 'AssetGoalsResponseDto':
+          return AssetGoalsResponseDto.fromJson(value);
+        case 'AssetOverviewDto':
+          return AssetOverviewDto.fromJson(value);
         case 'AuthorizeUrlResponse':
           return AuthorizeUrlResponse.fromJson(value);
+        case 'AutoLinkResponseDto':
+          return AutoLinkResponseDto.fromJson(value);
         case 'AutoRuleDto':
           return AutoRuleDto.fromJson(value);
         case 'AutoRuleListResponse':
@@ -381,6 +391,10 @@ class ApiClient {
           return CoreBudgetDto.fromJson(value);
         case 'CreateAccountRequest':
           return CreateAccountRequest.fromJson(value);
+        case 'CreateAssetGoalRequest':
+          return CreateAssetGoalRequest.fromJson(value);
+        case 'CreateAssetRequest':
+          return CreateAssetRequest.fromJson(value);
         case 'CreateBindingRequest':
           return CreateBindingRequest.fromJson(value);
         case 'CreateCoachThreadRequest':
@@ -397,6 +411,8 @@ class ApiClient {
           return CreateItemRequest.fromJson(value);
         case 'CreateLabResultRequest':
           return CreateLabResultRequest.fromJson(value);
+        case 'CreateMaintenanceRequest':
+          return CreateMaintenanceRequest.fromJson(value);
         case 'CreateRecurringRequest':
           return CreateRecurringRequest.fromJson(value);
         case 'CreateRegimenRequest':
@@ -497,6 +513,12 @@ class ApiClient {
           return GoalDto.fromJson(value);
         case 'GoogleCalendarStatusResponse':
           return GoogleCalendarStatusResponse.fromJson(value);
+        case 'GuardrailEvaluateRequest':
+          return GuardrailEvaluateRequest.fromJson(value);
+        case 'GuardrailEvaluateResponseDto':
+          return GuardrailEvaluateResponseDto.fromJson(value);
+        case 'GuardrailReportDto':
+          return GuardrailReportDto.fromJson(value);
         case 'HabitDto':
           return HabitDto.fromJson(value);
         case 'HabitHistoryDayDto':
@@ -567,6 +589,10 @@ class ApiClient {
           return LaserStartRequest.fromJson(value);
         case 'LaserToggleResponse':
           return LaserToggleResponse.fromJson(value);
+        case 'LinkExpenseRequest':
+          return LinkExpenseRequest.fromJson(value);
+        case 'LinkExpenseResponseDto':
+          return LinkExpenseResponseDto.fromJson(value);
         case 'ListItemsResponse':
           return ListItemsResponse.fromJson(value);
         case 'ListLabResultsResponse':
@@ -587,6 +613,14 @@ class ApiClient {
           return LogPrayerResponse.fromJson(value);
         case 'LoginRequest':
           return LoginRequest.fromJson(value);
+        case 'MaintenanceDto':
+          return MaintenanceDto.fromJson(value);
+        case 'MaintenanceDueDto':
+          return MaintenanceDueDto.fromJson(value);
+        case 'MaintenanceSyncResponseDto':
+          return MaintenanceSyncResponseDto.fromJson(value);
+        case 'MarketListingDto':
+          return MarketListingDto.fromJson(value);
         case 'McpApprovalDto':
           return McpApprovalDto.fromJson(value);
         case 'McpAuthDto':
@@ -611,8 +645,12 @@ class ApiClient {
           return MemoryStatsDto.fromJson(value);
         case 'ModulesSummaryResponse':
           return ModulesSummaryResponse.fromJson(value);
+        case 'MoneyPitDto':
+          return MoneyPitDto.fromJson(value);
         case 'MonthSummaryDto':
           return MonthSummaryDto.fromJson(value);
+        case 'NetWorthAllocationDto':
+          return NetWorthAllocationDto.fromJson(value);
         case 'NextUpDto':
           return NextUpDto.fromJson(value);
         case 'OAuthCallbackRequest':
@@ -693,6 +731,8 @@ class ApiClient {
           return PrayerTimesResponse.fromJson(value);
         case 'PreferencesDto':
           return PreferencesDto.fromJson(value);
+        case 'PreviewValuationRequest':
+          return PreviewValuationRequest.fromJson(value);
         case 'ProblemDetails':
           return ProblemDetails.fromJson(value);
         case 'ProfileDto':
@@ -787,6 +827,8 @@ class ApiClient {
           return ResetPasswordRequest.fromJson(value);
         case 'RestockRequest':
           return RestockRequest.fromJson(value);
+        case 'RevalueResponseDto':
+          return RevalueResponseDto.fromJson(value);
         case 'RevokeDeviceResponse':
           return RevokeDeviceResponse.fromJson(value);
         case 'RevokeIngestTokenResponse':
@@ -869,6 +911,8 @@ class ApiClient {
           return TodayResponse.fromJson(value);
         case 'TokenResponse':
           return TokenResponse.fromJson(value);
+        case 'TradeInGapDto':
+          return TradeInGapDto.fromJson(value);
         case 'TransactionDto':
           return TransactionDto.fromJson(value);
         case 'TransactionListQuery':
@@ -925,6 +969,8 @@ class ApiClient {
           return UpsertAutoRuleRequest.fromJson(value);
         case 'UpsertPrayerRequest':
           return UpsertPrayerRequest.fromJson(value);
+        case 'ValuationBandDto':
+          return ValuationBandDto.fromJson(value);
         case 'WarRoomDashboardResponse':
           return WarRoomDashboardResponse.fromJson(value);
         case 'WarRoomDayDto':
