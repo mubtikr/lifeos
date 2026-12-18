@@ -37,6 +37,7 @@ dependencies:
   riverpod_annotation: ^4.0.8
   shared_preferences: ^2.5.3
   sqlcipher_flutter_libs: ^0.7.0+eol
+  url_launcher: ^6.3.2
   web_socket_channel: ^3.0.3
 
 dev_dependencies:

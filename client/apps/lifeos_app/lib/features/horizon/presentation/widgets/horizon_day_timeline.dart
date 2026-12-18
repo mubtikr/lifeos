@@ -1,94 +1,173 @@
-/// Unified day timeline for the Horizon tab (TASK-205B).
+/// Unified day timeline for the Horizon tab (TASK-205B; T-W6-01; H-P1-1).
 ///
-/// Merges the read-through events and external busy blocks in chronological
-/// order. Every colour, radius and spacing value comes from [LifeOSTokens]
-/// (Doc 01 §8-1); clock times use tabular numerals; layout is directional.
+/// Renders the deduped [HorizonTimeline.entries] (all-day strip + timed
+/// chapters): LifeOS-owned blocks carry the Dawn Gold start rule, external
+/// events an outline, busy blocks a low-contrast neutral treatment and
+/// supervisor proposals a Sanctuary Teal rule. A "Now" divider marks the
+/// current moment; tapping any block opens its details sheet. Clock times are
+/// locale-aware (12-hour with Arabic-Indic digits in Arabic). Every color,
+/// radius and spacing value comes from [LifeOSTokens] (Doc 01 §8-1).
 library;
 
 import 'package:lifeos_app/features/horizon/domain/horizon_timeline.dart';
-import 'package:lifeos_app/l10n/app_localizations.dart';
+import 'package:lifeos_app/features/horizon/l10n/horizon_formats.dart';
+import 'package:lifeos_app/features/horizon/l10n/horizon_strings.dart';
 import 'package:lifeos_ui/lifeos_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _EntryKind { owned, external, busy }
-
-class _TimelineEntry {
-  const _TimelineEntry({
-    required this.start,
-    required this.end,
-    required this.title,
-    required this.kind,
-  });
-
-  final DateTime start;
-  final DateTime end;
-  final String title;
-  final _EntryKind kind;
-}
-
-String _hhmm(DateTime instant) {
-  final hour = instant.hour.toString().padLeft(2, '0');
-  final minute = instant.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
-}
-
-/// One timeline card: chronological list of owned events, external events
-/// and busy blocks for the selected day.
+/// One timeline card: chronological chapters of the day.
 class HorizonDayTimeline extends StatelessWidget {
   /// Creates the timeline card.
-  const HorizonDayTimeline({required this.timeline, super.key});
+  const HorizonDayTimeline({required this.timeline, this.now, super.key});
 
   /// The composed timeline snapshot.
   final HorizonTimeline timeline;
 
-  List<_TimelineEntry> _entries() {
-    final entries = <_TimelineEntry>[
-      for (final event in timeline.events)
-        _TimelineEntry(
-          start: event.start,
-          end: event.end,
-          title: event.title,
-          kind: event.isOwned ? _EntryKind.owned : _EntryKind.external,
-        ),
-      for (final block in timeline.busy)
-        _TimelineEntry(
-          start: block.start,
-          end: block.end,
-          title: block.title ?? '',
-          kind: _EntryKind.busy,
-        ),
-    ]..sort((a, b) => a.start.compareTo(b.start));
-    return entries;
-  }
+  /// Fixed clock reference for goldens and widget tests; wall clock when null.
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = HorizonStrings.of(context);
     final theme = Theme.of(context);
-    final entries = _entries();
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final timed = timeline.timedEntries;
+    final allDay = timeline.allDayEntries;
+    final reference = now ?? DateTime.now();
+    final dayStart = DateTime(reference.year, reference.month, reference.day);
+    final dayEnd = dayStart.add(const Duration(days: 1));
+    final showNowLine =
+        !reference.isBefore(dayStart) && reference.isBefore(dayEnd);
+    final nowIndex = showNowLine
+        ? timed.indexWhere((entry) => entry.end.isAfter(reference))
+        : -1;
     return LifeOsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.horizonTimelineTitle,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: LifeOsTheme.secondaryText(theme.brightness),
-            ),
+            strings.timelineTitle,
+            style: theme.textTheme.labelLarge?.copyWith(color: secondary),
           ),
+          if (allDay.isNotEmpty) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            Wrap(
+              spacing: LifeOSTokens.spaceXs,
+              runSpacing: LifeOSTokens.spaceXs / 2,
+              children: [
+                for (final entry in allDay)
+                  _AllDayChip(entry: entry, isArabic: strings.isArabic),
+              ],
+            ),
+          ],
           const SizedBox(height: LifeOSTokens.spaceXs),
-          if (entries.isEmpty)
+          if (timed.isEmpty)
             Text(
-              l10n.horizonTimelineEmpty,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: LifeOsTheme.secondaryText(theme.brightness),
-              ),
+              timeline.hasConnectedCalendar
+                  ? strings.timelineEmptyConnected
+                  : strings.timelineEmptyDisconnected,
+              style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
             )
           else
-            for (var index = 0; index < entries.length; index++) ...[
-              if (index > 0) const SizedBox(height: LifeOSTokens.spaceXs),
-              _TimelineRow(entry: entries[index]),
+            for (var index = 0; index < timed.length; index++) ...[
+              if (showNowLine && index == nowIndex)
+                _NowDivider(reference: reference, isArabic: strings.isArabic),
+              if (index > 0 && !(showNowLine && index == nowIndex))
+                const SizedBox(height: LifeOSTokens.spaceXs),
+              _TimelineRow(entry: timed[index], isArabic: strings.isArabic),
             ],
+          if (showNowLine && nowIndex == -1) ...[
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            _NowDivider(reference: reference, isArabic: strings.isArabic),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AllDayChip extends StatelessWidget {
+  const _AllDayChip({required this.entry, required this.isArabic});
+
+  final HorizonTimelineEntry entry;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = HorizonStrings.of(context);
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final title = entry.title.trim().isEmpty ? strings.eventBusy : entry.title;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: dark
+            ? LifeOSTokens.surfacesElevatedDark
+            : LifeOSTokens.surfacesElevatedLight,
+        borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardMacos),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: LifeOSTokens.spaceXs,
+          vertical: LifeOSTokens.spaceXs / 2,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              strings.allDay,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: LifeOSTokens.pillarHighlight,
+              ),
+            ),
+            const SizedBox(width: LifeOSTokens.spaceXs / 2),
+            Flexible(
+              child: Text(
+                title,
+                style: theme.textTheme.labelMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NowDivider extends StatelessWidget {
+  const _NowDivider({required this.reference, required this.isArabic});
+
+  final DateTime reference;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = HorizonStrings.of(context);
+    final theme = Theme.of(context);
+    final clock = horizonClock(reference, isArabic: isArabic);
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        vertical: LifeOSTokens.spaceXs / 2,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: LifeOSTokens.pillarHighlight.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(LifeOSTokens.spaceXs / 4),
+              ),
+              child: const SizedBox(height: 1),
+            ),
+          ),
+          const SizedBox(width: LifeOSTokens.spaceXs),
+          LifeOsTabularText(
+            '${strings.nowLabel} · $clock',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: LifeOSTokens.pillarHighlight,
+            ),
+          ),
         ],
       ),
     );
@@ -96,89 +175,238 @@ class HorizonDayTimeline extends StatelessWidget {
 }
 
 class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({required this.entry});
+  const _TimelineRow({required this.entry, required this.isArabic});
 
-  final _TimelineEntry entry;
+  final HorizonTimelineEntry entry;
+  final bool isArabic;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = HorizonStrings.of(context);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final (barColor, tintColor, label) = switch (entry.kind) {
-      _EntryKind.owned => (
-        LifeOSTokens.pillarKnowledge,
-        LifeOSTokens.pillarKnowledge.withValues(
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final muted = LifeOsTheme.mutedText(theme.brightness);
+    final border = dark
+        ? LifeOSTokens.surfacesBorderSubtleDark
+        : LifeOSTokens.surfacesBorderSubtleLight;
+    final elevated = dark
+        ? LifeOSTokens.surfacesElevatedDark
+        : LifeOSTokens.surfacesElevatedLight;
+    final title = entry.title.trim().isEmpty ? strings.eventBusy : entry.title;
+    final kindLabel = switch (entry.kind) {
+      HorizonEntryKind.owned => strings.eventOwned,
+      HorizonEntryKind.external => strings.eventExternal,
+      HorizonEntryKind.busy => strings.eventBusy,
+      HorizonEntryKind.proposal => strings.eventProposal,
+    };
+    final (Color bar, Color background, Color? outline) = switch (entry.kind) {
+      HorizonEntryKind.owned => (
+        LifeOSTokens.pillarHighlight,
+        LifeOSTokens.pillarHighlight.withValues(
           alpha: LifeOSTokens.pillarTintAlpha,
         ),
-        l10n.horizonOwnedEvent,
+        null,
       ),
-      _EntryKind.external => (
-        LifeOsTheme.secondaryText(theme.brightness),
-        (dark
-                ? LifeOSTokens.surfacesElevatedDark
-                : LifeOSTokens.surfacesElevatedLight)
-            .withValues(alpha: LifeOSTokens.pillarTintAlpha),
-        l10n.horizonExternalEvent,
+      HorizonEntryKind.external => (secondary, elevated, border),
+      HorizonEntryKind.busy => (
+        muted,
+        elevated.withValues(alpha: 0.6),
+        border,
       ),
-      _EntryKind.busy => (
-        LifeOsTheme.mutedText(theme.brightness),
-        (dark
-                ? LifeOSTokens.surfacesElevatedDark
-                : LifeOSTokens.surfacesElevatedLight)
-            .withValues(alpha: LifeOSTokens.pillarTintAlpha),
-        l10n.horizonBusyBlock,
+      HorizonEntryKind.proposal => (
+        LifeOSTokens.pillarSpiritual,
+        LifeOSTokens.pillarSpiritual.withValues(
+          alpha: LifeOSTokens.pillarTintAlpha,
+        ),
+        null,
       ),
     };
-    final subtitle = '${_hhmm(entry.start)} – ${_hhmm(entry.end)} · $label';
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: LifeOSTokens.spaceXl,
-          child: LifeOsTabularText(
-            _hhmm(entry.start),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: LifeOsTheme.secondaryText(theme.brightness),
-            ),
-          ),
+    final clock = horizonClockRange(entry.start, entry.end, isArabic: isArabic);
+    final subtitle = '$clock · $kindLabel';
+    return Semantics(
+      button: true,
+      label: '$title — $subtitle',
+      excludeSemantics: true,
+      child: Material(
+        color: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardMacos),
+          side: outline != null ? BorderSide(color: outline) : BorderSide.none,
         ),
-        const SizedBox(width: LifeOSTokens.spaceXs),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: tintColor,
-            borderRadius: BorderRadius.circular(LifeOSTokens.radiusCardMacos),
-            border: BorderDirectional(
-              start: BorderSide(
-                color: barColor,
-                width: LifeOSTokens.spaceUnit / 2,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showHorizonEventDetails(context, entry: entry),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: LifeOSTokens.spaceTouchTarget,
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(color: bar),
+                    child: const SizedBox(width: LifeOSTokens.spaceXs / 2),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: LifeOSTokens.spaceXs,
+                        vertical: LifeOSTokens.spaceXs,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            style: theme.textTheme.bodyMedium,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: LifeOSTokens.spaceXs / 4),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: muted,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceXs),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (entry.title.isNotEmpty)
-                  Text(
-                    entry.title,
-                    style: theme.textTheme.bodyMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                if (entry.title.isNotEmpty)
-                  const SizedBox(height: LifeOSTokens.spaceUnit / 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: LifeOsTheme.mutedText(theme.brightness),
-                  ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the read-only details sheet for [entry].
+Future<void> showHorizonEventDetails(
+  BuildContext context, {
+  required HorizonTimelineEntry entry,
+}) {
+  final brightness = Theme.of(context).brightness;
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: brightness == Brightness.dark
+        ? LifeOSTokens.surfacesSurfaceDark
+        : LifeOSTokens.surfacesSurfaceLight,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(LifeOSTokens.radiusSheet),
+      ),
+    ),
+    builder: (_) => _EventDetailsSheet(entry: entry),
+  );
+}
+
+class _EventDetailsSheet extends StatelessWidget {
+  const _EventDetailsSheet({required this.entry});
+
+  final HorizonTimelineEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = HorizonStrings.of(context);
+    final theme = Theme.of(context);
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final title = entry.title.trim().isEmpty ? strings.eventBusy : entry.title;
+    final kindLabel = switch (entry.kind) {
+      HorizonEntryKind.owned => strings.eventOwned,
+      HorizonEntryKind.external => strings.eventExternal,
+      HorizonEntryKind.busy => strings.eventBusy,
+      HorizonEntryKind.proposal => strings.eventProposal,
+    };
+    final timeLabel = entry.allDay
+        ? strings.allDay
+        : horizonClockRange(
+            entry.start,
+            entry.end,
+            isArabic: strings.isArabic,
+          );
+    final location = entry.location?.trim();
+    final notes = entry.notes?.trim();
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.all(LifeOSTokens.spaceMd),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.brightness == Brightness.dark
+                      ? LifeOSTokens.surfacesBorderSubtleDark
+                      : LifeOSTokens.surfacesBorderSubtleLight,
+                  borderRadius: BorderRadius.circular(LifeOSTokens.spaceXs / 2),
                 ),
-              ],
+                child: const SizedBox(
+                  width: LifeOSTokens.spaceXl,
+                  height: LifeOSTokens.spaceXs / 2,
+                ),
+              ),
             ),
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            Text(
+              strings.eventDetailsTitle,
+              style: theme.textTheme.labelLarge?.copyWith(color: secondary),
+            ),
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            _DetailRow(label: strings.timeLabel, value: timeLabel),
+            const SizedBox(height: LifeOSTokens.spaceXs),
+            _DetailRow(label: strings.eventKindLabel, value: kindLabel),
+            if (location != null && location.isNotEmpty) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              _DetailRow(label: strings.locationLabel, value: location),
+            ],
+            if (notes != null && notes.isNotEmpty) ...[
+              const SizedBox(height: LifeOSTokens.spaceXs),
+              _DetailRow(label: strings.notesLabel, value: notes),
+            ],
+            const SizedBox(height: LifeOSTokens.spaceSm),
+            LifeOsTextButton(
+              label: strings.closeSheet,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: LifeOsTheme.mutedText(theme.brightness),
           ),
         ),
+        const SizedBox(height: LifeOSTokens.spaceXs / 4),
+        Text(value, style: theme.textTheme.bodyMedium),
       ],
     );
   }
