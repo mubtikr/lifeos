@@ -32,8 +32,11 @@ services:
       - "${LIFEOS_PG_HOST_PORT:-5432}:5432"
     volumes:
       - lifeos-pg-data:/home/postgres/pgdata/data
-      # DEP-001: repo script run by the Coolify scheduled task.
-      - ./deploy/backup-postgres.sh:/usr/local/bin/lifeos-backup.sh:ro
+      # DEP-001: do NOT bind-mount deploy/backup-postgres.sh here — Coolify
+      # renders this compose file into /data/coolify/applications/<uuid>/ without
+      # the repo tree, so a relative file mount becomes an empty directory. The
+      # nightly/verify scheduled tasks fetch deploy/backup-postgres.sh from the
+      # pinned release tag at run time via curl (see deploy/README.md §6).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lifeos} -d ${POSTGRES_DB:-lifeos}"]
       interval: 10s

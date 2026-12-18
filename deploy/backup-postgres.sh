@@ -1,13 +1,13 @@
 #!/bin/sh
 # deploy/backup-postgres.sh — nightly encrypted PostgreSQL backup to Garage (DEP-001).
 #
-# Runs inside the compose `postgres` container (bind-mounted read-only at
-# /usr/local/bin/lifeos-backup.sh) as the Coolify scheduled task
-# `lifeos-nightly-backup`. Manual run on the host:
-#   docker compose exec postgres sh /usr/local/bin/lifeos-backup.sh
+# Runs inside the compose `postgres` container as the Coolify scheduled task
+# `lifeos-nightly-backup`, fetched from the pinned release tag at run time
+# (see deploy/README.md §6):
+#   curl -fsSL -o /tmp/lifeos-backup.sh https://raw.githubusercontent.com/mubtikr/lifeos/v0.30.0/deploy/backup-postgres.sh && sh /tmp/lifeos-backup.sh
 # Restore smoke check (downloads the newest object, decrypts, verifies the
 # gzip stream and dump-complete marker without touching the database):
-#   docker compose exec postgres sh /usr/local/bin/lifeos-backup.sh verify
+#   curl -fsSL -o /tmp/lifeos-backup.sh https://raw.githubusercontent.com/mubtikr/lifeos/v0.30.0/deploy/backup-postgres.sh && sh /tmp/lifeos-backup.sh verify
 #
 # Required env (forwarded into the postgres service by docker-compose.yml):
 #   POSTGRES_USER, POSTGRES_DB,
