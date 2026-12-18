@@ -88,7 +88,7 @@ final class KnowledgeLibraryControllerProvider
 }
 
 String _$knowledgeLibraryControllerHash() =>
-    r'592109eb4d854686df64c758396e33e796dd9acd';
+    r'2649c1e757f5db9b755dbea00af420efc0836451';
 
 /// Loads and mutates the Knowledge Library.
 
@@ -116,27 +116,30 @@ abstract class _$KnowledgeLibraryController
   }
 }
 
-/// Runs the live 4-Tier acquisition waterfall for the Value Search tab.
+/// Runs the live 4-Tier acquisition waterfall for "Before you buy".
 ///
-/// Kept alive for the session so the ROI card survives sub-tab switches, and
-/// a request generation token ignores out-of-order completions (TASK-402B
-/// local review findings 2 and 5).
+/// Kept alive for the session so the ROI card survives sub-tab switches;
+/// the last query draft is persisted through the repository cache and
+/// restored into the idle face on the next launch. A request generation token
+/// ignores out-of-order completions (TASK-402B local review findings 2/5).
 
 @ProviderFor(AcquireSearchController)
 final acquireSearchControllerProvider = AcquireSearchControllerProvider._();
 
-/// Runs the live 4-Tier acquisition waterfall for the Value Search tab.
+/// Runs the live 4-Tier acquisition waterfall for "Before you buy".
 ///
-/// Kept alive for the session so the ROI card survives sub-tab switches, and
-/// a request generation token ignores out-of-order completions (TASK-402B
-/// local review findings 2 and 5).
+/// Kept alive for the session so the ROI card survives sub-tab switches;
+/// the last query draft is persisted through the repository cache and
+/// restored into the idle face on the next launch. A request generation token
+/// ignores out-of-order completions (TASK-402B local review findings 2/5).
 final class AcquireSearchControllerProvider
     extends $NotifierProvider<AcquireSearchController, AcquireSearchState> {
-  /// Runs the live 4-Tier acquisition waterfall for the Value Search tab.
+  /// Runs the live 4-Tier acquisition waterfall for "Before you buy".
   ///
-  /// Kept alive for the session so the ROI card survives sub-tab switches, and
-  /// a request generation token ignores out-of-order completions (TASK-402B
-  /// local review findings 2 and 5).
+  /// Kept alive for the session so the ROI card survives sub-tab switches;
+  /// the last query draft is persisted through the repository cache and
+  /// restored into the idle face on the next launch. A request generation token
+  /// ignores out-of-order completions (TASK-402B local review findings 2/5).
   AcquireSearchControllerProvider._()
     : super(
         from: null,
@@ -165,13 +168,14 @@ final class AcquireSearchControllerProvider
 }
 
 String _$acquireSearchControllerHash() =>
-    r'a06dff91b95493edfa8906d1188a2a3fc3e8eca0';
+    r'197f72feabe5905bf5a3724217eb8d63203ba30f';
 
-/// Runs the live 4-Tier acquisition waterfall for the Value Search tab.
+/// Runs the live 4-Tier acquisition waterfall for "Before you buy".
 ///
-/// Kept alive for the session so the ROI card survives sub-tab switches, and
-/// a request generation token ignores out-of-order completions (TASK-402B
-/// local review findings 2 and 5).
+/// Kept alive for the session so the ROI card survives sub-tab switches;
+/// the last query draft is persisted through the repository cache and
+/// restored into the idle face on the next launch. A request generation token
+/// ignores out-of-order completions (TASK-402B local review findings 2/5).
 
 abstract class _$AcquireSearchController extends $Notifier<AcquireSearchState> {
   AcquireSearchState build();
