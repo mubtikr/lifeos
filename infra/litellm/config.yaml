@@ -5,6 +5,15 @@
 # models. OPENCODE_GO_API_KEY is read from the container environment and never
 # leaves the server; the Rust backend authenticates with LITELLM_MASTER_KEY.
 model_list:
+  # ── Free default model (OpenCode Go, $0 per call) ───────────────────────
+  - model_name: subq-savant-1.4-free
+    litellm_params:
+      model: openai/subq-savant-1.4-free
+      api_base: https://opencode.ai/inference/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+      extra_headers:
+        x-opencode-session: lifeos-system2
+
   # ── Fast daily synthesis tier (Doc 04 §3.2-25) ──────────────────────────
   - model_name: deepseek-v4.1-flash
     litellm_params:

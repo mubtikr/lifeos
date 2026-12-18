@@ -2,11 +2,16 @@
 
 use super::error::AiOrchestratorError;
 
-/// Default fast-tier System 2 model for every call (Doc 09 v3.3 addendum).
-pub const DEFAULT_SYSTEM2_MODEL: &str = "deepseek-v4.1-flash";
+/// Default System 2 model for every call: the free OpenCode Go model
+/// `subq-savant-1.4-free` ($0 on the Go endpoint, 4M-token context).
+pub const DEFAULT_SYSTEM2_MODEL: &str = "subq-savant-1.4-free";
 
 /// Fast daily synthesis tier (Doc 04 §3.2-25).
-pub const FAST_TIER_MODELS: [&str; 2] = ["deepseek-v4.1-flash", "glm-5.3-flash"];
+pub const FAST_TIER_MODELS: [&str; 3] = [
+    "subq-savant-1.4-free",
+    "deepseek-v4.1-flash",
+    "glm-5.3-flash",
+];
 
 /// Heavy strategy & correlation tier (Doc 04 §3.2-26).
 pub const HEAVY_TIER_MODELS: [&str; 3] = ["kimi-k3", "qwen3.8-max", "glm-5.3"];
@@ -40,12 +45,13 @@ impl ModelTier {
         }
     }
 
-    /// Default ZDR model for this tier.
+    /// Default ZDR model for this tier. Both tiers default to the free OpenCode
+    /// Go model; the paid models stay opt-in overrides.
     #[must_use]
     pub const fn default_model(self) -> &'static str {
         match self {
             Self::Fast => DEFAULT_SYSTEM2_MODEL,
-            Self::Heavy => "kimi-k3",
+            Self::Heavy => DEFAULT_SYSTEM2_MODEL,
         }
     }
 }
@@ -67,6 +73,33 @@ pub fn validate_model(model: &str) -> Result<ModelTier, AiOrchestratorError> {
     Err(AiOrchestratorError::ModelNotAllowed(trimmed.to_owned()))
 }
 
+/// Validates a model for a specific tier when picking a default. The free
+/// default model is routable on both tiers; paid models are limited to the
+/// tier that lists them.
+///
+/// # Errors
+///
+/// [`AiOrchestratorError::ModelNotAllowed`] when the model is not routable on
+/// `tier`.
+pub fn validate_model_for_tier(
+    model: &str,
+    tier: ModelTier,
+) -> Result<ModelTier, AiOrchestratorError> {
+    let trimmed = model.trim();
+    if trimmed == DEFAULT_SYSTEM2_MODEL {
+        return Ok(tier);
+    }
+    let allowed = match tier {
+        ModelTier::Fast => FAST_TIER_MODELS.contains(&trimmed),
+        ModelTier::Heavy => HEAVY_TIER_MODELS.contains(&trimmed),
+    };
+    if allowed {
+        Ok(tier)
+    } else {
+        Err(AiOrchestratorError::ModelNotAllowed(trimmed.to_owned()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -75,6 +108,10 @@ mod tests {
 
     #[test]
     fn allowlist_resolves_every_zdr_tier_and_rejects_others() {
+        assert_eq!(
+            validate_model("subq-savant-1.4-free").unwrap(),
+            ModelTier::Fast
+        );
         assert_eq!(
             validate_model("deepseek-v4.1-flash").unwrap(),
             ModelTier::Fast
@@ -87,7 +124,13 @@ mod tests {
             validate_model("gpt-4o"),
             Err(AiOrchestratorError::ModelNotAllowed("gpt-4o".to_owned()))
         );
-        assert_eq!(zdr_model_allowlist().len(), 5);
-        assert_eq!(ModelTier::Fast.default_model(), DEFAULT_SYSTEM2_MODEL);
+        assert_eq!(zdr_model_allowlist().len(), 6);
+        assert_eq!(ModelTier::Fast.default_model(), "subq-savant-1.4-free");
+        assert_eq!(ModelTier::Heavy.default_model(), "subq-savant-1.4-free");
+        assert_eq!(
+            validate_model_for_tier("subq-savant-1.4-free", ModelTier::Heavy).unwrap(),
+            ModelTier::Heavy
+        );
+        assert!(validate_model_for_tier("deepseek-v4.1-flash", ModelTier::Heavy).is_err());
     }
 }

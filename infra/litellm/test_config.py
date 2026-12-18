@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 EXPECTED_MODELS = {
+    "subq-savant-1.4-free",
     "deepseek-v4.1-flash",
     "glm-5.3-flash",
     "kimi-k3",

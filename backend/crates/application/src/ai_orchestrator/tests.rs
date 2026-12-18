@@ -283,13 +283,13 @@ async fn raw_pii_never_reaches_the_gateway_payload() {
     assert!(outbound.contains("[REDACTED:phone]"));
     assert!(outbound.contains("[REDACTED:card]"));
     assert!(outbound.contains("[REDACTED:address]"));
-    assert_eq!(captured[0].model, "deepseek-v4.1-flash");
+    assert_eq!(captured[0].model, "subq-savant-1.4-free");
     assert_eq!(captured[0].tier, ModelTier::Fast);
     assert_eq!(
         ledger.recorded(),
         vec![(
             QuotaPurpose::Interactive,
-            "deepseek-v4.1-flash".to_owned(),
+            "subq-savant-1.4-free".to_owned(),
             40,
             20
         )]
@@ -472,10 +472,10 @@ async fn morning_briefing_uses_fast_tier_and_weekly_review_uses_heavy_tier() {
 
     let captured = gateway.captured();
     assert_eq!(captured.len(), 2);
-    assert_eq!(captured[0].model, "deepseek-v4.1-flash");
+    assert_eq!(captured[0].model, "subq-savant-1.4-free");
     assert_eq!(captured[0].tier, ModelTier::Fast);
     assert_eq!(captured[0].purpose, QuotaPurpose::Interactive);
-    assert_eq!(captured[1].model, "kimi-k3");
+    assert_eq!(captured[1].model, "subq-savant-1.4-free");
     assert_eq!(captured[1].tier, ModelTier::Heavy);
     assert_eq!(captured[1].purpose, QuotaPurpose::WeeklyReview);
     assert_eq!(ledger.reviews().len(), 1);

@@ -278,7 +278,7 @@ async fn litellm_http_mock_receives_zero_raw_pii() {
     assert!(body.contains("[REDACTED:phone]"));
     assert!(body.contains("[REDACTED:card]"));
     assert!(body.contains("[REDACTED:address]"));
-    assert!(body.contains("\"model\":\"deepseek-v4.1-flash\""));
+    assert!(body.contains("\"model\":\"subq-savant-1.4-free\""));
     assert!(body.contains("\"role\":\"system\""));
 }
 
@@ -288,7 +288,7 @@ async fn litellm_http_mock_receives_zero_raw_pii() {
 fn settings_defaults_redact_the_master_key_and_reject_other_providers() {
     let defaults = System2Settings::from_values(&System2Env::default()).unwrap();
     assert_eq!(defaults.provider, "opencode-go");
-    assert_eq!(defaults.default_model, "deepseek-v4.1-flash");
+    assert_eq!(defaults.default_model, "subq-savant-1.4-free");
     assert_eq!(defaults.litellm_base_url, "http://lifeos-litellm:4000");
     assert_eq!(defaults.weekly_review_hour_utc, 3);
     assert_eq!(defaults.caps.five_hour_tokens, 20_000);
@@ -490,7 +490,10 @@ async fn weekly_review_job_defers_automatically_when_quota_exceeds_85_pct_and_ru
     assert!(ledger.latest_weekly_review(hot).await.unwrap().is_none());
     let cool_review = ledger.latest_weekly_review(cool).await.unwrap().unwrap();
     assert_eq!(cool_review.cards.len(), 1);
-    assert_eq!(gateway.captured.lock().unwrap()[0].model, "kimi-k3");
+    assert_eq!(
+        gateway.captured.lock().unwrap()[0].model,
+        "subq-savant-1.4-free"
+    );
 
     // Once the hot window rolls past 5 hours, the deferred job runs.
     sqlx::query(

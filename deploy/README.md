@@ -45,7 +45,7 @@ Later tasks append (each task's PR adds its own vars): APNs key + key id + team 
 
 **Object storage (already live — nothing to deploy):** **Garage** v2.3.0 in the Coolify *Shared* project, S3 API at `https://s3.raqemi.com` (`web-`/`admin-s3.raqemi.com` for web/admin). Verified S3-compatible for LifeOS needs: signature v4, presigned URLs, multipart, all core endpoints, CORS, lifecycle expirations. Limitations baked into the design: no bucket versioning (→ dated backup prefixes), no server-side encryption (→ client-side encrypted dumps), no ACL/policies (→ Garage's own key-per-bucket permissions).
 
-**AI defaults (Doc 09 v3.3):** the System 2 gateway (TASK-404, LiteLLM → OpenCode Go) defaults to **`deepseek-v4.1-flash`** (`SYSTEM2_DEFAULT_MODEL` in `lifeos.env.example`).
+**AI defaults:** the System 2 gateway (TASK-404, LiteLLM → OpenCode Go) defaults to the free Go model **`subq-savant-1.4-free`** (`SYSTEM2_DEFAULT_MODEL` in `lifeos.env.example`); paid tier models remain opt-in overrides.
 
 ## 3. Deploy trigger from the agent pipeline
 

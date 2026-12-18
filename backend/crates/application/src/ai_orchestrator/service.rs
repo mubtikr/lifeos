@@ -8,7 +8,9 @@ use std::sync::Arc;
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use lifeos_domain::ai_orchestrator::cards::{CoachCard, CoachMessage};
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
-use lifeos_domain::ai_orchestrator::model::{validate_model, ModelTier, DEFAULT_SYSTEM2_MODEL};
+use lifeos_domain::ai_orchestrator::model::{
+    validate_model, validate_model_for_tier, ModelTier, DEFAULT_SYSTEM2_MODEL,
+};
 use lifeos_domain::ai_orchestrator::quota::{
     bucket_exhausted, defer_needed, window_exhausted, QuotaCaps, QuotaPurpose, QuotaWindow,
     DEFER_THRESHOLD_PCT,
@@ -65,7 +67,7 @@ pub struct OrchestratorPorts {
 pub struct ChatCommand {
     /// Raw user message (redacted before any outbound call).
     pub message: String,
-    /// Optional ZDR model override; defaults to `deepseek-v4.1-flash`.
+    /// Optional ZDR model override; defaults to `subq-savant-1.4-free`.
     pub model_override: Option<String>,
     /// Active goal pillar used to scope tool injection.
     pub goal_pillar: Option<String>,
@@ -76,7 +78,7 @@ pub struct ChatCommand {
 pub struct CoachChatCommand {
     /// Raw user message (redacted before any outbound call).
     pub message: String,
-    /// Optional ZDR model override; defaults to `deepseek-v4.1-flash`.
+    /// Optional ZDR model override; defaults to `subq-savant-1.4-free`.
     pub model_override: Option<String>,
     /// Active goal pillar used to scope tool injection.
     pub goal_pillar: Option<String>,
@@ -855,7 +857,7 @@ impl OrchestratorService {
         self.ensure_budget(user_id, QuotaPurpose::WeeklyReview)
             .await?;
         let model = ModelTier::Heavy.default_model().to_owned();
-        let tier = validate_model(&model)?;
+        let tier = validate_model_for_tier(&model, ModelTier::Heavy)?;
         let week_start = week_start_for(now);
         let prompt = weekly_review_prompt(week_start);
         let request = self

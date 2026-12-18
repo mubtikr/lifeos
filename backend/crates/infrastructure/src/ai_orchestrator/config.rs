@@ -31,7 +31,7 @@ pub const DEFAULT_QUEUE_NAME: &str = "ai-weekly-review";
 pub struct System2Env {
     /// `SYSTEM2_PROVIDER` (only `opencode-go` is accepted today).
     pub provider: Option<String>,
-    /// `SYSTEM2_DEFAULT_MODEL` (default `deepseek-v4.1-flash`, Doc 09 v3.3).
+    /// `SYSTEM2_DEFAULT_MODEL` (default `subq-savant-1.4-free`, free OpenCode Go model).
     pub default_model: Option<String>,
     /// `LITELLM_BASE_URL` (default [`DEFAULT_LITELLM_BASE_URL`]).
     pub litellm_base_url: Option<String>,

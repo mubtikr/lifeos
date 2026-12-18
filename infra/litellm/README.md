@@ -6,8 +6,8 @@ Self-hosted LiteLLM Proxy that fronts OpenCode Go inference
 
 | Tier | Models |
 | --- | --- |
-| Fast daily synthesis | `deepseek-v4.1-flash` (default, Doc 09 v3.3), `glm-5.3-flash` |
-| Heavy strategy & correlation | `kimi-k3`, `qwen3.8-max`, `glm-5.3` |
+| Free default (both tiers) | `subq-savant-1.4-free` ($0 on OpenCode Go, 4M-token context) |
+| Paid opt-in overrides | Fast: `deepseek-v4.1-flash`, `glm-5.3-flash` · Heavy: `kimi-k3`, `qwen3.8-max`, `glm-5.3` |
 
 ## `extra_headers` — single source of truth (T-P1-02)
 

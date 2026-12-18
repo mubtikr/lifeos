@@ -33,7 +33,7 @@ pub struct CoachChatRequest {
     /// Optional active pillar context (`deen|business|career|health|finance|family|growth`).
     #[serde(default)]
     pub context_pillar: Option<String>,
-    /// Optional ZDR model override (`deepseek-v4.1-flash` is the default).
+    /// Optional ZDR model override (`subq-savant-1.4-free` is the default).
     #[serde(default)]
     pub model_override: Option<String>,
     /// Active goal pillar used to scope MCP tool injection.
