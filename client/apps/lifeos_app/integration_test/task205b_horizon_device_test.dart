@@ -17,10 +17,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lifeos_app/features/horizon/application/horizon_auto_rules_controller.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/domain/horizon_timeline.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/horizon/presentation/widgets/calendar_connect_sheet.dart';
+import 'package:lifeos_app/features/horizon/presentation/widgets/horizon_auto_block_panel.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -65,6 +67,61 @@ class _FixedPrayer extends PrayerHorizon {
   @override
   Future<PrayerHorizonState> build() async => value;
 }
+
+class _AutoBlockPanelSurface extends StatelessWidget {
+  const _AutoBlockPanelSurface();
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Material(
+      color: brightness == Brightness.dark
+          ? LifeOSTokens.surfacesSurfaceDark
+          : LifeOSTokens.surfacesSurfaceLight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(LifeOSTokens.radiusSheet),
+        ),
+      ),
+      child: const HorizonAutoBlockPanel(),
+    );
+  }
+}
+
+class _FixedAutoRules extends HorizonAutoRulesController {
+  _FixedAutoRules(this.value);
+  final HorizonAutoRulesSnapshot value;
+  @override
+  Future<HorizonAutoRulesSnapshot> build() async => value;
+}
+
+class _PendingAutoRules extends HorizonAutoRulesController {
+  @override
+  Future<HorizonAutoRulesSnapshot> build() =>
+      Completer<HorizonAutoRulesSnapshot>().future;
+}
+
+class _ErrorAutoRules extends HorizonAutoRulesController {
+  @override
+  Future<HorizonAutoRulesSnapshot> build() async =>
+      throw StateError('auto-rules load failed');
+}
+
+const _savedAutoRules = HorizonAutoRulesSnapshot(
+  rules: {
+    'highlight_lock': HorizonAutoRule(
+      ruleType: 'highlight_lock',
+      enabled: true,
+      bufferMinutes: 10,
+    ),
+    'prayer_buffer': HorizonAutoRule(
+      ruleType: 'prayer_buffer',
+      enabled: true,
+      bufferMinutes: 15,
+    ),
+    'wind_down': HorizonAutoRule(ruleType: 'wind_down'),
+  },
+);
 
 final _day = DateTime(2026, 12, 12, 14);
 
@@ -298,6 +355,81 @@ void main() {
       ),
       overrides: _horizon(const HorizonEmpty()),
       locale: const Locale('ar'),
+    );
+  });
+
+  testWidgets('auto-block rules panel: entry, states and variants', (
+    tester,
+  ) async {
+    List<Object> rules(HorizonAutoRulesController Function() create) => [
+      ..._horizon(const HorizonEmpty()),
+      horizonAutoRulesProvider.overrideWith(create),
+    ];
+
+    Widget panelHome() => const Scaffold(
+      body: SafeArea(
+        child: Align(
+          alignment: AlignmentDirectional.bottomCenter,
+          child: _AutoBlockPanelSurface(),
+        ),
+      ),
+    );
+
+    await _render(
+      tester,
+      name: 'horizon_auto_block-00-connect-sheet-entry_dark_en',
+      home: const Scaffold(
+        body: SafeArea(
+          child: Align(
+            alignment: AlignmentDirectional.bottomCenter,
+            child: _ConnectSheetSurface(),
+          ),
+        ),
+      ),
+      overrides: rules(() => _FixedAutoRules(_savedAutoRules)),
+    );
+    await tester.ensureVisible(find.text('Auto-Block Rules'));
+    await tester.tap(find.text('Auto-Block Rules'));
+    await _settle(tester, 14);
+    expect(find.byType(HorizonAutoBlockPanel), findsOneWidget);
+    await _capture('horizon_auto_block-01-panel-from-entry_dark_en');
+
+    await _render(
+      tester,
+      name: 'horizon_auto_block-02-rules_light_en',
+      home: panelHome(),
+      overrides: rules(() => _FixedAutoRules(_savedAutoRules)),
+      brightness: Brightness.light,
+    );
+    await _render(
+      tester,
+      name: 'horizon_auto_block-03-rules_dark_rtl_ar',
+      home: panelHome(),
+      overrides: rules(() => _FixedAutoRules(_savedAutoRules)),
+      locale: const Locale('ar'),
+    );
+    await _render(
+      tester,
+      name: 'horizon_auto_block-04-loading_dark_en',
+      home: panelHome(),
+      overrides: rules(_PendingAutoRules.new),
+      frames: 6,
+    );
+    await _render(
+      tester,
+      name: 'horizon_auto_block-05-unavailable_dark_en',
+      home: panelHome(),
+      overrides: rules(
+        () => _FixedAutoRules(
+          const HorizonAutoRulesSnapshot(unavailable: true),
+        ),
+      ),
+    );
+    await _render(
+      tester,
+      name: 'horizon_auto_block-06-error_dark_en',
+      home: panelHome(),
+      overrides: rules(_ErrorAutoRules.new),
     );
   });
 }

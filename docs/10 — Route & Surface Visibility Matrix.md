@@ -66,6 +66,7 @@ have a visible entry point or an explicit platform gate.
 | `evening_ritual_sheet` | sheet | `EveningRitualSheet` | Today evening close action · Quick capture memory action | none | TASK-104 |
 | `prayer_city_picker` | sheet | `showPrayerCityPicker` | Temporal horizon card city row | none | TASK-102 |
 | `calendar_connect_sheet` | sheet | `CalendarConnectSheet` | Horizon calendar connect action | none | TASK-205B |
+| `horizon_auto_block_panel` | sheet | `HorizonAutoBlockPanel` | Horizon calendar management sheet Auto-Block Rules row | none | T-API-05 / T-W6-01 |
 | `finance_triage_sheet` | sheet | `FinanceTriageSheet` | Finance deep view triage action | none | TASK-506 |
 | `finance_manual_entry_sheet` | sheet | `ManualEntrySheet` | Finance deep view manual expense action | none | TASK-506 |
 | `health_add_habit_sheet` | sheet | `AddHabitSheet` | Health & Habits deep view add habit action | none | TASK-506 |
@@ -105,6 +106,7 @@ have a visible entry point or an explicit platform gate.
 | Wave / task | Scope verified | Evidence |
 | --- | --- | --- |
 | T-P7-04 / T-P7-05 (this foundation) | Full route + off-router catalog, shell window classes, sidebar, palette, shortcuts, min window, second-engine bootstrap | `test/route_visibility_test.dart`, shell/sidebar/palette/shortcut tests, golden + device evidence in the PR body |
+| T-API-05 / T-W6-01 (Auto-Block split from TASK-502) | Horizon Auto-Block Rules panel entry from the calendar management sheet, `GET/PUT /api/v1/calendar/auto-rules` rules, `[LifeOS]` auto-block semantics, loading/error/unavailable/success faces | `test/route_visibility_test.dart`, `test/horizon_auto_rules_test.dart`, `test/golden_horizon_test.dart` (6 variants × 4 panels), `integration_test/task205b_horizon_device_test.dart`, backend `calendar_supervisor` + `lifeos_application` tests |
 | Later waves | Re-run the visibility harness in every wave PR that adds/changes a route or surface; record the task id and test result here | — |
 
 Manual re-verification per wave: confirm each new/changed entry opens from its

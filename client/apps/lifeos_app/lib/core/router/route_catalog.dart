@@ -539,6 +539,15 @@ const List<OffRouterSurface> offRouterSurfaces = [
     owner: 'TASK-205B',
   ),
   OffRouterSurface(
+    id: 'horizon_auto_block_panel',
+    kind: 'sheet',
+    sourceFile:
+        'features/horizon/presentation/widgets/horizon_auto_block_panel.dart',
+    symbol: 'HorizonAutoBlockPanel',
+    entry: 'Horizon calendar management sheet Auto-Block Rules row',
+    owner: 'T-API-05 / T-W6-01',
+  ),
+  OffRouterSurface(
     id: 'finance_triage_sheet',
     kind: 'sheet',
     sourceFile: 'features/finance/presentation/finance_triage_sheet.dart',

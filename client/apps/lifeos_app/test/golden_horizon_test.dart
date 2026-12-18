@@ -4,10 +4,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifeos_app/features/horizon/application/horizon_auto_rules_controller.dart';
 import 'package:lifeos_app/features/horizon/application/horizon_controller.dart';
 import 'package:lifeos_app/features/horizon/domain/horizon_timeline.dart';
 import 'package:lifeos_app/features/horizon/presentation/horizon_screen.dart';
 import 'package:lifeos_app/features/horizon/presentation/widgets/calendar_connect_sheet.dart';
+import 'package:lifeos_app/features/horizon/presentation/widgets/horizon_auto_block_panel.dart';
 import 'package:lifeos_app/features/spiritual/application/prayer_horizon_controller.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/offline_prayer_times_source.dart';
@@ -28,6 +30,27 @@ class _FakeHorizonController extends HorizonController {
 class _PendingHorizonController extends HorizonController {
   @override
   Future<HorizonState> build() => Completer<HorizonState>().future;
+}
+
+class _FakeAutoRulesController extends HorizonAutoRulesController {
+  _FakeAutoRulesController(this.value);
+
+  final HorizonAutoRulesSnapshot value;
+
+  @override
+  Future<HorizonAutoRulesSnapshot> build() async => value;
+}
+
+class _PendingAutoRulesController extends HorizonAutoRulesController {
+  @override
+  Future<HorizonAutoRulesSnapshot> build() =>
+      Completer<HorizonAutoRulesSnapshot>().future;
+}
+
+class _ErrorAutoRulesController extends HorizonAutoRulesController {
+  @override
+  Future<HorizonAutoRulesSnapshot> build() async =>
+      throw StateError('load failed');
 }
 
 class _FakePrayerHorizon extends PrayerHorizon {
@@ -174,6 +197,55 @@ Widget _connectSheetScene({
   return themed;
 }
 
+Widget _autoBlockPanelScene({
+  required GoldenVariant variant,
+  required HorizonAutoRulesController Function() createController,
+}) {
+  return goldenApp(
+    variant: variant,
+    overrides: [horizonAutoRulesProvider.overrideWith(createController)],
+    home: Builder(
+      builder: (context) {
+        final brightness = Theme.of(context).brightness;
+        return Scaffold(
+          body: SafeArea(
+            child: Align(
+              alignment: AlignmentDirectional.bottomCenter,
+              child: Material(
+                color: brightness == Brightness.dark
+                    ? LifeOSTokens.surfacesSurfaceDark
+                    : LifeOSTokens.surfacesSurfaceLight,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(LifeOSTokens.radiusSheet),
+                  ),
+                ),
+                child: const HorizonAutoBlockPanel(),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+const _savedAutoRules = HorizonAutoRulesSnapshot(
+  rules: {
+    'highlight_lock': HorizonAutoRule(
+      ruleType: 'highlight_lock',
+      enabled: true,
+      bufferMinutes: 10,
+    ),
+    'prayer_buffer': HorizonAutoRule(
+      ruleType: 'prayer_buffer',
+      enabled: true,
+      bufferMinutes: 15,
+    ),
+    'wind_down': HorizonAutoRule(ruleType: 'wind_down'),
+  },
+);
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -219,6 +291,24 @@ void main() {
       state: const HorizonEmpty(),
       now: day,
     ),
+    'horizon_auto_block_panel_rules': (variant) => _autoBlockPanelScene(
+      variant: variant,
+      createController: () => _FakeAutoRulesController(_savedAutoRules),
+    ),
+    'horizon_auto_block_panel_loading': (variant) => _autoBlockPanelScene(
+      variant: variant,
+      createController: _PendingAutoRulesController.new,
+    ),
+    'horizon_auto_block_panel_error': (variant) => _autoBlockPanelScene(
+      variant: variant,
+      createController: _ErrorAutoRulesController.new,
+    ),
+    'horizon_auto_block_panel_unavailable': (variant) => _autoBlockPanelScene(
+      variant: variant,
+      createController: () => _FakeAutoRulesController(
+        const HorizonAutoRulesSnapshot(unavailable: true),
+      ),
+    ),
   };
 
   for (final scene in scenes.entries) {
@@ -231,10 +321,14 @@ void main() {
         if (!scene.key.contains('loading')) {
           await tester.pumpAndSettle();
         }
+        final finder = switch (scene.key) {
+          'horizon_tab_connect_sheet' => find.byType(CalendarConnectSheet),
+          final key when key.startsWith('horizon_auto_block_panel_') =>
+            find.byType(HorizonAutoBlockPanel),
+          _ => find.byType(HorizonScreen),
+        };
         await expectLater(
-          scene.key == 'horizon_tab_connect_sheet'
-              ? find.byType(CalendarConnectSheet)
-              : find.byType(HorizonScreen),
+          finder,
           matchesGoldenFile('goldens/${scene.key}_${variant.name}.png'),
         );
       });
