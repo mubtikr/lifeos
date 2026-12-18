@@ -1,24 +1,42 @@
 //! Orchestrator service: the mandatory System 2 pipeline
 //! **redact → quota gate → tool injection → gateway → card parse → ledger**
-//! (TASK-404; Doc 04 §3.1, Doc 07 §5.4).
+//! (TASK-404; Doc 04 §3.1, Doc 07 §5.4), plus the persisted coach session
+//! pipeline of T-P2-01 (threads, messages, idempotency, context assembly).
 
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use lifeos_domain::ai_orchestrator::cards::CoachMessage;
+use lifeos_domain::ai_orchestrator::cards::{CoachCard, CoachMessage};
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
 use lifeos_domain::ai_orchestrator::model::{validate_model, ModelTier, DEFAULT_SYSTEM2_MODEL};
 use lifeos_domain::ai_orchestrator::quota::{
-    bucket_exhausted, defer_needed, window_exhausted, QuotaPurpose, QuotaWindow,
+    bucket_exhausted, defer_needed, window_exhausted, QuotaCaps, QuotaPurpose, QuotaWindow,
+    DEFER_THRESHOLD_PCT,
 };
 use lifeos_domain::ai_orchestrator::redaction::redact_prompt;
+use lifeos_domain::identity::PillarKey;
 use uuid::Uuid;
 
 use super::briefing::{
     morning_briefing_prompt, week_start_for, weekly_review_prompt, WeeklyReviewOutcome,
     WeeklyReviewRecord, COACH_SYSTEM_PROMPT,
 };
-use super::ports::{QuotaLedger, System2Gateway, System2Message, System2Request, ToolRegistry};
+use super::coach::{
+    render_coach_context, CoachCardEnricher, CoachContextReader, CoachMessagePage,
+    CoachMessageRecord, CoachRepository, CoachRole, CoachThread, NewCoachMessage,
+};
+use super::ports::{
+    QuotaLedger, System2Gateway, System2Message, System2Request, System2Response, ToolRegistry,
+};
+
+/// Maximum accepted coach message size in characters.
+const MAX_MESSAGE_CHARS: usize = 16_000;
+/// Maximum persisted `client_message_id` length.
+const MAX_CLIENT_MESSAGE_ID_LEN: usize = 128;
+/// Number of prior turns fed back into the LLM conversation.
+const HISTORY_LIMIT: usize = 10;
+/// Maximum derived thread title length.
+const MAX_TITLE_CHARS: usize = 80;
 
 /// The three collaborators the orchestrator needs.
 pub struct OrchestratorPorts {
@@ -30,7 +48,7 @@ pub struct OrchestratorPorts {
     pub registry: Arc<dyn ToolRegistry>,
 }
 
-/// One interactive coach chat command.
+/// One interactive coach chat command (legacy non-persisted path).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChatCommand {
     /// Raw user message (redacted before any outbound call).
@@ -41,19 +59,142 @@ pub struct ChatCommand {
     pub goal_pillar: Option<String>,
 }
 
+/// One persisted coach chat command (`POST /ai/coach/messages`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CoachChatCommand {
+    /// Raw user message (redacted before any outbound call).
+    pub message: String,
+    /// Optional ZDR model override; defaults to `deepseek-v4.1-flash`.
+    pub model_override: Option<String>,
+    /// Active goal pillar used to scope tool injection.
+    pub goal_pillar: Option<String>,
+    /// Context pillar used for context assembly and prompt scoping.
+    pub context_pillar: Option<String>,
+    /// Existing thread id to continue; omitted creates a new thread.
+    pub thread_id: Option<Uuid>,
+    /// Client idempotency key; omitted generates one server-side.
+    pub client_message_id: Option<String>,
+}
+
+/// Result of one persisted coach turn.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoachChatOutcome {
+    /// Owning thread (refreshed after assistant persistence).
+    pub thread: CoachThread,
+    /// Persisted user turn.
+    pub user_message: CoachMessageRecord,
+    /// Persisted assistant turn.
+    pub assistant_message: CoachMessageRecord,
+    /// Assistant message text + cards.
+    pub message: CoachMessage,
+    /// Effective idempotency key.
+    pub client_message_id: String,
+}
+
+/// Pre-flight state of a coach turn after validation, idempotency lookup,
+/// quota gating, thread creation and user-message persistence.
+pub struct CoachTurnStart {
+    /// Owning thread.
+    pub thread: CoachThread,
+    /// Persisted (or synthetic when no repository is wired) user turn.
+    pub user_message: CoachMessageRecord,
+    /// Redacted outbound request; `None` when an idempotent reply already
+    /// exists and no gateway call is needed.
+    pub request: Option<System2Request>,
+    /// Selected model id.
+    pub model: String,
+    /// Effective idempotency key.
+    pub client_message_id: String,
+    /// Completed reply for an idempotent replay.
+    pub existing: Option<CoachChatOutcome>,
+    /// True when thread/user rows were actually persisted.
+    pub persisted: bool,
+}
+
+/// One rolling-window quota snapshot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuotaWindowSnapshot {
+    /// Rolling window kind.
+    pub window: QuotaWindow,
+    /// Usage percentage (`0.0..=100.0+`).
+    pub used_pct: f64,
+    /// Derived tokens used against the cap.
+    pub used_tokens: u64,
+    /// Window token cap.
+    pub cap_tokens: u64,
+    /// Instant the oldest usage exits the window, when known.
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
+/// One reserved-bucket quota snapshot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuotaBucketSnapshot {
+    /// Purpose bucket.
+    pub purpose: QuotaPurpose,
+    /// Usage percentage of the monthly pool.
+    pub used_pct: f64,
+    /// Reserved share of the monthly pool (60/30/10).
+    pub bucket_cap_pct: u8,
+    /// Instant the monthly usage rolls out, when known.
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
+/// `GET /ai/quota` payload: rolling windows + reserved buckets.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuotaSnapshot {
+    /// 5h / week / month windows.
+    pub windows: Vec<QuotaWindowSnapshot>,
+    /// Interactive / weekly review / escalation buckets.
+    pub buckets: Vec<QuotaBucketSnapshot>,
+    /// Weekly review deferral threshold.
+    pub defer_threshold_pct: f64,
+    /// Configured caps.
+    pub caps: QuotaCaps,
+}
+
 /// System 2 use-case service shared by the HTTP routes and off-peak runtime.
 pub struct OrchestratorService {
     ports: OrchestratorPorts,
+    coach: Option<Arc<dyn CoachRepository>>,
+    context: Option<Arc<dyn CoachContextReader>>,
+    card_enricher: Option<Arc<dyn CoachCardEnricher>>,
 }
 
 impl OrchestratorService {
     /// Builds the service from its ports.
     #[must_use]
     pub const fn new(ports: OrchestratorPorts) -> Self {
-        Self { ports }
+        Self {
+            ports,
+            coach: None,
+            context: None,
+            card_enricher: None,
+        }
     }
 
-    /// Interactive coach chat (60% bucket; never deferred).
+    /// Attaches the coach thread/message repository (T-P2-01).
+    #[must_use]
+    pub fn with_coach_repository(mut self, repository: Arc<dyn CoachRepository>) -> Self {
+        self.coach = Some(repository);
+        self
+    }
+
+    /// Attaches the coach context reader (T-P2-01 context assembly).
+    #[must_use]
+    pub fn with_context_reader(mut self, reader: Arc<dyn CoachContextReader>) -> Self {
+        self.context = Some(reader);
+        self
+    }
+
+    /// Attaches the stable-ID / live-status card enricher (T-P2-01 cards).
+    #[must_use]
+    pub fn with_card_enricher(mut self, enricher: Arc<dyn CoachCardEnricher>) -> Self {
+        self.card_enricher = Some(enricher);
+        self
+    }
+
+    /// Interactive coach chat (60% bucket; never deferred). Legacy stateless
+    /// path kept for callers that do not persist threads.
     pub async fn chat(
         &self,
         user_id: Uuid,
@@ -65,37 +206,30 @@ impl OrchestratorService {
                 "message must not be empty".to_owned(),
             ));
         }
-        let model = command
-            .model_override
-            .as_deref()
-            .map(str::trim)
-            .filter(|candidate| !candidate.is_empty())
-            .map_or_else(|| DEFAULT_SYSTEM2_MODEL.to_owned(), str::to_owned);
-        let tier = validate_model(&model)?;
-        let five_hour_pct = self
-            .ports
-            .ledger
-            .window_pct(user_id, QuotaWindow::FiveHour)
-            .await?;
-        if window_exhausted(five_hour_pct) {
-            return Err(AiOrchestratorError::QuotaExhausted(
-                QuotaPurpose::Interactive.wire_value(),
-            ));
-        }
-        self.ensure_budget(user_id, QuotaPurpose::Interactive)
+        let (model, tier) = self.resolve_model(command.model_override.as_deref())?;
+        self.ensure_interactive_quota(user_id).await?;
+        let context_block = self
+            .load_context_block(user_id, command.goal_pillar.as_deref())
             .await?;
         let request = self
-            .build_redacted_request(
+            .build_redacted_request_with_history(
                 user_id,
                 &model,
                 tier,
                 QuotaPurpose::Interactive,
                 COACH_SYSTEM_PROMPT,
+                context_block.as_deref(),
+                &[],
                 message,
                 command.goal_pillar.as_deref(),
             )
             .await?;
         let response = self.ports.gateway.complete(request).await?;
+        let mut cards = response.cards;
+        if let Some(enricher) = &self.card_enricher {
+            prepare_cards_for_enrichment(&mut cards);
+            enricher.enrich_cards(user_id, &mut cards).await?;
+        }
         self.record_usage(
             user_id,
             QuotaPurpose::Interactive,
@@ -106,8 +240,450 @@ impl OrchestratorService {
         .await?;
         Ok(CoachMessage {
             text: response.text,
-            cards: response.cards,
+            cards,
         })
+    }
+
+    /// Persisted coach turn: validates, enforces idempotency and quota,
+    /// creates/reuses the thread, inserts the user message, and prepares the
+    /// redacted outbound request. Call [`Self::complete_turn_request`] and
+    /// [`Self::finish_coach_turn`] to run and persist the turn, or use
+    /// [`Self::coach_chat`] for the one-shot non-streaming path.
+    pub async fn begin_coach_turn(
+        &self,
+        user_id: Uuid,
+        command: &CoachChatCommand,
+    ) -> Result<CoachTurnStart, AiOrchestratorError> {
+        let message = command.message.trim().to_owned();
+        if message.is_empty() {
+            return Err(AiOrchestratorError::InvalidRequest(
+                "message must not be empty".to_owned(),
+            ));
+        }
+        if message.chars().count() > MAX_MESSAGE_CHARS {
+            return Err(AiOrchestratorError::InvalidRequest(format!(
+                "message must be at most {MAX_MESSAGE_CHARS} characters"
+            )));
+        }
+        let client_message_id = match command.client_message_id.as_deref().map(str::trim) {
+            Some("") => {
+                return Err(AiOrchestratorError::InvalidRequest(
+                    "client_message_id must not be empty".to_owned(),
+                ));
+            }
+            Some(id) if id.chars().count() > MAX_CLIENT_MESSAGE_ID_LEN => {
+                return Err(AiOrchestratorError::InvalidRequest(format!(
+                    "client_message_id must be at most {MAX_CLIENT_MESSAGE_ID_LEN} characters"
+                )));
+            }
+            Some(id) => id.to_owned(),
+            None => Uuid::new_v4().to_string(),
+        };
+        let (model, tier) = self.resolve_model(command.model_override.as_deref())?;
+        let context_pillar = normalize_pillar(command.context_pillar.as_deref())?;
+        let goal_pillar = normalize_pillar_option(command.goal_pillar.as_deref())?;
+        let effective_pillar = context_pillar.clone().or(goal_pillar.clone());
+
+        // 1. Idempotency lookup first: a completed turn replays verbatim.
+        let existing_turn = if let Some(repo) = &self.coach {
+            repo.find_turn_by_client_message(user_id, &client_message_id)
+                .await?
+        } else {
+            None
+        };
+        if let Some(turn) = &existing_turn {
+            if let Some(assistant) = &turn.assistant_message {
+                let mut assistant = assistant.clone();
+                if let Some(enricher) = &self.card_enricher {
+                    enricher.enrich_cards(user_id, &mut assistant.cards).await?;
+                }
+                let user_message = if let Some(user) = &turn.user_message {
+                    user.clone()
+                } else {
+                    synthetic_message(
+                        &turn.thread,
+                        user_id,
+                        CoachRole::User,
+                        String::new(),
+                        Some(client_message_id.clone()),
+                    )
+                };
+                let message = CoachMessage {
+                    text: assistant.content.clone(),
+                    cards: assistant.cards.clone(),
+                };
+                return Ok(CoachTurnStart {
+                    thread: turn.thread.clone(),
+                    user_message: user_message.clone(),
+                    request: None,
+                    model,
+                    client_message_id: client_message_id.clone(),
+                    existing: Some(CoachChatOutcome {
+                        thread: turn.thread.clone(),
+                        user_message,
+                        assistant_message: assistant,
+                        message,
+                        client_message_id,
+                    }),
+                    persisted: true,
+                });
+            }
+        }
+
+        // 2. Validate thread ownership before side effects.
+        if existing_turn.is_none() {
+            if let (Some(repo), Some(thread_id)) = (&self.coach, command.thread_id) {
+                if repo.get_thread(user_id, thread_id).await?.is_none() {
+                    return Err(AiOrchestratorError::NotFound(
+                        "coach thread not found".to_owned(),
+                    ));
+                }
+            }
+        }
+
+        // 3. Interactive quota gate (5-hour window + monthly reserved bucket).
+        self.ensure_interactive_quota(user_id).await?;
+
+        // 4. Reuse/create thread and persist the user turn.
+        let (thread, user_message, persisted) = if let Some(turn) = existing_turn {
+            let repo = self.coach.as_ref().ok_or_else(|| {
+                AiOrchestratorError::Store("coach repository not configured".to_owned())
+            })?;
+            let user_message = if let Some(user) = turn.user_message {
+                user
+            } else {
+                repo.insert_message(&NewCoachMessage {
+                    thread_id: turn.thread.id,
+                    user_id,
+                    role: CoachRole::User,
+                    content: message.clone(),
+                    cards: Vec::new(),
+                    client_message_id: Some(client_message_id.clone()),
+                    tokens_in: 0,
+                    tokens_out: 0,
+                })
+                .await?
+            };
+            (turn.thread, user_message, true)
+        } else if let Some(repo) = &self.coach {
+            let thread = if let Some(thread_id) = command.thread_id {
+                repo.get_thread(user_id, thread_id).await?.ok_or_else(|| {
+                    AiOrchestratorError::NotFound("coach thread not found".to_owned())
+                })?
+            } else {
+                repo.create_thread(
+                    user_id,
+                    Some(derive_title(&message)),
+                    context_pillar.clone(),
+                )
+                .await?
+            };
+            let user_message = repo
+                .insert_message(&NewCoachMessage {
+                    thread_id: thread.id,
+                    user_id,
+                    role: CoachRole::User,
+                    content: message.clone(),
+                    cards: Vec::new(),
+                    client_message_id: Some(client_message_id.clone()),
+                    tokens_in: 0,
+                    tokens_out: 0,
+                })
+                .await?;
+            (thread, user_message, true)
+        } else {
+            let now = Utc::now();
+            let thread = CoachThread {
+                id: Uuid::new_v4(),
+                user_id,
+                title: Some(derive_title(&message)),
+                context_pillar: context_pillar.clone(),
+                created_at: now,
+                updated_at: now,
+                last_message_at: None,
+            };
+            let user_message = synthetic_message(
+                &thread,
+                user_id,
+                CoachRole::User,
+                message.clone(),
+                Some(client_message_id.clone()),
+            );
+            (thread, user_message, false)
+        };
+
+        // 5. Assemble context + recent history and build the redacted request.
+        let effective_pillar = effective_pillar.or_else(|| thread.context_pillar.clone());
+        let context_block = self
+            .load_context_block(user_id, effective_pillar.as_deref())
+            .await?;
+        let history = if persisted {
+            if let Some(repo) = &self.coach {
+                repo.recent_messages(user_id, thread.id, HISTORY_LIMIT + 4)
+                    .await?
+            } else {
+                Vec::new()
+            }
+        } else {
+            Vec::new()
+        };
+        let history: Vec<&CoachMessageRecord> = history
+            .iter()
+            .filter(|entry| entry.id != user_message.id)
+            .collect();
+        let history_tail = if history.len() > HISTORY_LIMIT {
+            &history[history.len() - HISTORY_LIMIT..]
+        } else {
+            &history[..]
+        };
+        let request = self
+            .build_redacted_request_with_history(
+                user_id,
+                &model,
+                tier,
+                QuotaPurpose::Interactive,
+                COACH_SYSTEM_PROMPT,
+                context_block.as_deref(),
+                history_tail,
+                &message,
+                goal_pillar.as_deref().or(effective_pillar.as_deref()),
+            )
+            .await?;
+        Ok(CoachTurnStart {
+            thread,
+            user_message,
+            request: Some(request),
+            model,
+            client_message_id,
+            existing: None,
+            persisted,
+        })
+    }
+
+    /// Calls the outbound gateway for a prepared turn.
+    pub async fn complete_turn_request(
+        &self,
+        start: &CoachTurnStart,
+    ) -> Result<System2Response, AiOrchestratorError> {
+        let request = start.request.clone().ok_or_else(|| {
+            AiOrchestratorError::InvalidRequest("turn has no outbound request".to_owned())
+        })?;
+        self.ports.gateway.complete(request).await
+    }
+
+    /// Enriches cards, records quota usage, persists the assistant message
+    /// (completion-only persistence) and returns the completed turn.
+    pub async fn finish_coach_turn(
+        &self,
+        user_id: Uuid,
+        start: CoachTurnStart,
+        response: System2Response,
+    ) -> Result<CoachChatOutcome, AiOrchestratorError> {
+        let mut cards = response.cards;
+        if let Some(enricher) = &self.card_enricher {
+            prepare_cards_for_enrichment(&mut cards);
+            enricher.enrich_cards(user_id, &mut cards).await?;
+        }
+        self.record_usage(
+            user_id,
+            QuotaPurpose::Interactive,
+            &start.model,
+            response.tokens_in,
+            response.tokens_out,
+        )
+        .await?;
+        let message = CoachMessage {
+            text: response.text.clone(),
+            cards: cards.clone(),
+        };
+        let (assistant_message, thread) = if start.persisted {
+            let repo = self.coach.as_ref().ok_or_else(|| {
+                AiOrchestratorError::Store("coach repository not configured".to_owned())
+            })?;
+            let assistant = repo
+                .insert_message(&NewCoachMessage {
+                    thread_id: start.thread.id,
+                    user_id,
+                    role: CoachRole::Assistant,
+                    content: response.text,
+                    cards,
+                    client_message_id: Some(start.client_message_id.clone()),
+                    tokens_in: response.tokens_in,
+                    tokens_out: response.tokens_out,
+                })
+                .await?;
+            let thread = repo
+                .get_thread(user_id, start.thread.id)
+                .await?
+                .unwrap_or(start.thread);
+            (assistant, thread)
+        } else {
+            let assistant = synthetic_message(
+                &start.thread,
+                user_id,
+                CoachRole::Assistant,
+                response.text,
+                Some(start.client_message_id.clone()),
+            );
+            let mut assistant = assistant;
+            assistant.cards = cards;
+            assistant.tokens_in = response.tokens_in;
+            assistant.tokens_out = response.tokens_out;
+            (assistant, start.thread)
+        };
+        Ok(CoachChatOutcome {
+            thread,
+            user_message: start.user_message,
+            assistant_message,
+            message,
+            client_message_id: start.client_message_id,
+        })
+    }
+
+    /// One-shot persisted coach chat (non-streaming).
+    pub async fn coach_chat(
+        &self,
+        user_id: Uuid,
+        command: &CoachChatCommand,
+    ) -> Result<CoachChatOutcome, AiOrchestratorError> {
+        let start = self.begin_coach_turn(user_id, command).await?;
+        if let Some(existing) = start.existing.clone() {
+            return Ok(existing);
+        }
+        let response = self.complete_turn_request(&start).await?;
+        self.finish_coach_turn(user_id, start, response).await
+    }
+
+    /// Lists this tenant's coach threads.
+    pub async fn list_coach_threads(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Vec<CoachThread>, AiOrchestratorError> {
+        let repo = self.coach_repository()?;
+        repo.list_threads(user_id).await
+    }
+
+    /// Creates an empty coach thread.
+    pub async fn create_coach_thread(
+        &self,
+        user_id: Uuid,
+        title: Option<String>,
+        context_pillar: Option<String>,
+    ) -> Result<CoachThread, AiOrchestratorError> {
+        let repo = self.coach_repository()?;
+        let title = title
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| {
+                if value.chars().count() > MAX_TITLE_CHARS {
+                    return Err(AiOrchestratorError::InvalidRequest(format!(
+                        "title must be at most {MAX_TITLE_CHARS} characters"
+                    )));
+                }
+                Ok(value.to_owned())
+            })
+            .transpose()?;
+        let pillar = normalize_pillar_option(context_pillar.as_deref())?;
+        repo.create_thread(user_id, title, pillar).await
+    }
+
+    /// Lists one cursor page of messages for an owned thread, refreshing card
+    /// action statuses on read.
+    pub async fn list_coach_messages(
+        &self,
+        user_id: Uuid,
+        thread_id: Uuid,
+        cursor: Option<&str>,
+        limit: usize,
+    ) -> Result<CoachMessagePage, AiOrchestratorError> {
+        if limit == 0 || limit > 100 {
+            return Err(AiOrchestratorError::InvalidRequest(
+                "limit must be between 1 and 100".to_owned(),
+            ));
+        }
+        let repo = self.coach_repository()?;
+        let mut page = repo
+            .list_messages(user_id, thread_id, cursor, limit)
+            .await?
+            .ok_or_else(|| AiOrchestratorError::NotFound("coach thread not found".to_owned()))?;
+        if let Some(enricher) = &self.card_enricher {
+            for message in &mut page.messages {
+                if !message.cards.is_empty() {
+                    enricher.enrich_cards(user_id, &mut message.cards).await?;
+                }
+            }
+        }
+        Ok(page)
+    }
+
+    /// Deletes an owned thread and cascades its messages; returns false when
+    /// the thread does not exist for this tenant.
+    pub async fn delete_coach_thread(
+        &self,
+        user_id: Uuid,
+        thread_id: Uuid,
+    ) -> Result<bool, AiOrchestratorError> {
+        let repo = self.coach_repository()?;
+        repo.delete_thread(user_id, thread_id).await
+    }
+
+    /// Current quota windows, reserved buckets and reset instants.
+    pub async fn coach_quota(&self, user_id: Uuid) -> Result<QuotaSnapshot, AiOrchestratorError> {
+        let caps = self.ports.ledger.caps();
+        let mut windows = Vec::with_capacity(3);
+        for window in [QuotaWindow::FiveHour, QuotaWindow::Week, QuotaWindow::Month] {
+            let used_pct = self.ports.ledger.window_pct(user_id, window).await?;
+            let cap_tokens = window.cap(&caps);
+            #[allow(
+                clippy::cast_precision_loss,
+                clippy::cast_sign_loss,
+                clippy::cast_possible_truncation
+            )]
+            let used_tokens = ((used_pct / 100.0) * cap_tokens as f64).round() as u64;
+            let resets_at = self.ports.ledger.window_reset_at(user_id, window).await?;
+            windows.push(QuotaWindowSnapshot {
+                window,
+                used_pct,
+                used_tokens,
+                cap_tokens,
+                resets_at,
+            });
+        }
+        let month_resets_at = windows
+            .iter()
+            .find(|entry| entry.window == QuotaWindow::Month)
+            .and_then(|entry| entry.resets_at);
+        let mut buckets = Vec::with_capacity(3);
+        for purpose in [
+            QuotaPurpose::Interactive,
+            QuotaPurpose::WeeklyReview,
+            QuotaPurpose::Escalation,
+        ] {
+            let used_pct = self
+                .ports
+                .ledger
+                .month_purpose_pct(user_id, purpose)
+                .await?;
+            buckets.push(QuotaBucketSnapshot {
+                purpose,
+                used_pct,
+                bucket_cap_pct: purpose.bucket_cap_pct(),
+                resets_at: month_resets_at,
+            });
+        }
+        Ok(QuotaSnapshot {
+            windows,
+            buckets,
+            defer_threshold_pct: DEFER_THRESHOLD_PCT,
+            caps,
+        })
+    }
+
+    fn coach_repository(&self) -> Result<&Arc<dyn CoachRepository>, AiOrchestratorError> {
+        self.coach
+            .as_ref()
+            .ok_or_else(|| AiOrchestratorError::Store("coach repository not configured".to_owned()))
     }
 
     /// Fast-tier Morning Briefing generator (interactive/ritual bucket).
@@ -118,26 +694,17 @@ impl OrchestratorService {
     ) -> Result<CoachMessage, AiOrchestratorError> {
         let model = ModelTier::Fast.default_model().to_owned();
         let tier = validate_model(&model)?;
-        let five_hour_pct = self
-            .ports
-            .ledger
-            .window_pct(user_id, QuotaWindow::FiveHour)
-            .await?;
-        if window_exhausted(five_hour_pct) {
-            return Err(AiOrchestratorError::QuotaExhausted(
-                QuotaPurpose::Interactive.wire_value(),
-            ));
-        }
-        self.ensure_budget(user_id, QuotaPurpose::Interactive)
-            .await?;
+        self.ensure_interactive_quota(user_id).await?;
         let prompt = morning_briefing_prompt(display_name.unwrap_or("there"));
         let request = self
-            .build_redacted_request(
+            .build_redacted_request_with_history(
                 user_id,
                 &model,
                 tier,
                 QuotaPurpose::Interactive,
                 COACH_SYSTEM_PROMPT,
+                None,
+                &[],
                 &prompt,
                 None,
             )
@@ -190,12 +757,14 @@ impl OrchestratorService {
         let week_start = week_start_for(now);
         let prompt = weekly_review_prompt(week_start);
         let request = self
-            .build_redacted_request(
+            .build_redacted_request_with_history(
                 user_id,
                 &model,
                 tier,
                 QuotaPurpose::WeeklyReview,
                 COACH_SYSTEM_PROMPT,
+                None,
+                &[],
                 &prompt,
                 None,
             )
@@ -209,30 +778,76 @@ impl OrchestratorService {
             response.tokens_out,
         )
         .await?;
-        let record = WeeklyReviewRecord {
+        let mut record = WeeklyReviewRecord {
             week_start,
             message: response.text,
             cards: response.cards,
         };
+        if let Some(enricher) = &self.card_enricher {
+            set_weekly_scorecard_week_start(&mut record.cards, week_start);
+            enricher.enrich_cards(user_id, &mut record.cards).await?;
+        }
         self.ports
             .ledger
             .save_weekly_review(user_id, &record)
             .await?;
+        if let Some(enricher) = &self.card_enricher {
+            let before = record.cards.clone();
+            enricher.enrich_cards(user_id, &mut record.cards).await?;
+            if record.cards != before {
+                self.ports
+                    .ledger
+                    .save_weekly_review(user_id, &record)
+                    .await?;
+            }
+        }
         Ok(WeeklyReviewOutcome::Completed(record))
     }
 
-    /// Latest stored Weekly Life Review for `user_id`.
+    /// Latest stored Weekly Life Review for `user_id`, with live card statuses.
     pub async fn latest_weekly_review(
         &self,
         user_id: Uuid,
     ) -> Result<Option<WeeklyReviewRecord>, AiOrchestratorError> {
-        self.ports.ledger.latest_weekly_review(user_id).await
+        let mut record = self.ports.ledger.latest_weekly_review(user_id).await?;
+        if let (Some(review), Some(enricher)) = (&mut record, &self.card_enricher) {
+            if !review.cards.is_empty() {
+                enricher.enrich_cards(user_id, &mut review.cards).await?;
+            }
+        }
+        Ok(record)
     }
 
     /// Reserve check for the 10% urgent escalation buffer (System 1
     /// escalations, Doc 04 §3.1-24).
     pub async fn ensure_escalation_budget(&self, user_id: Uuid) -> Result<(), AiOrchestratorError> {
         self.ensure_budget(user_id, QuotaPurpose::Escalation).await
+    }
+
+    fn resolve_model(
+        &self,
+        override_model: Option<&str>,
+    ) -> Result<(String, ModelTier), AiOrchestratorError> {
+        let model = override_model
+            .map(str::trim)
+            .filter(|candidate| !candidate.is_empty())
+            .map_or_else(|| DEFAULT_SYSTEM2_MODEL.to_owned(), str::to_owned);
+        let tier = validate_model(&model)?;
+        Ok((model, tier))
+    }
+
+    async fn ensure_interactive_quota(&self, user_id: Uuid) -> Result<(), AiOrchestratorError> {
+        let five_hour_pct = self
+            .ports
+            .ledger
+            .window_pct(user_id, QuotaWindow::FiveHour)
+            .await?;
+        if window_exhausted(five_hour_pct) {
+            return Err(AiOrchestratorError::QuotaExhausted(
+                QuotaPurpose::Interactive.wire_value(),
+            ));
+        }
+        self.ensure_budget(user_id, QuotaPurpose::Interactive).await
     }
 
     /// Enforces the 100% monthly cap and the purpose's reserved bucket share
@@ -261,28 +876,57 @@ impl OrchestratorService {
         Ok(())
     }
 
+    async fn load_context_block(
+        &self,
+        user_id: Uuid,
+        context_pillar: Option<&str>,
+    ) -> Result<Option<String>, AiOrchestratorError> {
+        let Some(reader) = &self.context else {
+            return Ok(None);
+        };
+        let snapshot = reader.load_coach_context(user_id, Utc::now()).await?;
+        let rendered = render_coach_context(&snapshot, context_pillar);
+        if rendered.trim().is_empty() {
+            Ok(None)
+        } else {
+            Ok(Some(rendered))
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
-    async fn build_redacted_request(
+    async fn build_redacted_request_with_history(
         &self,
         user_id: Uuid,
         model: &str,
         tier: ModelTier,
         purpose: QuotaPurpose,
         system: &str,
+        context_block: Option<&str>,
+        history: &[&CoachMessageRecord],
         raw_prompt: &str,
         goal_pillar: Option<&str>,
     ) -> Result<System2Request, AiOrchestratorError> {
         // Mandatory PII Redaction Middleware: nothing outbound leaves the
         // process without passing through `redact_prompt` (TASK-404 AC1).
-        let (redacted, report) = redact_prompt(raw_prompt);
-        if !report.is_clean() {
-            tracing::info!(
-                phones = report.phone_hits,
-                cards = report.card_hits,
-                addresses = report.address_hits,
-                "redacted PII from an outbound System 2 prompt"
-            );
+        let mut messages = vec![System2Message::system(system)];
+        if let Some(context) = context_block.filter(|block| !block.trim().is_empty()) {
+            let redacted_context = redact_outbound(context);
+            messages.push(System2Message::system(format!(
+                "## LifeOS Context\n{redacted_context}"
+            )));
         }
+        for entry in history {
+            let content = redact_outbound(&entry.content);
+            if content.trim().is_empty() {
+                continue;
+            }
+            messages.push(match entry.role {
+                CoachRole::User => System2Message::user(content),
+                CoachRole::Assistant => System2Message::assistant(content),
+            });
+        }
+        let redacted_prompt = redact_outbound(raw_prompt);
+        messages.push(System2Message::user(redacted_prompt));
         let tools = self
             .ports
             .registry
@@ -292,10 +936,7 @@ impl OrchestratorService {
             model: model.to_owned(),
             tier,
             purpose,
-            messages: vec![
-                System2Message::system(system),
-                System2Message::user(redacted),
-            ],
+            messages,
             tools,
         })
     }
@@ -312,6 +953,83 @@ impl OrchestratorService {
             .ledger
             .record_usage(user_id, purpose, model, tokens_in, tokens_out)
             .await
+    }
+}
+
+fn redact_outbound(raw: &str) -> String {
+    let (redacted, report) = redact_prompt(raw);
+    if !report.is_clean() {
+        tracing::info!(
+            phones = report.phone_hits,
+            cards = report.card_hits,
+            addresses = report.address_hits,
+            "redacted PII from an outbound System 2 prompt"
+        );
+    }
+    redacted
+}
+
+fn normalize_pillar(raw: Option<&str>) -> Result<Option<String>, AiOrchestratorError> {
+    let Some(value) = raw.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let key = value.to_ascii_lowercase();
+    PillarKey::parse(&key)
+        .map(|pillar| Some(pillar.as_str().to_owned()))
+        .ok_or_else(|| AiOrchestratorError::InvalidRequest(format!("unknown pillar: {value}")))
+}
+
+fn normalize_pillar_option(raw: Option<&str>) -> Result<Option<String>, AiOrchestratorError> {
+    normalize_pillar(raw)
+}
+
+fn derive_title(message: &str) -> String {
+    let collapsed = message.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.chars().count() <= MAX_TITLE_CHARS {
+        collapsed
+    } else {
+        let truncated: String = collapsed.chars().take(MAX_TITLE_CHARS - 1).collect();
+        format!("{}…", truncated.trim_end())
+    }
+}
+
+fn synthetic_message(
+    thread: &CoachThread,
+    user_id: Uuid,
+    role: CoachRole,
+    content: String,
+    client_message_id: Option<String>,
+) -> CoachMessageRecord {
+    let now = Utc::now();
+    CoachMessageRecord {
+        id: Uuid::new_v4(),
+        thread_id: thread.id,
+        user_id,
+        role,
+        content,
+        cards: Vec::new(),
+        client_message_id,
+        tokens_in: 0,
+        tokens_out: 0,
+        created_at: now,
+    }
+}
+
+fn prepare_cards_for_enrichment(cards: &mut [CoachCard]) {
+    set_weekly_scorecard_week_start(cards, week_start_for(Utc::now()));
+}
+
+fn set_weekly_scorecard_week_start(cards: &mut [CoachCard], week_start: chrono::NaiveDate) {
+    for card in cards {
+        if let CoachCard::WeeklyScorecard {
+            week_start: scorecard_week,
+            ..
+        } = card
+        {
+            if scorecard_week.is_none() {
+                *scorecard_week = Some(week_start);
+            }
+        }
     }
 }
 

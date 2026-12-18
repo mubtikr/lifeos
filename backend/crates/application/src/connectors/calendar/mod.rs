@@ -6,10 +6,11 @@ pub mod service;
 
 pub use error::CalendarServiceError;
 pub use ports::{
-    CalendarOAuth, CalendarProposal, CalendarProposalRepository, CalendarProvider,
-    CalendarRegistrationRepository, OAuthTokenSet,
+    CalendarConnection, CalendarConnectionRepository, CalendarOAuth, CalendarOAuthStateStore,
+    CalendarProposal, CalendarProposalRepository, CalendarProvider, CalendarRegistrationRepository,
+    OAuthTokenSet,
 };
 pub use service::{
     AuthorizationUrl, CalendarPorts, CalendarService, CalendarWindow, CleanupSummary,
-    GoogleCalendarStatus, ScheduledEvent, CLEANUP_LOOKBACK_DAYS,
+    GoogleCalendarStatus, ScheduledEvent, CLEANUP_LOOKBACK_DAYS, OAUTH_STATE_TTL_SECS,
 };

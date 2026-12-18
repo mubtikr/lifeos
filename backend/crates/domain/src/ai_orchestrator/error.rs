@@ -15,6 +15,9 @@ pub enum AiOrchestratorError {
     /// The outbound gateway (LiteLLM proxy) failed or is shedding load.
     #[error("gateway error: {0}")]
     Gateway(String),
+    /// A requested resource does not exist or is not owned by the caller.
+    #[error("not found: {0}")]
+    NotFound(String),
     /// Persistence failure (quota ledger / weekly review store).
     #[error("store error: {0}")]
     Store(String),

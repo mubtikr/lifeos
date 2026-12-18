@@ -24,7 +24,8 @@ knowledge_items laser_sessions laya_feedback_samples life_categories life_pillar
 finance_recurring_schedules \
 mcp_goal_bindings mcp_metric_snapshots mcp_servers mcp_tool_approvals mcp_tools_cache meeting_transcripts \
 memory_anchors memory_core_blocks memory_edges memory_episodes memory_facts \
-ai_quota_usage ai_weekly_reviews \
+ai_quota_usage ai_weekly_reviews coach_messages coach_threads \
+google_calendar_connections google_oauth_states \
 notification_nudge_state notifications \
 password_reset_codes prayer_logs refresh_tokens regimen_logs relationship_interactions \
 relationships sensory_devices speaker_profiles subscription_catalog_items subscriptions \
@@ -119,8 +120,8 @@ fn expected_tables() -> Vec<String> {
     let mut expected = names(TABLE_MANIFEST);
     assert_eq!(
         expected.len(),
-        60,
-        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, the TASK-202 notification tables, the TASK-404 System 2 quota tables and the TASK-504A mcp_tool_approvals table"
+        64,
+        "Doc 07 §2 manifest (54) plus finance_recurring_schedules, the TASK-202 notification tables, the TASK-404 System 2 quota tables, the TASK-504A mcp_tool_approvals table, the T-P4-01 Google OAuth tables and the T-P2-01 coach thread tables"
     );
     expected.sort();
     expected

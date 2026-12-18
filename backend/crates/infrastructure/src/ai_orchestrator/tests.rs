@@ -16,7 +16,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use chrono::NaiveDate;
 use lifeos_application::ai_orchestrator::briefing::WeeklyReviewOutcome as Outcome;
-use lifeos_application::ai_orchestrator::briefing::{WeeklyReviewOutcome, WeeklyReviewRecord};
+use lifeos_application::ai_orchestrator::briefing::WeeklyReviewRecord;
 use lifeos_application::ai_orchestrator::ports::{
     QuotaLedger, System2Gateway, System2Request, System2Response, ToolRegistry,
 };
@@ -72,7 +72,10 @@ impl System2Gateway for SpyGateway {
             cards: vec![CoachCard::WeeklyScorecard {
                 headline: "Steady week".to_owned(),
                 pillar_momentum: Vec::new(),
-                memory_strip_days: 7,
+                memory_strip_days: 0,
+                week_start: None,
+                memory_days: Vec::new(),
+                review_id: None,
             }],
             tokens_in: 100,
             tokens_out: 50,
@@ -412,6 +415,11 @@ async fn usage_ledger_records_tokens_and_filters_by_user_id() {
         cards: vec![CoachCard::SupervisorProposal {
             title: "Shift deep work".to_owned(),
             summary: "Move 9am to 10am".to_owned(),
+            proposal_id: None,
+            start: None,
+            end: None,
+            rationale: None,
+            status: None,
         }],
     };
     ledger.save_weekly_review(alice, &review).await.unwrap();

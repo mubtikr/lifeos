@@ -83,6 +83,9 @@ fn pending_approval_maps_to_existing_mcp_approval_coach_card() {
             tool: "log_game".to_owned(),
             arguments: json!({"result": "win"}),
             read_only: false,
+            approval_id: Some(Uuid::nil()),
+            expires: None,
+            status: Some("pending".to_owned()),
         }
     );
     assert_eq!(ApprovalStatus::Pending.as_str(), "pending");

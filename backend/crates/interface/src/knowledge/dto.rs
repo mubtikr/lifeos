@@ -3,14 +3,15 @@
 //! Amounts travel as **decimal strings** so JSON never passes through a float
 //! (Doc 03 §4.3, Doc 06 §2.3-4).
 
+use chrono::Utc;
 use lifeos_application::knowledge::ports::{
-    AcquisitionRecord, CatalogHit, CatalogItem, ExperimentRecord, OwnedItem, OwnedItemHit,
-    SearchHit, SubscriptionRecord,
+    AcquisitionRecord, CatalogHit, CatalogItem, ExperimentRecord, KnowledgeChunk, OwnedItem,
+    OwnedItemHit, SearchHit, SubscriptionRecord,
 };
 use lifeos_application::knowledge::service::{
     AcquisitionOutcome, ConvertExperimentOutcome, PaidOption, SubscriptionSummary,
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -28,9 +29,30 @@ pub struct CreateItemRequest {
     pub topics: Vec<String>,
     /// Completion percentage decimal string (default `0`).
     pub progress_pct: Option<String>,
+    /// Optional ISBN-10/ISBN-13 (hyphens allowed).
+    pub isbn: Option<String>,
+    /// Optional canonical resource URL.
+    pub url: Option<String>,
+    /// Optional author / instructor.
+    pub author: Option<String>,
+    /// Optional page count.
+    pub total_pages: Option<i32>,
+    /// Optional estimated study hours decimal string.
+    pub estimated_hours: Option<String>,
+    /// Optional cover image URL.
+    pub cover_url: Option<String>,
 }
 
-/// `PATCH /api/v1/knowledge/items/:id` body (all fields optional).
+fn deserialize_some<'de, T, D>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: Deserializer<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
+/// `PATCH /api/v1/knowledge/items/:id` body (all fields optional; explicit
+/// `null` on enrichment fields clears them).
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateItemRequest {
     /// New title.
@@ -44,6 +66,27 @@ pub struct UpdateItemRequest {
     /// When true, clears `primary_category_id`.
     #[serde(default)]
     pub clear_primary_category: bool,
+    /// New ISBN; explicit `null` or blank clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub isbn: Option<Option<String>>,
+    /// New canonical URL; explicit `null` or blank clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub url: Option<Option<String>>,
+    /// New author; explicit `null` or blank clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub author: Option<Option<String>>,
+    /// New page count; explicit `null` clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub total_pages: Option<Option<i32>>,
+    /// New estimated hours decimal string; explicit `null` or blank clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub estimated_hours: Option<Option<String>>,
+    /// New cover image URL; explicit `null` or blank clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub cover_url: Option<Option<String>>,
+    /// New current chapter marker; explicit `null` or blank clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub current_chapter: Option<Option<String>>,
 }
 
 /// One owned resource.
@@ -53,6 +96,8 @@ pub struct ItemDto {
     pub id: Uuid,
     /// Optional taxonomy category.
     pub primary_category_id: Option<Uuid>,
+    /// Resolved taxonomy category name when assigned.
+    pub category_name: Option<String>,
     /// Resource kind.
     pub item_type: String,
     /// Title.
@@ -63,6 +108,24 @@ pub struct ItemDto {
     pub progress_pct: String,
     /// Decimal string Goal Relevance Score (0.1–1.0).
     pub goal_relevance_score: Option<String>,
+    /// Optional ISBN.
+    pub isbn: Option<String>,
+    /// Optional canonical resource URL.
+    pub url: Option<String>,
+    /// Optional author / instructor.
+    pub author: Option<String>,
+    /// Optional page count.
+    pub total_pages: Option<i32>,
+    /// Optional estimated study hours decimal string.
+    pub estimated_hours: Option<String>,
+    /// Optional cover image URL.
+    pub cover_url: Option<String>,
+    /// Optional current chapter marker.
+    pub current_chapter: Option<String>,
+    /// Number of indexed chunks.
+    pub chunks_count: i64,
+    /// Number of converted experiments.
+    pub experiments_count: i64,
     /// RFC 3339 creation instant.
     pub created_at: String,
     /// RFC 3339 update instant.
@@ -74,15 +137,44 @@ impl From<&OwnedItem> for ItemDto {
         Self {
             id: item.id,
             primary_category_id: item.primary_category_id,
+            category_name: item.category_name.clone(),
             item_type: item.item_type.as_str().to_owned(),
             title: item.title.clone(),
             topics: item.topics.clone(),
             progress_pct: item.progress_pct.to_string(),
             goal_relevance_score: item.goal_relevance_score.map(|score| score.to_string()),
+            isbn: item.isbn.clone(),
+            url: item.url.clone(),
+            author: item.author.clone(),
+            total_pages: item.total_pages,
+            estimated_hours: item.estimated_hours.map(|hours| hours.to_string()),
+            cover_url: item.cover_url.clone(),
+            current_chapter: item.current_chapter.clone(),
+            chunks_count: item.chunks_count,
+            experiments_count: item.experiments_count,
             created_at: item.created_at.to_rfc3339(),
             updated_at: item.updated_at.to_rfc3339(),
         }
     }
+}
+
+/// Envelope for `GET /api/v1/knowledge/items`.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ListItemsResponse {
+    /// Rows on this page.
+    pub items: Vec<ItemDto>,
+    /// Opaque cursor for the next page when more rows exist.
+    pub next_cursor: Option<String>,
+}
+
+/// Detailed owned resource including its indexed chunks.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ItemDetailDto {
+    /// Core item fields (flattened into the response object).
+    #[serde(flatten)]
+    pub item: ItemDto,
+    /// Chunks (chapter notes / highlights) in creation order.
+    pub chunks: Vec<ChunkDto>,
 }
 
 /// `POST /api/v1/knowledge/items/:id/chunks` body.
@@ -105,6 +197,17 @@ pub struct ChunkDto {
     pub created_at: String,
 }
 
+impl From<&KnowledgeChunk> for ChunkDto {
+    fn from(chunk: &KnowledgeChunk) -> Self {
+        Self {
+            id: chunk.id,
+            knowledge_item_id: chunk.knowledge_item_id,
+            content: chunk.content.clone(),
+            created_at: chunk.created_at.to_rfc3339(),
+        }
+    }
+}
+
 /// `POST /api/v1/knowledge/subscriptions` body.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RegisterSubscriptionRequest {
@@ -120,6 +223,25 @@ pub struct RegisterSubscriptionRequest {
     pub next_renewal_date: Option<String>,
 }
 
+/// `PATCH /api/v1/knowledge/subscriptions/{id}` body (all fields optional;
+/// explicit `null` on `next_renewal_date` clears it).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateSubscriptionRequest {
+    /// New provider name.
+    pub provider_name: Option<String>,
+    /// New per-cycle cost decimal string.
+    pub cost: Option<String>,
+    /// New ISO-4217 currency code.
+    pub currency: Option<String>,
+    /// New billing cycle (`weekly`, `monthly`, `quarterly`, `yearly`).
+    pub billing_cycle: Option<String>,
+    /// New renewal date `YYYY-MM-DD`; explicit `null` clears it.
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub next_renewal_date: Option<Option<String>>,
+    /// `false` cancels the subscription; `true` reactivates it.
+    pub active: Option<bool>,
+}
+
 /// One subscription row.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct SubscriptionDto {
@@ -129,6 +251,8 @@ pub struct SubscriptionDto {
     pub primary_category_id: Option<Uuid>,
     /// Provider name.
     pub provider_name: String,
+    /// Best-known provider website for catalog links.
+    pub provider_url: Option<String>,
     /// Per-cycle cost decimal string.
     pub cost: String,
     /// ISO-4217 code.
@@ -139,8 +263,16 @@ pub struct SubscriptionDto {
     pub next_renewal_date: Option<String>,
     /// Usage minutes over the last 30 days.
     pub last_30d_usage_min: Option<String>,
+    /// Where the usage minutes came from (`estimated` / `telemetry`).
+    pub usage_source: String,
     /// Whether active.
     pub active: bool,
+    /// Last successful sync/import instant.
+    pub last_synced_at: Option<String>,
+    /// Catalog indexing lifecycle state (`pending` / `indexed` / `failed` / `empty`).
+    pub catalog_status: String,
+    /// When the catalog was last indexed.
+    pub catalog_indexed_at: Option<String>,
     /// RFC 3339 creation instant.
     pub created_at: String,
     /// RFC 3339 update instant.
@@ -153,12 +285,17 @@ impl From<&SubscriptionRecord> for SubscriptionDto {
             id: record.id,
             primary_category_id: record.primary_category_id,
             provider_name: record.provider_name.clone(),
+            provider_url: record.provider_url.clone(),
             cost: record.cost.to_string(),
             currency: record.currency.as_char3().to_owned(),
             billing_cycle: record.billing_cycle.as_str().to_owned(),
             next_renewal_date: record.next_renewal_date.map(|date| date.to_string()),
             last_30d_usage_min: record.last_30d_usage_min.map(|minutes| minutes.to_string()),
+            usage_source: record.usage_source.clone(),
             active: record.active,
+            last_synced_at: record.last_synced_at.map(|at| at.to_rfc3339()),
+            catalog_status: record.catalog_status.as_str().to_owned(),
+            catalog_indexed_at: record.catalog_indexed_at.map(|at| at.to_rfc3339()),
             created_at: record.created_at.to_rfc3339(),
             updated_at: record.updated_at.to_rfc3339(),
         }
@@ -196,6 +333,16 @@ pub struct CatalogItemDto {
     pub url: Option<String>,
     /// Topic tags.
     pub topics: Vec<String>,
+    /// Decimal string Goal Relevance Score of the course (when scored).
+    pub goal_relevance_score: Option<String>,
+    /// Optional course duration in minutes.
+    pub duration_min: Option<i32>,
+    /// When this catalog row was last indexed.
+    pub indexed_at: String,
+    /// Provider website resolved from the owning subscription.
+    pub provider_url: Option<String>,
+    /// Whether the catalog row is stale (older than 7 days).
+    pub is_stale: bool,
     /// RFC 3339 creation instant.
     pub created_at: String,
 }
@@ -208,6 +355,11 @@ impl From<&CatalogItem> for CatalogItemDto {
             course_title: item.course_title.clone(),
             url: item.url.clone(),
             topics: item.topics.clone(),
+            goal_relevance_score: item.goal_relevance_score.map(|score| score.to_string()),
+            duration_min: item.duration_min,
+            indexed_at: item.indexed_at.to_rfc3339(),
+            provider_url: item.provider_url.clone(),
+            is_stale: item.is_stale_at(Utc::now()),
             created_at: item.created_at.to_rfc3339(),
         }
     }
@@ -328,6 +480,30 @@ pub struct BudgetDto {
     pub currency: String,
 }
 
+/// One tier bypassed or evaluated empty along the waterfall.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct SkippedTierDto {
+    /// Tier wire string.
+    pub tier: String,
+    /// Machine-readable reason code.
+    pub reason: String,
+}
+
+/// One top-N web candidate alongside the best option.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AcquisitionCandidateDto {
+    /// `free_alternative` or `paid`.
+    pub kind: String,
+    /// Candidate title.
+    pub title: String,
+    /// Candidate URL.
+    pub url: String,
+    /// Candidate snippet.
+    pub snippet: String,
+    /// Exact price label when one was parsed.
+    pub price: Option<String>,
+}
+
 /// The Acquisition ROI Card returned by the waterfall.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AcquireResearchResponse {
@@ -335,8 +511,19 @@ pub struct AcquireResearchResponse {
     pub recommendation_id: Uuid,
     /// Query topic as asked.
     pub query_topic: String,
-    /// Resolved tier wire string.
-    pub tier_resolved: String,
+    /// `resolved` or `no_results` (HTTP 200 for both; provider failure stays 503).
+    pub status: String,
+    /// Resolved tier wire string; absent for `no_results`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tier_resolved: Option<String>,
+    /// Why the waterfall resolved or returned no results.
+    pub resolution_reason: Option<String>,
+    /// True when a degraded/fallback search provider answered.
+    pub search_degraded: bool,
+    /// Tiers bypassed or evaluated empty.
+    pub skipped_tiers: Vec<SkippedTierDto>,
+    /// Top-N web candidates (Tier 3/4 hits).
+    pub candidates: Vec<AcquisitionCandidateDto>,
     /// Tier-1 owned hits.
     pub owned_hits: Vec<OwnedHitDto>,
     /// Tier-2 included-course hits.
@@ -349,6 +536,8 @@ pub struct AcquireResearchResponse {
     pub budget: Option<BudgetDto>,
     /// Budget verdict when Tier 4 ran.
     pub budget_ok: Option<bool>,
+    /// When the recommendation row was persisted.
+    pub created_at: String,
 }
 
 impl From<&AcquisitionOutcome> for AcquireResearchResponse {
@@ -356,7 +545,29 @@ impl From<&AcquisitionOutcome> for AcquireResearchResponse {
         Self {
             recommendation_id: outcome.recommendation_id,
             query_topic: outcome.query_topic.clone(),
-            tier_resolved: outcome.tier_resolved.as_str().to_owned(),
+            status: outcome.status.as_str().to_owned(),
+            tier_resolved: outcome.tier_resolved.map(|tier| tier.as_str().to_owned()),
+            resolution_reason: outcome.resolution_reason.clone(),
+            search_degraded: outcome.search_degraded,
+            skipped_tiers: outcome
+                .skipped_tiers
+                .iter()
+                .map(|tier| SkippedTierDto {
+                    tier: tier.tier.clone(),
+                    reason: tier.reason.clone(),
+                })
+                .collect(),
+            candidates: outcome
+                .candidates
+                .iter()
+                .map(|candidate| AcquisitionCandidateDto {
+                    kind: candidate.kind.clone(),
+                    title: candidate.title.clone(),
+                    url: candidate.url.clone(),
+                    snippet: candidate.snippet.clone(),
+                    price: candidate.price.clone(),
+                })
+                .collect(),
             owned_hits: outcome.owned_hits.iter().map(OwnedHitDto::from).collect(),
             subscription_hits: outcome
                 .subscription_hits
@@ -370,6 +581,7 @@ impl From<&AcquisitionOutcome> for AcquireResearchResponse {
                 currency: snapshot.currency.as_char3().to_owned(),
             }),
             budget_ok: outcome.budget_ok,
+            created_at: outcome.created_at.to_rfc3339(),
         }
     }
 }
@@ -381,8 +593,8 @@ pub struct AcquisitionRecordDto {
     pub id: Uuid,
     /// Query topic.
     pub query_topic: String,
-    /// Resolved tier wire string.
-    pub tier_resolved: String,
+    /// Resolved tier wire string; absent for no-results rows.
+    pub tier_resolved: Option<String>,
     /// Budget verdict when present.
     pub budget_ok: Option<bool>,
     /// RFC 3339 creation instant.
@@ -394,7 +606,7 @@ impl From<&AcquisitionRecord> for AcquisitionRecordDto {
         Self {
             id: record.id,
             query_topic: record.query_topic.clone(),
-            tier_resolved: record.tier_resolved.as_str().to_owned(),
+            tier_resolved: record.tier_resolved.map(|tier| tier.as_str().to_owned()),
             budget_ok: record.budget_ok,
             created_at: record.created_at.to_rfc3339(),
         }

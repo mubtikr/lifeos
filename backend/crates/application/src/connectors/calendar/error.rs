@@ -16,6 +16,21 @@ pub enum CalendarServiceError {
     /// No Google Calendar registration/credentials exist for this user.
     #[error("google calendar is not connected for this user")]
     NotConnected,
+    /// The user denied the Google consent screen (`access_denied`).
+    #[error("the google consent screen was denied")]
+    AccessDenied,
+    /// The OAuth state is unknown, mismatched or already consumed.
+    #[error("the oauth state is invalid or has already been used")]
+    InvalidState,
+    /// The OAuth state TTL elapsed before the callback arrived.
+    #[error("the oauth state has expired")]
+    StateExpired,
+    /// Google OAuth client configuration is missing on this instance.
+    #[error("google oauth client configuration is missing")]
+    ConfigMissing,
+    /// The authorization-code exchange failed at the provider.
+    #[error("google oauth exchange failed: {0}")]
+    OAuthExchangeFailed(String),
     /// The Ownership Guardrail refused a mutation of an external event
     /// (TASK-205B AC-1 → HTTP 403).
     #[error(transparent)]

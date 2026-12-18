@@ -684,6 +684,9 @@ async fn write_tool_invocation_halts_before_transport_and_emits_level1_approval_
             tool: "log_game".to_owned(),
             arguments: json!({"result": "win"}),
             read_only: false,
+            approval_id: Some(approval_id),
+            expires: None,
+            status: Some("pending".to_owned()),
         }
     );
     let pending = harness.service.pending_approvals(user_id).await.unwrap();

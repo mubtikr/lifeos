@@ -10,8 +10,10 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
 use chrono::NaiveDate;
+use lifeos_application::knowledge::ports::ItemSort;
 use lifeos_application::knowledge::service::{
-    ConvertExperimentCommand, CreateItemCommand, RegisterSubscriptionCommand, UpdateItemCommand,
+    ConvertExperimentCommand, CreateItemCommand, ListItemsCommand, RegisterSubscriptionCommand,
+    UpdateItemCommand, UpdateSubscriptionCommand,
 };
 use lifeos_domain::finance::money::Currency;
 use lifeos_domain::knowledge::experiment::ExperimentTarget;
@@ -25,9 +27,9 @@ use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::knowledge::dto::{
     AcquireResearchRequest, AcquireResearchResponse, AddChunkRequest, CatalogItemDto, ChunkDto,
-    ConvertExperimentRequest, ConvertExperimentResponse, CreateItemRequest, ExperimentDto, ItemDto,
-    RegisterSubscriptionRequest, SubscriptionDto, SubscriptionSummaryDto, SyncResponse,
-    UpdateItemRequest,
+    ConvertExperimentRequest, ConvertExperimentResponse, CreateItemRequest, ExperimentDto,
+    ItemDetailDto, ItemDto, ListItemsResponse, RegisterSubscriptionRequest, SubscriptionDto,
+    SubscriptionSummaryDto, SyncResponse, UpdateItemRequest, UpdateSubscriptionRequest,
 };
 use crate::knowledge::error::{knowledge_problem, knowledge_unavailable};
 use crate::AppState;
@@ -35,8 +37,18 @@ use crate::AppState;
 /// Query parameters for the owned-resource listing.
 #[derive(Debug, serde::Deserialize, ToSchema, utoipa::IntoParams)]
 pub struct ListItemsQuery {
+    /// Optional free-text search over title, author, ISBN and topics (≤200 chars).
+    pub q: Option<String>,
     /// Optional `book` / `course` / `playlist` / `article` / `skill` filter.
     pub item_type: Option<String>,
+    /// Optional taxonomy category filter.
+    pub primary_category_id: Option<Uuid>,
+    /// Sort order: `relevance` (default), `progress`, `updated` or `title`.
+    pub sort: Option<String>,
+    /// Page size 1–100 (default 20).
+    pub limit: Option<String>,
+    /// Opaque cursor returned as `next_cursor` by the previous page.
+    pub cursor: Option<String>,
 }
 
 /// Builds the `/api/v1` knowledge sub-router.
@@ -52,7 +64,10 @@ pub fn knowledge_routes() -> Router<AppState> {
                 .patch(update_item)
                 .delete(delete_item),
         )
-        .route("/knowledge/items/{item_id}/chunks", post(add_chunk))
+        .route(
+            "/knowledge/items/{item_id}/chunks",
+            axum::routing::get(list_chunks).post(add_chunk),
+        )
         .route(
             "/knowledge/experiments",
             axum::routing::get(list_experiments).post(convert_experiment),
@@ -63,8 +78,16 @@ pub fn knowledge_routes() -> Router<AppState> {
         )
         .route("/knowledge/subscriptions/sync", post(sync_subscriptions))
         .route(
+            "/knowledge/subscriptions/{subscription_id}",
+            axum::routing::patch(update_subscription),
+        )
+        .route(
             "/knowledge/subscriptions/{subscription_id}/catalog",
             axum::routing::get(get_subscription_catalog),
+        )
+        .route(
+            "/knowledge/subscriptions/{subscription_id}/catalog/retry",
+            post(retry_subscription_catalog),
         )
         .route("/knowledge/acquire-research", post(acquire_research))
 }
@@ -131,6 +154,13 @@ pub async fn create_item(
         },
         None => Decimal::ZERO,
     };
+    let estimated_hours = match body.estimated_hours.as_deref() {
+        Some(raw) if !raw.trim().is_empty() => match parse_decimal(raw, "estimated_hours") {
+            Ok(value) => Some(value),
+            Err(error) => return knowledge_problem(&error, instance),
+        },
+        _ => None,
+    };
     match service
         .create_item(
             user.user_id,
@@ -140,6 +170,12 @@ pub async fn create_item(
                 title: body.title,
                 topics: body.topics,
                 progress_pct,
+                isbn: body.isbn,
+                url: body.url,
+                author: body.author,
+                total_pages: body.total_pages,
+                estimated_hours,
+                cover_url: body.cover_url,
             },
         )
         .await
@@ -159,7 +195,8 @@ pub async fn create_item(
     security(("bearer" = [])),
     params(ListItemsQuery),
     responses(
-        (status = 200, body = Vec<ItemDto>),
+        (status = 200, body = ListItemsResponse),
+        (status = 400, body = crate::problem::ProblemDetails),
         (status = 401, body = crate::problem::ProblemDetails)
     )
 )]
@@ -180,10 +217,49 @@ pub async fn list_items(
         },
         None => None,
     };
-    match service.list_items(user.user_id, item_type).await {
-        Ok(items) => {
-            Json(items.iter().map(ItemDto::from).collect::<Vec<ItemDto>>()).into_response()
-        }
+    let sort = match query.sort.as_deref() {
+        Some(raw) => match ItemSort::parse(raw) {
+            Some(sort) => sort,
+            None => {
+                let error = KnowledgeError::Validation(
+                    "sort must be relevance, progress, updated or title".to_owned(),
+                );
+                return knowledge_problem(&error, instance);
+            }
+        },
+        None => ItemSort::Relevance,
+    };
+    let limit = match query.limit.as_deref() {
+        Some(raw) => match raw.trim().parse::<u32>() {
+            Ok(limit) => Some(limit),
+            Err(_) => {
+                let error = KnowledgeError::Validation(
+                    "limit must be an integer between 1 and 100".to_owned(),
+                );
+                return knowledge_problem(&error, instance);
+            }
+        },
+        None => None,
+    };
+    match service
+        .list_items(
+            user.user_id,
+            ListItemsCommand {
+                q: query.q,
+                item_type,
+                primary_category_id: query.primary_category_id,
+                sort,
+                limit,
+                cursor: query.cursor,
+            },
+        )
+        .await
+    {
+        Ok(page) => Json(ListItemsResponse {
+            items: page.items.iter().map(ItemDto::from).collect(),
+            next_cursor: page.next_cursor,
+        })
+        .into_response(),
         Err(error) => knowledge_problem(&error, instance),
     }
 }
@@ -197,7 +273,7 @@ pub async fn list_items(
     security(("bearer" = [])),
     params(("item_id" = Uuid, Path, description = "Knowledge item UUID")),
     responses(
-        (status = 200, body = ItemDto),
+        (status = 200, body = ItemDetailDto),
         (status = 401, body = crate::problem::ProblemDetails),
         (status = 404, body = crate::problem::ProblemDetails)
     )
@@ -213,7 +289,14 @@ pub async fn get_item(
         return knowledge_unavailable(instance);
     };
     match service.get_item(user.user_id, item_id).await {
-        Ok(item) => Json(ItemDto::from(&item)).into_response(),
+        Ok(item) => match service.list_chunks(user.user_id, item_id).await {
+            Ok(chunks) => Json(ItemDetailDto {
+                item: ItemDto::from(&item),
+                chunks: chunks.iter().map(ChunkDto::from).collect(),
+            })
+            .into_response(),
+            Err(error) => knowledge_problem(&error, instance),
+        },
         Err(error) => knowledge_problem(&error, instance),
     }
 }
@@ -257,6 +340,15 @@ pub async fn update_item(
     } else {
         body.primary_category_id.map(Some)
     };
+    let estimated_hours = match body.estimated_hours {
+        Some(Some(raw)) if raw.trim().is_empty() => Some(None),
+        Some(Some(raw)) => match parse_decimal(&raw, "estimated_hours") {
+            Ok(value) => Some(Some(value)),
+            Err(error) => return knowledge_problem(&error, instance),
+        },
+        Some(None) => Some(None),
+        None => None,
+    };
     match service
         .update_item(
             user.user_id,
@@ -266,6 +358,13 @@ pub async fn update_item(
                 topics: body.topics,
                 progress_pct,
                 primary_category_id,
+                isbn: body.isbn,
+                url: body.url,
+                author: body.author,
+                total_pages: body.total_pages,
+                estimated_hours,
+                cover_url: body.cover_url,
+                current_chapter: body.current_chapter,
             },
         )
         .await
@@ -337,16 +436,40 @@ pub async fn add_chunk(
         .add_chunk(user.user_id, item_id, &body.content)
         .await
     {
-        Ok(chunk) => (
-            StatusCode::CREATED,
-            Json(ChunkDto {
-                id: chunk.id,
-                knowledge_item_id: chunk.knowledge_item_id,
-                content: chunk.content,
-                created_at: chunk.created_at.to_rfc3339(),
-            }),
-        )
-            .into_response(),
+        Ok(chunk) => (StatusCode::CREATED, Json(ChunkDto::from(&chunk))).into_response(),
+        Err(error) => knowledge_problem(&error, instance),
+    }
+}
+
+/// `GET /api/v1/knowledge/items/{item_id}/chunks`: list chapter notes and
+/// highlights for one owned resource.
+#[utoipa::path(
+    get,
+    tag = "Knowledge",
+    operation_id = "knowledge_list_chunks",
+    path = "/api/v1/knowledge/items/{item_id}/chunks",
+    security(("bearer" = [])),
+    params(("item_id" = Uuid, Path, description = "Knowledge item UUID")),
+    responses(
+        (status = 200, body = Vec<ChunkDto>),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn list_chunks(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path(item_id): Path<Uuid>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.knowledge() else {
+        return knowledge_unavailable(instance);
+    };
+    match service.list_chunks(user.user_id, item_id).await {
+        Ok(chunks) => {
+            Json(chunks.iter().map(ChunkDto::from).collect::<Vec<ChunkDto>>()).into_response()
+        }
         Err(error) => knowledge_problem(&error, instance),
     }
 }
@@ -527,6 +650,107 @@ pub async fn register_subscription(
         .await
     {
         Ok(record) => (StatusCode::CREATED, Json(SubscriptionDto::from(&record))).into_response(),
+        Err(error) => knowledge_problem(&error, instance),
+    }
+}
+
+/// `PATCH /api/v1/knowledge/subscriptions/{subscription_id}`: edit or cancel
+/// a subscription.
+#[utoipa::path(
+    patch,
+    tag = "Knowledge",
+    operation_id = "knowledge_update_subscription",
+    path = "/api/v1/knowledge/subscriptions/{subscription_id}",
+    security(("bearer" = [])),
+    request_body = UpdateSubscriptionRequest,
+    params(("subscription_id" = Uuid, Path, description = "Subscription UUID")),
+    responses(
+        (status = 200, body = SubscriptionDto),
+        (status = 400, body = crate::problem::ProblemDetails),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn update_subscription(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path(subscription_id): Path<Uuid>,
+    ApiJson(body): ApiJson<UpdateSubscriptionRequest>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.knowledge() else {
+        return knowledge_unavailable(instance);
+    };
+    let cost = match body.cost.as_deref() {
+        Some(raw) => match parse_decimal(raw, "cost") {
+            Ok(value) => Some(value),
+            Err(error) => return knowledge_problem(&error, instance),
+        },
+        None => None,
+    };
+    let currency = match parse_currency(body.currency.as_deref()) {
+        Ok(currency) => body.currency.as_deref().map(|_| currency),
+        Err(error) => return knowledge_problem(&error, instance),
+    };
+    let next_renewal_date = match body.next_renewal_date {
+        Some(Some(raw)) => match parse_date(&raw, "next_renewal_date") {
+            Ok(date) => Some(Some(date)),
+            Err(error) => return knowledge_problem(&error, instance),
+        },
+        Some(None) => Some(None),
+        None => None,
+    };
+    match service
+        .update_subscription(
+            user.user_id,
+            subscription_id,
+            UpdateSubscriptionCommand {
+                provider_name: body.provider_name,
+                cost,
+                currency,
+                billing_cycle: body.billing_cycle,
+                next_renewal_date,
+                active: body.active,
+            },
+        )
+        .await
+    {
+        Ok(record) => Json(SubscriptionDto::from(&record)).into_response(),
+        Err(error) => knowledge_problem(&error, instance),
+    }
+}
+
+/// `POST /api/v1/knowledge/subscriptions/{subscription_id}/catalog/retry`:
+/// re-queues catalog research for one subscription.
+#[utoipa::path(
+    post,
+    tag = "Knowledge",
+    operation_id = "knowledge_retry_subscription_catalog",
+    path = "/api/v1/knowledge/subscriptions/{subscription_id}/catalog/retry",
+    security(("bearer" = [])),
+    params(("subscription_id" = Uuid, Path, description = "Subscription UUID")),
+    responses(
+        (status = 202, description = "Catalog research re-queued"),
+        (status = 401, body = crate::problem::ProblemDetails),
+        (status = 404, body = crate::problem::ProblemDetails)
+    )
+)]
+pub async fn retry_subscription_catalog(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+    Path(subscription_id): Path<Uuid>,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(service) = state.knowledge() else {
+        return knowledge_unavailable(instance);
+    };
+    match service
+        .retry_catalog_research(user.user_id, subscription_id)
+        .await
+    {
+        Ok(()) => StatusCode::ACCEPTED.into_response(),
         Err(error) => knowledge_problem(&error, instance),
     }
 }

@@ -2,10 +2,11 @@
 //! Doc 06 §2.2 hexagonal boundaries).
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use lifeos_domain::ai_orchestrator::cards::CoachCard;
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
 use lifeos_domain::ai_orchestrator::model::ModelTier;
-use lifeos_domain::ai_orchestrator::quota::{QuotaPurpose, QuotaWindow};
+use lifeos_domain::ai_orchestrator::quota::{QuotaCaps, QuotaPurpose, QuotaWindow};
 use lifeos_domain::ai_orchestrator::tool::ToolDefinition;
 use uuid::Uuid;
 
@@ -58,6 +59,15 @@ impl System2Message {
     pub fn user(content: impl Into<String>) -> Self {
         Self {
             role: System2Role::User,
+            content: content.into(),
+        }
+    }
+
+    /// Builds an assistant message (conversation history).
+    #[must_use]
+    pub fn assistant(content: impl Into<String>) -> Self {
+        Self {
+            role: System2Role::Assistant,
             content: content.into(),
         }
     }
@@ -141,6 +151,23 @@ pub trait QuotaLedger: Send + Sync {
         &self,
         user_id: Uuid,
     ) -> Result<Option<WeeklyReviewRecord>, AiOrchestratorError>;
+
+    /// Rolling token caps configured for this ledger.
+    fn caps(&self) -> QuotaCaps {
+        QuotaCaps::default()
+    }
+
+    /// When the oldest usage inside `window` rolls out of the window.
+    ///
+    /// `None` means there is no usage in the window (or the ledger cannot
+    /// report reset instants).
+    async fn window_reset_at(
+        &self,
+        _user_id: Uuid,
+        _window: QuotaWindow,
+    ) -> Result<Option<DateTime<Utc>>, AiOrchestratorError> {
+        Ok(None)
+    }
 }
 
 /// Goal-scoped tool registry: Phase 5 tools plug in by implementing
