@@ -80,6 +80,7 @@ The production DB is the `postgres` compose service inside `lifeos-backend` (Coo
 - **Wiring:** `docker-compose.yml` forwards `S3_*`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_PREFIX` into the `postgres` service and bind-mounts the script read-only at `/usr/local/bin/lifeos-backup.sh`. The Coolify app env vars `BACKUP_ENCRYPTION_KEY` (`openssl rand -base64 32`, never logged/committed) and `BACKUP_PREFIX=daily` live only in Coolify.
 - **Schedule:** Coolify scheduled task `lifeos-nightly-backup` on `lifeos-backend`, container `postgres`, command `sh /usr/local/bin/lifeos-backup.sh`, cron `0 3 * * *` UTC, timeout 300 s. Run it on demand with `manage_scheduled_task action=execute`.
 - **Object key:** `${BACKUP_PREFIX}/<yyyy-mm-dd>/lifeos-<utc-stamp>.sql.gz.enc` in `S3_BUCKET` (dated prefixes replace Garage versioning).
+- **Verify:** `sh /usr/local/bin/lifeos-backup.sh verify` lists the newest object under `${BACKUP_PREFIX}/`, downloads it, decrypts it, checks the gzip stream and dump-complete marker, and prints `backup-verify-target s3://<bucket>/<key> bytes=<n>` then `backup-verify-ok bytes=<n>` — a non-destructive restore smoke check (no database writes, no secret output).
 
 **Restore** (inside the `postgres` container, `BACKUP_ENCRYPTION_KEY` in env):
 

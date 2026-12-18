@@ -5,6 +5,9 @@
 # /usr/local/bin/lifeos-backup.sh) as the Coolify scheduled task
 # `lifeos-nightly-backup`. Manual run on the host:
 #   docker compose exec postgres sh /usr/local/bin/lifeos-backup.sh
+# Restore smoke check (downloads the newest object, decrypts, verifies the
+# gzip stream and dump-complete marker without touching the database):
+#   docker compose exec postgres sh /usr/local/bin/lifeos-backup.sh verify
 #
 # Required env (forwarded into the postgres service by docker-compose.yml):
 #   POSTGRES_USER, POSTGRES_DB,
@@ -32,6 +35,54 @@ for name in S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_BUCKET BACKUP_E
     exit 1
   fi
 done
+
+if [ "${1:-}" = "verify" ]; then
+  mkdir -p "$BACKUP_DIR"
+  VERIFY_ENC="$BACKUP_DIR/lifeos-verify-$$.enc"
+  trap 'rm -f "$VERIFY_ENC"' EXIT
+  BACKUP_FILE="$VERIFY_ENC" BACKUP_PREFIX="$BACKUP_PREFIX" python3 - <<'PY'
+import os
+
+import boto3
+from botocore.config import Config
+
+client = boto3.session.Session().client(
+    "s3",
+    endpoint_url=os.environ["S3_ENDPOINT"],
+    aws_access_key_id=os.environ["S3_ACCESS_KEY_ID"],
+    aws_secret_access_key=os.environ["S3_SECRET_ACCESS_KEY"],
+    region_name=os.environ["S3_REGION"],
+    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+)
+prefix = os.environ["BACKUP_PREFIX"].rstrip("/") + "/"
+bucket = os.environ["S3_BUCKET"]
+response = client.list_objects_v2(Bucket=bucket, Prefix=prefix)
+objects = [
+    item
+    for item in response.get("Contents", [])
+    if item["Key"].endswith(".sql.gz.enc")
+]
+if not objects:
+    raise SystemExit("backup-error no-backups")
+latest = max(objects, key=lambda item: (item["LastModified"], item["Key"]))
+path = os.environ["BACKUP_FILE"]
+client.download_file(bucket, latest["Key"], path)
+print(
+    "backup-verify-target s3://%s/%s bytes=%d"
+    % (bucket, latest["Key"], os.path.getsize(path))
+)
+PY
+  BYTES="$(wc -c < "$VERIFY_ENC" | tr -d ' ')"
+  if openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+    -pass env:BACKUP_ENCRYPTION_KEY -in "$VERIFY_ENC" \
+    | gzip -dc | tail -c 200 | grep -q "PostgreSQL database dump complete"; then
+    echo "backup-verify-ok bytes=$BYTES"
+  else
+    echo "backup-error verify-failed bytes=$BYTES" >&2
+    exit 1
+  fi
+  exit 0
+fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DAY="$(date -u +%Y-%m-%d)"
