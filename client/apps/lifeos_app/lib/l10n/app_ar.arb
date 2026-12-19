@@ -1695,5 +1695,10 @@
   "settingsClickupPillarLabel": "المحور",
   "settingsClickupConnectFailed": "تعذّر ربط ClickUp. حاول مرة أخرى بعد قليل.",
   "settingsClickupConnectedSnack": "ربطنا ClickUp.",
-  "settingsClickupBack": "عودة"
+  "settingsClickupBack": "عودة",
+  "settingsConnectorAdd": "أضف اتصالًا",
+  "settingsConnectorRefresh": "حدّث حالة الاتصالات",
+  "settingsConnectorSyncNow": "زامن الآن",
+  "settingsConnectorSynced": "حدّثنا مهام ClickUp.",
+  "settingsConnectorSyncFailed": "تعذّرت مزامنة ClickUp. حاول مرة أخرى."
 }

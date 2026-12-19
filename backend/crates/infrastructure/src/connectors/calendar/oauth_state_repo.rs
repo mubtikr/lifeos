@@ -90,7 +90,8 @@ impl CalendarOAuthStateStore for PgCalendarOAuthStateStore {
     }
 }
 
-/// PostgreSQL Google Calendar connection metadata repository.
+/// PostgreSQL Google Calendar connection metadata repository (one row per
+/// connected Google account; `id` matches the encrypted registration row id).
 pub struct PgCalendarConnectionRepository {
     pool: PgPool,
 }
@@ -105,6 +106,7 @@ impl PgCalendarConnectionRepository {
 
 #[derive(FromRow)]
 struct ConnectionRow {
+    id: Uuid,
     email: Option<String>,
     calendar_id: Option<String>,
     connected_at: DateTime<Utc>,
@@ -112,28 +114,94 @@ struct ConnectionRow {
     last_error: Option<String>,
 }
 
+impl ConnectionRow {
+    fn into_connection(self) -> CalendarConnection {
+        CalendarConnection {
+            id: self.id,
+            email: self.email,
+            calendar_id: self.calendar_id,
+            connected_at: Some(self.connected_at),
+            last_sync_at: self.last_sync_at,
+            last_error: self.last_error,
+        }
+    }
+}
+
 #[async_trait]
 impl CalendarConnectionRepository for PgCalendarConnectionRepository {
+    async fn list(&self, user_id: Uuid) -> Result<Vec<CalendarConnection>, CalendarServiceError> {
+        let rows = sqlx::query_as::<_, ConnectionRow>(
+            "SELECT id, email, calendar_id, connected_at, last_sync_at, last_error \
+             FROM google_calendar_connections WHERE user_id = $1 ORDER BY connected_at, id",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
+        Ok(rows
+            .into_iter()
+            .map(ConnectionRow::into_connection)
+            .collect())
+    }
+
+    async fn find(
+        &self,
+        user_id: Uuid,
+        connection_id: Uuid,
+    ) -> Result<Option<CalendarConnection>, CalendarServiceError> {
+        let row = sqlx::query_as::<_, ConnectionRow>(
+            "SELECT id, email, calendar_id, connected_at, last_sync_at, last_error \
+             FROM google_calendar_connections WHERE user_id = $1 AND id = $2",
+        )
+        .bind(user_id)
+        .bind(connection_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
+        Ok(row.map(ConnectionRow::into_connection))
+    }
+
+    async fn find_by_email(
+        &self,
+        user_id: Uuid,
+        email: &str,
+    ) -> Result<Option<CalendarConnection>, CalendarServiceError> {
+        let row = sqlx::query_as::<_, ConnectionRow>(
+            "SELECT id, email, calendar_id, connected_at, last_sync_at, last_error \
+             FROM google_calendar_connections \
+             WHERE user_id = $1 AND lower(email) = lower($2) \
+             ORDER BY connected_at, id LIMIT 1",
+        )
+        .bind(user_id)
+        .bind(email.trim())
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
+        Ok(row.map(ConnectionRow::into_connection))
+    }
+
     async fn upsert_connected(
         &self,
         user_id: Uuid,
+        connection_id: Uuid,
         email: Option<&str>,
         calendar_id: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<(), CalendarServiceError> {
         sqlx::query(
             "INSERT INTO google_calendar_connections \
-               (user_id, email, calendar_id, connected_at, last_error, updated_at) \
-             VALUES ($1, $2, $3, $4, NULL, $4) \
-             ON CONFLICT (user_id) DO UPDATE SET \
+               (id, user_id, email, calendar_id, connected_at, last_error, updated_at) \
+             VALUES ($1, $2, $3, $4, $5, NULL, $5) \
+             ON CONFLICT (id) DO UPDATE SET \
                email = COALESCE(EXCLUDED.email, google_calendar_connections.email), \
                calendar_id = COALESCE(EXCLUDED.calendar_id, google_calendar_connections.calendar_id), \
                connected_at = EXCLUDED.connected_at, \
                last_error = NULL, \
                updated_at = EXCLUDED.updated_at",
         )
+        .bind(connection_id)
         .bind(user_id)
-        .bind(email)
+        .bind(email.map(str::trim).filter(|value| !value.is_empty()))
         .bind(calendar_id)
         .bind(now)
         .execute(&self.pool)
@@ -142,64 +210,27 @@ impl CalendarConnectionRepository for PgCalendarConnectionRepository {
         Ok(())
     }
 
-    async fn get(&self, user_id: Uuid) -> Result<Option<CalendarConnection>, CalendarServiceError> {
-        let row = sqlx::query_as::<_, ConnectionRow>(
-            "SELECT email, calendar_id, connected_at, last_sync_at, last_error \
-             FROM google_calendar_connections WHERE user_id = $1",
-        )
-        .bind(user_id)
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
-        Ok(row.map(|row| CalendarConnection {
-            email: row.email,
-            calendar_id: row.calendar_id,
-            connected_at: Some(row.connected_at),
-            last_sync_at: row.last_sync_at,
-            last_error: row.last_error,
-        }))
+    async fn clear(
+        &self,
+        user_id: Uuid,
+        connection_id: Uuid,
+    ) -> Result<bool, CalendarServiceError> {
+        let result =
+            sqlx::query("DELETE FROM google_calendar_connections WHERE user_id = $1 AND id = $2")
+                .bind(user_id)
+                .bind(connection_id)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| CalendarServiceError::store(error.to_string()))?;
+        Ok(result.rows_affected() > 0)
     }
 
-    async fn clear(&self, user_id: Uuid) -> Result<(), CalendarServiceError> {
+    async fn clear_all(&self, user_id: Uuid) -> Result<(), CalendarServiceError> {
         sqlx::query("DELETE FROM google_calendar_connections WHERE user_id = $1")
             .bind(user_id)
             .execute(&self.pool)
             .await
             .map_err(|error| CalendarServiceError::store(error.to_string()))?;
-        Ok(())
-    }
-
-    async fn mark_synced(
-        &self,
-        user_id: Uuid,
-        now: DateTime<Utc>,
-    ) -> Result<(), CalendarServiceError> {
-        sqlx::query(
-            "UPDATE google_calendar_connections SET last_sync_at = $2, updated_at = $2 \
-             WHERE user_id = $1",
-        )
-        .bind(user_id)
-        .bind(now)
-        .execute(&self.pool)
-        .await
-        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
-        Ok(())
-    }
-
-    async fn record_error(
-        &self,
-        user_id: Uuid,
-        message: Option<&str>,
-    ) -> Result<(), CalendarServiceError> {
-        sqlx::query(
-            "UPDATE google_calendar_connections SET last_error = $2, updated_at = NOW() \
-             WHERE user_id = $1",
-        )
-        .bind(user_id)
-        .bind(message)
-        .execute(&self.pool)
-        .await
-        .map_err(|error| CalendarServiceError::store(error.to_string()))?;
         Ok(())
     }
 }

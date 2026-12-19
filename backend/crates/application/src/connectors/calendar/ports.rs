@@ -25,8 +25,13 @@ pub struct OAuthTokenSet {
 }
 
 /// Persisted connection metadata shown by the status endpoint.
+///
+/// `id` is the stable per-connection identifier; it also matches the
+/// encrypted `mcp_servers` registration row id for this Google account.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CalendarConnection {
+    /// Per-connection id (matches the registration row id).
+    pub id: Uuid,
     /// Google account email, when known.
     pub email: Option<String>,
     /// Synced Google calendar id (`primary` by default).
@@ -105,45 +110,54 @@ pub trait CalendarOAuthStateStore: Send + Sync {
 /// Persistence of Google Calendar connection metadata shown by `status`.
 #[async_trait]
 pub trait CalendarConnectionRepository: Send + Sync {
-    /// Upserts connection metadata after a successful OAuth exchange.
+    /// Lists all Google connections owned by `user_id` (oldest first).
+    async fn list(&self, user_id: Uuid) -> Result<Vec<CalendarConnection>, CalendarServiceError>;
+
+    /// Loads one connection by id, when it belongs to `user_id`.
+    async fn find(
+        &self,
+        user_id: Uuid,
+        connection_id: Uuid,
+    ) -> Result<Option<CalendarConnection>, CalendarServiceError>;
+
+    /// Loads the connection matching `email` (case-insensitive), when present.
+    async fn find_by_email(
+        &self,
+        user_id: Uuid,
+        email: &str,
+    ) -> Result<Option<CalendarConnection>, CalendarServiceError>;
+
+    /// Upserts one connection after a successful OAuth exchange.
     async fn upsert_connected(
         &self,
         user_id: Uuid,
+        connection_id: Uuid,
         email: Option<&str>,
         calendar_id: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<(), CalendarServiceError>;
 
-    /// Loads the connection metadata, when a row exists.
-    async fn get(&self, user_id: Uuid) -> Result<Option<CalendarConnection>, CalendarServiceError>;
+    /// Removes one connection row; returns true when a row was deleted.
+    async fn clear(&self, user_id: Uuid, connection_id: Uuid)
+        -> Result<bool, CalendarServiceError>;
 
-    /// Clears the connection metadata on disconnect.
-    async fn clear(&self, user_id: Uuid) -> Result<(), CalendarServiceError>;
-
-    /// Records a best-effort sync timestamp.
-    async fn mark_synced(
-        &self,
-        user_id: Uuid,
-        now: DateTime<Utc>,
-    ) -> Result<(), CalendarServiceError>;
-
-    /// Records the last non-secret error message.
-    async fn record_error(
-        &self,
-        user_id: Uuid,
-        message: Option<&str>,
-    ) -> Result<(), CalendarServiceError>;
+    /// Removes every connection row for the user (disconnect-all flow).
+    async fn clear_all(&self, user_id: Uuid) -> Result<(), CalendarServiceError>;
 }
 
-/// Persistence of the Google Calendar registration row in `mcp_servers`.
+/// Persistence of the Google Calendar registration rows in `mcp_servers`.
 #[async_trait]
 pub trait CalendarRegistrationRepository: Send + Sync {
-    /// Returns the user's registration id, creating the row when absent.
-    async fn ensure(&self, user_id: Uuid) -> Result<Uuid, CalendarServiceError>;
-    /// Returns the user's registration id when the row exists.
-    async fn find(&self, user_id: Uuid) -> Result<Option<Uuid>, CalendarServiceError>;
-    /// Removes the user's Google registration row (disconnect flow).
-    async fn delete(&self, user_id: Uuid) -> Result<bool, CalendarServiceError>;
+    /// Lists every Google Calendar registration id (connector id) for the user.
+    async fn list(&self, user_id: Uuid) -> Result<Vec<Uuid>, CalendarServiceError>;
+
+    /// Ensures a registration row exists for `connector_id` (using the same
+    /// UUID as the `mcp_servers` primary key).
+    async fn ensure(&self, user_id: Uuid, connector_id: Uuid) -> Result<(), CalendarServiceError>;
+
+    /// Removes one Google registration row (disconnect flow).
+    async fn delete(&self, user_id: Uuid, connector_id: Uuid)
+        -> Result<bool, CalendarServiceError>;
 }
 
 /// Persistence of `calendar_proposals` rows (tenanted on every statement).

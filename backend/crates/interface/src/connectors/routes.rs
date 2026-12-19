@@ -129,6 +129,9 @@ pub async fn list_connectors(
             status: "disconnected".to_owned(),
             workspace_tag: None,
             pillar_key: None,
+            connector_id: None,
+            task_count: None,
+            sync_state: None,
         });
     } else {
         let mut workspaces = workspaces;
@@ -138,30 +141,63 @@ pub async fn list_connectors(
                 .then_with(|| left.connector_id.cmp(&right.connector_id))
         });
         for workspace in workspaces {
+            let label = workspace
+                .display_name
+                .clone()
+                .filter(|value| !value.trim().is_empty())
+                .or_else(|| {
+                    workspace
+                        .team_name
+                        .clone()
+                        .filter(|value| !value.trim().is_empty())
+                })
+                .unwrap_or_else(|| workspace.workspace_tag.clone());
             items.push(ConnectorStatusDto {
                 provider: "clickup".to_owned(),
                 connected: true,
-                account_label: Some(workspace.workspace_tag.clone()),
+                account_label: Some(label),
                 status: "connected".to_owned(),
                 workspace_tag: Some(workspace.workspace_tag),
                 pillar_key: Some(workspace.pillar_key),
+                connector_id: Some(workspace.connector_id),
+                task_count: Some(workspace.task_count),
+                sync_state: Some(workspace.sync_state),
             });
         }
     }
     if let Some(calendar) = state.calendar() {
-        match calendar.status(user.user_id).await {
-            Ok(status) => items.push(ConnectorStatusDto {
+        match calendar.list_connections(user.user_id).await {
+            Ok(statuses) if statuses.is_empty() => items.push(ConnectorStatusDto {
                 provider: "google_calendar".to_owned(),
-                connected: status.connected,
+                connected: false,
                 account_label: None,
-                status: if status.connected {
-                    "connected".to_owned()
-                } else {
-                    "disconnected".to_owned()
-                },
+                status: "disconnected".to_owned(),
                 workspace_tag: None,
                 pillar_key: None,
+                connector_id: None,
+                task_count: None,
+                sync_state: None,
             }),
+            Ok(statuses) => {
+                for status in statuses {
+                    let connected = status.connected;
+                    items.push(ConnectorStatusDto {
+                        provider: "google_calendar".to_owned(),
+                        connected,
+                        account_label: status.email.clone().or_else(|| status.calendar_id.clone()),
+                        status: if connected {
+                            "connected".to_owned()
+                        } else {
+                            "disconnected".to_owned()
+                        },
+                        workspace_tag: None,
+                        pillar_key: None,
+                        connector_id: status.connection_id,
+                        task_count: None,
+                        sync_state: None,
+                    });
+                }
+            }
             Err(error) => return calendar_problem(&error, instance),
         }
     }
@@ -227,6 +263,8 @@ pub async fn register_workspace(
         webhook_base_url: body.webhook_base_url,
         oauth_client_id: body.oauth_client_id,
         oauth_client_secret: body.oauth_client_secret,
+        display_name: body.display_name,
+        team_name: body.team_name,
     };
     match connectors.register_workspace(user.user_id, request).await {
         Ok(summary) => (StatusCode::CREATED, Json(WorkspaceDto::from(summary))).into_response(),

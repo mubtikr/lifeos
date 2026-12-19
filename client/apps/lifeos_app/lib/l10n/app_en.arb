@@ -6532,5 +6532,10 @@
   "settingsClickupPillarLabel": "Life pillar",
   "settingsClickupConnectFailed": "Couldn't connect ClickUp. Try again in a moment.",
   "settingsClickupConnectedSnack": "ClickUp connected.",
-  "settingsClickupBack": "Back"
+  "settingsClickupBack": "Back",
+  "settingsConnectorAdd": "Add connection",
+  "settingsConnectorRefresh": "Refresh connection status",
+  "settingsConnectorSyncNow": "Sync now",
+  "settingsConnectorSynced": "ClickUp synced.",
+  "settingsConnectorSyncFailed": "Couldn't sync ClickUp. Try again."
 }

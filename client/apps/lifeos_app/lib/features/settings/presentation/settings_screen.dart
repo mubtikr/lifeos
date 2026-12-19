@@ -578,13 +578,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  ConnectorStatus _connector(String id) {
-    for (final row in _connectors) {
-      if (row.id == id) return row;
-    }
-    return ConnectorStatus(id: id, connected: false);
-  }
-
   Future<void> _connect(String id) async {
     if (_connectorBusyId != null) return;
     if (id == 'clickup') {
@@ -650,9 +643,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _connectClickUp() async {
     final strings = SettingsStrings.of(context);
+    final existingTags = <String>{
+      for (final row in _connectors)
+        if (row.id == 'clickup' &&
+            row.connected &&
+            (row.workspaceTag ?? '').isNotEmpty)
+          row.workspaceTag!,
+    };
     final connected = await showClickUpConnectSheet(
       context: context,
       gateway: _gateway,
+      existingTags: existingTags,
     );
     if (!mounted || !connected) return;
     await _reloadConnectors();
@@ -660,12 +661,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _snack(strings.clickupConnectedSnack);
   }
 
-  Future<void> _disconnect(String id) async {
+  Future<void> _syncClickUp(ConnectorStatus row) async {
+    final connectorId = row.connectorId;
+    if (_connectorBusyId != null ||
+        connectorId == null ||
+        connectorId.isEmpty) {
+      return;
+    }
+    final strings = SettingsStrings.of(context);
+    setState(() {
+      _connectorBusyId = 'sync:$connectorId';
+      _error = null;
+    });
+    try {
+      await _gateway.syncClickUpWorkspace(connectorId);
+      if (!mounted) return;
+      setState(() => _connectorBusyId = null);
+      await _reloadConnectors();
+      if (!mounted) return;
+      _snack(strings.connectorSynced);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _connectorBusyId = null);
+      _errorFrom(error, strings, retry: () => _syncClickUp(row));
+    }
+  }
+
+  Future<void> _disconnect(ConnectorStatus row) async {
     if (_connectorBusyId != null) return;
     final strings = SettingsStrings.of(context);
-    final name = id == 'google-calendar'
+    final providerName = row.id == 'google-calendar'
         ? strings.connectorGoogleCalendar
         : strings.connectorClickUp;
+    final accountLabel = row.accountLabel?.trim() ?? '';
+    final name = accountLabel.isNotEmpty ? accountLabel : providerName;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -688,24 +717,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
     setState(() {
-      _connectorBusyId = id;
+      _connectorBusyId = 'disconnect:${row.connectorId ?? row.id}';
       _error = null;
     });
     try {
-      await _gateway.disconnectConnector(id);
+      final connectorId = row.connectorId;
+      if (row.id == 'clickup' &&
+          connectorId != null &&
+          connectorId.isNotEmpty) {
+        await _gateway.disconnectClickUpWorkspace(connectorId);
+      } else if (row.id == 'google-calendar' &&
+          connectorId != null &&
+          connectorId.isNotEmpty) {
+        await _gateway.disconnectGoogleConnection(connectorId);
+      } else {
+        await _gateway.disconnectConnector(row.id);
+      }
       if (!mounted) return;
-      setState(() {
-        _connectorBusyId = null;
-        _connectors = [
-          for (final row in _connectors)
-            if (row.id == id) row.copyWith(connected: false) else row,
-        ];
-      });
+      setState(() => _connectorBusyId = null);
+      await _reloadConnectors();
+      if (!mounted) return;
       _snack(strings.disconnectedSnack(name));
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _connectorBusyId = null);
-      _errorFrom(error, strings, retry: () => _disconnect(id));
+      _errorFrom(error, strings, retry: () => _disconnect(row));
     }
   }
 
@@ -1106,59 +1142,184 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ];
   }
 
-  Widget _connectorRow(
+  String _clickupCategoryLabel(SettingsStrings strings, String? tag) {
+    final normalized = (tag ?? '').trim().toLowerCase();
+    if (normalized.startsWith('career_income') ||
+        normalized.startsWith('work')) {
+      return strings.clickupTagWork;
+    }
+    if (normalized.startsWith('business_mission') ||
+        normalized.startsWith('private')) {
+      return strings.clickupTagPrivate;
+    }
+    final raw = (tag ?? '').trim();
+    return raw.isEmpty ? strings.connectorClickUp : raw;
+  }
+
+  Widget _connectorConnectionRow(
     SettingsStrings strings,
-    String id, {
-    required IconData icon,
-    required String name,
+    ConnectorStatus row, {
+    required bool primaryKey,
   }) {
     final theme = Theme.of(context);
     final secondary = LifeOsTheme.secondaryText(theme.brightness);
-    final status = _connector(id);
-    final busy = _connectorBusyId == id;
-    final subtitle = !status.available
-        ? strings.connectorUnavailable
-        : status.connected
-        ? (status.accountLabel ?? strings.connectorConnected)
-        : strings.connectorNotConnected;
+    final providerId = row.id;
+    final connectorId = row.connectorId;
+    final isClickUp = providerId == 'clickup';
+    final category = isClickUp
+        ? _clickupCategoryLabel(strings, row.workspaceTag ?? row.accountLabel)
+        : null;
+    final label = (row.accountLabel ?? '').trim();
+    String title;
+    String subtitle;
+    if (isClickUp) {
+      final isTagLike =
+          label.isEmpty ||
+          label == row.workspaceTag ||
+          const {'career_income', 'business_mission'}.contains(label) ||
+          label.startsWith('career_income_') ||
+          label.startsWith('business_mission_');
+      title = isTagLike ? category! : label;
+      subtitle = isTagLike
+          ? strings.connectorConnected
+          : '$category · ${strings.connectorConnected}';
+    } else {
+      title = label.isEmpty ? strings.connectorGoogleCalendar : label;
+      subtitle = strings.connectorConnected;
+    }
+    final busy = _connectorBusyId != null;
+    final disconnectKey = primaryKey
+        ? ValueKey<String>('settings-connector-disconnect-$providerId')
+        : ValueKey<String>(
+            'settings-connector-disconnect-$providerId-${connectorId ?? label}',
+          );
+    final canSync = isClickUp && connectorId != null && connectorId.isNotEmpty;
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(
         vertical: LifeOSTokens.spaceXs,
       ),
       child: Row(
         children: [
-          Icon(icon, color: secondary),
+          Icon(
+            isClickUp ? Icons.task_alt_outlined : Icons.calendar_month_outlined,
+            size: 20,
+            color: secondary,
+          ),
           const SizedBox(width: LifeOSTokens.spaceSm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: theme.textTheme.bodyLarge),
+                Text(
+                  title,
+                  style: theme.textTheme.bodyLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 Text(
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(color: secondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          if (busy)
-            const SizedBox(
-              width: LifeOSTokens.spaceSm,
-              height: LifeOSTokens.spaceSm,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else if (status.connected)
-            TextButton(
-              key: ValueKey<String>('settings-connector-disconnect-$id'),
-              onPressed: () => _disconnect(id),
-              child: Text(strings.disconnect),
-            )
-          else
-            TextButton(
-              key: ValueKey<String>('settings-connector-connect-$id'),
-              onPressed: status.available ? () => _connect(id) : null,
-              child: Text(strings.connect),
+          if (canSync)
+            IconButton(
+              key: ValueKey<String>(
+                'settings-connector-sync-$providerId-$connectorId',
+              ),
+              tooltip: strings.connectorSyncNow,
+              icon: const Icon(Icons.sync),
+              onPressed: busy ? null : () => _syncClickUp(row),
             ),
+          TextButton(
+            key: disconnectKey,
+            onPressed: busy ? null : () => _disconnect(row),
+            child: Text(strings.disconnect),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _connectorProviderCard(
+    SettingsStrings strings, {
+    required String providerId,
+    required IconData icon,
+    required String name,
+  }) {
+    final theme = Theme.of(context);
+    final secondary = LifeOsTheme.secondaryText(theme.brightness);
+    final rows = _connectors
+        .where((row) => row.id == providerId)
+        .toList(growable: false);
+    final connectedRows = rows
+        .where((row) => row.connected)
+        .toList(growable: false);
+    final available = rows.isEmpty || rows.any((row) => row.available);
+    final hasConnections = connectedRows.isNotEmpty;
+    final headerSubtitle = hasConnections
+        ? strings.connectorConnected
+        : available
+        ? strings.connectorNotConnected
+        : strings.connectorUnavailable;
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: secondary),
+              const SizedBox(width: LifeOSTokens.spaceSm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: theme.textTheme.bodyLarge),
+                    Text(
+                      headerSubtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: ValueKey<String>(
+                  'settings-connector-refresh-$providerId',
+                ),
+                tooltip: strings.connectorRefresh,
+                icon: const Icon(Icons.refresh),
+                onPressed: _connectorsLoading ? null : _reloadConnectors,
+              ),
+            ],
+          ),
+          if (hasConnections)
+            for (var index = 0; index < connectedRows.length; index++) ...[
+              const Divider(height: 1),
+              _connectorConnectionRow(
+                strings,
+                connectedRows[index],
+                primaryKey: index == 0,
+              ),
+            ],
+          const SizedBox(height: LifeOSTokens.space2xs),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: ValueKey<String>(
+                'settings-connector-connect-$providerId',
+              ),
+              onPressed: available ? () => _connect(providerId) : null,
+              icon: Icon(hasConnections ? Icons.add : Icons.link),
+              label: Text(
+                hasConnections ? strings.connectorAdd : strings.connect,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1166,37 +1327,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   List<Widget> _connectorWidgets(SettingsStrings strings) {
     return [
-      _card(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_connectorsLoading)
-              const LoadingShimmer(height: LifeOSTokens.spaceXl)
-            else if (_connectorsFailed)
-              ErrorStateView(
-                title: strings.connectorsFailed,
-                message: strings.errorTitle,
-                retryLabel: strings.retry,
-                onRetry: _reloadConnectors,
-              )
-            else ...[
-              _connectorRow(
-                strings,
-                'google-calendar',
-                icon: Icons.calendar_month_outlined,
-                name: strings.connectorGoogleCalendar,
-              ),
-              const Divider(height: 1),
-              _connectorRow(
-                strings,
-                'clickup',
-                icon: Icons.task_alt_outlined,
-                name: strings.connectorClickUp,
-              ),
-            ],
-          ],
+      if (_connectorsLoading)
+        _card(
+          child: const LoadingShimmer(height: LifeOSTokens.spaceXl),
+        )
+      else if (_connectorsFailed)
+        _card(
+          child: ErrorStateView(
+            title: strings.connectorsFailed,
+            message: strings.errorTitle,
+            retryLabel: strings.retry,
+            onRetry: _reloadConnectors,
+          ),
+        )
+      else ...[
+        _connectorProviderCard(
+          strings,
+          providerId: 'google-calendar',
+          icon: Icons.calendar_month_outlined,
+          name: strings.connectorGoogleCalendar,
         ),
-      ),
+        const SizedBox(height: LifeOSTokens.spaceSm),
+        _connectorProviderCard(
+          strings,
+          providerId: 'clickup',
+          icon: Icons.task_alt_outlined,
+          name: strings.connectorClickUp,
+        ),
+      ],
       const SizedBox(height: LifeOSTokens.spaceSm),
       const McpHubPanel(),
       const SizedBox(height: LifeOSTokens.spaceSm),

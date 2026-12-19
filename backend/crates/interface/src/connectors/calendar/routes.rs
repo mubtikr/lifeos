@@ -10,14 +10,15 @@ use chrono::{DateTime, Utc};
 use lifeos_application::connectors::calendar::CalendarServiceError;
 use lifeos_domain::connectors::calendar::EventPatch;
 use serde::Deserialize;
+use uuid::Uuid;
 
 use crate::api_json::ApiJson;
 use crate::auth::AuthUser;
 use crate::connectors::calendar::dto::{
     AuthorizeUrlResponse, CalendarEventDto, CalendarTimelineResponse, CalendarWindowResponse,
-    CleanupRequest, CleanupSummaryResponse, DeleteEventResponse, GoogleCalendarStatusResponse,
-    OAuthCallbackRequest, PatchCalendarEventRequest, ScheduleProposalRequest,
-    ScheduledEventResponse,
+    CleanupRequest, CleanupSummaryResponse, DeleteEventResponse, GoogleCalendarConnectionsResponse,
+    GoogleCalendarStatusResponse, OAuthCallbackRequest, PatchCalendarEventRequest,
+    ScheduleProposalRequest, ScheduledEventResponse,
 };
 use crate::connectors::calendar::error::{calendar_problem, calendar_unavailable, invalid_request};
 use crate::problem::ProblemDetails;
@@ -37,6 +38,14 @@ pub fn calendar_routes() -> axum::Router<AppState> {
         .route(
             "/connectors/google-calendar",
             delete(disconnect_google_calendar),
+        )
+        .route(
+            "/connectors/google-calendar/connections",
+            get(list_connections),
+        )
+        .route(
+            "/connectors/google-calendar/connections/{connection_id}",
+            delete(disconnect_connection),
         )
         .route("/connectors/google-calendar/status", get(status))
         .route("/calendar/busy", get(window))
@@ -273,6 +282,74 @@ pub async fn oauth_callback_page(
             None,
         ),
         Err(error) => callback_error_page(&error),
+    }
+}
+
+/// `GET /api/v1/connectors/google-calendar/connections`: all connected
+/// Google accounts for the signed-in user.
+#[utoipa::path(
+    get,
+    tag = "Calendar",
+    operation_id = "google_calendar_list_connections",
+    path = "/api/v1/connectors/google-calendar/connections",
+    security(("bearer" = [])),
+    responses(
+        (status = 200, body = GoogleCalendarConnectionsResponse),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn list_connections(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(calendar) = state.calendar() else {
+        return calendar_unavailable(instance);
+    };
+    match calendar.list_connections(user.user_id).await {
+        Ok(statuses) => Json(GoogleCalendarConnectionsResponse::from(statuses)).into_response(),
+        Err(error) => calendar_problem(&error, instance),
+    }
+}
+
+/// `DELETE /api/v1/connectors/google-calendar/connections/{connection_id}`:
+/// disconnect one Google account (best-effort token revocation + vault,
+/// registration and metadata cleanup) and return the remaining connections.
+#[utoipa::path(
+    delete,
+    tag = "Calendar",
+    operation_id = "google_calendar_disconnect_connection",
+    path = "/api/v1/connectors/google-calendar/connections/{connection_id}",
+    security(("bearer" = [])),
+    params(("connection_id" = String, Path, description = "Google connection UUID")),
+    responses(
+        (status = 200, body = GoogleCalendarConnectionsResponse),
+        (status = 400, body = ProblemDetails),
+        (status = 401, body = ProblemDetails),
+        (status = 503, body = ProblemDetails)
+    )
+)]
+pub async fn disconnect_connection(
+    State(state): State<AppState>,
+    OriginalUri(uri): OriginalUri,
+    Path(raw_id): Path<String>,
+    user: AuthUser,
+) -> Response {
+    let instance = uri.path().to_owned();
+    let Some(calendar) = state.calendar() else {
+        return calendar_unavailable(instance);
+    };
+    let Ok(connection_id) = Uuid::parse_str(raw_id.trim()) else {
+        return invalid_request(instance, "connection_id must be a UUID");
+    };
+    match calendar
+        .disconnect_connection(user.user_id, connection_id)
+        .await
+    {
+        Ok(statuses) => Json(GoogleCalendarConnectionsResponse::from(statuses)).into_response(),
+        Err(error) => calendar_problem(&error, instance),
     }
 }
 

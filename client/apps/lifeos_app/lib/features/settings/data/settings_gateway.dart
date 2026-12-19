@@ -56,16 +56,30 @@ abstract interface class SettingsGateway {
 
   /// `POST /api/v1/connectors/clickup/workspaces` — registers a ClickUp
   /// workspace with encrypted credentials and a webhook subscription.
-  Future<void> registerClickUpWorkspace({
+  /// Returns the new workspace registration id.
+  Future<String> registerClickUpWorkspace({
     required String apiToken,
     required String teamId,
     required List<String> listIds,
     required String workspaceTag,
     required String pillarKey,
     required String webhookBaseUrl,
+    String? displayName,
+    String? teamName,
   });
 
-  /// Disconnects a connector (tolerant of absent routes).
+  /// `POST /api/v1/connectors/clickup/workspaces/{id}/sync` — runs one sync.
+  Future<void> syncClickUpWorkspace(String connectorId);
+
+  /// `DELETE /api/v1/connectors/clickup/workspaces/{id}` — removes one
+  /// ClickUp workspace connection.
+  Future<void> disconnectClickUpWorkspace(String connectorId);
+
+  /// `DELETE /api/v1/connectors/google-calendar/connections/{id}` — removes
+  /// one Google Calendar account connection.
+  Future<void> disconnectGoogleConnection(String connectorId);
+
+  /// Disconnects a legacy single-slot connector (tolerant of absent routes).
   Future<void> disconnectConnector(String connectorId);
 
   /// `GET /api/v1/account/export/summary`, or null when absent.
@@ -310,17 +324,35 @@ class DioSettingsGateway implements SettingsGateway {
               rawStatus.toLowerCase(),
             ));
     final account =
+        map['account_label'] ??
         map['account'] ??
         map['account_email'] ??
         map['email'] ??
-        map['workspace'];
+        map['workspace'] ??
+        map['workspace_tag'];
     final rawAvailable = map['available'];
     final available = rawAvailable is! bool || rawAvailable;
+    final rawConnectorId = map['connector_id'] ?? map['connectorId'];
+    final rawWorkspaceTag = map['workspace_tag'] ?? map['workspaceTag'];
+    final rawPillar = map['pillar_key'] ?? map['pillarKey'];
+    final rawTaskCount = map['task_count'] ?? map['taskCount'];
+    final rawSyncState = map['sync_state'] ?? map['syncState'];
     return ConnectorStatus(
       id: id,
       connected: connected,
       accountLabel: account is String && account.isNotEmpty ? account : null,
       available: available,
+      connectorId: rawConnectorId == null || rawConnectorId.toString().isEmpty
+          ? null
+          : rawConnectorId.toString(),
+      workspaceTag: rawWorkspaceTag is String && rawWorkspaceTag.isNotEmpty
+          ? rawWorkspaceTag
+          : null,
+      pillarKey: rawPillar is String && rawPillar.isNotEmpty ? rawPillar : null,
+      taskCount: rawTaskCount is num ? rawTaskCount.toInt() : null,
+      syncState: rawSyncState is String && rawSyncState.isNotEmpty
+          ? rawSyncState
+          : null,
     );
   }
 
@@ -366,15 +398,17 @@ class DioSettingsGateway implements SettingsGateway {
   });
 
   @override
-  Future<void> registerClickUpWorkspace({
+  Future<String> registerClickUpWorkspace({
     required String apiToken,
     required String teamId,
     required List<String> listIds,
     required String workspaceTag,
     required String pillarKey,
     required String webhookBaseUrl,
+    String? displayName,
+    String? teamName,
   }) => _guard(() async {
-    await _dio.post<Object>(
+    final response = await _dio.post<Object>(
       '$_base/connectors/clickup/workspaces',
       data: <String, Object?>{
         'api_token': apiToken.trim(),
@@ -383,9 +417,55 @@ class DioSettingsGateway implements SettingsGateway {
         'workspace_tag': workspaceTag,
         'pillar_key': pillarKey,
         'webhook_base_url': webhookBaseUrl,
+        if (displayName != null && displayName.trim().isNotEmpty)
+          'display_name': displayName.trim(),
+        if (teamName != null && teamName.trim().isNotEmpty)
+          'team_name': teamName.trim(),
       },
     );
+    final data = response.data;
+    if (data is Map) {
+      final id = data['connector_id'] ?? data['connectorId'] ?? data['id'];
+      if (id != null && id.toString().isNotEmpty) return id.toString();
+    }
+    throw const SettingsFailure('unexpected');
   });
+
+  @override
+  Future<void> syncClickUpWorkspace(String connectorId) => _guard(() async {
+    await _dio.post<Object>(
+      '$_base/connectors/clickup/workspaces/$connectorId/sync',
+      options: Options(receiveTimeout: const Duration(seconds: 60)),
+    );
+  });
+
+  @override
+  Future<void> disconnectClickUpWorkspace(String connectorId) =>
+      _guard(() async {
+        try {
+          await _dio.delete<Object>(
+            '$_base/connectors/clickup/workspaces/$connectorId',
+          );
+        } on DioException catch (error) {
+          final status = error.response?.statusCode;
+          if (status == 404 || status == 405) return;
+          rethrow;
+        }
+      });
+
+  @override
+  Future<void> disconnectGoogleConnection(String connectorId) =>
+      _guard(() async {
+        try {
+          await _dio.delete<Object>(
+            '$_base/connectors/google-calendar/connections/$connectorId',
+          );
+        } on DioException catch (error) {
+          final status = error.response?.statusCode;
+          if (status == 404 || status == 405) return;
+          rethrow;
+        }
+      });
 
   @override
   Future<void> disconnectConnector(String connectorId) => _guard(() async {

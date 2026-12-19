@@ -161,6 +161,7 @@ fn stub_router(state: Arc<GoogleStub>) -> Router {
 /// Unsigned stub ID token carrying `email = stub-user@example.com` so the
 /// email-claim parsing path is exercised end-to-end.
 const STUB_ID_TOKEN: &str = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJlbWFpbCI6InN0dWItdXNlckBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfQ.sig";
+const STUB_ID_TOKEN_SECOND: &str = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJlbWFpbCI6InNlY29uZEBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfQ.sig";
 
 async fn stub_token(body: Bytes) -> Response {
     let form = String::from_utf8_lossy(&body);
@@ -176,12 +177,17 @@ async fn stub_token(body: Bytes) -> Response {
     } else {
         json!("stub-refresh-token")
     };
+    let id_token = if form.contains("code=second-code") {
+        STUB_ID_TOKEN_SECOND
+    } else {
+        STUB_ID_TOKEN
+    };
     Json(json!({
         "access_token": "stub-access-token",
         "token_type": "Bearer",
         "expires_in": 3600,
         "refresh_token": refresh_token,
-        "id_token": STUB_ID_TOKEN
+        "id_token": id_token
     }))
     .into_response()
 }
@@ -1401,4 +1407,101 @@ async fn disconnect_revokes_tokens_clears_vault_and_status() {
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn multiple_google_connections_list_and_disconnect_individually() {
+    let harness = setup().await;
+    let connect = |code: &'static str| {
+        let app = harness.app.clone();
+        let token = harness.token.clone();
+        async move {
+            let (status, _, auth) = send(
+                &app,
+                bearer(
+                    Method::GET,
+                    "/api/v1/connectors/google-calendar/authorize-url",
+                    &token,
+                    None,
+                ),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "authorize-url: {auth}");
+            let state = auth["state"].as_str().unwrap().to_owned();
+            let (status, _, body) = send(
+                &app,
+                bearer(
+                    Method::POST,
+                    "/api/v1/connectors/google-calendar/callback",
+                    &token,
+                    Some(json!({ "code": code, "state": state })),
+                ),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "callback {code}: {body}");
+            body
+        }
+    };
+    let first = connect("auth-code").await;
+    let second = connect("second-code").await;
+    assert_eq!(first["email"], json!("stub-user@example.com"));
+    assert_eq!(second["email"], json!("second@example.com"));
+    let first_id = first["connection_id"].as_str().unwrap().to_owned();
+    let second_id = second["connection_id"].as_str().unwrap().to_owned();
+    assert_ne!(first_id, second_id);
+
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/connections",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "list: {body}");
+    assert_eq!(body["connections"].as_array().unwrap().len(), 2);
+
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::DELETE,
+            &format!("/api/v1/connectors/google-calendar/connections/{second_id}"),
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "disconnect one: {body}");
+    let remaining = body["connections"].as_array().unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0]["connection_id"], json!(first_id));
+
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::GET,
+            "/api/v1/connectors/google-calendar/status",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["connected"], json!(true));
+    assert_eq!(body["email"], json!("stub-user@example.com"));
+
+    let (status, _, body) = send(
+        &harness.app,
+        bearer(
+            Method::DELETE,
+            "/api/v1/connectors/google-calendar",
+            &harness.token,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "disconnect all: {body}");
+    assert_eq!(body["connected"], json!(false));
 }

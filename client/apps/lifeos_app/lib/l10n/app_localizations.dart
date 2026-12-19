@@ -10284,6 +10284,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get settingsClickupBack;
+
+  /// No description provided for @settingsConnectorAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add connection'**
+  String get settingsConnectorAdd;
+
+  /// No description provided for @settingsConnectorRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh connection status'**
+  String get settingsConnectorRefresh;
+
+  /// No description provided for @settingsConnectorSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get settingsConnectorSyncNow;
+
+  /// No description provided for @settingsConnectorSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'ClickUp synced.'**
+  String get settingsConnectorSynced;
+
+  /// No description provided for @settingsConnectorSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sync ClickUp. Try again.'**
+  String get settingsConnectorSyncFailed;
 }
 
 class _AppLocalizationsDelegate

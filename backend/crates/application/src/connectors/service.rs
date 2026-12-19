@@ -71,6 +71,10 @@ pub struct RegisterWorkspace {
     pub oauth_client_id: Option<String>,
     /// Optional OAuth2 client secret for token refresh.
     pub oauth_client_secret: Option<String>,
+    /// Optional human-readable workspace label.
+    pub display_name: Option<String>,
+    /// Optional ClickUp team name.
+    pub team_name: Option<String>,
 }
 
 /// Selection made after ClickUp OAuth consent to finish workspace setup.
@@ -189,10 +193,24 @@ impl ConnectorService {
             return Err(error);
         }
         let tag = request.workspace_tag.as_str().to_owned();
+        let clean = |value: &Option<String>| {
+            value
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+        };
+        let display_name = clean(&request.display_name).unwrap_or_else(|| tag.clone());
+        let team_name = clean(&request.team_name);
         if let Err(error) = self
             .ports
             .registrations
-            .update_profile(user_id, connector_id, Some(&tag), None)
+            .update_profile(
+                user_id,
+                connector_id,
+                Some(&display_name),
+                team_name.as_deref(),
+            )
             .await
         {
             self.rollback_registration(user_id, connector_id).await;
@@ -202,8 +220,8 @@ impl ConnectorService {
             connector_id,
             workspace_tag: tag.clone(),
             pillar_key: request.pillar_key.as_str().to_owned(),
-            display_name: Some(tag),
-            team_name: None,
+            display_name: Some(display_name),
+            team_name,
             sync_state: "idle".to_owned(),
             last_error: None,
             last_synced_at: None,
@@ -711,34 +729,10 @@ impl ConnectorService {
             webhook_base_url: selection.webhook_base_url,
             oauth_client_id: None,
             oauth_client_secret: None,
+            display_name: selection.display_name,
+            team_name: selection.team_name,
         };
-        let mut summary = self.register_workspace(user_id, request).await?;
-        let display = selection
-            .display_name
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty());
-        let team = selection
-            .team_name
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty());
-        self.ports
-            .registrations
-            .update_profile(
-                user_id,
-                summary.connector_id,
-                display.or(Some(summary.workspace_tag.as_str())),
-                team,
-            )
-            .await?;
-        if let Some(value) = display {
-            summary.display_name = Some(value.to_owned());
-        }
-        if let Some(value) = team {
-            summary.team_name = Some(value.to_owned());
-        }
-        Ok(summary)
+        self.register_workspace(user_id, request).await
     }
 
     /// Pushes a LifeOS focus interval to the exact source workspace as a
@@ -1508,6 +1502,8 @@ mod tests {
                     webhook_base_url: "https://api.lifeos.app".to_owned(),
                     oauth_client_id: None,
                     oauth_client_secret: None,
+                    display_name: None,
+                    team_name: None,
                 },
             )
             .await
@@ -1638,6 +1634,8 @@ mod tests {
                     webhook_base_url: "https://api.lifeos.app".to_owned(),
                     oauth_client_id: None,
                     oauth_client_secret: None,
+                    display_name: None,
+                    team_name: None,
                 },
             )
             .await;
@@ -1984,6 +1982,8 @@ mod tests {
                     webhook_base_url: "https://api.lifeos.app".to_owned(),
                     oauth_client_id: None,
                     oauth_client_secret: None,
+                    display_name: None,
+                    team_name: None,
                 },
             )
             .await;

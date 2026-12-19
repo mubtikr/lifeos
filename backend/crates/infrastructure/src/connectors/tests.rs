@@ -948,6 +948,8 @@ async fn sync_jobs_run_through_apalis_and_ingest_once() {
                 webhook_base_url: "https://api.lifeos.app".to_owned(),
                 oauth_client_id: None,
                 oauth_client_secret: None,
+                display_name: None,
+                team_name: None,
             },
         )
         .await

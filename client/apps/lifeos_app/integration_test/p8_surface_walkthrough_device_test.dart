@@ -146,14 +146,25 @@ class _FakeSettingsGateway implements SettingsGateway {
       const ClickUpDiscovery(teams: [], lists: []);
 
   @override
-  Future<void> registerClickUpWorkspace({
+  Future<String> registerClickUpWorkspace({
     required String apiToken,
     required String teamId,
     required List<String> listIds,
     required String workspaceTag,
     required String pillarKey,
     required String webhookBaseUrl,
-  }) async {}
+    String? displayName,
+    String? teamName,
+  }) async => 'connector-id';
+
+  @override
+  Future<void> syncClickUpWorkspace(String connectorId) async {}
+
+  @override
+  Future<void> disconnectClickUpWorkspace(String connectorId) async {}
+
+  @override
+  Future<void> disconnectGoogleConnection(String connectorId) async {}
 
   @override
   Future<void> disconnectConnector(String connectorId) async {}

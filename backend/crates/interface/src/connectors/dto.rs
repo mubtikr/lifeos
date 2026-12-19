@@ -42,6 +42,12 @@ pub struct RegisterWorkspaceRequest {
     /// Optional OAuth2 client secret for token refresh.
     #[serde(default)]
     pub oauth_client_secret: Option<String>,
+    /// Optional human-readable workspace label (e.g. ClickUp team name).
+    #[serde(default)]
+    pub display_name: Option<String>,
+    /// Optional ClickUp team name recorded for the workspace.
+    #[serde(default)]
+    pub team_name: Option<String>,
 }
 
 /// Redacted summary of one registered workspace.
@@ -391,6 +397,16 @@ pub struct ConnectorStatusDto {
     /// Pillar key stamped on the workspace's tasks.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pillar_key: Option<String>,
+    /// Per-connection id: the ClickUp workspace registration id or the Google
+    /// connection id (used for per-connection disconnect/sync).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connector_id: Option<Uuid>,
+    /// Number of synced tasks in a ClickUp workspace, when connected.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_count: Option<u64>,
+    /// Sync state (`idle|syncing|ok|error`) for a ClickUp workspace.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sync_state: Option<String>,
 }
 
 /// `GET /api/v1/connectors` aggregate response.

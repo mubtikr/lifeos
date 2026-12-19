@@ -43,7 +43,10 @@ impl From<AuthorizationUrl> for AuthorizeUrlResponse {
 /// Google Calendar connection status.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct GoogleCalendarStatusResponse {
-    /// Whether encrypted credentials are stored for this user.
+    /// Per-connection id (used for per-account disconnect), when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connection_id: Option<Uuid>,
+    /// Whether encrypted credentials are stored for this connection.
     pub connected: bool,
     /// Google account email, when known.
     pub email: Option<String>,
@@ -62,6 +65,7 @@ pub struct GoogleCalendarStatusResponse {
 impl From<GoogleCalendarStatus> for GoogleCalendarStatusResponse {
     fn from(source: GoogleCalendarStatus) -> Self {
         Self {
+            connection_id: source.connection_id,
             connected: source.connected,
             email: source.email,
             calendar_id: source.calendar_id,
@@ -69,6 +73,24 @@ impl From<GoogleCalendarStatus> for GoogleCalendarStatusResponse {
             last_sync_at: source.last_sync_at,
             token_expired: source.token_expired,
             last_error: source.last_error,
+        }
+    }
+}
+
+/// All Google Calendar connections for the signed-in user.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct GoogleCalendarConnectionsResponse {
+    /// Connected and stored Google accounts.
+    pub connections: Vec<GoogleCalendarStatusResponse>,
+}
+
+impl From<Vec<GoogleCalendarStatus>> for GoogleCalendarConnectionsResponse {
+    fn from(statuses: Vec<GoogleCalendarStatus>) -> Self {
+        Self {
+            connections: statuses
+                .into_iter()
+                .map(GoogleCalendarStatusResponse::from)
+                .collect(),
         }
     }
 }
@@ -288,6 +310,7 @@ impl From<TimelineProviderStatus> for TimelineProviderStatusDto {
     fn from(status: TimelineProviderStatus) -> Self {
         Self {
             google: GoogleCalendarStatusResponse {
+                connection_id: None,
                 connected: status.google_connected,
                 email: None,
                 calendar_id: None,

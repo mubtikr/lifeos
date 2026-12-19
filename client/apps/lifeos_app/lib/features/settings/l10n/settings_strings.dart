@@ -269,6 +269,21 @@ class SettingsStrings {
   /// Back action in the ClickUp connect dialog.
   String get clickupBack => _l10n.settingsClickupBack;
 
+  /// Adds another connection of a provider.
+  String get connectorAdd => _l10n.settingsConnectorAdd;
+
+  /// Refreshes connector statuses from the server.
+  String get connectorRefresh => _l10n.settingsConnectorRefresh;
+
+  /// Syncs one ClickUp workspace now.
+  String get connectorSyncNow => _l10n.settingsConnectorSyncNow;
+
+  /// ClickUp workspace sync success copy.
+  String get connectorSynced => _l10n.settingsConnectorSynced;
+
+  /// ClickUp workspace sync failure copy.
+  String get connectorSyncFailed => _l10n.settingsConnectorSyncFailed;
+
   /// ClickUp workspace tag chip: Work.
   String get clickupTagWork => _l10n.warRoomClickupWorkspaceTag;
 

@@ -19,11 +19,15 @@ import 'package:material_ui/material_ui.dart';
 Future<bool> showClickUpConnectSheet({
   required BuildContext context,
   required SettingsGateway gateway,
+  Set<String> existingTags = const <String>{},
 }) async {
   final connected = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _ClickUpConnectDialog(gateway: gateway),
+    builder: (_) => _ClickUpConnectDialog(
+      gateway: gateway,
+      existingTags: existingTags,
+    ),
   );
   return connected ?? false;
 }
@@ -33,9 +37,13 @@ enum _ClickUpStep { token, select }
 enum _ClickUpError { discoverFailed, noTeams, connectFailed }
 
 class _ClickUpConnectDialog extends StatefulWidget {
-  const _ClickUpConnectDialog({required this.gateway});
+  const _ClickUpConnectDialog({
+    required this.gateway,
+    this.existingTags = const <String>{},
+  });
 
   final SettingsGateway gateway;
+  final Set<String> existingTags;
 
   @override
   State<_ClickUpConnectDialog> createState() => _ClickUpConnectDialogState();
@@ -156,6 +164,15 @@ class _ClickUpConnectDialogState extends State<_ClickUpConnectDialog> {
     });
   }
 
+  String _uniqueTag(String base) {
+    if (!widget.existingTags.contains(base)) return base;
+    for (var suffix = 2; suffix < 100; suffix++) {
+      final candidate = '${base}_$suffix';
+      if (!widget.existingTags.contains(candidate)) return candidate;
+    }
+    return '${base}_${DateTime.now().millisecondsSinceEpoch}';
+  }
+
   Future<void> _connect() async {
     if (_busy) return;
     final teamId = _teamId;
@@ -177,14 +194,31 @@ class _ClickUpConnectDialogState extends State<_ClickUpConnectDialog> {
       _error = null;
     });
     try {
-      await widget.gateway.registerClickUpWorkspace(
+      var teamName = '';
+      for (final team in _discovery?.teams ?? const <ClickUpTeam>[]) {
+        if (team.id == teamId) {
+          teamName = team.name.trim();
+          break;
+        }
+      }
+      final workspaceTag = _uniqueTag(_tag);
+      final connectorId = await widget.gateway.registerClickUpWorkspace(
         apiToken: _tokenController.text.trim(),
         teamId: teamId,
         listIds: selectedLists,
-        workspaceTag: _tag,
+        workspaceTag: workspaceTag,
         pillarKey: _pillar,
         webhookBaseUrl: lifeosApiBaseUrl,
+        displayName: teamName.isEmpty ? workspaceTag : teamName,
+        teamName: teamName.isEmpty ? null : teamName,
       );
+      if (connectorId.isNotEmpty) {
+        try {
+          await widget.gateway.syncClickUpWorkspace(connectorId);
+        } on Object {
+          // Background sync retries; registration already succeeded.
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on Object {

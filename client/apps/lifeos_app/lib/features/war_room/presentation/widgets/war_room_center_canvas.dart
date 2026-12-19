@@ -1943,7 +1943,11 @@ class _ClickUpWorkspaces extends StatelessWidget {
 
   static bool _isWorkTag(String raw) {
     final normalized = raw.trim().toLowerCase();
-    return normalized == 'work' || normalized == 'career_income';
+    return normalized == 'work' ||
+        normalized == 'career_income' ||
+        normalized.startsWith('work_') ||
+        normalized.startsWith('career_income_') ||
+        normalized.startsWith('career');
   }
 
   @override

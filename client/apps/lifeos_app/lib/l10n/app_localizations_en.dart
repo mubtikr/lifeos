@@ -5674,4 +5674,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClickupBack => 'Back';
+
+  @override
+  String get settingsConnectorAdd => 'Add connection';
+
+  @override
+  String get settingsConnectorRefresh => 'Refresh connection status';
+
+  @override
+  String get settingsConnectorSyncNow => 'Sync now';
+
+  @override
+  String get settingsConnectorSynced => 'ClickUp synced.';
+
+  @override
+  String get settingsConnectorSyncFailed =>
+      'Couldn\'t sync ClickUp. Try again.';
 }

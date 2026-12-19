@@ -5632,4 +5632,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsClickupBack => 'عودة';
+
+  @override
+  String get settingsConnectorAdd => 'أضف اتصالًا';
+
+  @override
+  String get settingsConnectorRefresh => 'حدّث حالة الاتصالات';
+
+  @override
+  String get settingsConnectorSyncNow => 'زامن الآن';
+
+  @override
+  String get settingsConnectorSynced => 'حدّثنا مهام ClickUp.';
+
+  @override
+  String get settingsConnectorSyncFailed =>
+      'تعذّرت مزامنة ClickUp. حاول مرة أخرى.';
 }

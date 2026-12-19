@@ -174,14 +174,20 @@ class _FakeSettingsGateway implements SettingsGateway {
     return clickupDiscovery;
   }
 
+  final List<String> syncedWorkspaces = [];
+  final List<String> disconnectedWorkspaces = [];
+  final List<String> disconnectedGoogleConnections = [];
+
   @override
-  Future<void> registerClickUpWorkspace({
+  Future<String> registerClickUpWorkspace({
     required String apiToken,
     required String teamId,
     required List<String> listIds,
     required String workspaceTag,
     required String pillarKey,
     required String webhookBaseUrl,
+    String? displayName,
+    String? teamName,
   }) async {
     final failure = clickupRegisterFailure;
     if (failure != null) throw failure;
@@ -192,15 +198,51 @@ class _FakeSettingsGateway implements SettingsGateway {
       'workspace_tag': workspaceTag,
       'pillar_key': pillarKey,
       'webhook_base_url': webhookBaseUrl,
+      'display_name': displayName,
+      'team_name': teamName,
     });
+    final connectorId = 'cu-${registeredWorkspaces.length}';
     connectors = [
       for (final row in connectors)
-        if (row.id == 'clickup')
-          const ConnectorStatus(
-            id: 'clickup',
-            connected: true,
-            accountLabel: 'career_income',
-          )
+        if (!(row.id == 'clickup' && !row.connected)) row,
+      ConnectorStatus(
+        id: 'clickup',
+        connected: true,
+        connectorId: connectorId,
+        accountLabel: displayName ?? workspaceTag,
+        workspaceTag: workspaceTag,
+        pillarKey: pillarKey,
+        taskCount: 0,
+        syncState: 'idle',
+      ),
+    ];
+    return connectorId;
+  }
+
+  @override
+  Future<void> syncClickUpWorkspace(String connectorId) async {
+    syncedWorkspaces.add(connectorId);
+  }
+
+  @override
+  Future<void> disconnectClickUpWorkspace(String connectorId) async {
+    disconnectedWorkspaces.add(connectorId);
+    connectors = [
+      for (final row in connectors)
+        if (row.id == 'clickup' && row.connectorId == connectorId)
+          ...[]
+        else
+          row,
+    ];
+  }
+
+  @override
+  Future<void> disconnectGoogleConnection(String connectorId) async {
+    disconnectedGoogleConnections.add(connectorId);
+    connectors = [
+      for (final row in connectors)
+        if (row.id == 'google-calendar' && row.connectorId == connectorId)
+          ...[]
         else
           row,
     ];
@@ -776,6 +818,160 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'multiple Google Calendar connections render and disconnect individually',
+    (tester) async {
+      final settings = _FakeSettingsGateway(
+        connectors: const [
+          ConnectorStatus(
+            id: 'google-calendar',
+            connected: true,
+            connectorId: 'g-1',
+            accountLabel: 'one@lifeos.app',
+          ),
+          ConnectorStatus(
+            id: 'google-calendar',
+            connected: true,
+            connectorId: 'g-2',
+            accountLabel: 'two@lifeos.app',
+          ),
+          ConnectorStatus(id: 'clickup', connected: false),
+        ],
+      );
+      await tester.pumpWidget(
+        _harness(
+          db: db,
+          gateway: _RecordingGateway(),
+          settingsGateway: settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final first = find.text('one@lifeos.app');
+      await tester.ensureVisible(first);
+      await tester.pumpAndSettle();
+      expect(find.text('one@lifeos.app'), findsOneWidget);
+      expect(find.text('two@lifeos.app'), findsOneWidget);
+      expect(
+        find.byKey(
+          const ValueKey<String>('settings-connector-connect-google-calendar'),
+        ),
+        findsOneWidget,
+      );
+
+      final secondDisconnect = find.byKey(
+        const ValueKey<String>(
+          'settings-connector-disconnect-google-calendar-g-2',
+        ),
+      );
+      await tester.ensureVisible(secondDisconnect);
+      await tester.pumpAndSettle();
+      await tester.tap(secondDisconnect);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('settings-connector-disconnect-confirm'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(settings.disconnectedGoogleConnections, ['g-2']);
+      expect(find.text('one@lifeos.app'), findsOneWidget);
+      expect(find.text('two@lifeos.app'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ClickUp adds another workspace with a unique tag, syncs, '
+    'and disconnects one',
+    (tester) async {
+      final settings = _FakeSettingsGateway(
+        connectors: const [
+          ConnectorStatus(id: 'google-calendar', connected: false),
+          ConnectorStatus(
+            id: 'clickup',
+            connected: true,
+            connectorId: 'cu-old',
+            accountLabel: 'Acme',
+            workspaceTag: 'career_income',
+            pillarKey: 'career',
+            taskCount: 3,
+            syncState: 'ok',
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _harness(
+          db: db,
+          gateway: _RecordingGateway(),
+          settingsGateway: settings,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final syncOld = find.byKey(
+        const ValueKey<String>('settings-connector-sync-clickup-cu-old'),
+      );
+      await tester.ensureVisible(syncOld);
+      await tester.pumpAndSettle();
+      expect(find.text('Acme'), findsOneWidget);
+      await tester.tap(syncOld);
+      await tester.pumpAndSettle();
+      expect(settings.syncedWorkspaces, ['cu-old']);
+      expect(find.text('ClickUp synced.'), findsOneWidget);
+
+      final addClickUp = find.byKey(
+        const ValueKey<String>('settings-connector-connect-clickup'),
+      );
+      await tester.ensureVisible(addClickUp);
+      await tester.pumpAndSettle();
+      await tester.tap(addClickUp);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('clickup-token-field')),
+        'pk_second',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('clickup-discover-cta')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('clickup-connect-cta')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(settings.registeredWorkspaces, hasLength(1));
+      final registered = settings.registeredWorkspaces.single;
+      expect(registered['workspace_tag'], 'career_income_2');
+      expect(registered['display_name'], 'Acme');
+      expect(registered['team_name'], 'Acme');
+      expect(settings.syncedWorkspaces, ['cu-old', 'cu-1']);
+
+      await tester.ensureVisible(
+        find.byKey(
+          const ValueKey<String>('settings-connector-disconnect-clickup'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Acme'), findsNWidgets(2));
+      final secondDisconnect = find.byKey(
+        const ValueKey<String>('settings-connector-disconnect-clickup-cu-1'),
+      );
+      await tester.ensureVisible(secondDisconnect);
+      await tester.pumpAndSettle();
+      await tester.tap(secondDisconnect);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('settings-connector-disconnect-confirm'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(settings.disconnectedWorkspaces, ['cu-1']);
+      expect(find.text('Acme'), findsOneWidget);
+    },
+  );
 
   testWidgets('prayer auto-pause toggles and city choice saves location', (
     tester,

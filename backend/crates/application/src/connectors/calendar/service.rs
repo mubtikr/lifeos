@@ -61,10 +61,12 @@ pub struct AuthorizationUrl {
     pub expires_at: DateTime<Utc>,
 }
 
-/// Connection status of the user's Google Calendar registration.
+/// Connection status of one Google Calendar account (or the aggregate view).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GoogleCalendarStatus {
-    /// Whether encrypted credentials are stored for this user.
+    /// Per-connection id (matches the registration row id), when known.
+    pub connection_id: Option<Uuid>,
+    /// Whether encrypted credentials are stored for this connection.
     pub connected: bool,
     /// Google account email, when known.
     pub email: Option<String>,
@@ -84,6 +86,7 @@ impl GoogleCalendarStatus {
     fn disconnected(connection: Option<CalendarConnection>) -> Self {
         let connection = connection.unwrap_or_default();
         Self {
+            connection_id: (!connection.id.is_nil()).then_some(connection.id),
             connected: false,
             email: connection.email,
             calendar_id: connection.calendar_id,
@@ -91,6 +94,23 @@ impl GoogleCalendarStatus {
             last_sync_at: connection.last_sync_at,
             token_expired: false,
             last_error: connection.last_error,
+        }
+    }
+
+    fn from_connection(
+        connection: &CalendarConnection,
+        connected: bool,
+        token_expired: bool,
+    ) -> Self {
+        Self {
+            connection_id: Some(connection.id),
+            connected,
+            email: connection.email.clone(),
+            calendar_id: connection.calendar_id.clone(),
+            connected_at: connection.connected_at,
+            last_sync_at: connection.last_sync_at,
+            token_expired,
+            last_error: connection.last_error.clone(),
         }
     }
 }
@@ -254,8 +274,8 @@ impl CalendarService {
             return Err(CalendarServiceError::InvalidState);
         }
         let tokens = exchange_code(&*self.ports.oauth, code).await?;
-        self.store_credentials(user_id, &tokens, now).await?;
-        self.status(user_id).await
+        let connection_id = self.store_credentials(user_id, &tokens, now).await?;
+        self.connection_status(user_id, connection_id).await
     }
 
     /// Completes the browser-facing GET callback flow (no bearer JWT):
@@ -287,46 +307,112 @@ impl CalendarService {
         let now = self.ports.clock.now();
         let user_id = self.ports.oauth_states.consume(state, now).await?;
         let tokens = exchange_code(&*self.ports.oauth, code).await?;
-        self.store_credentials(user_id, &tokens, now).await?;
-        self.status(user_id).await
+        let connection_id = self.store_credentials(user_id, &tokens, now).await?;
+        self.connection_status(user_id, connection_id).await
     }
 
-    /// Disconnects Google Calendar: best-effort token revocation at Google,
-    /// clears the vault entry, deletes the registration row and connection
-    /// metadata.
+    /// Disconnects every Google Calendar connection: best-effort token
+    /// revocation at Google, clears vault entries, deletes registration rows
+    /// and connection metadata.
     pub async fn disconnect(
         &self,
         user_id: Uuid,
     ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
-        if let Some(connector_id) = self.ports.registrations.find(user_id).await? {
-            if let Some(stored) = self.ports.vault.load(user_id, connector_id).await? {
-                let token = stored
-                    .refresh_token
-                    .as_deref()
-                    .filter(|value| !value.is_empty())
-                    .unwrap_or(stored.api_token.as_str());
-                if !token.is_empty() {
-                    // Best effort: a provider revoke failure must not block
-                    // local disconnect.
-                    let _ = self.ports.oauth.revoke(token).await;
-                }
-            }
-            self.ports.vault.delete(user_id, connector_id).await?;
-            self.ports.registrations.delete(user_id).await?;
+        let mut connection_ids = std::collections::BTreeSet::new();
+        for connection in self.ports.connections.list(user_id).await? {
+            connection_ids.insert(connection.id);
         }
-        self.ports.connections.clear(user_id).await?;
+        for connector_id in self.ports.registrations.list(user_id).await? {
+            connection_ids.insert(connector_id);
+        }
+        for connection_id in connection_ids {
+            self.revoke_and_delete(user_id, connection_id).await?;
+        }
+        self.ports.connections.clear_all(user_id).await?;
         Ok(GoogleCalendarStatus::disconnected(None))
     }
 
-    /// Stores the encrypted tokens on the user's Google registration and
-    /// records connection metadata.
+    /// Disconnects ONE Google Calendar account and returns the remaining
+    /// connections' statuses. Unknown/foreign connection ids are a no-op so
+    /// repeated disconnects stay idempotent.
+    pub async fn disconnect_connection(
+        &self,
+        user_id: Uuid,
+        connection_id: Uuid,
+    ) -> Result<Vec<GoogleCalendarStatus>, CalendarServiceError> {
+        let owned = self
+            .ports
+            .connections
+            .find(user_id, connection_id)
+            .await?
+            .is_some();
+        let registered = self
+            .ports
+            .registrations
+            .list(user_id)
+            .await?
+            .contains(&connection_id);
+        if owned || registered {
+            self.revoke_and_delete(user_id, connection_id).await?;
+            self.ports.connections.clear(user_id, connection_id).await?;
+        }
+        self.list_connections(user_id).await
+    }
+
+    async fn revoke_and_delete(
+        &self,
+        user_id: Uuid,
+        connection_id: Uuid,
+    ) -> Result<(), CalendarServiceError> {
+        if let Some(stored) = self.ports.vault.load(user_id, connection_id).await? {
+            let token = stored
+                .refresh_token
+                .as_deref()
+                .filter(|value| !value.is_empty())
+                .unwrap_or(stored.api_token.as_str());
+            if !token.is_empty() {
+                // Best effort: a provider revoke failure must not block
+                // local disconnect.
+                let _ = self.ports.oauth.revoke(token).await;
+            }
+        }
+        self.ports.vault.delete(user_id, connection_id).await?;
+        self.ports
+            .registrations
+            .delete(user_id, connection_id)
+            .await?;
+        Ok(())
+    }
+
+    /// Stores the encrypted tokens on a Google registration and records
+    /// connection metadata. A matching account email updates the existing
+    /// connection; a new email creates an additional connection.
     async fn store_credentials(
         &self,
         user_id: Uuid,
         tokens: &OAuthTokenSet,
         now: DateTime<Utc>,
-    ) -> Result<(), CalendarServiceError> {
-        let connector_id = self.ports.registrations.ensure(user_id).await?;
+    ) -> Result<Uuid, CalendarServiceError> {
+        let existing = match tokens.email.as_deref().map(str::trim) {
+            Some(email) if !email.is_empty() => {
+                self.ports.connections.find_by_email(user_id, email).await?
+            }
+            _ => {
+                let existing = self.ports.connections.list(user_id).await?;
+                if existing.len() == 1 {
+                    existing.into_iter().next()
+                } else {
+                    None
+                }
+            }
+        };
+        let connection_id = existing
+            .as_ref()
+            .map_or_else(Uuid::new_v4, |connection| connection.id);
+        self.ports
+            .registrations
+            .ensure(user_id, connection_id)
+            .await?;
         let credentials = ConnectorCredentials {
             workspace_tag: "google_calendar".to_owned(),
             pillar_key: "time_focus".to_owned(),
@@ -342,49 +428,90 @@ impl CalendarService {
         };
         self.ports
             .vault
-            .store(user_id, connector_id, &credentials)
+            .store(user_id, connection_id, &credentials)
             .await?;
         self.ports
             .connections
-            .upsert_connected(user_id, tokens.email.as_deref(), Some("primary"), now)
+            .upsert_connected(
+                user_id,
+                connection_id,
+                tokens.email.as_deref(),
+                Some("primary"),
+                now,
+            )
             .await?;
-        Ok(())
+        Ok(connection_id)
     }
 
-    /// Reports whether the user has stored, non-empty Google credentials plus
-    /// the connection metadata (email, calendar id, timestamps, expiry, last
-    /// error).
+    /// Status of one specific connection (freshly connected or stored).
+    async fn connection_status(
+        &self,
+        user_id: Uuid,
+        connection_id: Uuid,
+    ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
+        Ok(self
+            .list_connections(user_id)
+            .await?
+            .into_iter()
+            .find(|status| status.connection_id == Some(connection_id))
+            .unwrap_or_else(|| GoogleCalendarStatus::disconnected(None)))
+    }
+
+    /// Returns the status for every Google Calendar connection of the user.
+    pub async fn list_connections(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Vec<GoogleCalendarStatus>, CalendarServiceError> {
+        let connections = self.ports.connections.list(user_id).await?;
+        let registered: std::collections::HashSet<Uuid> = self
+            .ports
+            .registrations
+            .list(user_id)
+            .await?
+            .into_iter()
+            .collect();
+        let now_unix = self.ports.clock.now().timestamp();
+        let mut statuses = Vec::with_capacity(connections.len());
+        for connection in &connections {
+            let (connected, token_expired) = if registered.contains(&connection.id) {
+                match self.ports.vault.load(user_id, connection.id).await? {
+                    Some(stored) => {
+                        let connected =
+                            !stored.api_token.is_empty() || stored.refresh_token.is_some();
+                        let expired = connected
+                            && stored
+                                .expires_at_unix
+                                .is_some_and(|expiry| expiry <= now_unix);
+                        (connected, expired)
+                    }
+                    None => (false, false),
+                }
+            } else {
+                (false, false)
+            };
+            statuses.push(GoogleCalendarStatus::from_connection(
+                connection,
+                connected,
+                token_expired,
+            ));
+        }
+        Ok(statuses)
+    }
+
+    /// Aggregate status: the first connected account when any exists, else
+    /// the first stored connection (or a disconnected placeholder).
     pub async fn status(
         &self,
         user_id: Uuid,
     ) -> Result<GoogleCalendarStatus, CalendarServiceError> {
-        let connection = self.ports.connections.get(user_id).await?;
-        let Some(connector_id) = self.ports.registrations.find(user_id).await? else {
-            return Ok(GoogleCalendarStatus::disconnected(connection));
-        };
-        let credentials = self.ports.vault.load(user_id, connector_id).await?;
-        let now_unix = self.ports.clock.now().timestamp();
-        let (connected, token_expired) = match credentials {
-            Some(stored) => {
-                let connected = !stored.api_token.is_empty() || stored.refresh_token.is_some();
-                let expired = connected
-                    && stored
-                        .expires_at_unix
-                        .is_some_and(|expiry| expiry <= now_unix);
-                (connected, expired)
-            }
-            None => (false, false),
-        };
-        let connection = connection.unwrap_or_default();
-        Ok(GoogleCalendarStatus {
-            connected,
-            email: connection.email,
-            calendar_id: connection.calendar_id,
-            connected_at: connection.connected_at,
-            last_sync_at: connection.last_sync_at,
-            token_expired,
-            last_error: connection.last_error,
-        })
+        let statuses = self.list_connections(user_id).await?;
+        if let Some(connected) = statuses.iter().find(|status| status.connected) {
+            return Ok(connected.clone());
+        }
+        Ok(statuses
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| GoogleCalendarStatus::disconnected(None)))
     }
 
     /// Read-through Horizon window: busy blocks plus provider events inside
@@ -980,7 +1107,14 @@ mod tests {
                 access_token: "access-token".to_owned(),
                 refresh_token: Some("refresh-token".to_owned()),
                 expires_at_unix: 1_900_000_000,
-                email: Some("time.focus@example.com".to_owned()),
+                email: Some(
+                    if code.starts_with("second") {
+                        "second@example.com"
+                    } else {
+                        "time.focus@example.com"
+                    }
+                    .to_owned(),
+                ),
             })
         }
 
@@ -998,20 +1132,38 @@ mod tests {
         }
     }
 
-    struct FakeRegistrations;
+    #[derive(Default)]
+    struct FakeRegistrations {
+        ids: Mutex<Vec<Uuid>>,
+    }
 
     #[async_trait]
     impl CalendarRegistrationRepository for FakeRegistrations {
-        async fn ensure(&self, _user_id: Uuid) -> Result<Uuid, CalendarServiceError> {
-            Ok(Uuid::from_u128(42))
+        async fn list(&self, _user_id: Uuid) -> Result<Vec<Uuid>, CalendarServiceError> {
+            Ok(self.ids.lock().unwrap().clone())
         }
 
-        async fn find(&self, _user_id: Uuid) -> Result<Option<Uuid>, CalendarServiceError> {
-            Ok(Some(Uuid::from_u128(42)))
+        async fn ensure(
+            &self,
+            _user_id: Uuid,
+            connector_id: Uuid,
+        ) -> Result<(), CalendarServiceError> {
+            let mut ids = self.ids.lock().unwrap();
+            if !ids.contains(&connector_id) {
+                ids.push(connector_id);
+            }
+            Ok(())
         }
 
-        async fn delete(&self, _user_id: Uuid) -> Result<bool, CalendarServiceError> {
-            Ok(true)
+        async fn delete(
+            &self,
+            _user_id: Uuid,
+            connector_id: Uuid,
+        ) -> Result<bool, CalendarServiceError> {
+            let mut ids = self.ids.lock().unwrap();
+            let before = ids.len();
+            ids.retain(|id| *id != connector_id);
+            Ok(ids.len() < before)
         }
     }
 
@@ -1058,62 +1210,104 @@ mod tests {
 
     #[derive(Default)]
     struct FakeConnections {
-        connections: Mutex<std::collections::HashMap<Uuid, CalendarConnection>>,
+        connections: Mutex<std::collections::HashMap<(Uuid, Uuid), CalendarConnection>>,
     }
 
     #[async_trait]
     impl CalendarConnectionRepository for FakeConnections {
+        async fn list(
+            &self,
+            user_id: Uuid,
+        ) -> Result<Vec<CalendarConnection>, CalendarServiceError> {
+            let map = self.connections.lock().unwrap();
+            let mut rows = map
+                .iter()
+                .filter(|((owner, _), _)| *owner == user_id)
+                .map(|(_, connection)| connection.clone())
+                .collect::<Vec<_>>();
+            rows.sort_by_key(|connection| connection.id);
+            Ok(rows)
+        }
+
+        async fn find(
+            &self,
+            user_id: Uuid,
+            connection_id: Uuid,
+        ) -> Result<Option<CalendarConnection>, CalendarServiceError> {
+            Ok(self
+                .connections
+                .lock()
+                .unwrap()
+                .get(&(user_id, connection_id))
+                .cloned())
+        }
+
+        async fn find_by_email(
+            &self,
+            user_id: Uuid,
+            email: &str,
+        ) -> Result<Option<CalendarConnection>, CalendarServiceError> {
+            Ok(self
+                .connections
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|((owner, _), connection)| {
+                    *owner == user_id
+                        && connection
+                            .email
+                            .as_deref()
+                            .is_some_and(|value| value.eq_ignore_ascii_case(email))
+                })
+                .map(|(_, connection)| connection.clone()))
+        }
+
         async fn upsert_connected(
             &self,
             user_id: Uuid,
+            connection_id: Uuid,
             email: Option<&str>,
             calendar_id: Option<&str>,
             now: DateTime<Utc>,
         ) -> Result<(), CalendarServiceError> {
-            self.connections.lock().unwrap().insert(
-                user_id,
+            let mut map = self.connections.lock().unwrap();
+            let existing = map.get(&(user_id, connection_id)).cloned();
+            map.insert(
+                (user_id, connection_id),
                 CalendarConnection {
-                    email: email.map(str::to_owned),
-                    calendar_id: calendar_id.map(str::to_owned),
+                    id: connection_id,
+                    email: email
+                        .map(str::to_owned)
+                        .or_else(|| existing.as_ref().and_then(|row| row.email.clone())),
+                    calendar_id: calendar_id
+                        .map(str::to_owned)
+                        .or_else(|| existing.as_ref().and_then(|row| row.calendar_id.clone())),
                     connected_at: Some(now),
-                    last_sync_at: None,
+                    last_sync_at: existing.as_ref().and_then(|row| row.last_sync_at),
                     last_error: None,
                 },
             );
             Ok(())
         }
 
-        async fn get(
+        async fn clear(
             &self,
             user_id: Uuid,
-        ) -> Result<Option<CalendarConnection>, CalendarServiceError> {
-            Ok(self.connections.lock().unwrap().get(&user_id).cloned())
+            connection_id: Uuid,
+        ) -> Result<bool, CalendarServiceError> {
+            Ok(self
+                .connections
+                .lock()
+                .unwrap()
+                .remove(&(user_id, connection_id))
+                .is_some())
         }
 
-        async fn clear(&self, user_id: Uuid) -> Result<(), CalendarServiceError> {
-            self.connections.lock().unwrap().remove(&user_id);
-            Ok(())
-        }
-
-        async fn mark_synced(
-            &self,
-            user_id: Uuid,
-            now: DateTime<Utc>,
-        ) -> Result<(), CalendarServiceError> {
-            if let Some(connection) = self.connections.lock().unwrap().get_mut(&user_id) {
-                connection.last_sync_at = Some(now);
-            }
-            Ok(())
-        }
-
-        async fn record_error(
-            &self,
-            user_id: Uuid,
-            message: Option<&str>,
-        ) -> Result<(), CalendarServiceError> {
-            if let Some(connection) = self.connections.lock().unwrap().get_mut(&user_id) {
-                connection.last_error = message.map(str::to_owned);
-            }
+        async fn clear_all(&self, user_id: Uuid) -> Result<(), CalendarServiceError> {
+            self.connections
+                .lock()
+                .unwrap()
+                .retain(|(owner, _), _| *owner != user_id);
             Ok(())
         }
     }
@@ -1185,31 +1379,42 @@ mod tests {
 
     #[derive(Default)]
     struct FakeVault {
-        stored: Mutex<Vec<ConnectorCredentials>>,
+        entries: Mutex<std::collections::HashMap<(Uuid, Uuid), ConnectorCredentials>>,
     }
 
     #[async_trait]
     impl TokenVault for FakeVault {
         async fn store(
             &self,
-            _user_id: Uuid,
-            _connector_id: Uuid,
+            user_id: Uuid,
+            connector_id: Uuid,
             credentials: &ConnectorCredentials,
         ) -> Result<(), AuthError> {
-            self.stored.lock().unwrap().push(credentials.clone());
+            self.entries
+                .lock()
+                .unwrap()
+                .insert((user_id, connector_id), credentials.clone());
             Ok(())
         }
 
         async fn load(
             &self,
-            _user_id: Uuid,
-            _connector_id: Uuid,
+            user_id: Uuid,
+            connector_id: Uuid,
         ) -> Result<Option<ConnectorCredentials>, AuthError> {
-            Ok(self.stored.lock().unwrap().last().cloned())
+            Ok(self
+                .entries
+                .lock()
+                .unwrap()
+                .get(&(user_id, connector_id))
+                .cloned())
         }
 
-        async fn delete(&self, _user_id: Uuid, _connector_id: Uuid) -> Result<(), AuthError> {
-            self.stored.lock().unwrap().clear();
+        async fn delete(&self, user_id: Uuid, connector_id: Uuid) -> Result<(), AuthError> {
+            self.entries
+                .lock()
+                .unwrap()
+                .remove(&(user_id, connector_id));
             Ok(())
         }
     }
@@ -1260,7 +1465,7 @@ mod tests {
         let service = CalendarService::new(CalendarPorts {
             provider,
             oauth: oauth.clone(),
-            registrations: Arc::new(FakeRegistrations),
+            registrations: Arc::new(FakeRegistrations::default()),
             oauth_states: states.clone(),
             connections: Arc::new(FakeConnections::default()),
             proposals,
@@ -1471,7 +1676,17 @@ mod tests {
         assert_eq!(status.calendar_id.as_deref(), Some("primary"));
         assert!(!status.token_expired);
         assert_eq!(oauth.exchanged.lock().unwrap().as_slice(), ["auth-code"]);
-        assert_eq!(vault.stored.lock().unwrap()[0].api_token, "access-token");
+        assert_eq!(
+            vault
+                .entries
+                .lock()
+                .unwrap()
+                .values()
+                .next()
+                .unwrap()
+                .api_token,
+            "access-token"
+        );
 
         // Replaying the consumed state is rejected.
         let replay = service
@@ -1546,18 +1761,75 @@ mod tests {
             .complete_oauth(user_id, "auth-code", &issued.state)
             .await
             .unwrap();
-        assert_eq!(vault.stored.lock().unwrap().len(), 1);
+        assert_eq!(vault.entries.lock().unwrap().len(), 1);
 
         let status = service.disconnect(user_id).await.unwrap();
         assert!(!status.connected);
         assert!(status.email.is_none());
-        assert!(vault.stored.lock().unwrap().is_empty());
+        assert!(vault.entries.lock().unwrap().is_empty());
         assert_eq!(oauth.revoked.lock().unwrap().as_slice(), ["refresh-token"]);
 
         // Status after disconnect is reported without credentials.
         let after = service.status(user_id).await.unwrap();
         assert!(!after.connected);
         assert!(!after.token_expired);
+    }
+
+    #[tokio::test]
+    async fn multiple_google_accounts_list_and_disconnect_individually() {
+        let provider = Arc::new(FakeProvider::default());
+        let proposals = Arc::new(FakeProposals::default());
+        let (service, _oauth, vault, _) = service(provider, proposals);
+        let user_id = Uuid::from_u128(21);
+
+        let first_state = service.authorization_url(user_id).await.unwrap();
+        let first = service
+            .complete_oauth(user_id, "auth-code", &first_state.state)
+            .await
+            .unwrap();
+        let second_state = service.authorization_url(user_id).await.unwrap();
+        let second = service
+            .complete_oauth(user_id, "second-code", &second_state.state)
+            .await
+            .unwrap();
+        assert!(first.connection_id.is_some());
+        assert!(second.connection_id.is_some());
+        assert_ne!(first.connection_id, second.connection_id);
+        assert_eq!(first.email.as_deref(), Some("time.focus@example.com"));
+        assert_eq!(second.email.as_deref(), Some("second@example.com"));
+
+        let list = service.list_connections(user_id).await.unwrap();
+        assert_eq!(list.len(), 2);
+        assert!(list.iter().all(|status| status.connected));
+        assert_eq!(vault.entries.lock().unwrap().len(), 2);
+
+        // Reconnecting an existing email updates its connection; no duplicate.
+        let third_state = service.authorization_url(user_id).await.unwrap();
+        service
+            .complete_oauth(user_id, "auth-code", &third_state.state)
+            .await
+            .unwrap();
+        assert_eq!(service.list_connections(user_id).await.unwrap().len(), 2);
+        assert_eq!(vault.entries.lock().unwrap().len(), 2);
+
+        // Disconnecting one account keeps the other connected.
+        let remaining = service
+            .disconnect_connection(user_id, second.connection_id.unwrap())
+            .await
+            .unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].connection_id, first.connection_id);
+        assert!(remaining[0].connected);
+        assert_eq!(vault.entries.lock().unwrap().len(), 1);
+        let aggregate = service.status(user_id).await.unwrap();
+        assert!(aggregate.connected);
+        assert_eq!(aggregate.connection_id, first.connection_id);
+
+        // Disconnecting all clears every connection.
+        let none = service.disconnect(user_id).await.unwrap();
+        assert!(!none.connected);
+        assert!(service.list_connections(user_id).await.unwrap().is_empty());
+        assert!(vault.entries.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

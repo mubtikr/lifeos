@@ -177,17 +177,14 @@ impl GoogleCalendarProvider {
         self.url(&format!("/calendars/{calendar_id}{suffix}"))
     }
 
-    async fn access_token(&self, user_id: Uuid) -> Result<String, CalendarServiceError> {
-        let connector_id = self
-            .registrations
-            .find(user_id)
-            .await?
-            .ok_or(CalendarServiceError::NotConnected)?;
-        let mut credentials = self
-            .vault
-            .load(user_id, connector_id)
-            .await?
-            .ok_or(CalendarServiceError::NotConnected)?;
+    async fn token_for(
+        &self,
+        user_id: Uuid,
+        connector_id: Uuid,
+    ) -> Result<Option<String>, CalendarServiceError> {
+        let Some(mut credentials) = self.vault.load(user_id, connector_id).await? else {
+            return Ok(None);
+        };
         let now = self.clock.now();
         let expires_soon = credentials
             .expires_at_unix
@@ -203,7 +200,43 @@ impl GoogleCalendarProvider {
                 .store(user_id, connector_id, &credentials)
                 .await?;
         }
-        Ok(credentials.api_token)
+        if credentials.api_token.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(credentials.api_token))
+    }
+
+    /// Resolves access tokens for every connected Google account, refreshing
+    /// expired tokens individually. A failing account is skipped while at
+    /// least one other account yields a token.
+    async fn access_tokens(&self, user_id: Uuid) -> Result<Vec<String>, CalendarServiceError> {
+        let connector_ids = self.registrations.list(user_id).await?;
+        let mut tokens = Vec::new();
+        let mut first_error = None;
+        for connector_id in connector_ids {
+            match self.token_for(user_id, connector_id).await {
+                Ok(Some(token)) => tokens.push(token),
+                Ok(None) => {}
+                Err(error) => {
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                }
+            }
+        }
+        if tokens.is_empty() {
+            return Err(first_error.unwrap_or(CalendarServiceError::NotConnected));
+        }
+        Ok(tokens)
+    }
+
+    /// Primary (oldest registered) connected account token used for writes.
+    async fn access_token(&self, user_id: Uuid) -> Result<String, CalendarServiceError> {
+        self.access_tokens(user_id)
+            .await?
+            .into_iter()
+            .next()
+            .ok_or(CalendarServiceError::NotConnected)
     }
 
     async fn send_with_retry(
@@ -312,18 +345,47 @@ impl CalendarProvider for GoogleCalendarProvider {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<CalendarEvent>, CalendarServiceError> {
-        let token = self.access_token(user_id).await?;
+        let tokens = self.access_tokens(user_id).await?;
         let url = format!(
             "{}?timeMin={}&timeMax={}&singleEvents=true&orderBy=startTime&maxResults=250",
             self.calendar_path("/events"),
             encode_query_component(&rfc3339(start)),
             encode_query_component(&rfc3339(end)),
         );
-        let (status, body) = self.send_json(Method::GET, &url, &token, None).await?;
-        if status != 200 {
-            return Err(status_error(status));
+        let mut events = Vec::new();
+        let mut any_success = false;
+        let mut first_error: Option<CalendarServiceError> = None;
+        for token in &tokens {
+            match self.send_json(Method::GET, &url, token, None).await {
+                Ok((200, body)) => match parse_event_list(&body, &self.config.calendar_id) {
+                    Ok(parsed) => {
+                        any_success = true;
+                        events.extend(parsed);
+                    }
+                    Err(error) => {
+                        if first_error.is_none() {
+                            first_error = Some(CalendarServiceError::from(error));
+                        }
+                    }
+                },
+                Ok((status, _)) => {
+                    if first_error.is_none() {
+                        first_error = Some(status_error(status));
+                    }
+                }
+                Err(error) => {
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                }
+            }
         }
-        Ok(parse_event_list(&body, &self.config.calendar_id)?)
+        if !any_success {
+            if let Some(error) = first_error {
+                return Err(error);
+            }
+        }
+        Ok(events)
     }
 
     async fn get_event(
@@ -331,13 +393,20 @@ impl CalendarProvider for GoogleCalendarProvider {
         user_id: Uuid,
         event_id: &str,
     ) -> Result<CalendarEvent, CalendarServiceError> {
-        let token = self.access_token(user_id).await?;
+        let tokens = self.access_tokens(user_id).await?;
         let url = self.calendar_path(&format!("/events/{}", encode_query_component(event_id)));
-        let (status, body) = self.send_json(Method::GET, &url, &token, None).await?;
-        if status != 200 {
-            return Err(status_error(status));
+        let mut last_error = CalendarServiceError::NotFound("calendar event not found".to_owned());
+        for token in &tokens {
+            match self.send_json(Method::GET, &url, token, None).await {
+                Ok((200, body)) => {
+                    return parse_google_event(&body, &self.config.calendar_id)
+                        .map_err(CalendarServiceError::from);
+                }
+                Ok((status, _)) => last_error = status_error(status),
+                Err(error) => last_error = error,
+            }
         }
-        Ok(parse_google_event(&body, &self.config.calendar_id)?)
+        Err(last_error)
     }
 
     async fn freebusy_query(
@@ -346,20 +415,56 @@ impl CalendarProvider for GoogleCalendarProvider {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<BusyInterval>, CalendarServiceError> {
-        let token = self.access_token(user_id).await?;
+        let tokens = self.access_tokens(user_id).await?;
         let url = self.url("/freeBusy");
         let payload = json!({
             "timeMin": rfc3339(start),
             "timeMax": rfc3339(end),
             "items": [{ "id": self.config.calendar_id }],
         });
-        let (status, body) = self
-            .send_json(Method::POST, &url, &token, Some(&payload))
-            .await?;
-        if status != 200 {
-            return Err(status_error(status));
+        let mut busy = Vec::new();
+        let mut any_success = false;
+        let mut first_error: Option<CalendarServiceError> = None;
+        for token in &tokens {
+            match self
+                .send_json(Method::POST, &url, token, Some(&payload))
+                .await
+            {
+                Ok((200, body)) => match parse_freebusy(&body) {
+                    Ok(parsed) => {
+                        any_success = true;
+                        busy.extend(parsed);
+                    }
+                    Err(error) => {
+                        if first_error.is_none() {
+                            first_error = Some(CalendarServiceError::from(error));
+                        }
+                    }
+                },
+                Ok((status, _)) => {
+                    if first_error.is_none() {
+                        first_error = Some(status_error(status));
+                    }
+                }
+                Err(error) => {
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                }
+            }
         }
-        Ok(parse_freebusy(&body)?)
+        if !any_success {
+            if let Some(error) = first_error {
+                return Err(error);
+            }
+        }
+        busy.sort_by_key(|interval| interval.start);
+        busy.dedup_by(|left, right| {
+            left.start == right.start
+                && left.end == right.end
+                && left.calendar_id == right.calendar_id
+        });
+        Ok(busy)
     }
 
     async fn insert_event(
@@ -391,16 +496,24 @@ impl CalendarProvider for GoogleCalendarProvider {
         event_id: &str,
         patch: &EventPatch,
     ) -> Result<CalendarEvent, CalendarServiceError> {
-        let token = self.access_token(user_id).await?;
+        let tokens = self.access_tokens(user_id).await?;
         let url = self.calendar_path(&format!("/events/{}", encode_query_component(event_id)));
         let payload = to_google_patch_payload(patch);
-        let (status, body) = self
-            .send_json(Method::PATCH, &url, &token, Some(&payload))
-            .await?;
-        if status != 200 {
-            return Err(status_error(status));
+        let mut last_error = CalendarServiceError::NotFound("calendar event not found".to_owned());
+        for token in &tokens {
+            match self
+                .send_json(Method::PATCH, &url, token, Some(&payload))
+                .await
+            {
+                Ok((200, body)) => {
+                    return parse_google_event(&body, &self.config.calendar_id)
+                        .map_err(CalendarServiceError::from);
+                }
+                Ok((status, _)) => last_error = status_error(status),
+                Err(error) => last_error = error,
+            }
         }
-        Ok(parse_google_event(&body, &self.config.calendar_id)?)
+        Err(last_error)
     }
 
     async fn delete_event(
@@ -408,12 +521,16 @@ impl CalendarProvider for GoogleCalendarProvider {
         user_id: Uuid,
         event_id: &str,
     ) -> Result<(), CalendarServiceError> {
-        let token = self.access_token(user_id).await?;
+        let tokens = self.access_tokens(user_id).await?;
         let url = self.calendar_path(&format!("/events/{}", encode_query_component(event_id)));
-        let (status, _) = self.send_json(Method::DELETE, &url, &token, None).await?;
-        if status != 200 && status != 204 {
-            return Err(status_error(status));
+        let mut last_error = CalendarServiceError::NotFound("calendar event not found".to_owned());
+        for token in &tokens {
+            match self.send_json(Method::DELETE, &url, token, None).await {
+                Ok((200 | 204, _)) => return Ok(()),
+                Ok((status, _)) => last_error = status_error(status),
+                Err(error) => last_error = error,
+            }
         }
-        Ok(())
+        Err(last_error)
     }
 }

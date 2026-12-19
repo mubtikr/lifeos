@@ -94,19 +94,43 @@ class ConnectorStatus {
     required this.connected,
     this.accountLabel,
     this.available = true,
+    this.connectorId,
+    this.workspaceTag,
+    this.pillarKey,
+    this.taskCount,
+    this.syncState,
   });
 
-  /// Stable id: `google-calendar` or `clickup`.
+  /// Stable provider id: `google-calendar` or `clickup`.
   final String id;
 
-  /// Whether the connector is linked to an account.
+  /// Whether this connection is linked to an account.
   final bool connected;
 
-  /// Optional connected account label (email / workspace).
+  /// Optional connected account label (email / workspace name).
   final String? accountLabel;
 
   /// False when the server reports the connector as unconfigured.
   final bool available;
+
+  /// Per-connection id (ClickUp workspace registration or Google connection)
+  /// used for per-account sync/disconnect.
+  final String? connectorId;
+
+  /// ClickUp workspace tag (`career_income`, `business_mission`, …).
+  final String? workspaceTag;
+
+  /// Pillar key stamped on a ClickUp workspace's tasks.
+  final String? pillarKey;
+
+  /// Number of synced tasks in a ClickUp workspace.
+  final int? taskCount;
+
+  /// Sync state (`idle|syncing|ok|error`) of a ClickUp workspace.
+  final String? syncState;
+
+  /// True when this is the provider's synthetic "nothing connected" row.
+  bool get isPlaceholder => !connected && (connectorId ?? '').isEmpty;
 
   /// Returns a copy with a new [connected] flag.
   ConnectorStatus copyWith({required bool connected}) => ConnectorStatus(
@@ -114,6 +138,11 @@ class ConnectorStatus {
     connected: connected,
     accountLabel: accountLabel,
     available: available,
+    connectorId: connectorId,
+    workspaceTag: workspaceTag,
+    pillarKey: pillarKey,
+    taskCount: taskCount,
+    syncState: syncState,
   );
 }
 
