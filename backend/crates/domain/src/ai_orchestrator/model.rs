@@ -50,8 +50,7 @@ impl ModelTier {
     #[must_use]
     pub const fn default_model(self) -> &'static str {
         match self {
-            Self::Fast => DEFAULT_SYSTEM2_MODEL,
-            Self::Heavy => DEFAULT_SYSTEM2_MODEL,
+            Self::Fast | Self::Heavy => DEFAULT_SYSTEM2_MODEL,
         }
     }
 }
