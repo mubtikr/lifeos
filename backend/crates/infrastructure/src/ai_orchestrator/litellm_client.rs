@@ -11,6 +11,7 @@ use async_trait::async_trait;
 use lifeos_application::ai_orchestrator::ports::{System2Gateway, System2Request, System2Response};
 use lifeos_domain::ai_orchestrator::cards::split_cards;
 use lifeos_domain::ai_orchestrator::error::AiOrchestratorError;
+use lifeos_domain::ai_orchestrator::tool::ToolDefinition;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
@@ -61,25 +62,31 @@ struct ChatMessageBody<'a> {
 }
 
 #[derive(Serialize)]
-struct FunctionBody<'a> {
-    name: &'a str,
-    description: &'a str,
-    parameters: &'a serde_json::Value,
-}
-
-#[derive(Serialize)]
-struct ToolBody<'a> {
-    #[serde(rename = "type")]
-    kind: &'static str,
-    function: FunctionBody<'a>,
-}
-
-#[derive(Serialize)]
 struct ChatCompletionRequest<'a> {
     model: &'a str,
     messages: Vec<ChatMessageBody<'a>>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    tools: Vec<ToolBody<'a>>,
+}
+
+/// Renders the injected MCP tools as a text catalog instead of native
+/// OpenAI `tools`. Native tool calls are not executed by this gateway, and
+/// free OpenCode Go models otherwise answer with empty `tool_calls`; the
+/// Coach prompt already defines the `mcp_approval` card for tool proposals.
+fn render_tool_catalog(tools: &[ToolDefinition]) -> Option<String> {
+    if tools.is_empty() {
+        return None;
+    }
+    let mut lines = Vec::with_capacity(tools.len() + 1);
+    lines.push(
+        "## Available MCP tools\nReference these tools only inside an `mcp_approval` card in your fenced JSON block; never invoke tools natively."
+            .to_owned(),
+    );
+    for tool in tools {
+        lines.push(format!(
+            "- server: {} | tool: {} | read_only: {} | description: {} | input_schema: {}",
+            tool.server, tool.name, tool.read_only, tool.description, tool.input_schema
+        ));
+    }
+    Some(lines.join("\n"))
 }
 
 #[derive(Deserialize, Default)]
@@ -118,28 +125,28 @@ impl System2Gateway for LiteLlmClient {
             .allow()
             .await
             .map_err(|error| AiOrchestratorError::Gateway(error.to_string()))?;
+        let tool_catalog = render_tool_catalog(&request.tools);
+        let mut messages = request
+            .messages
+            .iter()
+            .map(|message| ChatMessageBody {
+                role: message.role.as_str(),
+                content: message.content.as_str(),
+            })
+            .collect::<Vec<_>>();
+        if let Some(catalog) = tool_catalog.as_deref() {
+            let insert_at = usize::from(!messages.is_empty());
+            messages.insert(
+                insert_at,
+                ChatMessageBody {
+                    role: "system",
+                    content: catalog,
+                },
+            );
+        }
         let body = ChatCompletionRequest {
             model: &request.model,
-            messages: request
-                .messages
-                .iter()
-                .map(|message| ChatMessageBody {
-                    role: message.role.as_str(),
-                    content: &message.content,
-                })
-                .collect(),
-            tools: request
-                .tools
-                .iter()
-                .map(|tool| ToolBody {
-                    kind: "function",
-                    function: FunctionBody {
-                        name: &tool.name,
-                        description: &tool.description,
-                        parameters: &tool.input_schema,
-                    },
-                })
-                .collect(),
+            messages,
         };
         let response = self
             .http
@@ -177,5 +184,32 @@ impl System2Gateway for LiteLlmClient {
             tokens_in: usage.prompt_tokens,
             tokens_out: usage.completion_tokens,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn tool_catalog_lists_tools_and_forbids_native_calls() {
+        assert!(render_tool_catalog(&[]).is_none());
+        let catalog = render_tool_catalog(&[ToolDefinition {
+            server: "lifeos".to_owned(),
+            name: "calendar_supervisor_propose_schedule".to_owned(),
+            description: "Propose an approval-first slot".to_owned(),
+            input_schema: json!({"type": "object"}),
+            read_only: true,
+        }])
+        .unwrap();
+        assert!(catalog.contains("mcp_approval"));
+        assert!(catalog.contains("never invoke tools natively"));
+        assert!(catalog.contains("server: lifeos"));
+        assert!(catalog.contains("tool: calendar_supervisor_propose_schedule"));
+        assert!(catalog.contains("read_only: true"));
     }
 }
