@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_app/core/api/dio_client.dart';
 import 'package:lifeos_app/core/api/lifeos_api.dart';
+import 'package:lifeos_app/features/future_self/data/future_self_gateway.dart';
 
 void main() {
   test('the authenticated Dio carries connect/send/receive timeouts', () {
@@ -24,5 +25,10 @@ void main() {
     expect(options.connectTimeout, isNotNull);
     expect(options.receiveTimeout, isNotNull);
     expect(options.sendTimeout, isNotNull);
+  });
+
+  test('coach turns allow a longer receive budget than CRUD calls', () {
+    expect(coachTurnTimeout, const Duration(seconds: 120));
+    expect(coachTurnTimeout, greaterThan(lifeosRequestTimeout));
   });
 }

@@ -19,6 +19,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'future_self_gateway.g.dart';
 
+/// Receive budget for one Coach turn. Completions include context assembly,
+/// tool injection and System 2 generation, which routinely exceed the 10 s
+/// CRUD `lifeosRequestTimeout`; keep the stream alive across the gateway wait.
+const coachTurnTimeout = Duration(seconds: 120);
+
 /// Broad failure class used to pick the right calm state in the UI.
 enum FutureSelfFailureKind {
   /// The device could not reach the API (no network / timeout).
@@ -298,6 +303,7 @@ class DioFutureSelfGateway implements FutureSelfGateway {
     final response = await _dio.post<Object>(
       '/api/v1/ai/coach/messages',
       data: {'message': message},
+      options: Options(receiveTimeout: coachTurnTimeout),
     );
     return _messageFromWire(_asMap(response.data));
   });
@@ -361,6 +367,7 @@ class DioFutureSelfGateway implements FutureSelfGateway {
               responseType: ResponseType.stream,
               headers: const {'Accept': 'text/event-stream'},
               validateStatus: (_) => true,
+              receiveTimeout: coachTurnTimeout,
             ),
             cancelToken: token,
           );

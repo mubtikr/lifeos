@@ -18,7 +18,7 @@ pub const DEFAULT_LITELLM_BASE_URL: &str = "http://lifeos-litellm:4000";
 /// off-peak window as the memory consolidation runtime).
 pub const DEFAULT_WEEKLY_REVIEW_HOUR_UTC: u32 = 3;
 /// Default outbound timeout for one System 2 completion call.
-pub const DEFAULT_SYSTEM2_TIMEOUT_MS: u64 = 30_000;
+pub const DEFAULT_SYSTEM2_TIMEOUT_MS: u64 = 75_000;
 /// Default apalis retry attempts for weekly review jobs.
 pub const DEFAULT_WEEKLY_REVIEW_RETRY_ATTEMPTS: u32 = 5;
 /// Default scheduler tick interval (one hour).
