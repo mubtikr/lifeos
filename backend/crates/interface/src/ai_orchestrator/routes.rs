@@ -554,6 +554,7 @@ enum StreamPhase {
         service: Arc<OrchestratorService>,
         user_id: Uuid,
         start: CoachTurnStart,
+        receiver: tokio::sync::oneshot::Receiver<Result<GatewayResponse, AiOrchestratorError>>,
     },
     Deltas {
         service: Arc<OrchestratorService>,
@@ -621,20 +622,42 @@ fn sse_response(
                             };
                             continue;
                         }
+                        let (sender, receiver) = tokio::sync::oneshot::channel();
+                        let task_service = Arc::clone(&service);
+                        let task_start = start.clone();
+                        tokio::spawn(async move {
+                            let outcome = task_service.complete_turn_request(&task_start).await;
+                            let _ = sender.send(outcome);
+                        });
                         phase = StreamPhase::AwaitGateway {
                             service,
                             user_id,
                             start,
+                            receiver,
                         };
                     }
                     StreamPhase::AwaitGateway {
                         service,
                         user_id,
                         start,
+                        mut receiver,
                     } => {
-                        let response = service.complete_turn_request(&start).await;
-                        match response {
-                            Ok(response) => {
+                        match tokio::time::timeout(std::time::Duration::from_secs(4), &mut receiver)
+                            .await
+                        {
+                            Err(_elapsed) => {
+                                let event = Bytes::from_static(b": keepalive\n\n");
+                                return Some((
+                                    Ok::<Bytes, Infallible>(event),
+                                    StreamPhase::AwaitGateway {
+                                        service,
+                                        user_id,
+                                        start,
+                                        receiver,
+                                    },
+                                ));
+                            }
+                            Ok(Ok(Ok(response))) => {
                                 let chunks = split_delta_chunks(&response.text);
                                 phase = StreamPhase::Deltas {
                                     service,
@@ -645,7 +668,14 @@ fn sse_response(
                                     index: 0,
                                 };
                             }
-                            Err(error) => {
+                            Ok(Ok(Err(error))) => {
+                                let event = sse_error_event(&error);
+                                return Some((Ok::<Bytes, Infallible>(event), StreamPhase::End));
+                            }
+                            Ok(Err(_closed)) => {
+                                let error = AiOrchestratorError::Gateway(
+                                    "coach gateway task cancelled".to_owned(),
+                                );
                                 let event = sse_error_event(&error);
                                 return Some((Ok::<Bytes, Infallible>(event), StreamPhase::End));
                             }

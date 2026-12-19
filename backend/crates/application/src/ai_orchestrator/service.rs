@@ -107,6 +107,7 @@ pub struct CoachChatOutcome {
 
 /// Pre-flight state of a coach turn after validation, idempotency lookup,
 /// quota gating, thread creation and user-message persistence.
+#[derive(Clone)]
 pub struct CoachTurnStart {
     /// Owning thread.
     pub thread: CoachThread,
