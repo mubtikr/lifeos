@@ -656,6 +656,7 @@ class DioFutureSelfGateway implements FutureSelfGateway {
     final response = await _dio.post<Object>(
       '/api/v1/ai/weekly-review/run',
       options: Options(
+        receiveTimeout: coachTurnTimeout,
         validateStatus: (status) => status != null && status < 500,
       ),
     );

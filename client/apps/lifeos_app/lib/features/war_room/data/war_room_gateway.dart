@@ -21,6 +21,10 @@ String formatWarRoomDateKey(DateTime date) {
   return '${date.year}-$month-$day';
 }
 
+/// Heavy AI generations (briefing refresh, weekly review) exceed the 10s
+/// CRUD budget; keep these requests alive while System 2 composes.
+const warRoomAiTimeout = Duration(seconds: 120);
+
 /// Telemetry, anchors and System 2 context calls for the War Room.
 class WarRoomGateway {
   /// Creates the gateway over the authenticated [Dio].
@@ -156,6 +160,7 @@ class WarRoomGateway {
       final response = await _dio.post<Object>(
         '$_base/ai/briefing/refresh',
         data: {if (date != null) 'date': formatWarRoomDateKey(date)},
+        options: Options(receiveTimeout: warRoomAiTimeout),
       );
       final data = response.data;
       if (data is Map) {
@@ -178,6 +183,7 @@ class WarRoomGateway {
       final response = await _dio.post<Object>(
         '$_base/ai/weekly-review/run',
         data: const <String, Object?>{},
+        options: Options(receiveTimeout: warRoomAiTimeout),
       );
       final data = response.data;
       if (data is Map) {
