@@ -10314,6 +10314,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t sync ClickUp. Try again.'**
   String get settingsConnectorSyncFailed;
+
+  /// No description provided for @settingsGoogleConnectWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in with Google in your browser. This closes automatically when the account is connected.'**
+  String get settingsGoogleConnectWaiting;
+
+  /// No description provided for @settingsGoogleConnectLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the browser. Copy this link and open it manually.'**
+  String get settingsGoogleConnectLaunchFailed;
+
+  /// No description provided for @settingsGoogleConnectSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar connected.'**
+  String get settingsGoogleConnectSuccess;
 }
 
 class _AppLocalizationsDelegate

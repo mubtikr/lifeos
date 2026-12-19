@@ -5648,4 +5648,15 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsConnectorSyncFailed =>
       'تعذّرت مزامنة ClickUp. حاول مرة أخرى.';
+
+  @override
+  String get settingsGoogleConnectWaiting =>
+      'أكمل تسجيل الدخول بحساب Google في متصفحك. تُغلق هذه النافذة تلقائيًا عند ربط الحساب.';
+
+  @override
+  String get settingsGoogleConnectLaunchFailed =>
+      'تعذّر فتح المتصفح. انسخ الرابط وافتحه يدويًا.';
+
+  @override
+  String get settingsGoogleConnectSuccess => 'ربطنا تقويم Google.';
 }

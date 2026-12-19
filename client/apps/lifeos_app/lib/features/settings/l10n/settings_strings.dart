@@ -284,6 +284,16 @@ class SettingsStrings {
   /// ClickUp workspace sync failure copy.
   String get connectorSyncFailed => _l10n.settingsConnectorSyncFailed;
 
+  /// Google OAuth waiting copy while the browser is open.
+  String get googleConnectWaiting => _l10n.settingsGoogleConnectWaiting;
+
+  /// Fallback copy when the browser could not launch.
+  String get googleConnectLaunchFailed =>
+      _l10n.settingsGoogleConnectLaunchFailed;
+
+  /// Google Calendar connection success copy.
+  String get googleConnectSuccess => _l10n.settingsGoogleConnectSuccess;
+
   /// ClickUp workspace tag chip: Work.
   String get clickupTagWork => _l10n.warRoomClickupWorkspaceTag;
 

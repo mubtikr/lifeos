@@ -8,6 +8,7 @@ import 'package:lifeos_app/core/api/lifeos_api.dart';
 import 'package:lifeos_app/core/auth/local_auth_service.dart';
 import 'package:lifeos_app/core/db/lifeos_database.dart';
 import 'package:lifeos_app/features/auth/application/auth_controller.dart';
+import 'package:lifeos_app/features/horizon/data/external_url_launcher.dart';
 import 'package:lifeos_app/features/mcp_hub/data/mcp_hub_gateway.dart';
 import 'package:lifeos_app/features/sensory/data/sensory_gateway.dart';
 import 'package:lifeos_app/features/settings/data/app_settings.dart';
@@ -274,6 +275,22 @@ class _NoBiometrics extends LocalAuthGate {
   Future<bool> isBiometricAvailable() async => false;
 }
 
+class _FakeExternalLauncher implements ExternalUrlLauncher {
+  _FakeExternalLauncher({this.result = true});
+
+  final bool result;
+  final List<Uri> launched = [];
+
+  @override
+  Future<bool> launchExternal(Uri url) async {
+    launched.add(url);
+    return result;
+  }
+
+  @override
+  Future<bool> openAppSettings() async => true;
+}
+
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
   _FakePathProvider(this.root);
@@ -288,6 +305,7 @@ Widget _harness({
   required LifeOsDatabase db,
   required AccountGateway gateway,
   SettingsGateway? settingsGateway,
+  ExternalUrlLauncher? launcher,
 }) {
   return ProviderScope(
     overrides: [
@@ -302,6 +320,9 @@ Widget _harness({
       ),
       localAuthGateProvider.overrideWithValue(_NoBiometrics()),
       mcpHubGatewayProvider.overrideWithValue(FakeMcpHubGateway.empty()),
+      externalUrlLauncherProvider.overrideWithValue(
+        launcher ?? _FakeExternalLauncher(),
+      ),
     ],
     child: MaterialApp(
       theme: LifeOsTheme.build(Brightness.dark),
@@ -970,6 +991,109 @@ void main() {
       await tester.pumpAndSettle();
       expect(settings.disconnectedWorkspaces, ['cu-1']);
       expect(find.text('Acme'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Google connect opens the browser and auto-closes when an account connects',
+    (tester) async {
+      final launcher = _FakeExternalLauncher();
+      final settings = _FakeSettingsGateway()
+        ..authorizeUrl = 'https://accounts.google.com/o/oauth2/auth?state=abc';
+      await tester.pumpWidget(
+        _harness(
+          db: db,
+          gateway: _RecordingGateway(),
+          settingsGateway: settings,
+          launcher: launcher,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final googleConnect = find.byKey(
+        const ValueKey<String>('settings-connector-connect-google-calendar'),
+      );
+      await tester.ensureVisible(googleConnect);
+      await tester.pumpAndSettle();
+      await tester.tap(googleConnect);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(launcher.launched, hasLength(1));
+      expect(
+        launcher.launched.single.toString(),
+        startsWith('https://accounts.google.com/'),
+      );
+      expect(
+        find.textContaining('Finish signing in with Google in your browser'),
+        findsOneWidget,
+      );
+
+      settings.connectors = [
+        ...settings.connectors,
+        const ConnectorStatus(
+          id: 'google-calendar',
+          connected: true,
+          connectorId: 'g-new',
+          accountLabel: 'new@lifeos.app',
+        ),
+      ];
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Google Calendar connected.'), findsOneWidget);
+      expect(find.text('new@lifeos.app'), findsOneWidget);
+      expect(
+        find.byKey(
+          const ValueKey<String>(
+            'settings-connector-disconnect-google-calendar',
+          ),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'Google connect falls back to a copyable link when the browser fails',
+    (tester) async {
+      final launcher = _FakeExternalLauncher(result: false);
+      final settings = _FakeSettingsGateway()
+        ..authorizeUrl = 'https://accounts.google.com/o/oauth2/auth?state=abc';
+      await tester.pumpWidget(
+        _harness(
+          db: db,
+          gateway: _RecordingGateway(),
+          settingsGateway: settings,
+          launcher: launcher,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final googleConnect = find.byKey(
+        const ValueKey<String>('settings-connector-connect-google-calendar'),
+      );
+      await tester.ensureVisible(googleConnect);
+      await tester.pumpAndSettle();
+      await tester.tap(googleConnect);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining("Couldn't open the browser"),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('settings-connector-copy-link')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings-google-connect-close')),
+      );
+      await tester.pumpAndSettle();
     },
   );
 

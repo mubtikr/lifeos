@@ -5690,4 +5690,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsConnectorSyncFailed =>
       'Couldn\'t sync ClickUp. Try again.';
+
+  @override
+  String get settingsGoogleConnectWaiting =>
+      'Finish signing in with Google in your browser. This closes automatically when the account is connected.';
+
+  @override
+  String get settingsGoogleConnectLaunchFailed =>
+      'Couldn\'t open the browser. Copy this link and open it manually.';
+
+  @override
+  String get settingsGoogleConnectSuccess => 'Google Calendar connected.';
 }

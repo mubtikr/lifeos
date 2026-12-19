@@ -22,6 +22,7 @@ import 'package:lifeos_app/features/settings/l10n/settings_strings.dart';
 import 'package:lifeos_app/features/settings/memory_inspector/presentation/memory_inspector_screen.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/clickup_connect_sheet.dart';
 import 'package:lifeos_app/features/settings/presentation/widgets/devices_card.dart';
+import 'package:lifeos_app/features/settings/presentation/widgets/google_connect_dialog.dart';
 import 'package:lifeos_app/features/spiritual/data/egypt_cities.dart';
 import 'package:lifeos_app/features/spiritual/data/prayer_location_store.dart';
 import 'package:lifeos_app/features/spiritual/data/prayer_preferences.dart';
@@ -597,43 +598,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _snack(strings.connectorUnavailable);
         return;
       }
-      final name = id == 'google-calendar'
-          ? strings.connectorGoogleCalendar
-          : strings.connectorClickUp;
-      await showDialog<void>(
+      final existingIds = <String>{
+        for (final row in _connectors)
+          if (row.id == 'google-calendar' &&
+              row.connected &&
+              (row.connectorId ?? '').isNotEmpty)
+            row.connectorId!,
+      };
+      final connected = await showGoogleConnectDialog(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(strings.connectDialogTitle(name)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(strings.connectDialogBody),
-              const SizedBox(height: LifeOSTokens.spaceSm),
-              SelectableText(url),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(strings.close),
-            ),
-            TextButton(
-              key: const ValueKey<String>('settings-connector-copy-link'),
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: url));
-                if (!context.mounted) return;
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop();
-                }
-                _snack(strings.linkCopied);
-              },
-              child: Text(strings.copyLink),
-            ),
-          ],
-        ),
+        gateway: _gateway,
+        url: url,
+        existingConnectionIds: existingIds,
       );
-      if (mounted) await _reloadConnectors();
+      if (!mounted) return;
+      await _reloadConnectors();
+      if (!mounted) return;
+      if (connected) _snack(strings.googleConnectSuccess);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _connectorBusyId = null);

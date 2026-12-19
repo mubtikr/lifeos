@@ -6537,5 +6537,8 @@
   "settingsConnectorRefresh": "Refresh connection status",
   "settingsConnectorSyncNow": "Sync now",
   "settingsConnectorSynced": "ClickUp synced.",
-  "settingsConnectorSyncFailed": "Couldn't sync ClickUp. Try again."
+  "settingsConnectorSyncFailed": "Couldn't sync ClickUp. Try again.",
+  "settingsGoogleConnectWaiting": "Finish signing in with Google in your browser. This closes automatically when the account is connected.",
+  "settingsGoogleConnectLaunchFailed": "Couldn't open the browser. Copy this link and open it manually.",
+  "settingsGoogleConnectSuccess": "Google Calendar connected."
 }

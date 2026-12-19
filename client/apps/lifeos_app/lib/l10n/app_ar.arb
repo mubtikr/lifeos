@@ -1700,5 +1700,8 @@
   "settingsConnectorRefresh": "حدّث حالة الاتصالات",
   "settingsConnectorSyncNow": "زامن الآن",
   "settingsConnectorSynced": "حدّثنا مهام ClickUp.",
-  "settingsConnectorSyncFailed": "تعذّرت مزامنة ClickUp. حاول مرة أخرى."
+  "settingsConnectorSyncFailed": "تعذّرت مزامنة ClickUp. حاول مرة أخرى.",
+  "settingsGoogleConnectWaiting": "أكمل تسجيل الدخول بحساب Google في متصفحك. تُغلق هذه النافذة تلقائيًا عند ربط الحساب.",
+  "settingsGoogleConnectLaunchFailed": "تعذّر فتح المتصفح. انسخ الرابط وافتحه يدويًا.",
+  "settingsGoogleConnectSuccess": "ربطنا تقويم Google."
 }
